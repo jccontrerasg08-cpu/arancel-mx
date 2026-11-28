@@ -11,6 +11,7 @@ check (decision 0002).
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -136,8 +137,13 @@ def build_static_api(
     dataset_tag: str,
     release_verified: bool,
     generated_at: datetime | None = None,
+    extra_files: Mapping[str, bytes] | None = None,
 ) -> dict[str, Any]:
-    """Write the static API for one release and return its manifest."""
+    """Write the static API for one release and return its manifest.
+
+    ``extra_files`` (for example the precomputed ``diffs/``) are written and listed in
+    the manifest like every other file, so ``verify_static_api`` covers them too.
+    """
 
     dataset = Dataset.open(dataset_path)
     info = dataset.info
@@ -179,6 +185,7 @@ def build_static_api(
 
         chapters = sorted(by_chapter)
         annex = _annex_status(connection)
+        nom_index: dict[str, set[str]] = defaultdict(set)
         for chapter in chapters:
             files[f"records/{chapter}.json"] = _dump(by_chapter[chapter])
             files[f"provenance/{chapter}.json"] = _dump(
@@ -190,9 +197,21 @@ def build_static_api(
                     for note in national_notes(connection, chapter)
                 ]
             )
-            files[f"regulations/{chapter}.json"] = _dump(
-                _regulations(connection, chapter, annex)
-            )
+            regulations = _regulations(connection, chapter, annex)
+            files[f"regulations/{chapter}.json"] = _dump(regulations)
+            for requirement in regulations["requirements"]:
+                nom_index[requirement["nom"].upper()].add(requirement["fraction8"])
+
+    files["nom-index.json"] = _dump(
+        {
+            "dataset_tag": dataset_tag,
+            "annex": annex,
+            "entries": [
+                {"nom": nom, "fractions": sorted(fractions)}
+                for nom, fractions in sorted(nom_index.items())
+            ],
+        }
+    )
 
     files["chapters.json"] = _dump(
         [
@@ -221,6 +240,11 @@ def build_static_api(
             "static_format": STATIC_FORMAT,
         }
     )
+
+    for name, content in (extra_files or {}).items():
+        if name in files:
+            raise ValueError(f"extra static file would replace {name}")
+        files[name] = content
 
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
