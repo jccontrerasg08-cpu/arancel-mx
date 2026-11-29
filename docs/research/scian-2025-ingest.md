@@ -28,4 +28,5 @@ Omit `--source-file` to download the official workbook. The builder verifies
 the full SHA, sheet names, headers, exact counts, uniqueness and code lengths
 before writing output. Consumers must distinguish `mapped` from
 `not_in_2025_source`; a later release can contain codes beyond the source's
-cutoff. This first step does not publish a live per-record SCIAN field.
+cutoff. The `lookup` function in the builder is a validation helper; this first
+step packages the compact map but does not publish a live per-record SCIAN field.

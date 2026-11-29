@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from importlib.resources import files
+import json
+
 import pytest
 
 from scripts.build_scian_crosswalk import lookup, validate_rows
@@ -29,3 +32,19 @@ def test_duplicate_and_invalid_classes_fail_closed() -> None:
         validate_rows([row, row], expected_counts={10: 2})
     with pytest.raises(ValueError, match="Invalid SCIAN class"):
         validate_rows([(row[0], row[1], None, "11292", row[4])], expected_counts={10: 1})
+
+
+def test_packaged_official_mapping_matches_source_contract() -> None:
+    data = json.loads(files("arancel_mx").joinpath("sources/scian_2025.json").read_text(encoding="utf-8"))
+    assert data["source"]["sha256"] == (
+        "50100ee65a3dd80aa57d1b413ae0b39cdd1267a6b3bf3326ca5121b9734674e0"
+    )
+    assert data["source"]["tigie_cutoff"] == "2025-10-31"
+    mapping = data["mappings"]
+    assert len(mapping) == 11_495
+    assert sum(len(code) == 8 for code in mapping) == 43
+    assert sum(len(code) == 10 for code in mapping) == 11_452
+    assert mapping["0101210100"] == "112920"
+    assert mapping["03019901"] == "112516"
+    assert "0301990101" not in mapping
+    assert data["classes"]["112920"] == "Explotación de équidos"
