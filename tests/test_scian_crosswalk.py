@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from importlib.resources import files
 import json
 
@@ -35,7 +36,11 @@ def test_duplicate_and_invalid_classes_fail_closed() -> None:
 
 
 def test_packaged_official_mapping_matches_source_contract() -> None:
-    data = json.loads(files("arancel_mx").joinpath("sources/scian_2025.json").read_text(encoding="utf-8"))
+    raw = files("arancel_mx").joinpath("sources/scian_2025.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == (
+        "fd8b8675c53e7872fdd9ad9665dab1310afc45059845a38218543d1e92272669"
+    )
+    data = json.loads(raw)
     assert data["source"]["sha256"] == (
         "50100ee65a3dd80aa57d1b413ae0b39cdd1267a6b3bf3326ca5121b9734674e0"
     )
