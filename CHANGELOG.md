@@ -60,6 +60,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Added
 
+- Record page: «Imprimir o guardar PDF» prints only the record (header, footer, tabs, filters and buttons hidden), opens collapsed sections such as the National Notes for the printout, writes link targets next to their text, and adds a footer with the page URL, the release and a not-official notice. Phase 2 of the record export RFC (#311).
+
 - Static data API: the pages build now compares the release it publishes with the previous published release and adds `diffs/index.json` and `diffs/<from>--<to>.json` (the same report as `arancel-mx data diff --format json`) to `/data/v1`, listed and hashed in the static manifest. Both releases must pass verification; if the previous one cannot be resolved the index records the reason and no diff is published, and data publication is never blocked. Decision 0005; release-diff RFC (#308).
 
 - CLI: `arancel-mx data diff --format markdown` renders the comparison report as a readable Spanish summary (not-a-legal-event notice, verification state, counts by change, a before/after table per code, auxiliary tables). A value that disappears is written as "sin valor", never 0, and release text is escaped. Release-diff RFC (#308).
