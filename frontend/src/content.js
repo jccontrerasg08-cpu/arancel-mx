@@ -155,6 +155,33 @@ export const FALLBACK_CHAPTERS = [
   { code: '01', description: 'Animales vivos', families: [{ code: '01.01', description: 'Caballos, asnos, mulos y burdéganos, vivos' }] },
 ];
 
+
+export const MOA_PROCESS_GUIDES = [
+  {
+    id: 'cove',
+    title: 'COVE: lectura guiada de la transmisión de valor',
+    context: 'La Ley Aduanera, artículo 59-A, pide transmitir información de valor y comercialización antes del despacho, conforme a reglas del SAT. La ayuda VUCEM describe el módulo; consulta la operación concreta en la fuente.',
+    steps: [
+      ['Ubica el documento de valor o equivalente y revisa los campos del módulo VUCEM.', 'https://www.ventanillaunica.gob.mx/vucem/Ayuda/SHCP/ComValElect/cve.html'],
+      ['Consulta la vía de captura que corresponda: portal o servicio web, y sus manuales publicados por VUCEM.', 'https://www.ventanillaunica.gob.mx/vucem/Manuales/shcp.html'],
+      ['Verifica la transmisión y conserva el acuse emitido; el artículo 59-A indica que se declare en el pedimento.', 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf#page=40'],
+    ],
+    limit: 'La ayuda del portal no sustituye las RGCE vigentes ni determina si una operación queda exceptuada.',
+  },
+  {
+    id: 'prevalidacion',
+    title: 'Prevalidación: recorrido documental del pedimento',
+    context: 'El artículo 16-A define la comprobación sintáctica, catalogógica, estructural y normativa por prestadores autorizados, antes de transmitir el pedimento. Los lineamientos de ANAM describen el flujo técnico del prestador.',
+    steps: [
+      ['Revisa el artículo 16-A y la versión aplicable de las RGCE antes de preparar los datos del pedimento.', 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf#page=15'],
+      ['Identifica al prestador autorizado y consulta el alcance de su proceso técnico en los lineamientos de ANAM.', 'https://anam.gob.mx/wp-content/uploads/2023/11/Lineamientos_prevalidadores_2022.pdf#page=7'],
+      ['Distingue la comprobación y el código de aceptación de una resolución favorable o de la revisión de fondo.', 'https://www.anam.gob.mx/wp-content/uploads/2022/05/Manual-de-Operacion-Aduanera-MOA-may2022.pdf#page=474'],
+    ],
+    limit: 'El MOA PDF está fechado mayo de 2022 y ANAM avisa que el manual está en actualización. Verifica la norma y el sistema actuales antes de operar.',
+  },
+];
+export const MOA_GUIDE_SOURCE_REVIEW = '2026-12-03';
+
 export const MOA_GROUPS = [
   ['01', 'Actuaciones previas al despacho', 'Consulta las referencias del manual antes de la operación de despacho.', OFFICIAL_LINKS.anamMoa],
   ['02', 'Despacho aduanero', 'Navega el bloque oficial de actividades de despacho.', OFFICIAL_LINKS.anamMoa],

@@ -9,6 +9,8 @@ import {
   FALLBACK_CHAPTERS,
   FALLBACK_SECTIONS,
   MOA_GROUPS,
+  MOA_PROCESS_GUIDES,
+  MOA_GUIDE_SOURCE_REVIEW,
   OFFICIAL_LINKS,
   WIKI_REFERENCES,
 } from './content.js';
@@ -466,7 +468,7 @@ export function ChangesPage() {
   const { language } = useLocale();
   return <Suspense fallback={<p className="status" role="status">{localize(language, 'Cargando los cambios publicados en el DOF…', 'Loading the changes published in the DOF…')}</p>}><DofChangesPage /></Suspense>;
 }
-export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamMoa}>Abrir Manual de ANAM</External><External href={OFFICIAL_LINKS.anamMoaPdf}>Ver documento enlazado por ANAM</External><External href={OFFICIAL_LINKS.anamMoaNotice}>Leer aviso oficial</External></div></PageHero><section className="card-grid">{MOA_GROUPS.map(([number, title, description, href]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente oficial</External></article>)}</section><section className="source-strip"><h2>Marco jurídico y versión</h2><External href={OFFICIAL_LINKS.law}>Ley Aduanera</External><External href={OFFICIAL_LINKS.anamNormativity}>Normatividad ANAM</External></section></>;
+export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamMoa}>Abrir Manual de ANAM</External><External href={OFFICIAL_LINKS.anamMoaPdf}>Ver documento enlazado por ANAM</External><External href={OFFICIAL_LINKS.anamMoaNotice}>Leer aviso oficial</External></div></PageHero><section className="card-grid">{MOA_GROUPS.map(([number, title, description, href]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente oficial</External></article>)}</section><section className="data-section" aria-labelledby="moa-process-title" data-testid="moa-process-guides"><h2 id="moa-process-title">COVE y prevalidación, paso a paso en las fuentes</h2><p>Rutas de lectura consultadas el <time dateTime={MOA_GUIDE_SOURCE_REVIEW}>{MOA_GUIDE_SOURCE_REVIEW}</time>. El texto de la Ley Aduanera enlazado indica última reforma DOF 23-10-2026; comprueba la versión actual antes de usar cada guía.</p><div className="card-grid">{MOA_PROCESS_GUIDES.map((guide) => <article key={guide.id}><h3>{guide.title}</h3><p>{guide.context}</p><ol>{guide.steps.map(([step, href]) => <li key={href}>{step} <External href={href}>Fuente oficial</External></li>)}</ol><p>{guide.limit}</p></article>)}</div></section><section className="source-strip"><h2>Marco jurídico y versión</h2><External href={OFFICIAL_LINKS.law}>Ley Aduanera</External><External href={OFFICIAL_LINKS.anamNormativity}>Normatividad ANAM</External></section></>;
 }
 
 export function WikiPage() { return <><PageHero page={EDITORIAL_PAGES['/wiki']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamNormativity}>Abrir normatividad ANAM</External><External href={OFFICIAL_LINKS.anamGlossary}>Abrir glosario ANAM</External></div></PageHero><section className="card-grid">{WIKI_REFERENCES.map(([category, title, description, href]) => <article key={title}><span>{category}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente</External></article>)}</section><aside className="example-note"><h2>Cómo usar esta wiki</h2><p>Lee la fuente primaria completa y verifica su vigencia antes de usarla como contexto.</p><Link to="/glossary">Explorar glosario</Link></aside></>;
