@@ -74,28 +74,41 @@ export function CommandPalette() {
   }, [open]);
 
   const candidate = query.trim();
+  const nomCandidate = /^NOM(?:-[A-Z0-9/-]*)?$/iu.test(candidate);
   useEffect(() => {
     if (!open || !candidate) return undefined;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      dataClient.request(`/v1/search?q=${encodeURIComponent(candidate)}&limit=8`, controller.signal)
-        .then((found) => selectPrimarySearchResults(found, candidate).slice(0, 8))
-        .catch(() => searchExampleRecords(candidate).slice(0, 8))
-        .then((results) => {
-          if (!controller.signal.aborted) setSearch({ candidate, results });
-        });
+      if (nomCandidate) {
+        dataClient.nomSearch(candidate, 8, controller.signal)
+          .then((found) => {
+            if (!controller.signal.aborted) setSearch({ candidate, results: ['available', 'carried_forward'].includes(found.annex?.status) ? found.entries.map((entry) => ({
+              href: `/app?q=${encodeURIComponent(entry.nom)}`, label: entry.nom, kind: 'nom', count: entry.fractions.length,
+            })) : [], nomStatus: found.annex?.status });
+          })
+          .catch(() => {
+            if (!controller.signal.aborted) setSearch({ candidate, results: [], nomStatus: 'unavailable' });
+          });
+      } else {
+        dataClient.request(`/v1/search?q=${encodeURIComponent(candidate)}&limit=8`, controller.signal)
+          .then((found) => selectPrimarySearchResults(found, candidate).slice(0, 8))
+          .catch(() => searchExampleRecords(candidate).slice(0, 8))
+          .then((results) => {
+            if (!controller.signal.aborted) setSearch({ candidate, results });
+          });
+      }
     }, 150);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [open, candidate]);
+  }, [open, candidate, nomCandidate]);
 
   const loading = Boolean(candidate && search?.candidate !== candidate);
   const items = useMemo(() => {
     const commands = findPaletteCommands(candidate, copy.navigation);
     const source = candidate ? (search?.candidate === candidate ? search.results : []) : VERIFIED_EXAMPLES;
-    const records = source.map((entry) => entry.record || entry).filter((record) => record?.code);
+    const records = source.map((entry) => entry.record || entry).filter((item) => item?.code || item?.kind === 'nom');
     return [...commands, ...records];
   }, [candidate, copy.navigation, search]);
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
@@ -156,11 +169,11 @@ export function CommandPalette() {
         {loading && !items.length && [0, 1, 2].map((row) => <li key={row} className="palette__skeleton" aria-hidden="true"><span/><span/></li>)}
         {items.map((item, index) => <li key={item.href || item.code} id={`palette-option-${index}`} role="option" aria-selected={index === activeIndex} className={index === activeIndex ? 'is-active' : undefined} onMouseEnter={() => setActive(index)} onClick={() => choose(index)}>
           {item.href
-            ? <span><strong>{item.label}</strong><small>{t('Ir a una página', 'Go to a page')}</small></span>
+            ? <span><strong>{item.label}</strong><small>{item.kind === 'nom' ? t(`${item.count} fracciones listadas en el Anexo 2.4.1`, `${item.count} fractions listed in Annex 2.4.1`) : t('Ir a una página', 'Go to a page')}</small></span>
             : <><code>{formatCode(item.code)}</code><span><strong>{item.description}</strong><small>{levelName(item.code)}</small></span></>}
         </li>)}
       </ul>
-      {searching && !loading && !items.length && <p className="palette__empty">{t('Sin resultados. Pulsa Enter para buscar en el explorador.', 'No results. Press Enter to search in the explorer.')}</p>}
+      {searching && !loading && !items.length && <p className="palette__empty">{nomCandidate ? search?.nomStatus === 'available' || search?.nomStatus === 'carried_forward' ? t('Sin coincidencias en el índice del Anexo 2.4.1 de esta release.', 'No matches in this release’s Annex 2.4.1 index.') : t('Índice NOM no disponible en esta release; no se puede concluir aplicabilidad.', 'NOM index unavailable for this release; applicability cannot be determined.') : t('Sin resultados. Pulsa Enter para buscar en el explorador.', 'No results. Press Enter to search in the explorer.')}</p>}
       <p className="palette__hint"><kbd>↑</kbd><kbd>↓</kbd> {t('moverse', 'move')} · <kbd>Enter</kbd> {t('abrir', 'open')} · <kbd>Esc</kbd> {t('cerrar', 'close')}</p>
       <div className="sr-only" aria-live="polite">{searching && (!loading || items.length) ? `${items.length} ${t('resultados', 'results')}` : ''}</div>
     </div>

@@ -137,6 +137,18 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     return { annex: index.annex, fractions: item?.fractions ?? [], dataset_tag: index.dataset_tag };
   };
 
+  // Prefix suggestions use the same release-bound Annex 2.4.1 index as exact lookup.
+  const nomSearch = async (prefix, limit = 8, signal) => {
+    const canonical = String(prefix ?? '').trim().toUpperCase();
+    if (!/^NOM(?:-[A-Z0-9/-]*)?$/u.test(canonical) || !Number.isInteger(limit) || limit <= 0) {
+      throw new StaticApiError(422, 'invalid NOM search');
+    }
+    const index = await json('nom-index.json', signal);
+    if (!index) return { annex: { status: 'not_included' }, entries: [], total: 0, dataset_tag: null };
+    const matches = index.entries.filter((entry) => entry.nom.startsWith(canonical));
+    return { annex: index.annex, entries: matches.slice(0, limit), total: matches.length, dataset_tag: index.dataset_tag };
+  };
+
   const provenance = async (code, signal) => {
     const record = await lookup(code, signal);
     const data = (await json(`provenance/${record.code.slice(0, 2)}.json`, signal)) || { sources: {}, links: {} };
@@ -253,5 +265,5 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     throw new StaticApiError(404, `unknown path: ${path}`);
   };
 
-  return { request, lookup, ficha, parent, children, siblings, regulations, nomLookup, provenance, nationalNotes, search, suggest };
+  return { request, lookup, ficha, parent, children, siblings, regulations, nomLookup, nomSearch, provenance, nationalNotes, search, suggest };
 }
