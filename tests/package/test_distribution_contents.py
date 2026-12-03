@@ -47,6 +47,7 @@ def test_wheel_contains_public_runtime_contract(distributions: tuple[Path, Path]
         "arancel_mx/sources/legal_instruments.json",
         "arancel_mx/sources/rate_corrections.json",
         "arancel_mx/sources/description_corrections.json",
+        "arancel_mx/sources/scian_2025.json",
         "arancel_mx/py.typed",
     }
     assert required <= names
@@ -78,6 +79,7 @@ def test_wheel_excludes_repository_and_dataset_payloads(distributions: tuple[Pat
         "arancel_mx/sources/description_corrections.json",
         "arancel_mx/sources/legal_instruments.json",
         "arancel_mx/sources/rate_corrections.json",
+        "arancel_mx/sources/scian_2025.json",
         "arancel_mx/sources/source_registry.json",
     ]
 
