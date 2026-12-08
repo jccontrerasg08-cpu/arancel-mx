@@ -19,6 +19,10 @@ librt==0.16.0
 mypy==2.4.1
 mypy_extensions==1.1.0
 openpyxl==3.1.5
+# Keep FastAPI request logging on the API/SDK pair verified by the offline suite.
+opentelemetry-api==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp-proto-http==1.46.1
 packaging==26.3
 pathspec==1.1.1
 pluggy==1.7.0
