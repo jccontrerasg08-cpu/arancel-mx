@@ -106,16 +106,22 @@ def test_ci_probes_declared_duckdb_floor_in_isolated_environment():
     assert "/tmp/arancel-duckdb-1.1.0/bin/python scripts/check_duckdb_compat.py" in workflow
 
 
-def test_dependabot_updates_python_and_actions_weekly_without_credentials():
+def test_dependabot_updates_all_ecosystems_weekly_without_credentials():
     assert DEPENDABOT.is_file()
     config = DEPENDABOT.read_text(encoding="utf-8")
 
     assert re.search(r"^version:\s*2\s*$", config, re.MULTILINE)
-    assert config.count('package-ecosystem: "pip"') == 1
-    assert config.count('package-ecosystem: "github-actions"') == 1
-    assert config.count("interval: weekly") == 2
-    assert config.count("day: monday") == 2
-    assert config.count("open-pull-requests-limit: 5") == 2
+    blocks = config.split('  - package-ecosystem: ')[1:]
+    assert sorted(block.splitlines()[0] for block in blocks) == [
+        '"github-actions"', '"npm"', '"pip"'
+    ]
+    for block in blocks:
+        assert "interval: weekly" in block
+        assert "day: monday" in block
+        assert "open-pull-requests-limit: 5" in block
+        if block.startswith('"npm"'):
+            assert 'directory: "/"' in block
+            assert "default-days: 7" in block
     assert "labels:" not in config
 
     lowered = config.lower()
