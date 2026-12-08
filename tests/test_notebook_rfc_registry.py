@@ -30,7 +30,7 @@ def test_feature_registry_complete_and_referentially_sound() -> None:
             "https://github.com/jccontrerasg08-cpu/arancel-mx/pull/"
             + str(feature["pr_number"])
         )
-        assert feature["state"] == "draft_specification_no_code"
+        assert feature["status"] == "draft_specification_no_code"
         assert feature["rfc_path"].startswith("docs/rfcs/notebooklm-2026/")
         assert feature["capabilities"]
 
