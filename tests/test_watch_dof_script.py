@@ -92,13 +92,13 @@ def test_unreachable_days_are_recorded_without_hiding_others() -> None:
 
     result = watch_dof.watch(flaky, today=date(2026, 10, 16), days=4, client=None)
 
-    assert result["status"] == "ok"
+    assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-15"
     assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
     assert result["issues_created_for"] == []
 
 
-def test_watch_fails_only_when_no_day_could_be_checked(
+def test_watch_fails_when_no_day_could_be_checked(
     tmp_path: Path, monkeypatch
 ) -> None:
     def down(day: date) -> dict:
@@ -121,3 +121,33 @@ def test_watch_fails_only_when_no_day_could_be_checked(
         == 1
     )
     assert json.loads(result_path.read_text(encoding="utf-8"))["status"] == "failed"
+
+
+def test_known_notes_reads_second_page() -> None:
+    class PaginatedClient(FakeClient):
+        def request_json(self, method, path, json=None):
+            if path.endswith("page=1"):
+                return [{"body": ""}] * 100
+            if path.endswith("page=2"):
+                return [{"body": "<!-- arancel-mx-dof-note:5800977 -->"}]
+            return super().request_json(method, path, json)
+
+    result = watch_dof.watch(
+        _fetch, today=date(2026, 10, 13), days=1, client=PaginatedClient()
+    )
+    assert result["issues_created_for"] == []
+
+
+def test_partial_outage_returns_nonzero(tmp_path, monkeypatch) -> None:
+    def flaky(day):
+        if day == date(2026, 10, 15):
+            raise ConnectionError("reset")
+        return _fetch(day)
+
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", flaky)
+    result_path = tmp_path / "watch.json"
+    assert watch_dof.main([
+        "--days", "2", "--today", "2026-10-16",
+        "--result", str(result_path), "--dry-run",
+    ]) == 1
+    assert json.loads(result_path.read_text(encoding="utf-8"))["status"] == "degraded"
