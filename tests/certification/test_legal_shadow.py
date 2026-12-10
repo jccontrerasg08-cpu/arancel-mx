@@ -69,3 +69,13 @@ def test_fingerprint_is_order_independent_and_validated():
         deterministic_fingerprint({})
     with pytest.raises(ValueError, match="fingerprint"):
         verify_shadow_accounting([], [], fingerprint="not-a-sha")
+
+
+def test_zero_operations_have_unknown_coverage_not_vacuous_success():
+    report = verify_shadow_accounting([], [], fingerprint=SHA)
+    assert report["operations_expected"] == 0
+    assert report["operations_accounted"] == 0
+    assert report["coverage"] is None
+    assert report["complete"] is True
+    assert report["release_gate_passed"] is False
+    assert report["publishable"] is False
