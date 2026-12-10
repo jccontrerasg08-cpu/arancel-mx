@@ -46,7 +46,7 @@ class DiscoveryEvent:
     ) -> "DiscoveryEvent":
         if status not in VALID_STATUSES:
             raise ValueError(f"unsupported discovery status: {status}")
-        payload = {
+        payload: dict[str, Any] = {
             "day": day.isoformat(),
             "status": status,
             "editions": sorted(set(editions)),
