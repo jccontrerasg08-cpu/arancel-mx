@@ -383,3 +383,18 @@ def test_the_nom_annex_canary_installs_the_pdf_reader():
     assert '-e ".[maintainer]"' in text or '-e ".[dev]"' in text, (
         "the annex reader imports PyMuPDF, which only the maintainer and dev extras install"
     )
+
+
+def test_dof_ledger_restore_uses_latest_completed_run_with_an_artifact():
+    text = (WORKFLOWS / "official-data-pipeline.yml").read_text(encoding="utf-8")
+    restore = text.split("Restore durable DOF discovery ledger", 1)[1].split(
+        "# Daily DOF watch", 1
+    )[0]
+    assert "--status completed" in restore
+    assert "for candidate_run" not in restore  # iteration is a streaming while-read loop
+    assert "while IFS= read -r candidate_run" in restore
+    assert "select(.name == \\"dof-ledger\\" and .expired == false)" in restore
+    assert 'if [ "$artifact_count" -gt 0 ]; then' in restore
+    assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
+    assert 'test -s out/dof-ledger.jsonl' in restore
+    assert "No prior DOF ledger artifact found in the last 20 completed runs" in restore
