@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+import hashlib
 import re
-from typing import Iterable
+from typing import Iterable, Mapping
 
 
 @dataclass(frozen=True)
@@ -132,3 +133,27 @@ def replay_transitions(
         if len(code) == 10 and code[:8] not in state:
             raise ValueError(f"Orphan NICO after replay: {code}")
     return tuple(state[code] for code in sorted(state))
+
+
+def reconcile_verified_transitions(
+    baseline: Iterable[TariffState],
+    observed: Iterable[TariffState],
+    transitions: Iterable[LegalTransition],
+    evidence: Mapping[str, bytes],
+    *,
+    baseline_on: date,
+    as_of: date,
+) -> tuple[Difference, ...]:
+    """Verify captured bytes, replay changes and compare the candidate.
+
+    Evidence integrity is necessary but does not certify legal interpretation.
+    """
+    operations = tuple(transitions)
+    for digest in {op.source_sha256 for op in operations}:
+        document = evidence.get(digest)
+        if not document or hashlib.sha256(document).hexdigest() != digest:
+            raise ValueError(f"Missing or corrupted legal evidence: {digest}")
+    expected = replay_transitions(
+        baseline, operations, baseline_on=baseline_on, as_of=as_of
+    )
+    return compare_snapshots(expected, observed)
