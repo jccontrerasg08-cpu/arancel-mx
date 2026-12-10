@@ -385,15 +385,16 @@ def test_the_nom_annex_canary_installs_the_pdf_reader():
     )
 
 
-def test_dof_ledger_restore_uses_latest_completed_run_with_an_artifact():
+def test_dof_ledger_restore_searches_all_retained_artifacts():
     text = (WORKFLOWS / "official-data-pipeline.yml").read_text(encoding="utf-8")
     restore = text.split("Restore durable DOF discovery ledger", 1)[1].split(
         "# Daily DOF watch", 1
     )[0]
-    assert "--status completed" in restore
-    assert "while IFS= read -r candidate_run" in restore
+    assert "gh api --paginate" in restore
+    assert "actions/artifacts?per_page=100" in restore
     assert 'select(.name == "dof-ledger" and .expired == false)' in restore
-    assert 'if [ "$artifact_count" -gt 0 ]; then' in restore
+    assert "sort -r | head -n 1" in restore
     assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
     assert 'test -s out/dof-ledger.jsonl' in restore
-    assert "No prior DOF ledger artifact found in the last 20 completed runs" in restore
+    assert "No retained DOF ledger artifact found" in restore
+    assert "--limit 20" not in restore
