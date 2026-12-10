@@ -119,7 +119,7 @@ def parse_notes(payload: Mapping[str, Any]) -> tuple[DofNote, ...]:
         if not isinstance(items, list):
             raise ValueError(f"SIDOF edition {key} must be a list")
         for item in items:
-            if not isinstance(item, Mapping) or not str(item.get("titulo") or "").strip():
+            if not isinstance(item, Mapping) or not {"codNota", "codDiario", "fecha"}.issubset(item):
                 raise ValueError(f"SIDOF edition {key} contains an invalid note")
             page = item.get("pagina")
             notes.append(
