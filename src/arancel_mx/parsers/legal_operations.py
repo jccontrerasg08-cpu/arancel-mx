@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 from typing import Any, Mapping
+from urllib.parse import urlsplit
 
 OPERATION_KINDS = frozenset({
     "CREATE_FRACTION", "DELETE_FRACTION", "UPDATE_IGI", "UPDATE_IGE",
@@ -105,6 +106,14 @@ def create_operation(
     for name, value in required.items():
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} is required")
+    parsed_source = urlsplit(source_url)
+    if (
+        parsed_source.scheme != "https"
+        or not parsed_source.hostname
+        or parsed_source.username is not None
+        or parsed_source.password is not None
+    ):
+        raise ValueError("source_url must be an HTTPS URL without embedded credentials")
     if not isinstance(note_id, int) or isinstance(note_id, bool) or note_id <= 0:
         raise ValueError("note_id must be a positive integer")
     if not _SHA256.fullmatch(sha256):
