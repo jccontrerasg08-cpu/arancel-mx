@@ -368,7 +368,7 @@ jobs:
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
 
-      # Restore the last successful ledger artifact; absence on the first run is expected.
+      # Restore the newest available ledger artifact; absence on the first run is expected.
       - name: Restore durable DOF discovery ledger
         env:
           GH_TOKEN: ${{ github.token }}
