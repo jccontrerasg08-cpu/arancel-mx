@@ -132,7 +132,10 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     const record = await lookup(code, signal);
     const fraction = record.code.slice(0, 8);
     if (record.code.length < 8) return { requirements: [], sources: {}, annex: null };
-    const data = (await json(`regulations/${record.code.slice(0, 2)}.json`, signal)) || { sources: {}, requirements: [], annex: null };
+    const data = await json(`regulations/${record.code.slice(0, 2)}.json`, signal);
+    if (!data || !Array.isArray(data.requirements) || !data.sources) {
+      throw new StaticApiError(503, 'Regulatory data unavailable');
+    }
     const requirements = data.requirements.filter((item) => item.fraction8 === fraction);
     const sources = {};
     for (const item of requirements) sources[item.source_document_id] = data.sources[item.source_document_id];
