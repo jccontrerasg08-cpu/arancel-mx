@@ -264,3 +264,26 @@ def test_watch_backfills_one_window_without_reporting_a_gap_as_success(tmp_path)
     assert second["days_checked"] == ["2026-10-17", "2026-10-15"]
     assert second["status"] == "ok"
     assert ledger.confirmed_checkpoint() == date(2026, 10, 17)
+
+
+def test_watch_rotates_old_failed_dates_within_a_bounded_retry_budget(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    first = date(2026, 10, 13)
+    second = date(2026, 10, 14)
+    for day in (first, second):
+        ledger.append(day=day, status="failed")
+
+    def source(day):
+        if day == first:
+            raise ConnectionError("old outage persists")
+        return {"messageCode": 200, "response": "OK", "NotasMatutinas": []}
+
+    result = watch_dof.watch(source, today=date(2026, 10, 15), days=1, client=None, ledger=ledger)
+    assert result["status"] == "degraded"
+    assert [record["date"] for record in result["failures"]] == [first.isoformat()]
+    assert result["backfill_remaining"] is True
+
+    result = watch_dof.watch(source, today=date(2026, 10, 16), days=1, client=None, ledger=ledger)
+    assert result["days_checked"] == ["2026-10-16", second.isoformat()]
+    assert result["status"] == "degraded"
+    assert result["backfill_remaining"] is True

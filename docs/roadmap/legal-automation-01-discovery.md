@@ -28,6 +28,8 @@ restauración falla. Solo la primera corrida de una rama inicia sin historial.
 El ensayo consulta SIDOF sin credenciales de escritura, no crea issues y no
 ejecuta la publicación oficial. Los artefactos se guardan durante 30 días.
 Si hubo una pausa, el watcher selecciona los huecos más antiguos, hasta
-una ventana adicional por corrida. El resultado indica si el atraso persiste.
+una ventana adicional por corrida. Los reintentos automáticos de fechas fallidas
+fuera de la ventana también se acotan y rotan según el último intento. El
+resultado indica si el atraso persiste.
 La pérdida de un artefacto requiere recuperar y verificar una copia antes
 de reanudar la cadena. No equivale a empezar un registro nuevo.

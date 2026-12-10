@@ -20,7 +20,7 @@ from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from arancel_mx.sources.dof_ledger import DiscoveryLedger
+from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import (
     build_official_session,
     decode_fetched_text,
@@ -142,10 +142,20 @@ def watch(
     days_to_retry = set(retry_days)
     backfill_remaining = False
     if ledger is not None:
-        latest_by_day = {date.fromisoformat(event.day): event for event in ledger.read()}
-        days_to_retry.update(
-            day for day, event in latest_by_day.items() if event.status != "complete"
+        latest_by_day: dict[date, DiscoveryEvent] = {}
+        for event in ledger.read():
+            day = date.fromisoformat(event.day)
+            if day > today:
+                raise ValueError("Discovery ledger contains a future date")
+            # Renew insertion order so repeated failures go behind older attempts.
+            latest_by_day.pop(day, None)
+            latest_by_day[day] = event
+        pending = (
+            day for day, event in latest_by_day.items()
+            if event.status != "complete" and day not in recent_days and day not in days_to_retry
         )
+        days_to_retry.update(islice(pending, days))
+        backfill_remaining = next(pending, None) is not None
         if latest_by_day and recent_days:
             first_observed = min(latest_by_day)
             first_recent = min(recent_days)
@@ -153,9 +163,10 @@ def watch(
                 day
                 for ordinal in range(first_observed.toordinal(), first_recent.toordinal())
                 if (day := date.fromordinal(ordinal)) not in latest_by_day
+                and day not in days_to_retry
             )
             days_to_retry.update(islice(missing, days))
-            backfill_remaining = next(missing, None) is not None
+            backfill_remaining |= next(missing, None) is not None
     if any(day > today for day in days_to_retry):
         raise ValueError("Retry date is in the future")
     for day in sorted(recent_days | days_to_retry, reverse=True):
