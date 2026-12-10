@@ -55,7 +55,7 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
   const json = (name, signal) => {
     if (!cache.has(name)) {
       const request = fetchImpl(`${base}/${name}`, { signal, headers: { Accept: 'application/json' } }).then((response) => {
-        if (response.status === 404) return null;
+        if (response.status === 404) { cache.delete(name); return null; }
         if (!response.ok) throw new StaticApiError(response.status, `Request failed (${response.status})`);
         return response.json();
       });
@@ -65,7 +65,16 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     return cache.get(name);
   };
 
-  const chapterRecords = async (chapter, signal) => (await json(`records/${chapter}.json`, signal)) || [];
+  const chapterRecords = async (chapter, signal) => {
+    const records = await json(`records/${chapter}.json`, signal);
+    if (Array.isArray(records)) return records;
+    if (records !== null) throw new StaticApiError(503, 'Invalid chapter data');
+    const chapters = await json('chapters.json', signal);
+    if (!Array.isArray(chapters)) throw new StaticApiError(503, 'Chapter index unavailable');
+    // A missing asset is not evidence that a tariff code does not exist.
+    // Fail closed until the release's chapter inventory is verified.
+    throw new StaticApiError(503, `Chapter data unavailable: ${chapter}`);
+  };
 
   const lookup = async (code, signal) => {
     const normalized = normalizeCode(code);
