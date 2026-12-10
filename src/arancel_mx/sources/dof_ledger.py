@@ -86,7 +86,10 @@ class DiscoveryLedger:
         for line_number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
             try:
                 record = json.loads(line)
-                payload = {k: record[k] for k in ("day", "status", "editions", "notes", "failures", "previous_hash")}
+                payload: dict[str, Any] = {
+                    k: record[k]
+                    for k in ("day", "status", "editions", "notes", "failures", "previous_hash")
+                }
                 day = date.fromisoformat(payload["day"])
                 if payload["status"] not in VALID_STATUSES:
                     raise ValueError("invalid status")
