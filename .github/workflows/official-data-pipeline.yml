@@ -346,6 +346,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read # restore the prior immutable DOF ledger artifact
       contents: read
       issues: write # only this job may open, update, or close the automation alert
     steps:
@@ -367,6 +368,19 @@ jobs:
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
 
+      # Restore the last successful ledger artifact; absence on the first run is expected.
+      - name: Restore durable DOF discovery ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          previous_run="$(gh run list --workflow official-data-pipeline.yml --branch main --status success --limit 20 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$previous_run" ]; then
+            gh run download "$previous_run" --name dof-ledger --dir out || echo "::warning::No prior DOF ledger artifact; starting a new chain."
+          fi
+
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
       # note for human review; outside production runs it only reports.
       - name: Watch the DOF for tariff instruments
@@ -377,9 +391,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PRODUCTION_RUN" = "true" ]; then
-            python -m scripts.watch_dof --days 7 --result out/dof-watch.json
+            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json
           else
-            python -m scripts.watch_dof --days 7 --result out/dof-watch.json --dry-run
+            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json --dry-run
           fi
 
       # Keep the bounded DOF result available even when the watcher exits non-zero.
@@ -390,6 +404,15 @@ jobs:
           name: dof-watch-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/dof-watch.json
           if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload durable DOF discovery ledger
+        if: always() && hashFiles('out/dof-ledger.jsonl') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dof-ledger
+          path: out/dof-ledger.jsonl
+          if-no-files-found: error
           retention-days: 90
 
       - name: Dry-run notification boundary
