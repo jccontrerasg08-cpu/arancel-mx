@@ -82,7 +82,6 @@ class DiscoveryLedger:
             return []
         events: list[DiscoveryEvent] = []
         previous = GENESIS
-        seen_days: set[str] = set()
         for line_number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
             try:
                 record = json.loads(line)
@@ -95,8 +94,6 @@ class DiscoveryLedger:
                     raise ValueError("invalid status")
                 if payload["previous_hash"] != previous:
                     raise ValueError("broken hash-chain predecessor")
-                if payload["day"] in seen_days:
-                    raise ValueError("duplicate day")
                 expected = _digest(payload)
                 if record.get("event_hash") != expected:
                     raise ValueError("event hash mismatch")
@@ -112,7 +109,6 @@ class DiscoveryLedger:
             except Exception as exc:
                 raise ValueError(f"invalid discovery ledger line {line_number}: {exc}") from exc
             events.append(event)
-            seen_days.add(event.day)
             previous = event.event_hash
         return events
 
@@ -121,8 +117,9 @@ class DiscoveryLedger:
         notes: Iterable[Mapping[str, Any]] = (), failures: Iterable[Mapping[str, str]] = (),
     ) -> DiscoveryEvent:
         events = self.read()
-        if events and day <= date.fromisoformat(events[-1].day):
-            raise ValueError("ledger days must be appended in strictly increasing order")
+        # Rechecks and late discoveries are new immutable events, not edits to
+        # earlier evidence. Event order is the append order; day order is resolved
+        # separately when calculating the checkpoint.
         event = DiscoveryEvent.create(
             day=day, status=status, editions=editions, notes=notes, failures=failures,
             previous_hash=events[-1].event_hash if events else GENESIS,
@@ -152,10 +149,17 @@ class DiscoveryLedger:
         events = self.read()
         if not events:
             return None
-        ordered = sorted(events, key=lambda event: event.day)
+        # The last event for a date is its current discovery outcome. Earlier
+        # attempts remain in the hash chain for audit/replay, while a successful
+        # retry can close a previously degraded day without rewriting history.
+        latest_by_day: dict[str, DiscoveryEvent] = {}
+        for event in events:
+            latest_by_day[event.day] = event
+
         checkpoint: date | None = None
-        for event in ordered:
-            current = date.fromisoformat(event.day)
+        for day_text in sorted(latest_by_day):
+            current = date.fromisoformat(day_text)
+            event = latest_by_day[day_text]
             if event.status != "complete":
                 break
             if checkpoint is not None and current != checkpoint + timedelta(days=1):
