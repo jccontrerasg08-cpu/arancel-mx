@@ -378,7 +378,15 @@ jobs:
           mkdir -p out
           previous_run="$(gh run list --workflow official-data-pipeline.yml --branch main --status success --limit 20 --json databaseId --jq '.[0].databaseId // empty')"
           if [ -n "$previous_run" ]; then
-            gh run download "$previous_run" --name dof-ledger --dir out || echo "::warning::No prior DOF ledger artifact; starting a new chain."
+            artifact_count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$previous_run/artifacts" --jq '[.artifacts[] | select(.name == "dof-ledger" and .expired == false)] | length')"
+            if [ "$artifact_count" = "0" ]; then
+              echo "::warning::No prior DOF ledger artifact; starting a new chain."
+            else
+              # If the artifact exists, download/authentication/corruption errors must fail
+              # closed. Treating them as bootstrap would silently discard discovery history.
+              gh run download "$previous_run" --name dof-ledger --dir out
+              test -s out/dof-ledger.jsonl
+            fi
           fi
 
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
