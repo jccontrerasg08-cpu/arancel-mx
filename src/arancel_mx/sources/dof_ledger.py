@@ -14,7 +14,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, cast
 
 GENESIS = "0" * 64
 VALID_STATUSES = {"complete", "degraded", "failed"}
@@ -98,9 +98,12 @@ class DiscoveryLedger:
                 if record.get("event_hash") != expected:
                     raise ValueError("event hash mismatch")
                 event = DiscoveryEvent(
-                    day=day.isoformat(), status=payload["status"],
-                    editions=tuple(payload["editions"]), notes=tuple(payload["notes"]),
-                    failures=tuple(payload["failures"]), previous_hash=previous,
+                    day=day.isoformat(),
+                    status=cast(str, payload["status"]),
+                    editions=tuple(cast(list[str], payload["editions"])),
+                    notes=tuple(cast(list[Mapping[str, Any]], payload["notes"])),
+                    failures=tuple(cast(list[Mapping[str, str]], payload["failures"])),
+                    previous_hash=previous,
                     event_hash=expected,
                 )
             except Exception as exc:
