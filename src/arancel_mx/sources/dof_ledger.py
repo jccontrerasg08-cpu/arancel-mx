@@ -7,7 +7,7 @@ store; this module never treats a runner-local file as durable storage by itself
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, timedelta
 import hashlib
 import json
