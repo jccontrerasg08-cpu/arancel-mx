@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import date
+import hashlib
 
 import pytest
 
@@ -8,6 +9,7 @@ from arancel_mx.pipeline.semantic_reconciliation import (
     LegalTransition,
     TariffState,
     compare_snapshots,
+    reconcile_verified_transitions,
     replay_transitions,
 )
 
@@ -101,4 +103,34 @@ def test_replay_rejects_orphan_nico() -> None:
             [replace(OP, after=None)],
             baseline_on=BASELINE,
             as_of=EFFECTIVE,
+        )
+
+
+DOCUMENT = b"synthetic evidence for unit testing"
+DIGEST = hashlib.sha256(DOCUMENT).hexdigest()
+VERIFIED_OP = replace(OP, source_sha256=DIGEST)
+
+
+def test_verified_reconciliation_detects_stale_snapshot() -> None:
+    assert reconcile_verified_transitions(
+        [BASE], [BASE], [VERIFIED_OP], {DIGEST: DOCUMENT},
+        baseline_on=BASELINE, as_of=EFFECTIVE,
+    ) == (Difference(BASE.code, "igi", "15", "156"),)
+
+
+def test_verified_reconciliation_accepts_matching_snapshot() -> None:
+    assert reconcile_verified_transitions(
+        [BASE], [CHANGED], [VERIFIED_OP], {DIGEST: DOCUMENT},
+        baseline_on=BASELINE, as_of=EFFECTIVE,
+    ) == ()
+
+
+@pytest.mark.parametrize("evidence", [{}, {DIGEST: b"corrupt"}])
+def test_verified_reconciliation_rejects_invalid_evidence(
+    evidence: dict[str, bytes],
+) -> None:
+    with pytest.raises(ValueError, match="Missing or corrupted"):
+        reconcile_verified_transitions(
+            [BASE], [CHANGED], [VERIFIED_OP], evidence,
+            baseline_on=BASELINE, as_of=EFFECTIVE,
         )
