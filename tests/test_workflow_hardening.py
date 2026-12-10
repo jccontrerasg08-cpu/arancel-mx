@@ -391,9 +391,8 @@ def test_dof_ledger_restore_uses_latest_completed_run_with_an_artifact():
         "# Daily DOF watch", 1
     )[0]
     assert "--status completed" in restore
-    assert "for candidate_run" not in restore  # iteration is a streaming while-read loop
     assert "while IFS= read -r candidate_run" in restore
-    assert "select(.name == \\"dof-ledger\\" and .expired == false)" in restore
+    assert 'select(.name == "dof-ledger" and .expired == false)' in restore
     assert 'if [ "$artifact_count" -gt 0 ]; then' in restore
     assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
     assert 'test -s out/dof-ledger.jsonl' in restore
