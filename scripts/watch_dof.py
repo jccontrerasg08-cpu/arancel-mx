@@ -101,19 +101,24 @@ def _ensure_label(client: GitHubApi) -> None:
 
 
 def _known_notes(client: GitHubApi) -> set[int]:
-    issues = client.request_json(
-        "GET", f"/issues?state=all&labels={LABEL}&per_page=100"
-    )
-    if not isinstance(issues, list):
-        raise ValueError("GitHub issues response must be a list")
     known: set[int] = set()
-    for issue in issues:
-        body = str(issue.get("body") or "") if isinstance(issue, Mapping) else ""
-        start = body.find("<!-- arancel-mx-dof-note:")
-        if start >= 0:
-            value = body[start + len("<!-- arancel-mx-dof-note:") :].split(" ", 1)[0]
-            if value.isdigit():
-                known.add(int(value))
+    page = 1
+    while True:
+        issues = client.request_json(
+            "GET", f"/issues?state=all&labels={LABEL}&per_page=100&page={page}"
+        )
+        if not isinstance(issues, list):
+            raise ValueError("GitHub issues response must be a list")
+        for issue in issues:
+            body = str(issue.get("body") or "") if isinstance(issue, Mapping) else ""
+            start = body.find("<!-- arancel-mx-dof-note:")
+            if start >= 0:
+                value = body[start + len("<!-- arancel-mx-dof-note:") :].split(" ", 1)[0]
+                if value.isdigit():
+                    known.add(int(value))
+        if len(issues) < 100:
+            break
+        page += 1
     return known
 
 
@@ -169,7 +174,7 @@ def watch(
             for note in candidates
         ],
         "issues_created_for": created,
-        "status": "failed" if not checked else "ok",
+        "status": "failed" if not checked else ("degraded" if failures else "ok"),
     }
 
 
@@ -198,6 +203,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--dry-run", action="store_true", help="Do not open GitHub issues"
     )
     args = parser.parse_args(argv)
+
+    if args.days < 1:
+        parser.error("--days must be positive")
 
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
