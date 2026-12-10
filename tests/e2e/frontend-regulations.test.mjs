@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createStaticApi } from '../../frontend/src/static-api.js';
+import { createStaticApi, StaticApiError } from '../../frontend/src/static-api.js';
 
 const RECORDS = [
   { code: '85', level: 'hs2' },
@@ -44,9 +44,11 @@ test('a NICO shows the NOM of its fraction and a heading shows none', async () =
   assert.deepEqual((await client.regulations('851713')).requirements, []);
 });
 
-test('a release without the regulations file yields no requirements instead of failing', async () => {
-  const result = await api(null).regulations('85171301');
-  assert.deepEqual(result, { requirements: [], sources: {}, annex: null });
+test('a missing regulations asset is unavailable, never a verified empty result', async () => {
+  await assert.rejects(
+    () => api(null).regulations('85171301'),
+    (error) => error instanceof StaticApiError && error.status === 503,
+  );
 });
 
 test('the derived resource is reachable through request() and does not alter the ficha', async () => {

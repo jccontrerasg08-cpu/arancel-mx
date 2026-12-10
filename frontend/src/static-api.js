@@ -55,7 +55,7 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
   const json = (name, signal) => {
     if (!cache.has(name)) {
       const request = fetchImpl(`${base}/${name}`, { signal, headers: { Accept: 'application/json' } }).then((response) => {
-        if (response.status === 404) return null;
+        if (response.status === 404) { cache.delete(name); return null; }
         if (!response.ok) throw new StaticApiError(response.status, `Request failed (${response.status})`);
         return response.json();
       });
@@ -65,7 +65,19 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     return cache.get(name);
   };
 
-  const chapterRecords = async (chapter, signal) => (await json(`records/${chapter}.json`, signal)) || [];
+  const chapterRecords = async (chapter, signal) => {
+    const records = await json(`records/${chapter}.json`, signal);
+    if (Array.isArray(records)) return records;
+    if (records !== null) throw new StaticApiError(503, 'Invalid chapter data');
+    const chapters = await json('chapters.json', signal);
+    if (!Array.isArray(chapters)) throw new StaticApiError(503, 'Chapter index unavailable');
+    if (chapters.some((item) => typeof item?.code !== 'string')) {
+      throw new StaticApiError(503, 'Invalid chapter index');
+    }
+    if (!chapters.some((item) => item.code === chapter)) return [];
+    // A listed chapter must have its corresponding asset.
+    throw new StaticApiError(503, `Chapter data unavailable: ${chapter}`);
+  };
 
   const lookup = async (code, signal) => {
     const normalized = normalizeCode(code);
@@ -120,7 +132,10 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     const record = await lookup(code, signal);
     const fraction = record.code.slice(0, 8);
     if (record.code.length < 8) return { requirements: [], sources: {}, annex: null };
-    const data = (await json(`regulations/${record.code.slice(0, 2)}.json`, signal)) || { sources: {}, requirements: [], annex: null };
+    const data = await json(`regulations/${record.code.slice(0, 2)}.json`, signal);
+    if (!data || !Array.isArray(data.requirements) || !data.sources) {
+      throw new StaticApiError(503, 'Regulatory data unavailable');
+    }
     const requirements = data.requirements.filter((item) => item.fraction8 === fraction);
     const sources = {};
     for (const item of requirements) sources[item.source_document_id] = data.sources[item.source_document_id];
