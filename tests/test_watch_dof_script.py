@@ -218,14 +218,16 @@ def test_cli_ledger_retries_failed_dates_outside_the_recent_window(tmp_path, mon
     assert watch_dof.main([
         "--days", "1", "--today", "2026-10-21",
         "--result", str(result_path), "--ledger", str(ledger_path), "--dry-run",
-    ]) == 0
+    ]) == 1  # The older failed day recovered, but other gaps remain.
 
     assert ledger_path.read_bytes().startswith(before)
     events = ledger.read()
     assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "complete"]
     assert any(note["cod_nota"] == 5800977 for note in events[-1].notes)
-    assert ledger.confirmed_checkpoint() == old_day
-    assert json.loads(result_path.read_text())["days_checked"] == ["2026-10-21", "2026-10-13"]
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+    result = json.loads(result_path.read_text())
+    assert result["days_checked"] == ["2026-10-21", "2026-10-14", "2026-10-13"]
+    assert result["backfill_remaining"] is True
 
 
 def test_watch_rejects_corrupt_ledger_before_fetching(tmp_path) -> None:
@@ -248,3 +250,17 @@ def test_cli_rejects_using_the_watch_result_path_for_the_ledger(tmp_path, capsys
     assert exc.value.code == 2
     assert "must be different files" in capsys.readouterr().err
     assert not path.exists()
+
+def test_watch_backfills_one_window_without_reporting_a_gap_as_success(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    ledger.append(day=date(2026, 10, 13), status="complete")
+
+    first = watch_dof.watch(_fetch, today=date(2026, 10, 16), days=1, client=None, ledger=ledger)
+    assert first["days_checked"] == ["2026-10-16", "2026-10-14"]
+    assert first["status"] == "degraded"
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+
+    second = watch_dof.watch(_fetch, today=date(2026, 10, 17), days=1, client=None, ledger=ledger)
+    assert second["days_checked"] == ["2026-10-17", "2026-10-15"]
+    assert second["status"] == "ok"
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 17)

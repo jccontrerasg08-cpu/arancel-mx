@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -137,17 +138,27 @@ def watch(
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
     untitled: list[int] = []
+    recent_days = set(days_to_check(today, days))
     days_to_retry = set(retry_days)
+    backfill_remaining = False
     if ledger is not None:
-        latest_by_day = {event.day: event for event in ledger.read()}
+        latest_by_day = {date.fromisoformat(event.day): event for event in ledger.read()}
         days_to_retry.update(
-            date.fromisoformat(event.day)
-            for event in latest_by_day.values()
-            if event.status != "complete"
+            day for day, event in latest_by_day.items() if event.status != "complete"
         )
+        if latest_by_day and recent_days:
+            first_observed = min(latest_by_day)
+            first_recent = min(recent_days)
+            missing = (
+                day
+                for ordinal in range(first_observed.toordinal(), first_recent.toordinal())
+                if (day := date.fromordinal(ordinal)) not in latest_by_day
+            )
+            days_to_retry.update(islice(missing, days))
+            backfill_remaining = next(missing, None) is not None
     if any(day > today for day in days_to_retry):
         raise ValueError("Retry date is in the future")
-    for day in sorted(set(days_to_check(today, days)) | days_to_retry, reverse=True):
+    for day in sorted(recent_days | days_to_retry, reverse=True):
         try:
             notes = parse_notes(fetch_day(day))
             if any(note.published_on != day for note in notes):
@@ -207,7 +218,8 @@ def watch(
             for note in candidates
         ],
         "issues_created_for": created,
-        "status": "failed" if not checked else ("degraded" if failures else "ok"),
+        "backfill_remaining": backfill_remaining,
+        "status": "failed" if not checked else ("degraded" if failures or backfill_remaining else "ok"),
     }
 
 
@@ -275,6 +287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "status": result["status"],
                 "days_checked": len(result["days_checked"]),
                 "failures": len(result["failures"]),
+                "backfill_remaining": result["backfill_remaining"],
                 "candidates": len(result["candidates"]),
                 "unclassified_untitled_notes": result["unclassified_untitled_notes"],
                 "issues_created_for": result["issues_created_for"],

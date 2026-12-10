@@ -16,3 +16,18 @@ la captura de los documentos oficiales quedan pendientes.
 Fixtures oficiales con URL/hash, días vacíos válidos, múltiples ediciones, caída parcial, JSON inválido, cambio de esquema, publicación tardía, duplicado, recuperación tras interrupción. No publicar si falta cobertura requerida. Subir diagnóstico incluso al fallar.
 ## Entrega
 PR de implementación con pruebas offline y canario live de solo lectura. Dependencia para fase 02. No cambiar producción hasta fase 04.
+
+## Ensayo manual con artefactos de Actions
+
+El workflow manual `DOF ledger rehearsal` usa la salida del ensayo anterior
+de la misma rama. Comprueba el SHA-256 y la cadena antes de reutilizarla. Una
+corrida degradada conserva su diagnóstico y su ledger, pero sigue fallando
+en Actions. Si el artefacto anterior falta, expiró o está alterado, la
+restauración falla. Solo la primera corrida de una rama inicia sin historial.
+
+El ensayo consulta SIDOF sin credenciales de escritura, no crea issues y no
+ejecuta la publicación oficial. Los artefactos se guardan durante 30 días.
+Si hubo una pausa, el watcher selecciona los huecos más antiguos, hasta
+una ventana adicional por corrida. El resultado indica si el atraso persiste.
+La pérdida de un artefacto requiere recuperar y verificar una copia antes
+de reanudar la cadena. No equivale a empezar un registro nuevo.

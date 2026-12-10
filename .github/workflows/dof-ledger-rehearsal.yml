@@ -1,0 +1,85 @@
+name: DOF ledger rehearsal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dof-ledger-rehearsal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEDGER_DIR: out/dof-discovery-ledger
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned runtime
+        run: python -m pip install -c requirements/production-build.txt -e .
+
+      - name: Restore previous ledger on this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$LEDGER_DIR"
+          runs=$(gh api --method GET --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/dof-ledger-rehearsal.yml/runs" \
+            -f branch="$GITHUB_REF_NAME" -f event=workflow_dispatch -f status=completed -F per_page=100 \
+            --jq '.workflow_runs[] | [.run_number, .id, .run_attempt, .conclusion] | @tsv')
+          previous=$(printf '%s\n' "$runs" | awk -v current="$GITHUB_RUN_NUMBER" \
+            'NF == 4 && $1 < current && $1 > max && $4 != "cancelled" && $4 != "skipped" { max=$1; id=$2; attempt=$3 } END { if (id) print id, attempt }')
+          if [[ -z "$previous" ]]; then
+            echo "No earlier rehearsal on this branch."
+            exit 0
+          fi
+          read -r run_id attempt <<< "$previous"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+            --name "dof-ledger-$run_id-$attempt" --dir "$LEDGER_DIR"
+          python -m scripts.dof_ledger_snapshot verify "$LEDGER_DIR"
+          # The recovered snapshot becomes input. Seal the new attempt only after watching.
+          rm -- "$LEDGER_DIR/ledger.sha256"
+
+      - name: Rehearse SIDOF discovery without creating issues
+        id: watch
+        run: |
+          python -m scripts.watch_dof --dry-run --days 7 \
+            --ledger "$LEDGER_DIR/ledger.jsonl" --result out/dof-watch.json
+
+      - name: Seal ledger even if some dates failed
+        id: seal
+        if: always() && (steps.watch.outcome == 'success' || steps.watch.outcome == 'failure')
+        run: python -m scripts.dof_ledger_snapshot seal "$LEDGER_DIR"
+
+      - name: Retain ledger snapshot
+        if: always() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dof-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/dof-discovery-ledger/ledger.jsonl
+            out/dof-discovery-ledger/ledger.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Retain discovery diagnostics
+        if: always() && (steps.watch.outcome == 'success' || steps.watch.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dof-rehearsal-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/dof-watch.json
+          if-no-files-found: warn
+          retention-days: 30
