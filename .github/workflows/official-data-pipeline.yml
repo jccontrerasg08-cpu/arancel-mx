@@ -380,16 +380,13 @@ jobs:
           # Its ledger artifact is still the newest valid discovery checkpoint, so scan
           # completed runs (not only successful pipelines) and select the newest run
           # that actually contains a non-expired ledger.
-          candidate_runs="$(gh run list --workflow official-data-pipeline.yml --branch main --status completed --limit 20 --json databaseId --jq '.[].databaseId')"
+          ledger_artifact="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "dof-ledger" and .expired == false) | [.created_at, .workflow_run.id] | @tsv' \
+            | sort -r | head -n 1)"
           previous_run=""
-          while IFS= read -r candidate_run; do
-            [ -n "$candidate_run" ] || continue
-            artifact_count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate_run/artifacts" --jq '[.artifacts[] | select(.name == "dof-ledger" and .expired == false)] | length')"
-            if [ "$artifact_count" -gt 0 ]; then
-              previous_run="$candidate_run"
-              break
-            fi
-          done <<< "$candidate_runs"
+          if [ -n "$ledger_artifact" ]; then
+            previous_run="$(printf '%s\n' "$ledger_artifact" | cut -f 2)"
+          fi
 
           if [ -n "$previous_run" ]; then
             # If the artifact exists, download/authentication/corruption errors must fail
@@ -397,7 +394,7 @@ jobs:
             gh run download "$previous_run" --name dof-ledger --dir out
             test -s out/dof-ledger.jsonl
           else
-            echo "::warning::No prior DOF ledger artifact found in the last 20 completed runs; starting a new chain."
+            echo "::warning::No retained DOF ledger artifact found; starting a new chain."
           fi
 
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
