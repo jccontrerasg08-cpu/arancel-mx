@@ -8,3 +8,20 @@ NOM: distinguir disponible, carried_forward y unavailable, fecha de fuente y úl
 CI completa, replay real, canario live, dry run oficial, igualdad DuckDB/CSV/JSON/API, SHA256 y attestations, pruebas E2E, rollback y fallos inyectados (SIDOF, SNICE, PDF, publicación). Cero operaciones sin evidencia, cero cambios inexplicados, cero huecos silenciosos. 100% de operaciones detectadas contabilizadas como aplicadas, futuras, fuera de alcance o bloqueadas; no equivale a 100% de interpretación de cualquier decreto. Bloquear publicación ante desconocidos relevantes. Mantener última release válida y mostrar posible desactualización.
 ## Runbook
 Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintentos acotados y recuperación desde checkpoint. Revisar shadow reports y fixtures antes de habilitar gate. No desactivar controles para obtener CI verde. Sin Neon, sin nuevos servicios obligatorios, sin dependencia de IA en runtime. Documentar limitaciones en README y guía de operación. No merge ni publicación hasta validación y autorización aplicable.
+
+## Ensayo local de reproducción
+
+```sh
+python -m scripts.rehearse_legal_shadow --baseline baseline.json \
+  --operations operations.json --evidence-dir evidencia --as-of 2026-12-10
+```
+
+Las operaciones provienen del modelo `LegalOperation.to_dict()`. Cada archivo de evidencia se guarda
+con su SHA-256 como nombre. El baseline contiene filas con `code`, `field`,
+`value`, `effective_from` y, opcionalmente, `effective_to` exclusivo.
+
+El ensayo verifica los bytes y las identidades antes de reproducir el lote.
+Usa DuckDB en memoria e informa un resultado por operación. En caso de fallo
+termina con código distinto de cero y no emite una certificación parcial.
+El informe tiene `publishable: false`. La captura de fuentes, el baseline
+oficial y la ejecución dentro de Actions todavía se integran por separado.
