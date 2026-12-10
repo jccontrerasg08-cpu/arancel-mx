@@ -69,7 +69,8 @@ def verify_shadow_accounting(
         "fingerprint": fingerprint,
         "operations_expected": total,
         "operations_accounted": accounted,
-        "coverage": 1.0 if total == 0 else accounted / total,
+        # A zero denominator is unknown coverage, not evidence of 100% coverage.
+        "coverage": None if total == 0 else accounted / total,
         "outcomes": {state: states.get(state, 0) for state in sorted(_OUTCOME_STATES)},
         "blocked_operation_ids": sorted(key for key, state in observed.items() if state == "blocked"),
         "complete": accounted == total,
