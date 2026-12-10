@@ -168,3 +168,32 @@ def test_watch_rejects_wrong_publication_date() -> None:
     assert result["days_checked"] == []
     assert result["candidates"] == []
     assert "different date" in result["failures"][0]["error"]
+
+
+def test_watch_recovers_failed_date_outside_window() -> None:
+    result = watch_dof.watch(
+        _fetch,
+        today=date(2026, 11, 1),
+        days=1,
+        client=None,
+        retry_days=[date(2026, 10, 13), date(2026, 10, 13)],
+    )
+    assert result["days_checked"] == ["2026-11-01", "2026-10-13"]
+    assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
+
+
+def test_watch_preserves_failed_retry_date() -> None:
+    def unavailable(day: date) -> dict:
+        if day == date(2026, 10, 13):
+            raise ConnectionError("still unavailable")
+        return _fetch(day)
+
+    result = watch_dof.watch(
+        unavailable,
+        today=date(2026, 11, 1),
+        days=1,
+        client=None,
+        retry_days=[date(2026, 10, 13)],
+    )
+    assert result["status"] == "degraded"
+    assert result["failures"][0]["date"] == "2026-10-13"
