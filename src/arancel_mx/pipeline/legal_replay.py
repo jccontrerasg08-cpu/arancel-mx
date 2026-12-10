@@ -119,10 +119,13 @@ def apply_shadow_operations(
                 [code, field, effective_as_of, effective_as_of],
             ).fetchone()
             current_value = current[0] if current else None
-            if operation["before"] is not None and current_value != str(operation["before"]):
+            expected_before = (
+                str(operation["before"]) if operation["before"] is not None else None
+            )
+            if current_value != expected_before:
                 raise ValueError(
                     f"precondition failed for {code}.{field}: "
-                    f"expected {operation['before']!r}, found {current_value!r}"
+                    f"expected {expected_before!r}, found {current_value!r}"
                 )
             if current:
                 connection.execute(
