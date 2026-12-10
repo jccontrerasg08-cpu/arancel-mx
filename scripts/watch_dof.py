@@ -129,12 +129,15 @@ def watch(
     today: date,
     days: int,
     client: GitHubApi | None,
+    retry_days: Sequence[date] = (),
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
     untitled: list[int] = []
-    for day in days_to_check(today, days):
+    if any(day > today for day in retry_days):
+        raise ValueError("Retry date is in the future")
+    for day in sorted(set(days_to_check(today, days)) | set(retry_days), reverse=True):
         try:
             notes = parse_notes(fetch_day(day))
             if any(note.published_on != day for note in notes):
@@ -206,6 +209,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--today", type=date.fromisoformat, default=None)
     parser.add_argument("--result", type=Path, required=True)
+    parser.add_argument("--previous-result", type=Path, default=None)
     parser.add_argument(
         "--dry-run", action="store_true", help="Do not open GitHub issues"
     )
@@ -222,7 +226,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             os.environ["GITHUB_TOKEN"],
             api_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
         )
-    result = watch(_fetch_day_from_sidof, today=today, days=args.days, client=client)
+    retry_days: list[date] = []
+    if args.previous_result is not None:
+        previous = json.loads(args.previous_result.read_text(encoding="utf-8"))
+        retry_days = [date.fromisoformat(item["date"]) for item in previous["failures"]]
+    result = watch(
+        _fetch_day_from_sidof, today=today, days=args.days, client=client,
+        retry_days=retry_days,
+    )
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -234,6 +245,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "days_checked": len(result["days_checked"]),
                 "failures": len(result["failures"]),
                 "candidates": len(result["candidates"]),
+                "unclassified_untitled_notes": result["unclassified_untitled_notes"],
                 "issues_created_for": result["issues_created_for"],
             }
         )
