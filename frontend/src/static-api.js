@@ -71,8 +71,11 @@ export function createStaticApi({ base = DEFAULT_DATA_BASE, fetchImpl = globalTh
     if (records !== null) throw new StaticApiError(503, 'Invalid chapter data');
     const chapters = await json('chapters.json', signal);
     if (!Array.isArray(chapters)) throw new StaticApiError(503, 'Chapter index unavailable');
-    // A missing asset is not evidence that a tariff code does not exist.
-    // Fail closed until the release's chapter inventory is verified.
+    if (chapters.some((item) => typeof item?.code !== 'string')) {
+      throw new StaticApiError(503, 'Invalid chapter index');
+    }
+    if (!chapters.some((item) => item.code === chapter)) return [];
+    // A listed chapter must have its corresponding asset.
     throw new StaticApiError(503, `Chapter data unavailable: ${chapter}`);
   };
 
