@@ -33,13 +33,33 @@ def test_missing_day_stops_checkpoint_even_when_later_day_is_complete(tmp_path: 
     assert ledger.confirmed_checkpoint() == date(2026, 12, 1)
 
 
-def test_duplicate_or_out_of_order_day_is_rejected(tmp_path: Path) -> None:
+def test_retry_appends_new_evidence_and_latest_outcome_controls_checkpoint(tmp_path: Path) -> None:
     ledger = DiscoveryLedger(tmp_path / "sidof.jsonl")
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    failed = ledger.append(
+        day=date(2026, 12, 2), status="degraded",
+        failures=[{"edition": "EXT", "error": "timeout"}],
+    )
+    recovered = ledger.append(
+        day=date(2026, 12, 2), status="complete", editions=["MAT", "EXT"]
+    )
+
+    events = ledger.read()
+    assert len(events) == 3
+    assert recovered.previous_hash == failed.event_hash
+    assert events[1].status == "degraded"  # prior evidence is not rewritten
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 2)
+
+
+def test_late_retry_can_be_appended_after_newer_day_without_rewriting_history(tmp_path: Path) -> None:
+    ledger = DiscoveryLedger(tmp_path / "sidof.jsonl")
+    ledger.append(day=date(2026, 12, 1), status="degraded")
     ledger.append(day=date(2026, 12, 2), status="complete")
-    with pytest.raises(ValueError, match="strictly increasing"):
-        ledger.append(day=date(2026, 12, 2), status="complete")
-    with pytest.raises(ValueError, match="strictly increasing"):
-        ledger.append(day=date(2026, 12, 1), status="complete")
+    recovered = ledger.append(day=date(2026, 12, 1), status="complete")
+
+    assert recovered.day == "2026-12-01"
+    assert len(ledger.read()) == 3
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 2)
 
 
 def test_tampered_record_is_rejected(tmp_path: Path) -> None:
