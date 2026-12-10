@@ -83,7 +83,7 @@ test('published DOF views can load their shared data chunk', async () => {
   const helperName = page.match(/from\s*["']\.\/(dof-changes-[A-Za-z0-9_-]+\.js)["']/)?.[1];
   assert.ok(helperName);
   const helper = await readFile(path.join(assetDir, helperName), 'utf8');
-  const dataName = helper.match(/import\(["']\.\/(dof-changes-[A-Za-z0-9_-]+\.js)["']\)/)?.[1];
+  const dataName = helper.match(/import\((["'`])\.\/(dof-changes-[A-Za-z0-9_-]+\.js)\1\)/)?.[2];
   assert.ok(dataName);
   assert.ok(assets.includes(dataName), `${helperName} references a missing chunk: ${dataName}`);
 });
