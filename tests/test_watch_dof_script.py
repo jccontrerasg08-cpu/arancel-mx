@@ -151,3 +151,20 @@ def test_partial_outage_returns_nonzero(tmp_path, monkeypatch) -> None:
         "--result", str(result_path), "--dry-run",
     ]) == 1
     assert json.loads(result_path.read_text(encoding="utf-8"))["status"] == "degraded"
+
+
+def test_watch_reports_untitled_notes() -> None:
+    result = watch_dof.watch(
+        _fetch, today=date(2026, 10, 13), days=1, client=None
+    )
+    assert result["unclassified_untitled_notes"] == [5800976]
+
+
+def test_watch_rejects_wrong_publication_date() -> None:
+    result = watch_dof.watch(
+        lambda day: _payload(), today=date(2026, 10, 14), days=1, client=None
+    )
+    assert result["status"] == "failed"
+    assert result["days_checked"] == []
+    assert result["candidates"] == []
+    assert "different date" in result["failures"][0]["error"]
