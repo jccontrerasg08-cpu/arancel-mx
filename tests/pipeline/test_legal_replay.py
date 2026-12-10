@@ -80,3 +80,19 @@ def test_unsupported_kind_and_duplicate_ids_fail_before_transaction():
         apply_shadow_operations(db, [{**op(), "kind": "UNKNOWN"}], effective_as_of=date(2026, 12, 10))
     with pytest.raises(ValueError, match="duplicate"):
         apply_shadow_operations(db, [op(), op()], effective_as_of=date(2026, 12, 10))
+
+
+def test_create_operation_requires_expected_absence_and_rolls_back():
+    db = connection()
+    with pytest.raises(ValueError, match="precondition failed"):
+        apply_shadow_operations(
+            db,
+            [op("op-create", before=None, after="20")],
+            effective_as_of=date(2026, 12, 10),
+        )
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    current = db.execute(
+        "SELECT value FROM legal_shadow_state WHERE code = '72091601' AND field = 'igi' "
+        "ORDER BY effective_from DESC LIMIT 1"
+    ).fetchone()
+    assert current == ("10",)
