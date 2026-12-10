@@ -69,3 +69,13 @@ def test_rate_parser_uses_decimal_without_float_rounding() -> None:
     assert parse_rate("Exento") == "Exento"
     with pytest.raises(ValueError, match="finite"):
         parse_rate("NaN")
+
+
+@pytest.mark.parametrize("source_url", [
+    "http://sidof.segob.gob.mx/notas/5800977",
+    "https:///not-a-host",
+    "https://user:secret@sidof.segob.gob.mx/notas/5800977",
+])
+def test_operation_rejects_insecure_or_ambiguous_evidence_urls(source_url: str) -> None:
+    with pytest.raises(ValueError, match="source_url"):
+        create_operation(**{**BASE, "source_url": source_url})
