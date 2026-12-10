@@ -4,7 +4,10 @@ from datetime import date
 import json
 from pathlib import Path
 
+import pytest
+
 import scripts.watch_dof as watch_dof
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from scripts.github_api import GitHubNotFound
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sidof" / "notas-13-10-2026.json"
@@ -84,14 +87,19 @@ def test_watch_creates_missing_label() -> None:
     assert ("POST", "/labels") in [(method, path) for method, path, _ in client.calls]
 
 
-def test_unreachable_days_are_recorded_without_hiding_others() -> None:
+def test_unreachable_days_are_recorded_without_hiding_others(tmp_path: Path) -> None:
     def flaky(day: date) -> dict:
         if day == date(2026, 10, 15):
             raise ConnectionError("reset")
         return _fetch(day)
 
-    result = watch_dof.watch(flaky, today=date(2026, 10, 16), days=4, client=None)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    result = watch_dof.watch(flaky, today=date(2026, 10, 16), days=4, client=None, ledger=ledger)
 
+    assert {event.day: event.status for event in ledger.read()} == {
+        "2026-10-16": "complete", "2026-10-15": "failed",
+        "2026-10-14": "complete", "2026-10-13": "complete",
+    }
     assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-15"
     assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
@@ -197,3 +205,46 @@ def test_watch_preserves_failed_retry_date() -> None:
     )
     assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-13"
+
+def test_cli_ledger_retries_failed_dates_outside_the_recent_window(tmp_path, monkeypatch) -> None:
+    old_day = date(2026, 10, 13)
+    ledger_path = tmp_path / "discovery.jsonl"
+    ledger = DiscoveryLedger(ledger_path)
+    ledger.append(day=old_day, status="failed", failures=[{"error": "timeout"}])
+    before = ledger_path.read_bytes()
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", _fetch)
+    result_path = tmp_path / "watch.json"
+
+    assert watch_dof.main([
+        "--days", "1", "--today", "2026-10-21",
+        "--result", str(result_path), "--ledger", str(ledger_path), "--dry-run",
+    ]) == 0
+
+    assert ledger_path.read_bytes().startswith(before)
+    events = ledger.read()
+    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "complete"]
+    assert any(note["cod_nota"] == 5800977 for note in events[-1].notes)
+    assert ledger.confirmed_checkpoint() == old_day
+    assert json.loads(result_path.read_text())["days_checked"] == ["2026-10-21", "2026-10-13"]
+
+
+def test_watch_rejects_corrupt_ledger_before_fetching(tmp_path) -> None:
+    ledger_path = tmp_path / "discovery.jsonl"
+    ledger_path.write_text("invalid ledger\n")
+
+    def must_not_fetch(day):
+        pytest.fail(f"unexpected fetch for {day}")
+
+    with pytest.raises(ValueError, match="invalid discovery ledger"):
+        watch_dof.watch(
+            must_not_fetch, today=date(2026, 10, 21), days=1,
+            client=None, ledger=DiscoveryLedger(ledger_path),
+        )
+
+def test_cli_rejects_using_the_watch_result_path_for_the_ledger(tmp_path, capsys) -> None:
+    path = tmp_path / "discovery.jsonl"
+    with pytest.raises(SystemExit) as exc:
+        watch_dof.main(["--result", str(path), "--ledger", str(path), "--dry-run"])
+    assert exc.value.code == 2
+    assert "must be different files" in capsys.readouterr().err
+    assert not path.exists()

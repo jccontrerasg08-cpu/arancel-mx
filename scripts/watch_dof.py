@@ -19,6 +19,7 @@ from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.http import (
     build_official_session,
     decode_fetched_text,
@@ -130,28 +131,50 @@ def watch(
     days: int,
     client: GitHubApi | None,
     retry_days: Sequence[date] = (),
+    ledger: DiscoveryLedger | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
     untitled: list[int] = []
-    if any(day > today for day in retry_days):
+    days_to_retry = set(retry_days)
+    if ledger is not None:
+        latest_by_day = {event.day: event for event in ledger.read()}
+        days_to_retry.update(
+            date.fromisoformat(event.day)
+            for event in latest_by_day.values()
+            if event.status != "complete"
+        )
+    if any(day > today for day in days_to_retry):
         raise ValueError("Retry date is in the future")
-    for day in sorted(set(days_to_check(today, days)) | set(retry_days), reverse=True):
+    for day in sorted(set(days_to_check(today, days)) | days_to_retry, reverse=True):
         try:
             notes = parse_notes(fetch_day(day))
             if any(note.published_on != day for note in notes):
                 raise ValueError("SIDOF returned notes for a different date")
-            untitled.extend(note.cod_nota for note in notes if not note.title)
-            candidates.extend(note for note in notes if is_tariff_relevant(note.title))
-            checked.append(day.isoformat())
         except Exception as error:  # one unreachable day must not hide the others
-            failures.append(
-                {
-                    "date": day.isoformat(),
-                    "error": f"{type(error).__name__}: {error}"[:300],
-                }
+            failure = {
+                "date": day.isoformat(),
+                "error": f"{type(error).__name__}: {error}"[:300],
+            }
+            failures.append(failure)
+            if ledger is not None:
+                ledger.append(day=day, status="failed", failures=[failure])
+            continue
+
+        if ledger is not None:
+            ledger.append(
+                day=day,
+                status="complete",
+                editions=[note.edition for note in notes],
+                notes=[
+                    {**asdict(note), "published_on": note.published_on.isoformat(), "url": note.public_url}
+                    for note in notes
+                ],
             )
+        untitled.extend(note.cod_nota for note in notes if not note.title)
+        candidates.extend(note for note in notes if is_tariff_relevant(note.title))
+        checked.append(day.isoformat())
 
     created: list[int] = []
     if client is not None and candidates:
@@ -211,12 +234,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--previous-result", type=Path, default=None)
     parser.add_argument(
+        "--ledger", type=Path, default=None,
+        help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="Do not open GitHub issues"
     )
     args = parser.parse_args(argv)
 
     if args.days < 1:
         parser.error("--days must be positive")
+
+    if args.ledger is not None and args.ledger.resolve() == args.result.resolve():
+        parser.error("--ledger and --result must be different files")
 
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
@@ -233,6 +263,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = watch(
         _fetch_day_from_sidof, today=today, days=args.days, client=client,
         retry_days=retry_days,
+        ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
     )
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(

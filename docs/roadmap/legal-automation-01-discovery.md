@@ -1,5 +1,11 @@
 # P0: Descubrimiento y captura legal
-Estado: propuesta, no implementado. Sin Neon.
+Estado: implementación parcial en borrador. Sin Neon.
+
+El watcher admite un ledger local optativo con `--ledger RUTA`. Registra los
+resultados de la consulta a SIDOF y vuelve a intentar las fechas fallidas aunque
+queden fuera de la ventana reciente. Valida la cadena antes de consultar SIDOF.
+El ledger guarda metadatos de descubrimiento. La conservación entre runners y
+la captura de los documentos oficiales quedan pendientes.
 ## Cambios
 - Reutilizar sources/sidof.py, sources/http.py, sources/capture.py, scripts/watch_dof.py y pipeline/official_sources.py.
 - Persistir un ledger versionado de días, ediciones ordinarias y extraordinarias, notas, SHA256, URL final, estado y reintentos. Recuperar desde el último checkpoint confirmado, no limitar a siete días. Reconsultar ventana reciente para publicaciones tardías. Persistir en artefacto durable verificable, no caché efímera.
