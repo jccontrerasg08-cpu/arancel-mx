@@ -109,14 +109,22 @@ def apply_shadow_operations(
                 skipped.append(operation_id)
                 continue
             field = _FIELD_BY_KIND[kind]
+            if connection.execute(
+                """
+                SELECT 1 FROM legal_shadow_state
+                WHERE code = ? AND field = ? AND effective_from >= ? LIMIT 1
+                """,
+                [code, field, start],
+            ).fetchone():
+                raise ValueError(f"out-of-order effective date for {code}.{field}: {start}")
             current = connection.execute(
                 """
-                SELECT value FROM legal_shadow_state
+                SELECT value, effective_from FROM legal_shadow_state
                 WHERE code = ? AND field = ? AND effective_from <= ?
                   AND (effective_to IS NULL OR ? < effective_to)
                 ORDER BY effective_from DESC LIMIT 1
                 """,
-                [code, field, effective_as_of, effective_as_of],
+                [code, field, start, start],
             ).fetchone()
             current_value = current[0] if current else None
             expected_before = (
@@ -131,10 +139,9 @@ def apply_shadow_operations(
                 connection.execute(
                     """
                     UPDATE legal_shadow_state SET effective_to = ?
-                    WHERE code = ? AND field = ? AND effective_from <= ?
-                      AND (effective_to IS NULL OR ? < effective_to)
+                    WHERE code = ? AND field = ? AND effective_from = ?
                     """,
-                    [start, code, field, effective_as_of, effective_as_of],
+                    [start, code, field, current[1]],
                 )
             connection.execute(
                 """

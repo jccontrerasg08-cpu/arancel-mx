@@ -96,3 +96,36 @@ def test_create_operation_requires_expected_absence_and_rolls_back():
         "ORDER BY effective_from DESC LIMIT 1"
     ).fetchone()
     assert current == ("10",)
+
+
+def test_replay_uses_each_effective_date_for_a_batch_with_a_temporary_rate():
+    db = connection()
+    temporary = {**op("temporary"), "effective_to": "2026-12-11"}
+    followup = op("followup", before=None, after="20", start="2026-12-11")
+
+    result = apply_shadow_operations(
+        db, [followup, temporary], effective_as_of=date(2026, 12, 12)
+    )
+
+    assert result["applied"] == ["temporary", "followup"]
+    assert db.execute(
+        "SELECT value, effective_from, effective_to FROM legal_shadow_state ORDER BY effective_from"
+    ).fetchall() == [
+        ("10", date(2020, 1, 1), date(2026, 12, 10)),
+        ("15", date(2026, 12, 10), date(2026, 12, 11)),
+        ("20", date(2026, 12, 11), None),
+    ]
+
+
+def test_replay_rejects_backdated_write_without_changing_existing_intervals():
+    db = connection()
+    apply_shadow_operations(db, [op()], effective_as_of=date(2026, 12, 12))
+    before = db.execute("SELECT * FROM legal_shadow_state ORDER BY effective_from").fetchall()
+
+    with pytest.raises(ValueError, match="out-of-order effective date"):
+        apply_shadow_operations(
+            db, [op("late", before="15", start="2026-12-09")],
+            effective_as_of=date(2026, 12, 12),
+        )
+
+    assert db.execute("SELECT * FROM legal_shadow_state ORDER BY effective_from").fetchall() == before
