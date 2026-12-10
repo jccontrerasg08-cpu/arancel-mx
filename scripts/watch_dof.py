@@ -28,7 +28,8 @@ from arancel_mx.sources.sidof import (
     SIDOF_ALLOWED_HOSTS,
     DofNote,
     notes_by_date_url,
-    tariff_candidates,
+    is_tariff_relevant,
+    parse_notes,
 )
 from scripts.github_api import GitHubApi, GitHubApiError, GitHubNotFound
 
@@ -132,9 +133,14 @@ def watch(
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
+    untitled: list[int] = []
     for day in days_to_check(today, days):
         try:
-            candidates.extend(tariff_candidates(fetch_day(day)))
+            notes = parse_notes(fetch_day(day))
+            if any(note.published_on != day for note in notes):
+                raise ValueError("SIDOF returned notes for a different date")
+            untitled.extend(note.cod_nota for note in notes if not note.title)
+            candidates.extend(note for note in notes if is_tariff_relevant(note.title))
             checked.append(day.isoformat())
         except Exception as error:  # one unreachable day must not hide the others
             failures.append(
@@ -169,6 +175,7 @@ def watch(
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "days_checked": checked,
         "failures": failures,
+        "unclassified_untitled_notes": sorted(set(untitled)),
         "candidates": [
             {**asdict(note), "published_on": note.published_on.isoformat()}
             for note in candidates
