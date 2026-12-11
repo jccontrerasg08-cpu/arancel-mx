@@ -396,5 +396,12 @@ def test_dof_ledger_restore_searches_all_retained_artifacts():
     assert "sort -r | head -n 1" in restore
     assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
     assert 'test -s out/dof-ledger.jsonl' in restore
-    assert "No retained DOF ledger artifact found" in restore
+    assert "DOF_BOOTSTRAP_LEDGER: ${{ inputs.bootstrap_ledger }}" in restore
+    assert "DOF_PUBLISH_REQUESTED: ${{ inputs.publish }}" in restore
+    assert '"$DOF_BOOTSTRAP_LEDGER" == "true"' in restore
+    assert '"$DOF_PUBLISH_REQUESTED" == "true"' in restore
+    assert 'github.event_name == "workflow_dispatch"' not in restore
+    assert "::error::No retained DOF ledger artifact found" in restore
+    assert "Refusing to reset discovery history" in restore
+    assert "starting a new chain" not in restore
     assert "--limit 20" not in restore
