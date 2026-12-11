@@ -27,6 +27,7 @@ from arancel_mx.parsers.workbooks import (
     probe_workbook,
 )
 from arancel_mx.pipeline.build import export_arancel_release, materialize_arancel
+from arancel_mx.pipeline.dof_amendments import amend_nico, amend_nom, amendment_role, load_amendments
 from arancel_mx.pipeline.description_corrections import (
     apply_description_corrections,
     load_corrections,
@@ -44,7 +45,7 @@ from arancel_mx.pipeline.official_sources import (
     capture_official_inputs,
     write_release_sources,
 )
-from arancel_mx.pipeline.rate_validity import assign_rate_validity, load_registry
+from arancel_mx.pipeline.rate_validity import Registry, assign_rate_validity, load_registry
 from arancel_mx.release.metadata import (
     ReleaseProvenance,
     source_identity_changed,
@@ -333,6 +334,7 @@ def _rate_registry_changed(previous_manifest: Mapping[str, object], as_of: date)
         return True
     return (
         _registry_sha(previous_manifest, "rate_validity") != registry.sha256
+        or (isinstance(report, Mapping) and report.get("evidence_link_version") != 1)
         or _registry_sha(previous_manifest, "description_corrections")
         != load_corrections()[0]
         or _registry_sha(previous_manifest, "rate_corrections")
@@ -343,6 +345,29 @@ def _rate_registry_changed(previous_manifest: Mapping[str, object], as_of: date)
             for item in registry.instruments
         )
     )
+
+
+def _link_captured_rate_evidence(
+    rates: list[dict[str, object]], registry: Registry, snapshot: OfficialInputSnapshot
+) -> int:
+    documents = {
+        (source.capture.sha256, source.source_document["published_at"]):
+        source.source_document["source_document_id"]
+        for source in snapshot.sources
+        if source.dataset_key in {"dof_law_reform", "dof_tariff_decree"}
+    }
+    evidence_by_instrument = {
+        item.id: documents[(item.sha256, item.dof_date)]
+        for item in registry.instruments
+        if (item.sha256, item.dof_date) in documents
+    }
+    linked = 0
+    for rate in rates:
+        source_id = evidence_by_instrument.get(str(rate.get("rate_instrument_id", "")))
+        if source_id is not None:
+            rate["rate_evidence_document_id"] = source_id
+            linked += 1
+    return linked
 
 
 def _is_legacy_baseline(previous_manifest: Mapping[str, object]) -> bool:
@@ -382,6 +407,15 @@ def build_official_dataset(
     snapshot = capture_official_inputs(config, session=session)
     legacy_baseline = previous_manifest is not None and _is_legacy_baseline(previous_manifest)
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
+    _, amendments = load_amendments()
+    amendment_sources = {source.document_role: source for source in snapshot.sources}
+    for amendment in amendments:
+        if amendment["baseline_kind"] == "nom_annex" and amendment_role(amendment) in amendment_sources:
+            if nom_annex_status["status"] != "available":
+                raise ValueError("Cannot apply the reviewed NOM amendments to an unreadable annex")
+            amendment_source_id = str(amendment_sources[amendment_role(amendment)].source_document["source_document_id"])
+            nom_requirements = amend_nom(nom_requirements, amendment, amendment_source_id, config.effective_as_of)
+            nom_annex_status["rows"] = len(nom_requirements)
     if previous_manifest is not None and not legacy_baseline:
         previous_identity = source_identity_from_manifest(previous_manifest)
         current_identity = snapshot.identities
@@ -437,7 +471,12 @@ def build_official_dataset(
     )
     # Corrections run first, so validity is computed for the corrected rate.
     rate_corrections = apply_rate_corrections(rate_rows)
-    rate_validity = assign_rate_validity(rate_rows, config.effective_as_of)
+    rate_registry = load_registry()
+    rate_validity = assign_rate_validity(rate_rows, config.effective_as_of, rate_registry)
+    rate_validity["evidence_link_version"] = 1
+    rate_validity["dated_with_captured_evidence"] = _link_captured_rate_evidence(
+        rate_rows, rate_registry, snapshot
+    )
     rate_corrections["dated"] = date_corrected_rates(rate_rows, rate_corrections)
 
     nico_profile = resolve_workbook_profile(
@@ -453,6 +492,10 @@ def build_official_dataset(
         str(nico_source.source_document["source_document_id"]),
         config,
     )
+    for amendment in amendments:
+        if amendment["baseline_kind"] == "nico" and amendment_role(amendment) in amendment_sources:
+            amendment_source_id = str(amendment_sources[amendment_role(amendment)].source_document["source_document_id"])
+            nico_rows = amend_nico(nico_rows, amendment, amendment_source_id)
 
     hs_rows = parse_ligie_pdf_hierarchy(
         diputados_source.capture.path,

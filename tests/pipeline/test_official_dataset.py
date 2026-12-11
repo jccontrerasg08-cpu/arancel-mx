@@ -15,6 +15,8 @@ from arancel_mx.pipeline.official_dataset import (
     OfficialDatasetConfig,
     build_official_dataset,
 )
+from arancel_mx.pipeline.rate_validity import load_registry
+from arancel_mx.static_api import StaticApi, build_static_api
 from arancel_mx.sources.legal_evidence import RequiredDofEvidence
 from tests.pipeline.annex_fixture import ANNEX_URL, annex_pdf_bytes
 
@@ -489,6 +491,37 @@ def test_unchanged_sources_rebuild_at_instrument_boundaries(tmp_path, before, af
     if expected == "built":
         published = json.loads((second.output_dir / "manifest.json").read_text(encoding="utf-8"))
         assert published["rate_validity"]["as_of"] == after.isoformat()
+
+
+@pytest.mark.parametrize("mismatch", [None, "bytes", "date"])
+def test_static_rate_provenance_requires_the_captured_instrument(tmp_path, monkeypatch, mismatch):
+    registry = load_registry()
+    original, igi, ige = next(entry for entry in registry.rows["01012101"] if entry[0].id == "orig")
+    digest = hashlib.sha256(b"%PDF-1.7\ntariff-decree").hexdigest()
+    instrument = replace(
+        original,
+        id="fixture-decree",
+        kind="tariff_decree",
+        dof_date=date(2026, 4, 22) if mismatch == "date" else date(2026, 4, 23),
+        entry_into_force=date(2026, 4, 24),
+        source_url=TARIFF_DECREE_URL,
+        sha256="a" * 64 if mismatch == "bytes" else digest,
+    )
+    fixture_registry = replace(registry, instruments=(instrument,), rows={"01012101": ((instrument, igi, ige),)})
+    monkeypatch.setattr("arancel_mx.pipeline.official_dataset.load_registry", lambda: fixture_registry)
+    cfg = config(tmp_path, "rate-evidence")
+    build_official_dataset(cfg, session=fake_session())
+    out = tmp_path / "static"
+    build_static_api(cfg.output_dir / "arancel_mx.duckdb", out, dataset_tag="data-2026.08.10", release_verified=True)
+
+    sources = StaticApi(out).provenance("01012101")
+    assert any(source.role == "rate" and source.is_primary for source in sources)
+    evidence = [source for source in sources if source.role == "modification"]
+    if mismatch is None:
+        source, = evidence
+        assert (source.source_url, source.sha256, source.is_primary) == (TARIFF_DECREE_URL, digest, False)
+    else:
+        assert evidence == []
 
 
 def relax_annex_floors(monkeypatch):

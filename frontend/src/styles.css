@@ -329,7 +329,7 @@ h1,h2,h3 { text-wrap:balance; }
 .record-jump { position:sticky; z-index:5; top:5.4rem; display:flex; flex-wrap:wrap; gap:.4rem; width:fit-content; border:1px solid var(--line); border-radius:999px; background:color-mix(in srgb,var(--panel) 92%, transparent); backdrop-filter:blur(10px); padding:.25rem; }
 .record-jump a { border-radius:999px; color:var(--muted); padding:.3rem .8rem; font-size:.85rem; font-weight:600; text-decoration:none; }
 .record-jump a:hover,.record-jump a:focus-visible { background:color-mix(in srgb,var(--brand) 11%, transparent); color:var(--brand); }
-#record-summary,#record-hierarchy,#record-provenance { scroll-margin-top:9.5rem; }
+#record-summary,#record-hierarchy,#record-prior-permit,#record-nico,#record-provenance { scroll-margin-top:9.5rem; }
 #record-provenance a { overflow-wrap:anywhere; }
 
 /* Aprender: anatomía interactiva de un código y preguntas frecuentes. */
@@ -385,12 +385,16 @@ h1,h2,h3 { text-wrap:balance; }
 .nom-list__section { color:var(--muted); }
 .nom-list__scope { color:var(--ink); }
 .nom-list__source { font-size:.85rem; color:var(--muted); }
+.nom-nico-list { margin:.25rem 0; padding-inline-start:1.2rem; }
+.nom-nico-list li { border:0; padding:0; background:none; }
 .sibling-list { display:grid; gap:.35rem; margin:0 0 .6rem; padding:0; list-style:none; }
 .sibling-list a { display:grid; grid-template-columns:7.2rem minmax(0,1fr) auto; align-items:baseline; gap:.2rem .8rem; border:1px solid var(--line); border-radius:.6rem; background:var(--panel); color:var(--ink); padding:.55rem .8rem; text-decoration:none; }
 .sibling-list a:hover { border-color:var(--brand); }
 .sibling-list code { color:var(--brand); font:600 .92rem 'DM Mono',monospace; }
 .sibling-list span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 .sibling-list strong { font:600 .85rem 'DM Mono',monospace; }
+.nico-children a { grid-template-columns:9rem minmax(0,1fr); }
+.nico-children span { display:block; overflow-wrap:anywhere; }
 @media (max-width:600px) { .sibling-list a { grid-template-columns:1fr auto; } .sibling-list span { grid-column:1 / -1; grid-row:2; } }
 
 /* Una tabla más ancha que la pantalla no debe ensanchar la página: las secciones de la ficha de una publicación

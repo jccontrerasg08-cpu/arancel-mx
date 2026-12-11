@@ -47,6 +47,7 @@ def test_wheel_contains_public_runtime_contract(distributions: tuple[Path, Path]
         "arancel_mx/sources/legal_instruments.json",
         "arancel_mx/sources/rate_corrections.json",
         "arancel_mx/sources/description_corrections.json",
+        "arancel_mx/sources/dof_amendments.json",
         "arancel_mx/sources/scian_2025.json",
         "arancel_mx/py.typed",
     }
@@ -77,6 +78,7 @@ def test_wheel_excludes_repository_and_dataset_payloads(distributions: tuple[Pat
     json_files = [name for name in names if name.endswith(".json")]
     assert sorted(json_files) == [
         "arancel_mx/sources/description_corrections.json",
+        "arancel_mx/sources/dof_amendments.json",
         "arancel_mx/sources/legal_instruments.json",
         "arancel_mx/sources/rate_corrections.json",
         "arancel_mx/sources/scian_2025.json",
@@ -111,6 +113,7 @@ def test_sdist_contains_rebuild_inputs_and_public_package_docs(distributions: tu
         f"{root}/src/arancel_mx/sources/legal_instruments.json",
         f"{root}/src/arancel_mx/sources/rate_corrections.json",
         f"{root}/src/arancel_mx/sources/description_corrections.json",
+        f"{root}/src/arancel_mx/sources/dof_amendments.json",
     }
     assert required <= names
 
