@@ -8,6 +8,10 @@ on:
         required: true
         type: boolean
         default: false
+      bootstrap_ledger:
+        description: "Initialize a missing DOF ledger without publishing tariff data"
+        type: boolean
+        default: false
   schedule:
     # Daily: an unchanged source ends as no_change without publishing (decision 0002).
     - cron: "17 11 * * *"
@@ -21,7 +25,7 @@ concurrency:
   # before it, so sharing the group would let a manual dry run silently displace a
   # queued production run.
   group: >-
-    ${{ (github.event_name == 'schedule' || inputs.publish == true)
+    ${{ (github.event_name == 'schedule' || inputs.publish == true || inputs.bootstrap_ledger == true)
     && 'arancel-mx-official-data-production'
     || format('arancel-mx-official-data-dry-run-{0}', github.ref) }}
   cancel-in-progress: false
@@ -368,11 +372,13 @@ jobs:
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
 
-      # Restore the newest available ledger artifact; absence on the first run is expected.
+      # Restore the newest retained production ledger, or initialize it explicitly on main.
       - name: Restore durable DOF discovery ledger
         id: restore-dof-ledger
         env:
           GH_TOKEN: ${{ github.token }}
+          LEDGER_REQUIRED: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.publish == true) }}
+          BOOTSTRAP_LEDGER: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.bootstrap_ledger == true && inputs.publish != true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -390,8 +396,14 @@ jobs:
             # closed. Treating them as bootstrap would silently discard discovery history.
             gh run download "$previous_run" --name "$artifact_name" --dir out
             test -s out/dof-ledger.jsonl
+          elif [[ "$BOOTSTRAP_LEDGER" == true ]]; then
+            printf '%s\n' bootstrap > out/.bootstrap-dof-ledger
+            echo "::warning::Explicitly initializing the production DOF ledger from the current watch window."
+          elif [[ "$LEDGER_REQUIRED" == true ]]; then
+            echo "::error::No retained DOF ledger artifact found. Recover the checkpoint or initialize it explicitly on main without publishing."
+            exit 1
           else
-            echo "::warning::No retained DOF ledger artifact found; starting a new chain."
+            echo "No production DOF ledger available for this dry run."
           fi
 
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
@@ -421,10 +433,10 @@ jobs:
 
       - name: Validate durable DOF discovery ledger
         id: validate-dof-ledger
-        # Dry runs may restore and inspect the chain, but cannot advance it.
+        # Only production and a deliberate first checkpoint may persist the chain.
         if: >-
           always() && github.ref == 'refs/heads/main' &&
-          (github.event_name == 'schedule' || inputs.publish == true) &&
+          (github.event_name == 'schedule' || inputs.publish == true || hashFiles('out/.bootstrap-dof-ledger') != '') &&
           steps.restore-dof-ledger.outcome == 'success' &&
           hashFiles('out/dof-ledger.jsonl') != ''
         shell: bash

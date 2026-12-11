@@ -4,8 +4,8 @@ Estado: implementación parcial en borrador. Sin Neon.
 El watcher admite un ledger local optativo con `--ledger RUTA`. Registra los
 resultados de la consulta a SIDOF y vuelve a intentar las fechas fallidas aunque
 queden fuera de la ventana reciente. Valida la cadena antes de consultar SIDOF.
-El ledger guarda metadatos de descubrimiento. La conservación entre runners y
-la captura de los documentos oficiales quedan pendientes.
+El ledger guarda metadatos de descubrimiento. Los runners conservan la cadena
+en artefactos de Actions. La captura de documentos oficiales se valida por separado.
 ## Cambios
 - Reutilizar sources/sidof.py, sources/http.py, sources/capture.py, scripts/watch_dof.py y pipeline/official_sources.py.
 - Persistir un ledger versionado de días, ediciones ordinarias y extraordinarias, notas, SHA256, URL final, estado y reintentos. Recuperar desde el último checkpoint confirmado, no limitar a siete días. Reconsultar ventana reciente para publicaciones tardías. Persistir en artefacto durable verificable, no caché efímera.
@@ -33,3 +33,10 @@ fuera de la ventana también se acotan y rotan según el último intento. El
 resultado indica si el atraso persiste.
 La pérdida de un artefacto requiere recuperar y verificar una copia antes
 de reanudar la cadena. No equivale a empezar un registro nuevo.
+
+El pipeline oficial exige un checkpoint para el watcher en ejecuciones de
+producción. Para inicializar solo el registro, ejecuta `Official data pipeline`
+en `main` con `bootstrap_ledger: true` y `publish: false`. La corrida consulta
+SIDOF sin crear issues y guarda el checkpoint solo si este faltaba y la cadena
+es válida. El registro nuevo cubre la ventana consultada. Los archivos de
+producción se publican mediante su compuerta, independiente del watcher.
