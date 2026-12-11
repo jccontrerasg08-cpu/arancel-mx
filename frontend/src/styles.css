@@ -330,6 +330,7 @@ h1,h2,h3 { text-wrap:balance; }
 .record-jump a { border-radius:999px; color:var(--muted); padding:.3rem .8rem; font-size:.85rem; font-weight:600; text-decoration:none; }
 .record-jump a:hover,.record-jump a:focus-visible { background:color-mix(in srgb,var(--brand) 11%, transparent); color:var(--brand); }
 #record-summary,#record-hierarchy,#record-provenance { scroll-margin-top:9.5rem; }
+#record-provenance a { overflow-wrap:anywhere; }
 
 /* Aprender: anatomía interactiva de un código y preguntas frecuentes. */
 .learn-anatomy { display:grid; gap:.9rem; margin-bottom:2.4rem; }
