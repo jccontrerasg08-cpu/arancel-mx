@@ -383,3 +383,18 @@ def test_the_nom_annex_canary_installs_the_pdf_reader():
     assert '-e ".[maintainer]"' in text or '-e ".[dev]"' in text, (
         "the annex reader imports PyMuPDF, which only the maintainer and dev extras install"
     )
+
+
+def test_dof_ledger_restore_searches_all_retained_artifacts():
+    text = (WORKFLOWS / "official-data-pipeline.yml").read_text(encoding="utf-8")
+    restore = text.split("Restore durable DOF discovery ledger", 1)[1].split(
+        "# Daily DOF watch", 1
+    )[0]
+    assert "gh api --paginate" in restore
+    assert "actions/artifacts?per_page=100" in restore
+    assert 'select(.name == "dof-ledger" and .expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)' in restore
+    assert "sort -r | head -n 1" in restore
+    assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
+    assert 'test -s out/dof-ledger.jsonl' in restore
+    assert "No retained DOF ledger artifact found" in restore
+    assert "--limit 20" not in restore

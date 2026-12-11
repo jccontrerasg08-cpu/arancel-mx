@@ -346,6 +346,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read # restore the prior immutable DOF ledger artifact
       contents: read
       issues: write # only this job may open, update, or close the automation alert
     steps:
@@ -367,6 +368,35 @@ jobs:
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
 
+      # Restore the newest available ledger artifact; absence on the first run is expected.
+      - name: Restore durable DOF discovery ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # The watcher can succeed even when the data build or publication fails.
+          # Its ledger artifact is still the newest valid discovery checkpoint, so scan
+          # completed runs (not only successful pipelines) and select the newest run
+          # that actually contains a non-expired ledger.
+          ledger_artifact="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "dof-ledger" and .expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | [.created_at, .workflow_run.id] | @tsv' \
+            | sort -r | head -n 1)"
+          previous_run=""
+          if [ -n "$ledger_artifact" ]; then
+            previous_run="$(printf '%s\n' "$ledger_artifact" | cut -f 2)"
+          fi
+
+          if [ -n "$previous_run" ]; then
+            # If the artifact exists, download/authentication/corruption errors must fail
+            # closed. Treating them as bootstrap would silently discard discovery history.
+            gh run download "$previous_run" --name dof-ledger --dir out
+            test -s out/dof-ledger.jsonl
+          else
+            echo "::warning::No retained DOF ledger artifact found; starting a new chain."
+          fi
+
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
       # note for human review; outside production runs it only reports.
       - name: Watch the DOF for tariff instruments
@@ -377,9 +407,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PRODUCTION_RUN" = "true" ]; then
-            python -m scripts.watch_dof --days 7 --result out/dof-watch.json
+            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json
           else
-            python -m scripts.watch_dof --days 7 --result out/dof-watch.json --dry-run
+            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json --dry-run
           fi
 
       # Keep the bounded DOF result available even when the watcher exits non-zero.
@@ -390,6 +420,15 @@ jobs:
           name: dof-watch-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/dof-watch.json
           if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload durable DOF discovery ledger
+        if: always() && hashFiles('out/dof-ledger.jsonl') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dof-ledger
+          path: out/dof-ledger.jsonl
+          if-no-files-found: error
           retention-days: 90
 
       - name: Dry-run notification boundary
