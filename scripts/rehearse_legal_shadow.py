@@ -1,0 +1,142 @@
+"""Rehearse a prepared legal batch offline in a fresh, in-memory database."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import date
+from hashlib import file_digest
+import json
+from pathlib import Path
+from typing import Any, Sequence
+
+import duckdb
+
+from arancel_mx.certification.legal_shadow import deterministic_fingerprint, verify_shadow_accounting
+from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema
+
+
+def _read_records(path: Path) -> list[dict[str, Any]]:
+    records = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(records, list) or any(not isinstance(row, dict) for row in records):
+        raise ValueError(f"{path.name} must contain a JSON array of objects")
+    return records
+
+
+def rehearse(
+    *,
+    baseline: list[dict[str, Any]],
+    operations: list[dict[str, Any]],
+    evidence_dir: Path,
+    effective_as_of: date,
+) -> dict[str, Any]:
+    """Validate evidence bytes and account for every operation without publishing."""
+    verified_digests: set[str] = set()
+    for record in operations:
+        values = dict(record)
+        operation_id = values.pop("operation_id", None)
+        dependencies = values.pop("dependencies", [])
+        if not isinstance(dependencies, list):
+            raise ValueError("operation dependencies must be a JSON array")
+        operation = create_operation(**values, dependencies=tuple(dependencies))
+        if operation.operation_id != operation_id:
+            raise ValueError("operation ID does not match the canonical legal record")
+        if operation.dependencies:
+            raise ValueError(f"dependent operations are not supported by shadow replay: {operation_id}")
+
+        digest = operation.sha256
+        if digest not in verified_digests:
+            evidence = evidence_dir / digest
+            try:
+                with evidence.open("rb") as handle:
+                    actual_digest = file_digest(handle, "sha256").hexdigest()
+            except OSError as error:
+                raise ValueError(f"cannot read evidence for {operation_id}: {digest}") from error
+            if actual_digest != digest:
+                raise ValueError(f"evidence SHA-256 mismatch for {operation_id}")
+            verified_digests.add(digest)
+
+    rows: list[tuple[str, str, str | None, date, date | None]] = []
+    for row in baseline:
+        code, field, value = row["code"], row["field"], row["value"]
+        if not isinstance(code, str) or not code or not isinstance(field, str) or not field:
+            raise ValueError("baseline code and field must be non-empty strings")
+        if value is not None and not isinstance(value, str):
+            raise ValueError("baseline value must be a string or null")
+        start = date.fromisoformat(row["effective_from"])
+        raw_end = row.get("effective_to")
+        end = date.fromisoformat(raw_end) if raw_end is not None else None
+        if end is not None and end <= start:
+            raise ValueError(f"invalid baseline interval for {code}.{field}")
+        rows.append((code, field, value, start, end))
+    rows.sort(key=lambda row: (row[0], row[1], row[3]))
+    for previous, current in zip(rows, rows[1:], strict=False):
+        if previous[:2] == current[:2] and (previous[4] is None or previous[4] > current[3]):
+            raise ValueError(f"overlapping baseline intervals for {current[0]}.{current[1]}")
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        if rows:
+            connection.executemany(
+                "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, 'baseline')",
+                rows,
+            )
+        replay = apply_shadow_operations(connection, operations, effective_as_of=effective_as_of)
+
+    applied_ids = set(replay["applied"])
+    future_ids = {
+        record["operation_id"]
+        for record in operations
+        if date.fromisoformat(record["effective_from"]) > effective_as_of
+    }
+    if set(replay["skipped"]) != future_ids or applied_ids & future_ids:
+        raise ValueError("unexpected replay state in a fresh database")
+    all_ids = {record["operation_id"] for record in operations}
+    if applied_ids | future_ids != all_ids:
+        raise ValueError("replay did not account for every operation")
+
+    ordered_operations = sorted(operations, key=lambda row: row["operation_id"])
+    outcomes = [
+        {
+            "operation_id": record["operation_id"],
+            "sha256": record["sha256"],
+            "status": "applied" if record["operation_id"] in applied_ids else "future",
+        }
+        for record in ordered_operations
+    ]
+    fingerprint = deterministic_fingerprint({
+        "report_schema": 1,
+        "effective_as_of": effective_as_of.isoformat(),
+        "baseline": rows,
+        "operations": ordered_operations,
+    })
+    report = verify_shadow_accounting(operations, outcomes, fingerprint=fingerprint)
+    return {
+        **report,
+        "effective_as_of": effective_as_of.isoformat(),
+        "operation_outcomes": outcomes,
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", type=Path, required=True)
+    parser.add_argument("--operations", type=Path, required=True)
+    parser.add_argument("--evidence-dir", type=Path, required=True)
+    parser.add_argument("--as-of", type=date.fromisoformat, required=True)
+    args = parser.parse_args(argv)
+    try:
+        report = rehearse(
+            baseline=_read_records(args.baseline),
+            operations=_read_records(args.operations),
+            evidence_dir=args.evidence_dir,
+            effective_as_of=args.as_of,
+        )
+    except (ValueError, TypeError, KeyError, OSError, duckdb.Error) as error:
+        parser.exit(1, f"shadow rehearsal failed: {error}\n")
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

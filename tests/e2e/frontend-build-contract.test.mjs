@@ -58,6 +58,11 @@ test('static-site sync removes superseded generated CSS bundles', async () => {
   assert.match(source, /\(\?:js\|css\)/);
 });
 
+test('the published site contains one trade analytics chunk', async () => {
+  const assets = await readdir(path.join(root, 'src/arancel_mx/api/static/site/assets'));
+  assert.equal(assets.filter((name) => /^trade-analytics-page-[A-Za-z0-9_-]+\.js$/.test(name)).length, 1);
+});
+
 test('static-site sync script preserves the independently maintained trade desk', async () => {
   const syncScript = path.join(root, 'scripts/sync-frontend-static.mjs');
   assert.equal(existsSync(syncScript), true);

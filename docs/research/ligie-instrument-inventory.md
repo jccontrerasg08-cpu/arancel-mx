@@ -61,10 +61,14 @@ La edición sale del encabezado de la primera página (VES = vespertina, MAT = m
 | NICO suprimidos por acuerdo02 mod01/mod02 ausentes | 21 / 21 |
 | Tasas temporales (tarifa09 menos 2 retiradas, más tarifa11) que vencieron el 2026-04-23 sin renovación | **0 de 697**: todas fueron renovadas por ref02 o tarifa15. La lectura anterior de «reversión automática», tomada de comentarios secundarios, no tiene sustento en los textos. |
 | Cambios de tasa de tarifa15 frente a la tasa que reemplazó | 0 de 180 fracciones coincidentes; 5 fijadas por primera vez, todas coinciden |
-| 9803.00.01 después de tarifa16 (en vigor desde el 2026-10-14) | **Desactualizada**: el dataset y la API en vivo muestran IGI 10; el decreto fija Ex. El pipeline lee las tasas del libro de SNICE, así que el dataset sólo cambia cuando SNICE lo vuelve a publicar; el pipeline no lee decretos. |
+| 9803.00.01 frente a tarifa16 (en vigor desde el 2026-10-14) | El corte `data-2026.09.14`, anterior al decreto, mostraba IGI `10`. El decreto fija `Ex.`. |
 | Fracciones sin ningún NICO | 49. 43 son fracciones de importación prohibida que tampoco tienen NICO en acuerdo02 (consistente). **6 son las fracciones de totoaba creadas por ref01** (0302.89.02, 0302.99.04, 0303.89.02, 0303.99.04, 0304.89.01, 0304.89.02); ningún instrumento NICO del registro las cubre. |
 | Campos de vigencia en el dataset | `effective_from`, `effective_to`, `rate_effective_*` y `published_at` están vacíos en las 26,641 filas vigentes; `validity_basis` es `observed_snapshot`. Ésta es la brecha que cierra el frente de trabajo A. |
 | Texto de la descripción | 0304.89.02 dice «manejo **intesivo**» en el dataset; el texto del DOF dice «manejo intensivo». Primera entrada del registro de discrepancias. |
+
+El 2026-12-11, la fracción `98030001` del corte `data-2026.12.11` ya mostraba
+IGI `Ex.` tanto en el [origen en GitHub Pages](https://jccontrerasg08-cpu.github.io/arancel-mx/v1/records/98.json)
+como en la [API del sitio](https://arancel-mx.vercel.app/data/v1/records/98.json).
 
 ## Qué cambia en el plan
 
