@@ -47,6 +47,7 @@ export const OFFICIAL_LINKS = {
   anamGlossary: 'https://www.anam.gob.mx/glosario-anam/',
   anamNormativity: 'https://www.anam.gob.mx/normatividad_2022/',
   dof: 'https://dof.gob.mx/',
+  nico: 'https://www.snice.gob.mx/cs/avi/snice/ligie.nico2022.html',
   law: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf',
   inegi: 'https://cuentame.inegi.org.mx/explora/economia/comercio_exterior/',
   github: 'https://github.com/jccontrerasg08-cpu/arancel-mx',
