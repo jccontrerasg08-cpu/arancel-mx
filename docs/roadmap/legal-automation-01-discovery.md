@@ -1,0 +1,35 @@
+# P0: Descubrimiento y captura legal
+Estado: implementación parcial en borrador. Sin Neon.
+
+El watcher admite un ledger local optativo con `--ledger RUTA`. Registra los
+resultados de la consulta a SIDOF y vuelve a intentar las fechas fallidas aunque
+queden fuera de la ventana reciente. Valida la cadena antes de consultar SIDOF.
+El ledger guarda metadatos de descubrimiento. La conservación entre runners y
+la captura de los documentos oficiales quedan pendientes.
+## Cambios
+- Reutilizar sources/sidof.py, sources/http.py, sources/capture.py, scripts/watch_dof.py y pipeline/official_sources.py.
+- Persistir un ledger versionado de días, ediciones ordinarias y extraordinarias, notas, SHA256, URL final, estado y reintentos. Recuperar desde el último checkpoint confirmado, no limitar a siete días. Reconsultar ventana reciente para publicaciones tardías. Persistir en artefacto durable verificable, no caché efímera.
+- Enumerar notas antes de filtrar; combinar título, organismo, referencias y contenido; registrar exclusiones justificadas. Contrastar con ledger Diputados; capturar PDF firmado y documento individual cuando exista, comprobar identidad y límites de páginas. No confundir edición completa con decreto.
+- Un fallo parcial produce estado degraded y salida no exitosa; no avanzar checkpoint sobre huecos. Paginar issues y deduplicar por nota y hash; una revisión documental no equivale a aplicación.
+- Estados discovered/captured/classified/pending/verified/applied/blocked; contenido modificado bajo mismo identificador exige revisión.
+## Aceptación
+Fixtures oficiales con URL/hash, días vacíos válidos, múltiples ediciones, caída parcial, JSON inválido, cambio de esquema, publicación tardía, duplicado, recuperación tras interrupción. No publicar si falta cobertura requerida. Subir diagnóstico incluso al fallar.
+## Entrega
+PR de implementación con pruebas offline y canario live de solo lectura. Dependencia para fase 02. No cambiar producción hasta fase 04.
+
+## Ensayo manual con artefactos de Actions
+
+El workflow manual `DOF ledger rehearsal` usa la salida del ensayo anterior
+de la misma rama. Comprueba el SHA-256 y la cadena antes de reutilizarla. Una
+corrida degradada conserva su diagnóstico y su ledger, pero sigue fallando
+en Actions. Si el artefacto anterior falta, expiró o está alterado, la
+restauración falla. Solo la primera corrida de una rama inicia sin historial.
+
+El ensayo consulta SIDOF sin credenciales de escritura, no crea issues y no
+ejecuta la publicación oficial. Los artefactos se guardan durante 30 días.
+Si hubo una pausa, el watcher selecciona los huecos más antiguos, hasta
+una ventana adicional por corrida. Los reintentos automáticos de fechas fallidas
+fuera de la ventana también se acotan y rotan según el último intento. El
+resultado indica si el atraso persiste.
+La pérdida de un artefacto requiere recuperar y verificar una copia antes
+de reanudar la cadena. No equivale a empezar un registro nuevo.

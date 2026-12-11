@@ -58,6 +58,11 @@ test('static-site sync removes superseded generated CSS bundles', async () => {
   assert.match(source, /\(\?:js\|css\)/);
 });
 
+test('the published site contains one trade analytics chunk', async () => {
+  const assets = await readdir(path.join(root, 'src/arancel_mx/api/static/site/assets'));
+  assert.equal(assets.filter((name) => /^trade-analytics-page-[A-Za-z0-9_-]+\.js$/.test(name)).length, 1);
+});
+
 test('static-site sync script preserves the independently maintained trade desk', async () => {
   const syncScript = path.join(root, 'scripts/sync-frontend-static.mjs');
   assert.equal(existsSync(syncScript), true);
@@ -83,7 +88,7 @@ test('published DOF views can load their shared data chunk', async () => {
   const helperName = page.match(/from\s*["']\.\/(dof-changes-[A-Za-z0-9_-]+\.js)["']/)?.[1];
   assert.ok(helperName);
   const helper = await readFile(path.join(assetDir, helperName), 'utf8');
-  const dataName = helper.match(/import\(["']\.\/(dof-changes-[A-Za-z0-9_-]+\.js)["']\)/)?.[1];
+  const dataName = helper.match(/import\((["'`])\.\/(dof-changes-[A-Za-z0-9_-]+\.js)\1\)/)?.[2];
   assert.ok(dataName);
   assert.ok(assets.includes(dataName), `${helperName} references a missing chunk: ${dataName}`);
 });

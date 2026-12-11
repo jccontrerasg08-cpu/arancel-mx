@@ -991,7 +991,13 @@ def _export_arancel_release(
         manifest[field] = release_metadata[field]
     if "nico_coverage" in release_metadata:
         manifest["nico_coverage"] = release_metadata["nico_coverage"]
-    for optional in ("rate_validity", "description_corrections", "rate_corrections", "nom_annex"):
+    for optional in (
+        "rate_validity",
+        "description_corrections",
+        "rate_corrections",
+        "nom_annex",
+        "source_history",
+    ):
         if optional in release_metadata:
             manifest[optional] = release_metadata[optional]
 
