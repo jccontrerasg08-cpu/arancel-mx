@@ -320,14 +320,28 @@ def _registry_sha(previous_manifest: Mapping[str, object], key: str) -> object:
     return report.get("registry_sha256") if isinstance(report, Mapping) else None
 
 
-def _rate_registry_changed(previous_manifest: Mapping[str, object]) -> bool:
-    """A new packaged registry changes published rows, so it rebuilds."""
+def _rate_registry_changed(previous_manifest: Mapping[str, object], as_of: date) -> bool:
+    """Rebuild when registry inputs change or a modeled validity boundary is crossed."""
+    registry = load_registry()
+    report = previous_manifest.get("rate_validity")
+    previous_date = report.get("as_of") if isinstance(report, Mapping) else None
+    try:
+        previous_as_of = date.fromisoformat(previous_date) if isinstance(previous_date, str) else None
+    except ValueError:
+        previous_as_of = None
+    if previous_as_of is None or previous_as_of > as_of:
+        return True
     return (
-        _registry_sha(previous_manifest, "rate_validity") != load_registry().sha256
+        _registry_sha(previous_manifest, "rate_validity") != registry.sha256
         or _registry_sha(previous_manifest, "description_corrections")
         != load_corrections()[0]
         or _registry_sha(previous_manifest, "rate_corrections")
         != load_rate_corrections()[0]
+        or any(
+            previous_as_of < item.entry_into_force <= as_of
+            or (item.validity_end is not None and previous_as_of <= item.validity_end < as_of)
+            for item in registry.instruments
+        )
     )
 
 
@@ -385,7 +399,7 @@ def build_official_dataset(
         )
         if (
             not source_identity_changed(current_identity, previous_identity)
-            and not _rate_registry_changed(previous_manifest)
+            and not _rate_registry_changed(previous_manifest, config.effective_as_of)
             and not annex_recovered
         ):
             return _no_change_result(

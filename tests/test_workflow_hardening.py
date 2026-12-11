@@ -400,6 +400,9 @@ def test_dof_ledger_restore_searches_all_retained_artifacts():
     assert 'gh run download "$previous_run" --name "$artifact_name" --dir out' in restore
     assert 'test -s out/dof-ledger.jsonl' in restore
     assert "No retained DOF ledger artifact found" in restore
+    assert 'elif [[ "$LEDGER_REQUIRED" == true ]]; then' in restore
+    assert 'BOOTSTRAP_LEDGER: ${{ github.ref == \'refs/heads/main\' && github.event_name == \'workflow_dispatch\' && inputs.bootstrap_ledger == true && inputs.publish != true }}' in restore
+    assert '> out/.bootstrap-dof-ledger' in restore
     assert "--limit 20" not in restore
 
 
@@ -409,7 +412,7 @@ def test_dof_checkpoint_upload_requires_a_production_run():
         "- name: Upload durable DOF discovery ledger", 1
     )[0]
     assert "always() && github.ref == 'refs/heads/main' &&" in validate
-    assert "(github.event_name == 'schedule' || inputs.publish == true) &&" in validate
+    assert "(github.event_name == 'schedule' || inputs.publish == true || hashFiles('out/.bootstrap-dof-ledger') != '') &&" in validate
     assert "steps.restore-dof-ledger.outcome == 'success' &&" in validate
     assert "hashFiles('out/dof-ledger.jsonl') != ''" in validate
     assert 'DiscoveryLedger(Path("out/dof-ledger.jsonl")).read()' in validate
