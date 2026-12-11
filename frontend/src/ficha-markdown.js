@@ -41,6 +41,7 @@ const COPY = {
     noSources: 'La release no registra fuentes para este código.',
     nom: 'NOM del Anexo 2.4.1',
     nomListed: 'Normas que el anexo lista para esta fracción. Esto señala qué revisar; no determina si el producto está sujeto.',
+    nomNico: 'NICO citado en el anexo',
     nomStates: {
       not_listed: 'La fracción no aparece en el Anexo 2.4.1 tal como se leyó en esta release. Otras regulaciones pueden aplicar.',
       not_listed_carried: 'La fracción no aparece en el Anexo 2.4.1 leído en una release anterior, porque el anexo vigente no se pudo leer. Anexo leído en la release',
@@ -70,6 +71,7 @@ const COPY = {
     noSources: 'The release records no sources for this code.',
     nom: 'NOM in Annex 2.4.1',
     nomListed: 'Standards the annex lists for this fraction. This points to what to check; it does not determine whether the product is subject.',
+    nomNico: 'NICO cited in the annex',
     nomStates: {
       not_listed: 'The fraction is not listed in Annex 2.4.1 as read in this release. Other regulations may still apply.',
       not_listed_carried: 'The fraction is not listed in Annex 2.4.1 as read in an earlier release, because the current annex could not be read. Annex read in release',
@@ -125,6 +127,9 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
         const source = regulations.sources?.[item.source_document_id];
         const details = [present(item.scope) ? `${t.scope}: ${escapeMarkdown(item.scope)}` : null, present(item.annex_page) ? `${t.page} ${escapeMarkdown(item.annex_page)}` : null].filter(Boolean).join('; ');
         lines.push(`- ${source ? link(item.nom, source.source_url) : escapeMarkdown(item.nom)}${details ? ` (${details})` : ''}`);
+        for (const qualifier of item.nico ?? []) {
+          lines.push(`  - ${t.nomNico} ${escapeMarkdown(qualifier.nico)} · ${escapeMarkdown(qualifier.description)}`);
+        }
       }
     } else {
       lines.push(state === 'not_listed_carried' ? `${t.nomStates[state]} ${escapeMarkdown(regulations.annex.carried_from)}.` : t.nomStates[state]);
