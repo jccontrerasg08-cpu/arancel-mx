@@ -104,6 +104,7 @@ def manifest(source_identities):
         "source_identity": [item.to_dict() for item in source_identities],
         "rate_validity": {
             "registry_sha256": load_registry().sha256,
+            "as_of": "2026-08-09",
         },
         "description_corrections": {
             "registry_sha256": load_corrections()[0],
