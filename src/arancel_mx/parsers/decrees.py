@@ -187,8 +187,8 @@ def explicit_duty_columns(header: list[object]) -> ExplicitDutyColumns:
 
     return ExplicitDutyColumns(
         unique(("unidad",)),
-        unique(("imp.", "importación", "importacion", "igi")),
-        unique(("exp.", "exportación", "exportacion", "ige")),
+        unique(("imp.", "importación", "importacion", "igi", "impuesto de imp.")),
+        unique(("exp.", "exportación", "exportacion", "ige", "impuesto de exp.")),
     )
 
 

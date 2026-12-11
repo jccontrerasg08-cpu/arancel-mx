@@ -25,3 +25,10 @@ Usa DuckDB en memoria e informa un resultado por operación. En caso de fallo
 termina con código distinto de cero y no emite una certificación parcial.
 El informe tiene `publishable: false`. La captura de fuentes, el baseline
 oficial y la ejecución dentro de Actions todavía se integran por separado.
+
+La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
+5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica
+el SHA-256, extrae la fila `9803.00.01` y reproduce el cambio de IGI de `10` a
+`Ex.` en su fecha de inicio. La prueba toma la vigencia y la tasa de referencia
+del registro de instrumentos revisado. La tasa posterior al vencimiento exige
+evidencia y una operación explícita en el replay.

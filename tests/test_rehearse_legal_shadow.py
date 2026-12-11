@@ -1,13 +1,18 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 import json
+from pathlib import Path
 
+import pymupdf
 import pytest
 
-from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.parsers.decrees import explicit_duty_columns, read_explicit_duties
+from arancel_mx.parsers.legal_operations import create_operation, parse_rate
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from scripts.rehearse_legal_shadow import main, rehearse
+from scripts.watch_dof import watch
 
 
 def _operation(digest: str, *, effective_from: str = "2026-01-01") -> dict:
@@ -50,6 +55,60 @@ def test_rehearsal_is_deterministic_and_does_not_certify_publication(tmp_path, p
     assert result["publishable"] is False
     assert result["release_gate_passed"] is False
     assert list(tmp_path.iterdir()) == [tmp_path / digest]
+
+
+def test_rehearsal_with_tarifa16_official_evidence(tmp_path):
+    tests_dir = Path(__file__).resolve().parent
+    fixtures = tests_dir / "fixtures"
+    registry_file = tests_dir.parent / "src/arancel_mx/sources/legal_instruments.json"
+    registry = json.loads(registry_file.read_text(encoding="utf-8"))
+    instruments = {item["id"]: item for item in registry["instruments"]}
+    instrument = instruments["tarifa16"]
+    published_at = date.fromisoformat(instrument["dof_date"])
+    effective_from = date.fromisoformat(instrument["entry_into_force"])
+    # The registry includes its last valid day; shadow replay uses an exclusive end.
+    effective_to = date.fromisoformat(instrument["validity_end"]) + timedelta(days=1)
+
+    sidof = fixtures / "sidof/notas-13-10-2026.json"
+    notes = json.loads(sidof.read_text(encoding="utf-8"))
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    discovery = watch(lambda day: notes, today=published_at, days=1, client=None, ledger=ledger)
+    assert [candidate["cod_nota"] for candidate in discovery["candidates"]] == [5800977]
+    assert discovery["issues_created_for"] == []
+    assert ledger.confirmed_checkpoint() == published_at
+
+    pdf = fixtures / "pdf/decrees/LIGIE_2022_tarifa16_13oct26.pdf"
+    digest = instrument["sha256"]
+    (tmp_path / digest).write_bytes(pdf.read_bytes())
+    with pymupdf.open(pdf) as document:
+        table, = document[1].find_tables().tables
+        heading, subheading, row = table.extract()
+    header = [sub or title for title, sub in zip(heading, subheading, strict=True)]
+    unit, igi, ige = read_explicit_duties(row, explicit_duty_columns(header))
+    assert (row[0], unit, igi, ige) == ("9803.00.01", "Kg", "Ex.", "Ex.")
+
+    code = row[0].replace(".", "")
+    original = instruments["orig"]
+    before, = [igi for fraction, igi, _ in original["rows"] if fraction == code]
+    assert before == "10"
+    baseline = [{"code": code, "field": "igi", "value": before, "effective_from": original["entry_into_force"]}]
+    operation = create_operation(
+        instrument_id=instrument["id"], note_id=discovery["candidates"][0]["cod_nota"],
+        sha256=digest, source_url=instrument["source_url"], page=2, article="Único",
+        evidence=f"{row[0]} | {unit} | {igi} | {ige}", kind="UPDATE_IGI", code=code,
+        scope="fraction", before=before, after=parse_rate(igi), published_at=published_at.isoformat(),
+        effective_from=effective_from.isoformat(), effective_to=effective_to.isoformat(),
+    ).to_dict()
+
+    for day, status in [(published_at, "future"), (effective_from, "applied")]:
+        result = rehearse(
+            baseline=baseline, operations=[operation], evidence_dir=tmp_path, effective_as_of=day,
+        )
+        assert result["operation_outcomes"] == [
+            {"operation_id": operation["operation_id"], "sha256": digest, "status": status},
+        ]
+        assert result["publishable"] is False
+        assert result["release_gate_passed"] is False
 
 
 @pytest.mark.parametrize("corruption", ["missing", "incorrect", "operation-id"])
