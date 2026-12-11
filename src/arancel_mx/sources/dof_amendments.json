@@ -1,0 +1,832 @@
+{
+  "amendments": [
+    {
+      "note": 5788992,
+      "title": "Reforma a los numerales 1 y 3 del Anexo 2.4.1 (DOF 29-05-2026)",
+      "url": "https://sidof.segob.gob.mx/notas/docFuente/5788992",
+      "sha256": "4ae231dd47f6f6e63e51d5dccb486a802a7d67527696b8a346a84159ad2dca5b",
+      "baseline_kind": "nom_annex",
+      "baseline_sha256": "95952c44dcf306516744959974ce618490693fb8396013b76173ca62a7b6ac0e",
+      "published_at": "2026-05-29",
+      "effective_from": "2026-05-30",
+      "requirements": [
+        {
+          "fraction8": "84136099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-004-ENER-2025",
+          "scope": "Únicamente: Conjunto motorbomba y motobombas, que utilizan motores monofásicos de inducción tipo jaula de ardilla, para manejo de agua limpia en potencias de 0,149 kW (1/5 HP) hasta 1,492 kW (2 HP) que no sean para equipos contra incendio, autoaspirantes/autocebantes; e impulsadas por motores de imanes permanentes o del tipo sumergibles.",
+          "annex_page": 140,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-004-ENER-2014"
+          ]
+        },
+        {
+          "fraction8": "84137099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-004-ENER-2025",
+          "scope": "Únicamente: Conjunto motorbomba y motobombas, que utilizan motores monofásicos de inducción tipo jaula de ardilla, para manejo de agua limpia en potencias de 0,149 kW (1/5 HP) hasta 1,492 kW (2 HP) que no sean para equipos contra incendio, autoaspirantes/autocebantes; e impulsadas por motores de imanes permanentes o del tipo sumergibles.",
+          "annex_page": 140,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ],
+          "replaces": [
+            "NOM-004-ENER-2014"
+          ]
+        },
+        {
+          "fraction8": "84138199",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-004-ENER-2025",
+          "scope": "Únicamente: Conjunto motorbomba y motobombas, que utilizan motores monofásicos de inducción tipo jaula de ardilla, para manejo de agua limpia en potencias de 0,149 kW (1/5 HP) hasta 1,492 kW (2 HP) que no sean para equipos contra incendio, autoaspirantes/autocebantes; e impulsadas por motores de imanes permanentes o del tipo sumergibles.",
+          "annex_page": 140,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-004-ENER-2014"
+          ]
+        },
+        {
+          "fraction8": "84138201",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-004-ENER-2025",
+          "scope": "Únicamente: Conjunto motorbomba y motobombas, que utilizan motores monofásicos de inducción tipo jaula de ardilla, para manejo de agua limpia en potencias de 0,149 kW (1/5 HP) hasta 1,492 kW (2 HP) que no sean para equipos contra incendio, autoaspirantes/autocebantes; e impulsadas por motores de imanes permanentes o del tipo sumergibles.",
+          "annex_page": 140,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-004-ENER-2014"
+          ]
+        },
+        {
+          "fraction8": "84158201",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-011-ENER-2025",
+          "scope": "Únicamente: Equipos acondicionadores de aire tipo central, paquete o tipo dividido con sistema de ductos, en capacidades nominales de enfriamiento de 5 275 W hasta 19 050 W que funcionan por compresión mecánica y que incluyen un serpentín evaporador enfriador de aire, un serpentín condensador enfriado por aire, y que incluye un compresor de una sola velocidad (capacidad fija) o un compresor inverter (de frecuencia o flujo de refrigerante variable) o un compresor que utiliza dos etapas (capacidad por etapas), con o sin ciclo reversible. ...",
+          "annex_page": 141,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-011-ENER-2006"
+          ]
+        },
+        {
+          "fraction8": "84158299",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-011-ENER-2025",
+          "scope": "Únicamente: Equipos acondicionadores de aire tipo central, paquete o tipo dividido con sistema de ductos, en capacidades nominales de enfriamiento de 5 275 W hasta 19 050 W que funcionan por compresión mecánica y que incluyen un serpentín evaporador enfriador de aire, un serpentín condensador enfriado por aire, y que incluye un compresor de una sola velocidad (capacidad fija) o un compresor inverter (de frecuencia o flujo de refrigerante variable) o un compresor que utiliza dos etapas (capacidad por etapas), con o sin ciclo reversible. ...",
+          "annex_page": 141,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-011-ENER-2006"
+          ]
+        },
+        {
+          "fraction8": "85014008",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-014-ENER-2025",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna, monofásicos, de inducción, tipo jaula de ardilla, enfriados con aire, ya sea abiertos o cerrados, de régimen continuo, de una sola velocidad de rotación, con potencia nominal de 0.180 kW hasta 2.238 kW, de 2, 4 o 6 polos, de fase dividida, o de arranque por capacitor, o con dos capacitores, o de capacitor permanente conectado.",
+          "annex_page": 141,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-014-ENER-2004"
+          ]
+        },
+        {
+          "fraction8": "85014099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-014-ENER-2025",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna, monofásicos, de inducción, tipo jaula de ardilla, enfriados con aire, ya sea abiertos o cerrados, de régimen continuo, de una sola velocidad de rotación, con potencia nominal de 0.180 kW hasta 2.238 kW, de 2, 4 o 6 polos, de fase dividida, o de arranque por capacitor, o con dos capacitores, o de capacitor permanente conectado.",
+          "annex_page": 142,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-014-ENER-2004"
+          ]
+        },
+        {
+          "fraction8": "85015102",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: De uso general con potencia superior o igual a 0.746 kW (1 C.P.).",
+          "annex_page": 142,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Asíncronos, trifásicos."
+            }
+          ],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85015199",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: De uso general con potencia superior o igual a 0.746 kW (1 C.P.).",
+          "annex_page": 142,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "Síncronos."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85015204",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: De uso general, no sumergibles.",
+          "annex_page": 142,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85015299",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: Para ascensores o elevadores de inducción, trifásicos y/o síncronos trifásicos, de uso general, no sumergibles.",
+          "annex_page": 142,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85015304",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: De uso general, con potencia inferior a 149.2 KW 2 (200 C.P.), no sumergibles.",
+          "annex_page": 142,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85015305",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-016-ENER-2025",
+          "scope": "Únicamente: De uso general con potencia inferior a 149.2 KW (200 C.P.), no sumergibles.",
+          "annex_page": 142,
+          "carry_nicos": true,
+          "nico": [],
+          "replaces": [
+            "NOM-016-ENER-2016"
+          ]
+        },
+        {
+          "fraction8": "85171301",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-001-SCFI-2018",
+          "scope": null,
+          "annex_page": 143,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171491",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-001-SCFI-2018",
+          "scope": null,
+          "annex_page": 143,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171899",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-001-SCFI-2018",
+          "scope": "Únicamente: Teléfonos inteligentes y los demás teléfonos móviles (celulares) y los de otras redes inalámbricas.",
+          "annex_page": 143,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171301",
+          "numeral": 3,
+          "section": "III",
+          "nom": "NOM-024-SCFI-2013",
+          "scope": "Únicamente: Aparatos emisores con dispositivo receptor incorporado, móviles, con frecuencias de operación de 824 a 849 MHz pareado con 869 a 894 MHz, de 1,850 a 1,910 MHz pareado con 1,930 a 1,990 MHz, de 890 a 960 MHz o de 1,710 a 1,880 MHz, para radiotelefonía (conocidos como \"teléfonos celulares\") y teléfonos inteligentes.",
+          "annex_page": 143,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171491",
+          "numeral": 3,
+          "section": "III",
+          "nom": "NOM-024-SCFI-2013",
+          "scope": "Únicamente: Aparatos emisores con dispositivo receptor incorporado, móviles, con frecuencias de operación de 824 a 849 MHz pareado con 869 a 894 MHz, de 1,850 a 1,910 MHz pareado con 1,930 a 1,990 MHz, de 890 a 960 MHz o de 1,710 a 1,880 MHz, para radiotelefonía (conocidos como \"teléfonos celulares\") y los demás teléfonos móviles (celulares) y los de otras redes inalámbricas.",
+          "annex_page": 144,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171899",
+          "numeral": 3,
+          "section": "III",
+          "nom": "NOM-024-SCFI-2013",
+          "scope": "Únicamente: De monedas (alcancía) para servicio público, incluso con avisador y/o teléfonos de usuario y teléfonos inteligentes y los demás teléfonos móviles (celulares) y los de otras redes inalámbricas.",
+          "annex_page": 144,
+          "carry_nicos": true,
+          "nico": []
+        }
+      ],
+      "remove_fractions": [
+        [
+          1,
+          "84136001"
+        ]
+      ]
+    },
+    {
+      "note": 5799697,
+      "title": "Reforma al numeral 1 del Anexo 2.4.1 (DOF 28-09-2026)",
+      "url": "https://sidof.segob.gob.mx/notas/docFuente/5799697",
+      "sha256": "3907b1f60697da1f72d6267fb966a10cf4ff1c93886cc469cb1d0498d5c97f83",
+      "baseline_kind": "nom_annex",
+      "baseline_sha256": "95952c44dcf306516744959974ce618490693fb8396013b76173ca62a7b6ac0e",
+      "published_at": "2026-09-28",
+      "effective_from": "2026-09-29",
+      "requirements": [
+        {
+          "fraction8": "39172304",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": null,
+          "annex_page": 6,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "De cloruro de polivinilo (P.V.C.) con diámetro hasta de 640 mm (25 pulgadas) y para condiciones de trabajo iguales o inferiores a las siguientes: presión de 22 kg/cm² (300 lbs/pulg²) y temperatura de 60°C (140°F)."
+            },
+            {
+              "nico": "02",
+              "description": "De cloruro de polivinilo (P.V.C.) con diámetro superior a 640 mm (25 pulgadas)."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "39173101",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": null,
+          "annex_page": 6,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Tubos flexibles para una presión superior o igual a 27.6 MPa."
+            }
+          ]
+        },
+        {
+          "fraction8": "39173291",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": null,
+          "annex_page": 6,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Los demás, sin reforzar ni combinar con otras materias, sin accesorios."
+            }
+          ]
+        },
+        {
+          "fraction8": "39173999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Conexiones flexibles para instalaciones hidráulicas de agua potable.",
+          "annex_page": 6,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "39221001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Paquete de lavabo con grifo y/o mangueras.",
+          "annex_page": 6,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "39229099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": null,
+          "annex_page": 6,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "40092205",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Mangueras con accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 7,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "40093205",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Mangueras con accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 7,
+          "carry_nicos": true,
+          "nico": [
+            {
+              "nico": "02",
+              "description": "Con refuerzos textiles, con diámetro superior a 508 mm, y/o mangueras autoflotantes o submarinas, de cualquier diámetro, conforme a los estándares referidos al \"OCIMF\" (\"Oil Companies International Marine Forum\")."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "40094203",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Mangueras con accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 7,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "69101001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Paquete de lavabo con grifo y/o mangueras.",
+          "annex_page": 7,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "73241001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Paquete de fregadero (pileta de lavar) o lavabos de acero inoxidable con grifo y/o mangueras para grifo.",
+          "annex_page": 7,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Fregaderos (piletas de lavar) y lavabos, de acero inoxidable."
+            }
+          ]
+        },
+        {
+          "fraction8": "83071099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Mangueras metálicas para instalaciones hidráulicas de agua potable.",
+          "annex_page": 7,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "84813001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas de retención para instalaciones hidráulicas de agua potable.",
+          "annex_page": 7,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Válvulas de retención, que operen automáticamente, excepto trampas de vapor; y las reconocibles como diseñadas exclusivamente para el funcionamiento de máquinas, aparatos o artefactos mecánicos para sistemas hidráulicos de aceite en circuitos cerrados."
+            }
+          ]
+        },
+        {
+          "fraction8": "84813099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas de retención para instalaciones hidráulicas de agua potable.",
+          "annex_page": 8,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "84814099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas para instalaciones hidráulicas de agua potable.",
+          "annex_page": 8,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84818001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": null,
+          "annex_page": 8,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "De bronce, reconocibles como diseñadas exclusivamente para laboratorio."
+            }
+          ]
+        },
+        {
+          "fraction8": "84818002",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas, grifería y accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 8,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84818004",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Para instalaciones hidráulicas de agua potable.",
+          "annex_page": 8,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Válvulas de compuerta, excepto lo comprendido en la fracción arancelaria 8481.80.24."
+            }
+          ]
+        },
+        {
+          "fraction8": "84818010",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Para instalaciones hidráulicas de agua potable.",
+          "annex_page": 8,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "De asiento, de tres o más vías, cuya sección giratoria de la vía sea a través de accionamiento manual por palanca."
+            }
+          ]
+        },
+        {
+          "fraction8": "84818019",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas, grifería y accesorios para instalaciones hidráulicas de agua potable, excepto: Válvulas de relevo de presión de acero y/o bronce.",
+          "annex_page": 8,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84818020",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas y accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 9,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "De hierro o acero, con resistencia a la presión inferior o igual a 18 kg/cm², excepto lo comprendido en la fracción arancelaria 8481.80.04."
+            }
+          ]
+        },
+        {
+          "fraction8": "84818021",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas, grifería y accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 9,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84818022",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas para instalaciones hidráulicas de agua potable.",
+          "annex_page": 9,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84818099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Válvulas y accesorios para instalaciones hidráulicas de agua potable, excepto válvulas de relevo de presión de acero y/o bronce; y, válvulas de plástico o caucho para tanque de inodoro.",
+          "annex_page": 9,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "84819005",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-012-CONAGUA-2021",
+          "scope": "Únicamente: Partes de grifería sanitaria y accesorios para instalaciones hidráulicas de agua potable.",
+          "annex_page": 9,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85011010",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia mayor o igual que 1 W y menor o igual a 37.5 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 9,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "06",
+              "description": "Motores de corriente alterna, asíncronos monofásicos, según la norma NMX-J-226, o sus equivalentes, excepto los diseñados exclusivamente para uso en giradiscos, grabadoras y tocacintas; motorreductores para uso en aparatos de fotocopia, de corriente alterna, de 100/125 voltios, con potencia igual o superior a 0.00745 kW, (1/100 de CP) y lo comprendido en los números de identificación comercial 8501.10.10.03 y 8501.10.10.07."
+            },
+            {
+              "nico": "07",
+              "description": "De corriente alterna, monofásicos con potencia igual o superior a 0.01 kW (1/75 de CP), excepto los asíncronos monofásicos reconocibles como diseñados exclusivamente para uso en giradiscos, grabadoras y tocacintas y lo comprendido en los números de identificación comercial 8501.10.10.03 y 8501.10.10.05."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "85012005",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia superior a 37.5 W y menor que 180 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 10,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "02",
+              "description": "Con potencia inferior a 150 W (1/5 CP), excepto para máquinas de afeitar o cortar el pelo, incluidas las esquiladoras, los reconocibles para naves aéreas y lo comprendido en el número de identificación comercial 8501.20.05.01."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "85014008",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia mayor o igual que 1 W y menor que 180 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 10,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85014099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia mayor o igual que 1 W y menor que 180 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 10,
+          "carry_nicos": true,
+          "nico": [
+            {
+              "nico": "02",
+              "description": "De potencia inferior o igual a 0.047 kW, excepto máquinas de afeitar o cortar el pelo, incluidas las esquiladoras."
+            }
+          ]
+        },
+        {
+          "fraction8": "85015102",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia mayor o igual que 1 W y menor que 180 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 10,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85015199",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-033-ENER-2019",
+          "scope": "Únicamente: Motores eléctricos de corriente alterna (c.a.) enfriados con aire, con potencia mayor o igual que 1 W y menor que 180 W; de 2, 4 y 6 polos, de inducción tipo jaula de ardilla; así como los electrónicamente conmutados.",
+          "annex_page": 10,
+          "carry_nicos": true,
+          "nico": []
+        },
+        {
+          "fraction8": "85171301",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221/2-SCFI-2018",
+          "scope": "Únicamente: Equipos Terminales Móviles que puedan hacer uso del espectro radioeléctrico en las bandas de frecuencias de 700 MHz, 800 MHz, 850MHz, 1900 MHz, 1700 MHz/2100 MHz y/o 2500 MHz o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 11,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        },
+        {
+          "fraction8": "85171491",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221/2-SCFI-2018",
+          "scope": "Únicamente: Equipos Terminales Móviles que puedan hacer uso del espectro radioeléctrico en las bandas de frecuencias de 700 MHz, 800 MHz, 850MHz, 1900 MHz, 1700 MHz/2100 MHz y/o 2500 MHz o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 11,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        },
+        {
+          "fraction8": "85171899",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221-SCFI-2017",
+          "scope": "Únicamente: Equipos terminales móviles que puedan hacer uso del espectro radioeléctrico o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 11,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        },
+        {
+          "fraction8": "85171899",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221/2-SCFI-2018",
+          "scope": "Únicamente: Equipos Terminales Móviles que puedan hacer uso del espectro radioeléctrico en las bandas de frecuencias de 700 MHz, 800 MHz, 850MHz, 1900 MHz, 1700 MHz/2100 MHz y/o 2500 MHz o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 11,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        },
+        {
+          "fraction8": "85176217",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221/2-SCFI-2018",
+          "scope": "Únicamente: Equipos Terminales Móviles que puedan hacer uso del espectro radioeléctrico en las bandas de frecuencias de 700 MHz, 800 MHz, 850MHz, 1900 MHz, 1700 MHz/2100 MHz y/o 2500 MHz o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 12,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        },
+        {
+          "fraction8": "85176999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-221/2-SCFI-2018",
+          "scope": "Únicamente: Equipos Terminales Móviles que puedan hacer uso del espectro radioeléctrico en las bandas de frecuencias de 700 MHz, 800 MHz, 850MHz, 1900 MHz, 1700 MHz/2100 MHz y/o 2500 MHz o ser conectados a redes de telecomunicaciones.",
+          "annex_page": 12,
+          "carry_nicos": true,
+          "nico": [],
+          "verified_as_of": "2026-12-11"
+        }
+      ]
+    },
+    {
+      "note": 5804791,
+      "title": "Acuerdo que modifica los NICO y sus tablas de correlación (DOF 24-11-2026)",
+      "url": "https://sidof.segob.gob.mx/notas/docFuente/5804791",
+      "sha256": "5d9cec4baa35f155696c435d8c2f6821fb26e653a16b83e889854bc8b6d5bf88",
+      "baseline_kind": "nico",
+      "baseline_sha256": "86a16096525b0fdbc0d3cd5005ae44fbcbce356c6a9ba7ad16684aef956acd46",
+      "published_at": "2026-11-24",
+      "effective_from": "2026-11-25",
+      "create": [
+        [
+          "3917220302",
+          "De polipropileno (P.P.), con diámetro inferior o igual a 110 mm (4 pulgadas)."
+        ],
+        [
+          "3917220303",
+          "De polipropileno (P.P.), con diámetro superior a 110 mm (4 pulgadas), pero inferior o igual a 640 mm (25 pulgadas)."
+        ],
+        [
+          "3917220304",
+          "De polipropileno cristalino aleatorio resistente a la temperatura."
+        ],
+        [
+          "3917400101",
+          "De polipropileno (P.P.)."
+        ],
+        [
+          "3917400199",
+          "Los demás."
+        ],
+        [
+          "3920499903",
+          "Película rígida metalizada al vacío con recubrimiento de aluminio y laqueada, en rollos, utilizada como insumo para la fabricación de productos de ornato."
+        ],
+        [
+          "8515809103",
+          "Para soldar por láser, manuales, de 0 a 3000 watts."
+        ],
+        [
+          "8609000101",
+          "Contenedores estándar de 20' y 40 ' (standard container, carga seca), conforme a la norma ISO 1496-1 : 2013 Serie 1, Parte 1."
+        ],
+        [
+          "8609000199",
+          "Los demás"
+        ],
+        [
+          "9503000501",
+          "De longitud inferior o igual a 10 cm, encapsulados, para su inserción en productos de chocolatería y/o confitería."
+        ],
+        [
+          "9503000599",
+          "Los demás."
+        ]
+      ],
+      "suppress": [
+        "3917220301",
+        "3917400100",
+        "8609000100",
+        "9503000500"
+      ]
+    }
+  ]
+}

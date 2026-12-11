@@ -1,6 +1,7 @@
 // Markdown export of one record page, built only from data the page already loaded from the verified release.
 // Nothing is computed or inferred: a value the release does not publish is written as such, never as 0 or "none".
 import { nomAnnexState } from './nom-state.js';
+import { AUTOMOTIVE_PRIOR_PERMIT } from './content.js';
 
 const MARKDOWN_SPECIAL = /[\\`*_[\]<>|~]/g;
 
@@ -111,6 +112,10 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
     `| ${t.validity} | ${present(record.effective_from) ? `${t.from} ${escapeMarkdown(record.effective_from)}${present(record.effective_to) ? ` ${t.to} ${escapeMarkdown(record.effective_to)}` : ''}` : `_${t.notPublished}_`} |`,
   ];
   if (code.length >= 8) lines.push('', t.generalRate);
+  if (code === AUTOMOTIVE_PRIOR_PERMIT.code) {
+    const permit = AUTOMOTIVE_PRIOR_PERMIT[language === 'en' ? 'en' : 'es'];
+    lines.push('', `## ${permit.title}`, '', permit.text, '', link(permit.source, AUTOMOTIVE_PRIOR_PERMIT.url));
+  }
   const ancestors = hierarchy.filter((entry) => entry && present(entry.code) && String(entry.code).replace(/\D/g, '') !== code);
   if (ancestors.length) {
     lines.push('', `## ${t.hierarchy}`, '');
