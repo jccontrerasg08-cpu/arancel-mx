@@ -109,9 +109,18 @@ def parse_notes(payload: Mapping[str, Any]) -> tuple[DofNote, ...]:
         raise ValueError(
             f"SIDOF responded {payload.get('messageCode')!r}: {payload.get('response')!r}"
         )
+    if not any(key in payload for key, _ in _EDITIONS):
+        raise ValueError("SIDOF response has no recognized edition keys")
     notes: list[DofNote] = []
     for key, edition in _EDITIONS:
-        for item in payload.get(key) or ():
+        items = payload.get(key)
+        if items is None:
+            continue
+        if not isinstance(items, list):
+            raise ValueError(f"SIDOF edition {key} must be a list")
+        for item in items:
+            if not isinstance(item, Mapping) or not {"codNota", "codDiario", "fecha"}.issubset(item):
+                raise ValueError(f"SIDOF edition {key} contains an invalid note")
             page = item.get("pagina")
             notes.append(
                 DofNote(

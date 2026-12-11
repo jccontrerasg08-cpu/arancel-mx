@@ -153,3 +153,63 @@ def parse_decree_rows(path: Path) -> list[DecreeRow]:
                         continue
                     rows.append(DecreeRow(code, description, unit, igi, ige))
     return rows
+
+
+class AmbiguousDecreeTable(ValueError):
+    """A table cannot be interpreted safely for automatic legal operations."""
+
+
+@dataclass(frozen=True)
+class ExplicitDutyColumns:
+    """Physical column positions, including any intervening spacer cells."""
+
+    unit: int
+    igi: int
+    ige: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.unit < self.igi < self.ige:
+            raise AmbiguousDecreeTable("Invalid or overlapping duty columns")
+
+
+def explicit_duty_columns(header: list[object]) -> ExplicitDutyColumns:
+    """Resolve a flattened header; reject missing or duplicate duty labels."""
+    folded = [_clean(cell).casefold() for cell in header]
+
+    def unique(prefixes: tuple[str, ...]) -> int:
+        matches = [
+            i for i, cell in enumerate(folded)
+            if cell.startswith(prefixes)
+        ]
+        if len(matches) != 1:
+            raise AmbiguousDecreeTable(f"Expected one column for {prefixes}")
+        return matches[0]
+
+    return ExplicitDutyColumns(
+        unique(("unidad",)),
+        unique(("imp.", "importación", "importacion", "igi", "impuesto de imp.")),
+        unique(("exp.", "exportación", "exportacion", "ige", "impuesto de exp.")),
+    )
+
+
+def read_explicit_duties(
+    raw: list[object], columns: ExplicitDutyColumns
+) -> tuple[str, str, str]:
+    """Read a complete tariff row without shifting empty physical cells.
+
+    Missing values are not exemptions or unchanged rates. Partial amendments
+    require a separate legal-operation parser with explicit field semantics.
+    """
+    if len(raw) <= columns.ige:
+        raise AmbiguousDecreeTable("Truncated tariff row")
+    positions = (columns.unit, columns.igi, columns.ige)
+    unit, igi, ige = (_clean(raw[i]) for i in positions)
+    if not all((unit, igi, ige)):
+        raise AmbiguousDecreeTable("Missing unit or duty in complete tariff row")
+    if any(
+        _clean(raw[i])
+        for i in range(columns.unit, len(raw))
+        if i not in positions
+    ):
+        raise AmbiguousDecreeTable("Unexpected populated duty or spacer column")
+    return unit, igi, ige
