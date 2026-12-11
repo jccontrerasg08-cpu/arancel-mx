@@ -687,6 +687,12 @@ def materialize_arancel(
     )
     records = consolidate_records(list(classifications), list(rates), release)
     rate_source_ids = {str(row["source_document_id"]) for row in rates}
+    rate_evidence_ids = {
+        str(row["rate_evidence_document_id"]) for row in rates if row.get("rate_evidence_document_id")
+    }
+    unknown_evidence = rate_evidence_ids - documents_by_id.keys()
+    if unknown_evidence:
+        raise ValueError(f"Unknown rate evidence documents: {', '.join(sorted(unknown_evidence))}")
     nico_source_ids = {
         str(row["source_document_id"])
         for row in classifications
@@ -721,6 +727,8 @@ def materialize_arancel(
                     role = "nico"
                 elif source_id in rate_source_ids:
                     role = "rate"
+                elif source_id in rate_evidence_ids:
+                    role = "modification"
                 else:
                     role = "base"
                 provenance_rows.append(

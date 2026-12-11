@@ -105,6 +105,7 @@ def manifest(source_identities):
         "rate_validity": {
             "registry_sha256": load_registry().sha256,
             "as_of": "2026-08-09",
+            "evidence_link_version": 1,
         },
         "description_corrections": {
             "registry_sha256": load_corrections()[0],
