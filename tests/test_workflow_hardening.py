@@ -392,7 +392,7 @@ def test_dof_ledger_restore_searches_all_retained_artifacts():
     )[0]
     assert "gh api --paginate" in restore
     assert "actions/artifacts?per_page=100" in restore
-    assert 'select(.name == "dof-ledger" and .expired == false)' in restore
+    assert 'select(.name == "dof-ledger" and .expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)' in restore
     assert "sort -r | head -n 1" in restore
     assert 'gh run download "$previous_run" --name dof-ledger --dir out' in restore
     assert 'test -s out/dof-ledger.jsonl' in restore
