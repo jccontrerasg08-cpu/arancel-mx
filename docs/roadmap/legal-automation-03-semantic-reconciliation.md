@@ -1,0 +1,8 @@
+# P0: Reconciliación semántica
+Estado: propuesta, no implementado. Depende de 01 y 02.
+## Integración
+Extender pipeline/reconcile.py, official_dataset.py, build.py, rate_corrections.py y rate validity existente. Cargar baseline anterior verificado y operaciones legales con evidencia; construir estado esperado a fecha efectiva (zona México). Comparar por fracción/NICO y campo con SNICE y candidato final: altas, bajas, descripción, unidad, IGI, IGE, vigencia y dependencias.
+DOF aplicable prevalece sobre workbook rezagado solo cuando alcance, operación y vigencia son inequívocos. Diferencia explicada conserva ambos valores y evidencia. Diferencia sin explicación bloquea. No asumir que toda ausencia en SNICE es derogación. Validar precondiciones y conflictos, orden y dependencias; no aplicar parcialmente un instrumento indivisible. Conservar historia y provenance por campo; materializar en transacción candidata.
+Validar conjunto exacto de cambios esperado vs observado, capítulos, duplicados, huérfanos, tasas y jerarquías; conteos positivos no bastan. Comparar baseline, candidato y exportaciones; detectar cambios no autorizados. Complejidad objetivo O(n+m) para indexación y comparación, más ordenamiento de operaciones.
+## Aceptación
+Replay histórico de decretos oficiales con resultados anotados independientemente, comparación con snapshots posteriores, SNICE rezagado, conflictos, bajas con NICO dependientes, tasa futura y expiración sin cambio de fuente, idempotencia, rollback, extracción truncada. Cero cambios sin explicación; reportar denominador de cobertura y desconocidos. Pruebas de integración con DuckDB real, no solo mocks. No certificar cobertura universal.

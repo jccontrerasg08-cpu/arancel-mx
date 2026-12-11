@@ -1,6 +1,14 @@
 from pathlib import Path
 
-from arancel_mx.parsers.decrees import DecreeRow, parse_decree_rows
+import pytest
+
+from arancel_mx.parsers.decrees import (
+    AmbiguousDecreeTable,
+    DecreeRow,
+    explicit_duty_columns,
+    parse_decree_rows,
+    read_explicit_duties,
+)
 
 DECREES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf" / "decrees"
 
@@ -47,3 +55,28 @@ def test_drops_the_hierarchy_dash_column_and_keeps_prohibitions() -> None:
     )  # literal in the DOF text
     assert (rows["03028901"].igi, rows["03028901"].ige) == ("15", "Prohibida")
     assert rows["03019901"].ige == "Prohibida"
+
+
+def test_explicit_duties_preserve_spacer_positions() -> None:
+    columns = explicit_duty_columns(["Unidad", "Imp.", "", "Exp."])
+    assert read_explicit_duties(["Kg", "156", "", "Ex."], columns) == (
+        "Kg", "156", "Ex."
+    )
+
+
+@pytest.mark.parametrize("row", [
+    ["Kg", "", "", "Ex."],
+    ["Kg", "15", "", ""],
+    ["", "15", "", "Ex."],
+    ["Kg", "15", "unexpected", "Ex."],
+    ["Kg", "15"],
+])
+def test_explicit_duties_reject_ambiguous_rows(row: list[str]) -> None:
+    columns = explicit_duty_columns(["Unidad", "Imp.", "", "Exp."])
+    with pytest.raises(AmbiguousDecreeTable):
+        read_explicit_duties(list(row), columns)
+
+
+def test_explicit_duties_reject_duplicate_headers() -> None:
+    with pytest.raises(AmbiguousDecreeTable):
+        explicit_duty_columns(["Unidad", "Imp.", "Imp.", "Exp."])

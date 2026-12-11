@@ -92,3 +92,22 @@ def test_latest_snice_fractions_workbook_picks_newest_date() -> None:
     ]
     assert latest_snice_fractions_workbook(links) == (date(2026, 10, 14), links[1])
     assert latest_snice_fractions_workbook(links[2:]) is None
+
+
+def test_parse_notes_rejects_renamed_edition_keys() -> None:
+    with pytest.raises(ValueError, match="edition keys"):
+        parse_notes({"messageCode": 200, "response": "OK", "MorningNotes": []})
+
+
+def test_parse_notes_accepts_explicit_empty_edition() -> None:
+    assert parse_notes(
+        {"messageCode": 200, "response": "OK", "NotasMatutinas": []}
+    ) == ()
+
+
+@pytest.mark.parametrize("items", ["invalid", {}, [{"codNota": 1}]])
+def test_parse_notes_rejects_invalid_edition_content(items: object) -> None:
+    with pytest.raises(ValueError, match="edition"):
+        parse_notes(
+            {"messageCode": 200, "response": "OK", "NotasMatutinas": items}
+        )
