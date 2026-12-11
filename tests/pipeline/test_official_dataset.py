@@ -469,6 +469,28 @@ def test_schema_v2_manifest_replay_returns_no_change_without_candidate(tmp_path)
     assert not (second.work_dir / "candidate" / "arancel_mx.duckdb").exists()
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        (date(2026, 10, 13), date(2026, 10, 14), "built"),
+        (date(2031, 10, 13), date(2031, 10, 14), "no_change"),
+        (date(2031, 10, 14), date(2031, 10, 15), "built"),
+    ],
+)
+def test_unchanged_sources_rebuild_at_instrument_boundaries(tmp_path, before, after, expected):
+    first = replace(config(tmp_path, "before"), effective_as_of=before)
+    build_official_dataset(first, session=fake_session())
+    manifest = json.loads((first.output_dir / "manifest.json").read_text(encoding="utf-8"))
+    second = replace(config(tmp_path, "after"), effective_as_of=after)
+
+    result = build_official_dataset(second, session=fake_session(), previous_manifest=manifest)
+
+    assert result["status"] == expected
+    if expected == "built":
+        published = json.loads((second.output_dir / "manifest.json").read_text(encoding="utf-8"))
+        assert published["rate_validity"]["as_of"] == after.isoformat()
+
+
 def relax_annex_floors(monkeypatch):
     """The one-row fixture annex is far below the floors that guard the real annex."""
     from arancel_mx.parsers import nom_annex
