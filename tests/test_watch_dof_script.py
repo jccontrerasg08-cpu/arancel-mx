@@ -4,7 +4,10 @@ from datetime import date
 import json
 from pathlib import Path
 
+import pytest
+
 import scripts.watch_dof as watch_dof
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from scripts.github_api import GitHubNotFound
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sidof" / "notas-13-10-2026.json"
@@ -84,21 +87,26 @@ def test_watch_creates_missing_label() -> None:
     assert ("POST", "/labels") in [(method, path) for method, path, _ in client.calls]
 
 
-def test_unreachable_days_are_recorded_without_hiding_others() -> None:
+def test_unreachable_days_are_recorded_without_hiding_others(tmp_path: Path) -> None:
     def flaky(day: date) -> dict:
         if day == date(2026, 10, 15):
             raise ConnectionError("reset")
         return _fetch(day)
 
-    result = watch_dof.watch(flaky, today=date(2026, 10, 16), days=4, client=None)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    result = watch_dof.watch(flaky, today=date(2026, 10, 16), days=4, client=None, ledger=ledger)
 
-    assert result["status"] == "ok"
+    assert {event.day: event.status for event in ledger.read()} == {
+        "2026-10-16": "complete", "2026-10-15": "failed",
+        "2026-10-14": "complete", "2026-10-13": "complete",
+    }
+    assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-15"
     assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
     assert result["issues_created_for"] == []
 
 
-def test_watch_fails_only_when_no_day_could_be_checked(
+def test_watch_fails_when_no_day_could_be_checked(
     tmp_path: Path, monkeypatch
 ) -> None:
     def down(day: date) -> dict:
@@ -121,3 +129,161 @@ def test_watch_fails_only_when_no_day_could_be_checked(
         == 1
     )
     assert json.loads(result_path.read_text(encoding="utf-8"))["status"] == "failed"
+
+
+def test_known_notes_reads_second_page() -> None:
+    class PaginatedClient(FakeClient):
+        def request_json(self, method, path, json=None):
+            if path.endswith("page=1"):
+                return [{"body": ""}] * 100
+            if path.endswith("page=2"):
+                return [{"body": "<!-- arancel-mx-dof-note:5800977 -->"}]
+            return super().request_json(method, path, json)
+
+    result = watch_dof.watch(
+        _fetch, today=date(2026, 10, 13), days=1, client=PaginatedClient()
+    )
+    assert result["issues_created_for"] == []
+
+
+def test_partial_outage_returns_nonzero(tmp_path, monkeypatch) -> None:
+    def flaky(day):
+        if day == date(2026, 10, 15):
+            raise ConnectionError("reset")
+        return _fetch(day)
+
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", flaky)
+    result_path = tmp_path / "watch.json"
+    assert watch_dof.main([
+        "--days", "2", "--today", "2026-10-16",
+        "--result", str(result_path), "--dry-run",
+    ]) == 1
+    assert json.loads(result_path.read_text(encoding="utf-8"))["status"] == "degraded"
+
+
+def test_watch_reports_untitled_notes() -> None:
+    result = watch_dof.watch(
+        _fetch, today=date(2026, 10, 13), days=1, client=None
+    )
+    assert result["unclassified_untitled_notes"] == [5800976]
+
+
+def test_watch_rejects_wrong_publication_date() -> None:
+    result = watch_dof.watch(
+        lambda day: _payload(), today=date(2026, 10, 14), days=1, client=None
+    )
+    assert result["status"] == "failed"
+    assert result["days_checked"] == []
+    assert result["candidates"] == []
+    assert "different date" in result["failures"][0]["error"]
+
+
+def test_watch_recovers_failed_date_outside_window() -> None:
+    result = watch_dof.watch(
+        _fetch,
+        today=date(2026, 11, 1),
+        days=1,
+        client=None,
+        retry_days=[date(2026, 10, 13), date(2026, 10, 13)],
+    )
+    assert result["days_checked"] == ["2026-11-01", "2026-10-13"]
+    assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
+
+
+def test_watch_preserves_failed_retry_date() -> None:
+    def unavailable(day: date) -> dict:
+        if day == date(2026, 10, 13):
+            raise ConnectionError("still unavailable")
+        return _fetch(day)
+
+    result = watch_dof.watch(
+        unavailable,
+        today=date(2026, 11, 1),
+        days=1,
+        client=None,
+        retry_days=[date(2026, 10, 13)],
+    )
+    assert result["status"] == "degraded"
+    assert result["failures"][0]["date"] == "2026-10-13"
+
+def test_cli_ledger_retries_failed_dates_outside_the_recent_window(tmp_path, monkeypatch) -> None:
+    old_day = date(2026, 10, 13)
+    ledger_path = tmp_path / "discovery.jsonl"
+    ledger = DiscoveryLedger(ledger_path)
+    ledger.append(day=old_day, status="failed", failures=[{"error": "timeout"}])
+    before = ledger_path.read_bytes()
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", _fetch)
+    result_path = tmp_path / "watch.json"
+
+    assert watch_dof.main([
+        "--days", "1", "--today", "2026-10-21",
+        "--result", str(result_path), "--ledger", str(ledger_path), "--dry-run",
+    ]) == 1  # The older failed day recovered, but other gaps remain.
+
+    assert ledger_path.read_bytes().startswith(before)
+    events = ledger.read()
+    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "complete"]
+    assert any(note["cod_nota"] == 5800977 for note in events[-1].notes)
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+    result = json.loads(result_path.read_text())
+    assert result["days_checked"] == ["2026-10-21", "2026-10-14", "2026-10-13"]
+    assert result["backfill_remaining"] is True
+
+
+def test_watch_rejects_corrupt_ledger_before_fetching(tmp_path) -> None:
+    ledger_path = tmp_path / "discovery.jsonl"
+    ledger_path.write_text("invalid ledger\n")
+
+    def must_not_fetch(day):
+        pytest.fail(f"unexpected fetch for {day}")
+
+    with pytest.raises(ValueError, match="invalid discovery ledger"):
+        watch_dof.watch(
+            must_not_fetch, today=date(2026, 10, 21), days=1,
+            client=None, ledger=DiscoveryLedger(ledger_path),
+        )
+
+def test_cli_rejects_using_the_watch_result_path_for_the_ledger(tmp_path, capsys) -> None:
+    path = tmp_path / "discovery.jsonl"
+    with pytest.raises(SystemExit) as exc:
+        watch_dof.main(["--result", str(path), "--ledger", str(path), "--dry-run"])
+    assert exc.value.code == 2
+    assert "must be different files" in capsys.readouterr().err
+    assert not path.exists()
+
+def test_watch_backfills_one_window_without_reporting_a_gap_as_success(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    ledger.append(day=date(2026, 10, 13), status="complete")
+
+    first = watch_dof.watch(_fetch, today=date(2026, 10, 16), days=1, client=None, ledger=ledger)
+    assert first["days_checked"] == ["2026-10-16", "2026-10-14"]
+    assert first["status"] == "degraded"
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+
+    second = watch_dof.watch(_fetch, today=date(2026, 10, 17), days=1, client=None, ledger=ledger)
+    assert second["days_checked"] == ["2026-10-17", "2026-10-15"]
+    assert second["status"] == "ok"
+    assert ledger.confirmed_checkpoint() == date(2026, 10, 17)
+
+
+def test_watch_rotates_old_failed_dates_within_a_bounded_retry_budget(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    first = date(2026, 10, 13)
+    second = date(2026, 10, 14)
+    for day in (first, second):
+        ledger.append(day=day, status="failed")
+
+    def source(day):
+        if day == first:
+            raise ConnectionError("old outage persists")
+        return {"messageCode": 200, "response": "OK", "NotasMatutinas": []}
+
+    result = watch_dof.watch(source, today=date(2026, 10, 15), days=1, client=None, ledger=ledger)
+    assert result["status"] == "degraded"
+    assert [record["date"] for record in result["failures"]] == [first.isoformat()]
+    assert result["backfill_remaining"] is True
+
+    result = watch_dof.watch(source, today=date(2026, 10, 16), days=1, client=None, ledger=ledger)
+    assert result["days_checked"] == ["2026-10-16", second.isoformat()]
+    assert result["status"] == "degraded"
+    assert result["backfill_remaining"] is True

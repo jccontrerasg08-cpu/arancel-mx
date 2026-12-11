@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import (
     build_official_session,
     decode_fetched_text,
@@ -28,7 +30,8 @@ from arancel_mx.sources.sidof import (
     SIDOF_ALLOWED_HOSTS,
     DofNote,
     notes_by_date_url,
-    tariff_candidates,
+    is_tariff_relevant,
+    parse_notes,
 )
 from scripts.github_api import GitHubApi, GitHubApiError, GitHubNotFound
 
@@ -101,19 +104,24 @@ def _ensure_label(client: GitHubApi) -> None:
 
 
 def _known_notes(client: GitHubApi) -> set[int]:
-    issues = client.request_json(
-        "GET", f"/issues?state=all&labels={LABEL}&per_page=100"
-    )
-    if not isinstance(issues, list):
-        raise ValueError("GitHub issues response must be a list")
     known: set[int] = set()
-    for issue in issues:
-        body = str(issue.get("body") or "") if isinstance(issue, Mapping) else ""
-        start = body.find("<!-- arancel-mx-dof-note:")
-        if start >= 0:
-            value = body[start + len("<!-- arancel-mx-dof-note:") :].split(" ", 1)[0]
-            if value.isdigit():
-                known.add(int(value))
+    page = 1
+    while True:
+        issues = client.request_json(
+            "GET", f"/issues?state=all&labels={LABEL}&per_page=100&page={page}"
+        )
+        if not isinstance(issues, list):
+            raise ValueError("GitHub issues response must be a list")
+        for issue in issues:
+            body = str(issue.get("body") or "") if isinstance(issue, Mapping) else ""
+            start = body.find("<!-- arancel-mx-dof-note:")
+            if start >= 0:
+                value = body[start + len("<!-- arancel-mx-dof-note:") :].split(" ", 1)[0]
+                if value.isdigit():
+                    known.add(int(value))
+        if len(issues) < 100:
+            break
+        page += 1
     return known
 
 
@@ -123,21 +131,72 @@ def watch(
     today: date,
     days: int,
     client: GitHubApi | None,
+    retry_days: Sequence[date] = (),
+    ledger: DiscoveryLedger | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
-    for day in days_to_check(today, days):
-        try:
-            candidates.extend(tariff_candidates(fetch_day(day)))
-            checked.append(day.isoformat())
-        except Exception as error:  # one unreachable day must not hide the others
-            failures.append(
-                {
-                    "date": day.isoformat(),
-                    "error": f"{type(error).__name__}: {error}"[:300],
-                }
+    untitled: list[int] = []
+    recent_days = set(days_to_check(today, days))
+    days_to_retry = set(retry_days)
+    backfill_remaining = False
+    if ledger is not None:
+        latest_by_day: dict[date, DiscoveryEvent] = {}
+        for event in ledger.read():
+            day = date.fromisoformat(event.day)
+            if day > today:
+                raise ValueError("Discovery ledger contains a future date")
+            # Renew insertion order so repeated failures go behind older attempts.
+            latest_by_day.pop(day, None)
+            latest_by_day[day] = event
+        pending = (
+            day for day, event in latest_by_day.items()
+            if event.status != "complete" and day not in recent_days and day not in days_to_retry
+        )
+        days_to_retry.update(islice(pending, days))
+        backfill_remaining = next(pending, None) is not None
+        if latest_by_day and recent_days:
+            first_observed = min(latest_by_day)
+            first_recent = min(recent_days)
+            missing = (
+                day
+                for ordinal in range(first_observed.toordinal(), first_recent.toordinal())
+                if (day := date.fromordinal(ordinal)) not in latest_by_day
+                and day not in days_to_retry
             )
+            days_to_retry.update(islice(missing, days))
+            backfill_remaining |= next(missing, None) is not None
+    if any(day > today for day in days_to_retry):
+        raise ValueError("Retry date is in the future")
+    for day in sorted(recent_days | days_to_retry, reverse=True):
+        try:
+            notes = parse_notes(fetch_day(day))
+            if any(note.published_on != day for note in notes):
+                raise ValueError("SIDOF returned notes for a different date")
+        except Exception as error:  # one unreachable day must not hide the others
+            failure = {
+                "date": day.isoformat(),
+                "error": f"{type(error).__name__}: {error}"[:300],
+            }
+            failures.append(failure)
+            if ledger is not None:
+                ledger.append(day=day, status="failed", failures=[failure])
+            continue
+
+        if ledger is not None:
+            ledger.append(
+                day=day,
+                status="complete",
+                editions=[note.edition for note in notes],
+                notes=[
+                    {**asdict(note), "published_on": note.published_on.isoformat(), "url": note.public_url}
+                    for note in notes
+                ],
+            )
+        untitled.extend(note.cod_nota for note in notes if not note.title)
+        candidates.extend(note for note in notes if is_tariff_relevant(note.title))
+        checked.append(day.isoformat())
 
     created: list[int] = []
     if client is not None and candidates:
@@ -164,12 +223,14 @@ def watch(
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "days_checked": checked,
         "failures": failures,
+        "unclassified_untitled_notes": sorted(set(untitled)),
         "candidates": [
             {**asdict(note), "published_on": note.published_on.isoformat()}
             for note in candidates
         ],
         "issues_created_for": created,
-        "status": "failed" if not checked else "ok",
+        "backfill_remaining": backfill_remaining,
+        "status": "failed" if not checked else ("degraded" if failures or backfill_remaining else "ok"),
     }
 
 
@@ -194,10 +255,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--today", type=date.fromisoformat, default=None)
     parser.add_argument("--result", type=Path, required=True)
+    parser.add_argument("--previous-result", type=Path, default=None)
+    parser.add_argument(
+        "--ledger", type=Path, default=None,
+        help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
+    )
     parser.add_argument(
         "--dry-run", action="store_true", help="Do not open GitHub issues"
     )
     args = parser.parse_args(argv)
+
+    if args.days < 1:
+        parser.error("--days must be positive")
+
+    if args.ledger is not None and args.ledger.resolve() == args.result.resolve():
+        parser.error("--ledger and --result must be different files")
 
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
@@ -207,7 +279,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             os.environ["GITHUB_TOKEN"],
             api_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
         )
-    result = watch(_fetch_day_from_sidof, today=today, days=args.days, client=client)
+    retry_days: list[date] = []
+    if args.previous_result is not None:
+        previous = json.loads(args.previous_result.read_text(encoding="utf-8"))
+        retry_days = [date.fromisoformat(item["date"]) for item in previous["failures"]]
+    result = watch(
+        _fetch_day_from_sidof, today=today, days=args.days, client=client,
+        retry_days=retry_days,
+        ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
+    )
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -218,7 +298,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "status": result["status"],
                 "days_checked": len(result["days_checked"]),
                 "failures": len(result["failures"]),
+                "backfill_remaining": result["backfill_remaining"],
                 "candidates": len(result["candidates"]),
+                "unclassified_untitled_notes": result["unclassified_untitled_notes"],
                 "issues_created_for": result["issues_created_for"],
             }
         )
