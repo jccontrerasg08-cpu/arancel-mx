@@ -403,6 +403,7 @@ def consolidate_records(
                         if parent_classification
                         else None,
                         rate.get("source_document_id") if rate else None,
+                        rate.get("rate_evidence_document_id") if rate else None,
                     )
                     if source_id
                 }
