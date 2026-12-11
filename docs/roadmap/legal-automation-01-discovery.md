@@ -16,3 +16,13 @@ la captura de los documentos oficiales quedan pendientes.
 Fixtures oficiales con URL/hash, días vacíos válidos, múltiples ediciones, caída parcial, JSON inválido, cambio de esquema, publicación tardía, duplicado, recuperación tras interrupción. No publicar si falta cobertura requerida. Subir diagnóstico incluso al fallar.
 ## Entrega
 PR de implementación con pruebas offline y canario live de solo lectura. Dependencia para fase 02. No cambiar producción hasta fase 04.
+
+## Bootstrap y recuperación del ledger
+
+La ausencia o expiración del artefacto no equivale a un ledger nuevo. Las
+ejecuciones programadas fallan de forma cerrada cuando no pueden restaurar
+una cadena retenida. El único bootstrap permitido es una ejecución manual en
+`main` con `bootstrap_ledger=true` y `publish=true`, después de verificar
+por separado que no existe una copia histórica recuperable. Conservar el run
+de bootstrap como génesis y desactivar el uso de esa opción inmediatamente
+después. Una descarga o validación fallida nunca se convierte en bootstrap.
