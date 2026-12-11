@@ -412,7 +412,13 @@ test('says a fraction is missing from the annex of an earlier release when today
 });
 
 test('downloads the record as Markdown with its release, NOM and the not-official notice', async ({ page }) => {
-  await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: 'Ex.' }]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: { text: 'Ex.', kind: 'exento', value: 0 }, effective_from: '2022-12-12' }]);
+  const title = 'FRACCIONESARANCELARIAS-LIGIE_20261014-20261014.xlsx';
+  const sourceUrl = `https://www.snice.gob.mx/~oracle/SNICE_DOCS/${title}`;
+  await page.route('**/data/v1/provenance/85.json', (route) => route.fulfill({
+    json: { sources: { tariff: { title, authority: 'Secretaría de Economía / SNICE', source_url: sourceUrl } }, links: { '85171301': [['tariff', 'rate', true]] } },
+  }));
   await page.route('**/data/v1/sections.json', (route) => route.fulfill({ json: [{ numeral: 'XVI', title: 'Máquinas y aparatos', chapter_from: '84', chapter_to: '85' }] }));
   await page.route('**/data/v1/regulations/85.json', (route) => route.fulfill({
     json: {
@@ -423,13 +429,30 @@ test('downloads the record as Markdown with its release, NOM and the not-officia
   }));
   await page.goto('/app/record/85171301');
   await expect(page.getByTestId('nom-requirements')).toContainText('NOM-024-SCFI-2013');
+  await expect(page.getByTestId('rate-validity')).toContainText('desde 2022-12-12');
+  const provenance = page.locator('#record-provenance');
+  await expect(provenance.getByRole('link', { name: title })).toHaveAttribute('href', sourceUrl);
+  await expect(provenance).toContainText('Secretaría de Economía / SNICE');
+  expect(await provenance.evaluate((section) => section.scrollWidth)).toBeLessThanOrEqual(320);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-ficha-md').click()]);
   expect(download.suggestedFilename()).toBe('arancel-mx-85171301.md');
   const text = await (await download.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
   expect(text).toMatch(/^# Ficha arancelaria 8517\.13\.01/);
   expect(text).toContain('Teléfonos móviles.');
+  expect(text).toContain('| IGI (importación) | Ex. |');
+  expect(text).toContain(sourceUrl);
+  expect(text).toContain('Secretaría de Economía / SNICE');
   expect(text).toMatch(/NOM-024-SCFI-2013/);
   expect(text).toMatch(/No es una clasificación arancelaria oficial/);
+});
+
+test('labels a fallback ficha as an example and hides the verified exports', async ({ page }) => {
+  await failStaticFile(page, 'records/85.json');
+  await page.goto('/app/record/85171301');
+  await expect(page.getByText('EJEMPLO DE CONSULTA')).toBeVisible();
+  await expect(page.getByTestId('download-ficha-md')).toHaveCount(0);
+  await expect(page.getByTestId('print-ficha')).toHaveCount(0);
+  await expect(page.getByTestId('copy-citation')).toHaveCount(0);
 });
 
 test('shows the National Notes of the chapter and flags the ones that cite the heading', async ({ page }) => {
@@ -519,15 +542,14 @@ test('exposes rates only on fraction cards', async ({ page }) => {
   await page.goto('/app/record/01012101');
   const fractionCard = page.getByTestId('result-card');
   await expect(fractionCard).toContainText('0101.21.01');
-  await expect(fractionCard).toContainText('IGI');
-  await expect(fractionCard).toContainText('IGE');
+  await expect(fractionCard.locator('.record-metrics').getByText('IGI', { exact: true })).toBeVisible();
+  await expect(fractionCard.locator('.record-metrics').getByText('IGE', { exact: true })).toBeVisible();
   await expect(fractionCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=01012101');
 
   await page.goto('/app/record/0101210100');
   const nicoCard = page.getByTestId('result-card');
   await expect(nicoCard).toContainText('0101.21.01 00');
-  await expect(nicoCard).not.toContainText('IGI');
-  await expect(nicoCard).not.toContainText('IGE');
+  await expect(nicoCard.locator('.record-metrics')).not.toContainText(/\bIG[IE]\b/);
   await expect(nicoCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=0101210100');
 
   await page.goto('/app/record/01');
@@ -547,8 +569,7 @@ test('renders every non-fraction direct record without rate fields or a page err
     await expect(page.getByText(/an unexpected error occurred/i)).toHaveCount(0);
     const card = page.getByTestId('result-card');
     await expect(card).toContainText(formatted);
-    await expect(card).not.toContainText('IGI');
-    await expect(card).not.toContainText('IGE');
+    await expect(card.locator('.record-metrics')).not.toContainText(/\bIG[IE]\b/);
   }
 });
 
