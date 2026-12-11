@@ -206,6 +206,7 @@ def assign_rate_validity(
         if isinstance(result, RateValidity):
             row["rate_effective_from"] = result.rate_effective_from
             row["rate_effective_to"] = result.rate_effective_to
+            row["rate_instrument_id"] = result.instrument_id
             by_instrument[result.instrument_id] += 1
             continue
         unknown[result] += 1
