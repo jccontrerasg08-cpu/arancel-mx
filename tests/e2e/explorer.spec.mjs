@@ -482,6 +482,16 @@ test('shows the published NICO children and distinguishes a fraction without the
   await expect(nico.getByRole('link', { name: /Consultar NICO en SNICE/ })).toHaveAttribute('href', /ligie\.nico2022\.html$/);
 });
 
+test('shows the prior permit alongside the automotive fraction exemption', async ({ page }) => {
+  await serveStaticRecords(page, [{ code: '98030001', description: 'Partes para ensamble automotriz.', igi: 'Ex.', ige: 'Ex.' }]);
+  await page.goto('/app/record/98030001');
+  await expect(page.getByTestId('result-card').locator('.record-metrics')).toContainText('Ex.');
+  const permit = page.getByRole('region', { name: 'Permiso previo de importación' });
+  await expect(permit).toContainText('importación definitiva o depósito fiscal');
+  await expect(permit).toContainText('30 de octubre de 2026');
+  await expect(permit.getByRole('link')).toHaveAttribute('href', /codigo=5802465/);
+});
+
 test('shows the National Notes of the chapter and flags the ones that cite the heading', async ({ page }) => {
   await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: 'Ex.' }]);
   await page.route('**/data/v1/sections.json', (route) => route.fulfill({ json: [{ numeral: 'XVI', title: 'Máquinas y aparatos', chapter_from: '84', chapter_to: '85' }] }));

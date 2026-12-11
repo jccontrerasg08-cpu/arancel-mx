@@ -31,6 +31,7 @@ from arancel_mx.sources.legal_evidence import (
     RequiredDofEvidence,
     required_dof_evidence,
 )
+from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 from arancel_mx.sources.registry import (
     RegistryEntry,
     load_source_registry,
@@ -53,6 +54,7 @@ LEGAL_EVIDENCE_HOSTS = (
     "www.dof.gob.mx",
     "diputados.gob.mx",
     "www.diputados.gob.mx",
+    "sidof.segob.gob.mx",
 )
 LEGAL_FALLBACK_MEDIA_TYPES = (
     "application/pdf",
@@ -450,13 +452,38 @@ def capture_official_inputs(
         *legal_sources,
     )
     reconciliation = _reconcile_snapshot(ledger, sources)
+    amendment_version, amendments = load_amendments()
+    baseline_digests = {source.dataset_key: source.capture.sha256 for source in sources}
+    amendment_versions = {}
+    for amendment in amendments:
+        if (
+            baseline_digests.get(amendment["baseline_kind"]) != amendment["baseline_sha256"]
+            or config.effective_as_of < date.fromisoformat(amendment["effective_from"])
+        ):
+            continue
+        captured = _capture_legal_evidence(
+            RequiredDofEvidence(
+                amendment_role(amendment), date.fromisoformat(amendment["published_at"]),
+                amendment["url"], "text/html",
+            ), config, client,
+        )
+        if captured.capture.sha256 != amendment["sha256"]:
+            raise ValueError(f"DOF amendment {amendment['note']} checksum differs from reviewed evidence")
+        captured.source_document["title"] = amendment["title"]
+        verified_dates = sorted({
+            row["verified_as_of"] for row in amendment.get("requirements", [])
+            if "verified_as_of" in row
+            and date.fromisoformat(row["verified_as_of"]) <= config.effective_as_of
+        })
+        amendment_versions[captured.document_role] = ":".join([amendment_version, *verified_dates])
+        sources += (captured,)
     identities = tuple(
         SourceIdentity(
             dataset_key=source.dataset_key,
             document_role=source.document_role,
             source_url=source.fetched.final_url,
             sha256=source.capture.sha256,
-            registry_version=registry_version,
+            registry_version=amendment_versions.get(source.document_role, registry_version),
         )
         for source in sources
     )
@@ -500,6 +527,8 @@ def write_release_sources(
             return f"dof-law-reform{suffix}"
         if key == ("dof_tariff_decree", "tariff_decree"):
             return f"dof-tariff-decree{suffix}"
+        if item.document_role.startswith("amendment_"):
+            return f"dof-{item.document_role.replace('_', '-')}.html"
         raise ValueError(
             f"unexpected release source: {item.dataset_key}/{item.document_role}"
         )

@@ -47,12 +47,28 @@ export const OFFICIAL_LINKS = {
   anamGlossary: 'https://www.anam.gob.mx/glosario-anam/',
   anamNormativity: 'https://www.anam.gob.mx/normatividad_2022/',
   dof: 'https://dof.gob.mx/',
+  automotivePriorPermit: 'https://dof.gob.mx/nota_detalle.php?codigo=5802465&fecha=29/10/2026',
   nico: 'https://www.snice.gob.mx/cs/avi/snice/ligie.nico2022.html',
   law: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf',
   inegi: 'https://cuentame.inegi.org.mx/explora/economia/comercio_exterior/',
   github: 'https://github.com/jccontrerasg08-cpu/arancel-mx',
   releases: 'https://github.com/jccontrerasg08-cpu/arancel-mx/releases',
   pypi: 'https://pypi.org/project/arancel-mx/',
+};
+
+export const AUTOMOTIVE_PRIOR_PERMIT = {
+  code: '98030001',
+  url: OFFICIAL_LINKS.automotivePriorPermit,
+  es: {
+    title: 'Permiso previo de importación',
+    text: 'El numeral 1 BIS del Anexo 2.2.1 sujeta a permiso previo de la Secretaría de Economía las mercancías de esta fracción destinadas a importación definitiva o depósito fiscal. El acuerdo entró en vigor el 30 de octubre de 2026.',
+    source: 'Consultar el acuerdo en el DOF',
+  },
+  en: {
+    title: 'Prior import permit',
+    text: 'Item 1 BIS of Annex 2.2.1 requires a prior Ministry of Economy permit for goods under this fraction destined for permanent importation or a bonded warehouse. The agreement entered into force on 30 October 2026.',
+    source: 'Read the agreement in the DOF',
+  },
 };
 
 export const EDITORIAL_PAGES = {

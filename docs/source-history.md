@@ -6,6 +6,19 @@ Este documento explica cómo cada release de datos registra qué fuentes oficial
 
 Cada release inmutable de datos contiene un `manifest.json` certificado. Cuando el pipeline diario detecta una identidad de fuente distinta de la release certificada anterior, el manifest incorpora `source_history` dentro de sus metadatos de release.
 
+El registro `dof_amendments.json` enlaza reformas del DOF con el SHA-256 de la
+edición de SNICE que las precede. Si el corte usa esa edición, el pipeline
+descarga el documento oficial, valida su SHA-256 y conserva la evidencia en
+el paquete de fuentes. Las altas NICO y las filas NOM actualizadas citan ese
+documento en sus fichas. Los anexos con una identidad nueva requieren su
+propia revisión antes de registrar otro ajuste.
+
+Las dos NOM de telecomunicaciones de la reforma del 28 de septiembre tienen
+un transitorio de 30 días hábiles. El registro las incorpora a partir del
+corte comprobado del 11 de diciembre de 2026. Para cortes históricos previos,
+la fecha exacta de incorporación queda pendiente de reconstruir con el
+calendario aplicable.
+
 El resumen conserva la versión anterior y un diff determinista por `dataset_key` y `document_role`. Cada cambio es `added`, `removed` o `updated`, y conserva tanto la identidad anterior como la actual: URL de origen, SHA-256 y versión del registro de fuentes. El historial se muestra en la página pública `/changes`, donde cada versión enlaza a su release inmutable y a sus artefactos verificables.
 
 Este mecanismo no escribe datos si falta evidencia requerida o si la reconciliación legal no es publicable. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; por ello, el historial describe cambios de fuentes que llegaron a una release certificada, no cada sondeo técnico.
