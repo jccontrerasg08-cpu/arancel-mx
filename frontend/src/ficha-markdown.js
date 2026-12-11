@@ -89,6 +89,10 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
   const t = COPY[language === 'en' ? 'en' : 'es'];
   const code = String(record.code || '').replace(/\D/g, '');
   const value = (field) => (present(record[field]) ? escapeMarkdown(record[field]) : `_${t.notPublished}_`);
+  const rate = (duty) => {
+    const text = typeof duty === 'object' ? duty?.text : duty;
+    return present(text) ? escapeMarkdown(text) : `_${t.notPublished}_`;
+  };
   const lines = [
     `# ${t.title} ${escapeMarkdown(record.formatted_code || code)}`,
     '',
@@ -102,8 +106,8 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
     `| ${t.code} | ${escapeMarkdown(code)} |`,
     `| ${t.description} | ${value('description')} |`,
     `| ${t.unit} | ${value('unit_name')} |`,
-    `| ${t.igi} | ${value('igi')} |`,
-    `| ${t.ige} | ${value('ige')} |`,
+    `| ${t.igi} | ${rate(record.igi)} |`,
+    `| ${t.ige} | ${rate(record.ige)} |`,
     `| ${t.validity} | ${present(record.effective_from) ? `${t.from} ${escapeMarkdown(record.effective_from)}${present(record.effective_to) ? ` ${t.to} ${escapeMarkdown(record.effective_to)}` : ''}` : `_${t.notPublished}_`} |`,
   ];
   if (code.length >= 8) lines.push('', t.generalRate);
@@ -127,8 +131,11 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
     }
   }
   lines.push('', `## ${t.sources}`, '');
-  const sources = provenance.filter((entry) => entry && (present(entry.source_url) || present(entry.source_name)));
-  if (sources.length) for (const entry of sources) lines.push(`- ${link(entry.source_name || entry.source_url, entry.source_url)}`);
-  else lines.push(t.noSources);
+  const sources = provenance.filter((entry) => entry && (present(entry.source_url) || present(entry.title) || present(entry.source_name)));
+  if (sources.length === 0) lines.push(t.noSources);
+  for (const entry of sources) {
+    const authority = present(entry.authority) ? ` (${escapeMarkdown(entry.authority)})` : '';
+    lines.push(`- ${link(entry.title || entry.source_name || entry.source_url, entry.source_url)}${authority}`);
+  }
   return `${lines.join('\n')}\n`;
 }
