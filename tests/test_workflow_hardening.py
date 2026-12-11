@@ -383,3 +383,36 @@ def test_the_nom_annex_canary_installs_the_pdf_reader():
     assert '-e ".[maintainer]"' in text or '-e ".[dev]"' in text, (
         "the annex reader imports PyMuPDF, which only the maintainer and dev extras install"
     )
+
+
+def test_dof_ledger_restore_searches_all_retained_artifacts():
+    text = (WORKFLOWS / "official-data-pipeline.yml").read_text(encoding="utf-8")
+    restore = text.split("Restore durable DOF discovery ledger", 1)[1].split(
+        "# Daily DOF watch", 1
+    )[0]
+    assert "gh api --paginate" in restore
+    assert "actions/artifacts?per_page=100" in restore
+    assert '.name | startswith("dof-ledger-production-v1-")' in restore
+    assert '.expired == false and .workflow_run.head_branch == "main"' in restore
+    assert '.workflow_run.head_repository_id == .workflow_run.repository_id' in restore
+    assert "sort -r | sed -n '1p'" in restore
+    assert '[.created_at, .workflow_run.id, .name] | @tsv' in restore
+    assert 'gh run download "$previous_run" --name "$artifact_name" --dir out' in restore
+    assert 'test -s out/dof-ledger.jsonl' in restore
+    assert "No retained DOF ledger artifact found" in restore
+    assert "--limit 20" not in restore
+
+
+def test_dof_checkpoint_upload_requires_a_production_run():
+    text = (WORKFLOWS / "official-data-pipeline.yml").read_text(encoding="utf-8")
+    validate = text.split("Validate durable DOF discovery ledger", 1)[1].split(
+        "- name: Upload durable DOF discovery ledger", 1
+    )[0]
+    assert "always() && github.ref == 'refs/heads/main' &&" in validate
+    assert "(github.event_name == 'schedule' || inputs.publish == true) &&" in validate
+    assert "steps.restore-dof-ledger.outcome == 'success' &&" in validate
+    assert "hashFiles('out/dof-ledger.jsonl') != ''" in validate
+    assert 'DiscoveryLedger(Path("out/dof-ledger.jsonl")).read()' in validate
+    upload = text.split("Upload durable DOF discovery ledger", 1)[1].split("- name:", 1)[0]
+    assert "always() && steps.validate-dof-ledger.outcome == 'success'" in upload
+    assert "name: dof-ledger-production-v1-${{ github.run_id }}-${{ github.run_attempt }}" in upload
