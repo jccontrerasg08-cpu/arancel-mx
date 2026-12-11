@@ -381,7 +381,7 @@ jobs:
           # completed runs (not only successful pipelines) and select the newest run
           # that actually contains a non-expired ledger.
           ledger_artifact="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "dof-ledger" and .expired == false) | [.created_at, .workflow_run.id] | @tsv' \
+            --jq '.artifacts[] | select(.name == "dof-ledger" and .expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | [.created_at, .workflow_run.id] | @tsv' \
             | sort -r | head -n 1)"
           previous_run=""
           if [ -n "$ledger_artifact" ]; then
