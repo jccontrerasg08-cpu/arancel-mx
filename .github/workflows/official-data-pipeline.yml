@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      bootstrap_ledger:
+        description: "Explicit one-time bootstrap when no retained DOF ledger exists"
+        required: true
+        type: boolean
+        default: false
   schedule:
     # Daily: an unchanged source ends as no_change without publishing (decision 0002).
     - cron: "17 11 * * *"
@@ -372,6 +377,8 @@ jobs:
       - name: Restore durable DOF discovery ledger
         env:
           GH_TOKEN: ${{ github.token }}
+          DOF_BOOTSTRAP_LEDGER: ${{ inputs.bootstrap_ledger }}
+          DOF_PUBLISH_REQUESTED: ${{ inputs.publish }}
         shell: bash
         run: |
           set -euo pipefail
@@ -394,7 +401,17 @@ jobs:
             gh run download "$previous_run" --name dof-ledger --dir out
             test -s out/dof-ledger.jsonl
           else
-            echo "::warning::No retained DOF ledger artifact found; starting a new chain."
+            # A missing/expired artifact is not evidence that this is the first run.
+            # Bootstrap must be an explicit, one-time operator action on main.
+            if [[ "$GITHUB_REF" == "refs/heads/main" && \
+                  "$GITHUB_EVENT_NAME" == "workflow_dispatch" && \
+                  "$DOF_BOOTSTRAP_LEDGER" == "true" && \
+                  "$DOF_PUBLISH_REQUESTED" == "true" ]]; then
+              echo "::warning::Explicit DOF ledger bootstrap requested; retain this run as the genesis checkpoint."
+            else
+              echo "::error::No retained DOF ledger artifact found. Refusing to reset discovery history; recover a verified copy or explicitly bootstrap on main."
+              exit 1
+            fi
           fi
 
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
