@@ -400,7 +400,7 @@ def test_dof_ledger_restore_searches_all_retained_artifacts():
     assert "DOF_PUBLISH_REQUESTED: ${{ inputs.publish }}" in restore
     assert '"$DOF_BOOTSTRAP_LEDGER" == "true"' in restore
     assert '"$DOF_PUBLISH_REQUESTED" == "true"' in restore
-    assert 'github.event_name == "workflow_dispatch"' not in restore
+    assert '"$GITHUB_EVENT_NAME" == "workflow_dispatch"' in restore
     assert "::error::No retained DOF ledger artifact found" in restore
     assert "Refusing to reset discovery history" in restore
     assert "starting a new chain" not in restore
