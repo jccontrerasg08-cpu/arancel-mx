@@ -9,9 +9,14 @@ from arancel_mx.pipeline.rate_validity import (
     load_registry,
     rate_validity,
 )
+from scripts.extract_legal_instruments import VERSION
 
 AS_OF = date(2026, 10, 29)
 SHA = "0" * 64
+
+
+def test_registry_generator_preserves_the_published_version():
+    assert VERSION == load_registry().version
 
 
 def _instrument(identifier, kind, entry, end, rows, dof="2022-06-07"):
