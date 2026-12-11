@@ -413,7 +413,10 @@ test('says a fraction is missing from the annex of an earlier release when today
 
 test('downloads the record as Markdown with its release, NOM and the not-official notice', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: { text: 'Ex.', kind: 'exento', value: 0 }, effective_from: '2022-12-12' }]);
+  await serveStaticRecords(page, [
+    { code: '85171301', description: 'Teléfonos móviles.', igi: { text: 'Ex.', kind: 'exento', value: 0 }, effective_from: '2022-12-12' },
+    { code: '8517130100', description: 'Teléfonos móviles.' },
+  ]);
   const title = 'FRACCIONESARANCELARIAS-LIGIE_20261014-20261014.xlsx';
   const sourceUrl = `https://www.snice.gob.mx/~oracle/SNICE_DOCS/${title}`;
   await page.route('**/data/v1/provenance/85.json', (route) => route.fulfill({
@@ -424,11 +427,14 @@ test('downloads the record as Markdown with its release, NOM and the not-officia
     json: {
       annex: { status: 'available' },
       sources: { annex: { source_url: 'https://www.snice.gob.mx/~oracle/SNICE_DOCS/anexo.pdf', sha256: 'a'.repeat(64) } },
-      requirements: [{ fraction8: '85171301', numeral: 3, numeral_meaning: 'commercial_information_noms', section: null, nom: 'NOM-024-SCFI-2013', scope: null, nico: [], annex_page: 700, source_document_id: 'annex' }],
+      requirements: [{ fraction8: '85171301', numeral: 3, numeral_meaning: 'commercial_information_noms', section: null, nom: 'NOM-024-SCFI-2013', scope: null, nico: [{ nico: '00', description: 'Teléfonos móviles.' }, { nico: '99', description: 'Otro equipo.' }], annex_page: 700, source_document_id: 'annex' }],
     },
   }));
   await page.goto('/app/record/85171301');
   await expect(page.getByTestId('nom-requirements')).toContainText('NOM-024-SCFI-2013');
+  const qualifiers = page.getByRole('list', { name: 'NICO citados en el anexo' });
+  await expect(qualifiers.getByRole('listitem').filter({ hasText: 'NICO 00' })).not.toContainText('Sin coincidencia');
+  await expect(qualifiers.getByRole('listitem').filter({ hasText: 'NICO 99' })).toContainText('Sin coincidencia en el catálogo NICO de este corte.');
   await expect(page.getByTestId('rate-validity')).toContainText('desde 2022-12-12');
   const provenance = page.locator('#record-provenance');
   await expect(provenance.getByRole('link', { name: title })).toHaveAttribute('href', sourceUrl);
@@ -443,6 +449,7 @@ test('downloads the record as Markdown with its release, NOM and the not-officia
   expect(text).toContain(sourceUrl);
   expect(text).toContain('Secretaría de Economía / SNICE');
   expect(text).toMatch(/NOM-024-SCFI-2013/);
+  expect(text).toContain('NICO citado en el anexo 99 · Otro equipo.');
   expect(text).toMatch(/No es una clasificación arancelaria oficial/);
 });
 
@@ -473,6 +480,16 @@ test('shows the published NICO children and distinguishes a fraction without the
   await expect(nico).toContainText('Este corte no contiene NICO para esta fracción.');
   await expect(nico.getByRole('link')).toHaveCount(1);
   await expect(nico.getByRole('link', { name: /Consultar NICO en SNICE/ })).toHaveAttribute('href', /ligie\.nico2022\.html$/);
+});
+
+test('shows the prior permit alongside the automotive fraction exemption', async ({ page }) => {
+  await serveStaticRecords(page, [{ code: '98030001', description: 'Partes para ensamble automotriz.', igi: 'Ex.', ige: 'Ex.' }]);
+  await page.goto('/app/record/98030001');
+  await expect(page.getByTestId('result-card').locator('.record-metrics')).toContainText('Ex.');
+  const permit = page.getByRole('region', { name: 'Permiso previo de importación' });
+  await expect(permit).toContainText('importación definitiva o depósito fiscal');
+  await expect(permit).toContainText('30 de octubre de 2026');
+  await expect(permit.getByRole('link')).toHaveAttribute('href', /codigo=5802465/);
 });
 
 test('shows the National Notes of the chapter and flags the ones that cite the heading', async ({ page }) => {

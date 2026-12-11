@@ -27,6 +27,7 @@ from arancel_mx.parsers.workbooks import (
     probe_workbook,
 )
 from arancel_mx.pipeline.build import export_arancel_release, materialize_arancel
+from arancel_mx.pipeline.dof_amendments import amend_nico, amend_nom, amendment_role, load_amendments
 from arancel_mx.pipeline.description_corrections import (
     apply_description_corrections,
     load_corrections,
@@ -406,6 +407,15 @@ def build_official_dataset(
     snapshot = capture_official_inputs(config, session=session)
     legacy_baseline = previous_manifest is not None and _is_legacy_baseline(previous_manifest)
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
+    _, amendments = load_amendments()
+    amendment_sources = {source.document_role: source for source in snapshot.sources}
+    for amendment in amendments:
+        if amendment["baseline_kind"] == "nom_annex" and amendment_role(amendment) in amendment_sources:
+            if nom_annex_status["status"] != "available":
+                raise ValueError("Cannot apply the reviewed NOM amendments to an unreadable annex")
+            amendment_source_id = str(amendment_sources[amendment_role(amendment)].source_document["source_document_id"])
+            nom_requirements = amend_nom(nom_requirements, amendment, amendment_source_id, config.effective_as_of)
+            nom_annex_status["rows"] = len(nom_requirements)
     if previous_manifest is not None and not legacy_baseline:
         previous_identity = source_identity_from_manifest(previous_manifest)
         current_identity = snapshot.identities
@@ -482,6 +492,10 @@ def build_official_dataset(
         str(nico_source.source_document["source_document_id"]),
         config,
     )
+    for amendment in amendments:
+        if amendment["baseline_kind"] == "nico" and amendment_role(amendment) in amendment_sources:
+            amendment_source_id = str(amendment_sources[amendment_role(amendment)].source_document["source_document_id"])
+            nico_rows = amend_nico(nico_rows, amendment, amendment_source_id)
 
     hs_rows = parse_ligie_pdf_hierarchy(
         diputados_source.capture.path,
