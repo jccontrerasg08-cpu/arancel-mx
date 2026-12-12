@@ -46,6 +46,9 @@ _RELEVANT_TITLE = re.compile(
     r"|canasta basica"
     r"|tratado de libre comercio"
     r"|reglas de origen"
+    r"|reglas generales de comercio exterior|\brgce\b"
+    r"|permisos? previos? de (?:importacion|exportacion)"
+    r"|anexo 2\.4\.1|\bnico\b|\bligie\b"
 )
 
 _FOLD = str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")

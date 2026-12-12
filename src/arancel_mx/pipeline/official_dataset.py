@@ -27,6 +27,7 @@ from arancel_mx.parsers.workbooks import (
     probe_workbook,
 )
 from arancel_mx.pipeline.build import export_arancel_release, materialize_arancel
+from arancel_mx.pipeline.dof_confirm import confirmed_registry, latest_table
 from arancel_mx.pipeline.dof_amendments import amend_nico, amend_nom, amendment_role, load_amendments
 from arancel_mx.pipeline.description_corrections import (
     apply_description_corrections,
@@ -405,6 +406,8 @@ def build_official_dataset(
     # capture_official_inputs() includes the mandatory legal reconciliation gate.
     # Only a successfully reconciled current snapshot is eligible for no-change.
     snapshot = capture_official_inputs(config, session=session)
+    rate_registry = load_registry()
+    decree = latest_table(snapshot, rate_registry)
     legacy_baseline = previous_manifest is not None and _is_legacy_baseline(previous_manifest)
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
     _, amendments = load_amendments()
@@ -434,6 +437,11 @@ def build_official_dataset(
         if (
             not source_identity_changed(current_identity, previous_identity)
             and not _rate_registry_changed(previous_manifest, config.effective_as_of)
+            and not (decree and str(previous_manifest.get("effective_as_of", ""))
+                     < decree["start"].isoformat() <= config.effective_as_of.isoformat())
+            and not (decree and decree["last"] and
+                     str(previous_manifest.get("effective_as_of", "")) <= decree["last"].isoformat()
+                     < config.effective_as_of.isoformat())
             and not annex_recovered
         ):
             return _no_change_result(
@@ -471,7 +479,8 @@ def build_official_dataset(
     )
     # Corrections run first, so validity is computed for the corrected rate.
     rate_corrections = apply_rate_corrections(rate_rows)
-    rate_registry = load_registry()
+    if decree:
+        rate_registry = confirmed_registry(rate_registry, decree, config.effective_as_of, fraction_rows, rate_rows)
     rate_validity = assign_rate_validity(rate_rows, config.effective_as_of, rate_registry)
     rate_validity["evidence_link_version"] = 1
     rate_validity["dated_with_captured_evidence"] = _link_captured_rate_evidence(

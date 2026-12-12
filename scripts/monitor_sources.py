@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from arancel_mx.sources.http import build_official_session, fetch_official_document
+from scripts.dof_review import dashboard, investigate
 from scripts.watch_dof import MEXICO_CITY, _fetch_day_from_sidof, watch
 
 
@@ -27,9 +28,10 @@ def scan(previous: dict, now: datetime, full: bool) -> dict:
 
     retries = [date.fromisoformat(day) for day in previous.get("retry", [])]
     report = watch(_fetch_day_from_sidof, today=now.date(), days=3, client=None,
-                   retry_days=sorted(retries)[:3])
-    report["retry"] = sorted((set(previous.get("retry", [])) - set(report["days_checked"]))
-                             | {f["date"] for f in report["failures"]})
+                   retry_days=retries[:3])
+    # Failed attempts go to the back, so a persistent outage cannot starve later dates.
+    pending = [d.isoformat() for d in retries[3:] if d.isoformat() not in report["days_checked"]]
+    report["retry"] = list(dict.fromkeys(pending + [f["date"] for f in report["failures"]]))
     report["sources"] = dict(previous.get("sources", {}))
     report["changed"] = []
     report["unavailable"] = []
@@ -58,6 +60,7 @@ def main() -> int:
     last = previous.get("full_scan")
     full = not last or (now - datetime.fromisoformat(last)).total_seconds() >= 21600
     report = scan(previous, now, full)
+    report.update(investigate(report["candidates"], previous, now.date()))
     report["full_scan"] = now.isoformat() if full else last
     path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
     summary = (f"DOF · {now.isoformat()} · {len(report['candidates'])} candidatos · "
@@ -66,8 +69,9 @@ def main() -> int:
     print(summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-            handle.write(summary + "\n")
-    return int(bool(report["retry"] or report["unavailable"]))
+            handle.write(summary + "\n\n" + dashboard(report) + "\n")
+    conflict = any(item["status"] == "conflict" for item in report["documents"].values())
+    return int(bool(report["retry"] or report["unavailable"] or report["pending_documents"] or conflict))
 
 
 if __name__ == "__main__":
