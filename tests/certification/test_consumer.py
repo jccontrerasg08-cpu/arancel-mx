@@ -230,3 +230,15 @@ def test_compat_probe_reads_public_view_without_mutation(tmp_path: Path):
     assert result["duckdb_version"] == duckdb.__version__
     assert result["public_column_count"] > 0
     assert hashlib.sha256(database.read_bytes()).hexdigest() == before
+
+
+@pytest.mark.parametrize("assignment", [
+    "igi_text='999'", "ige_text='999'", "unit_name='Otra'",
+    "rate_effective_from=DATE '2099-01-01'",
+])
+def test_nico_must_inherit_parent_tariff_values(tmp_path: Path, assignment: str):
+    database, manifest = _public_release(tmp_path)
+    with duckdb.connect(str(database)) as connection:
+        connection.execute(f"UPDATE canonical_record SET {assignment} WHERE level='nico10'")  # noqa: S608
+    with pytest.raises(ValueError, match="NICO value origin mismatch"):
+        certify_duckdb(database, manifest)
