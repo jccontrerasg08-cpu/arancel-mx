@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 import hashlib
 import json
@@ -15,6 +16,7 @@ from arancel_mx.certification.consumer import certify_duckdb
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS
 from arancel_mx.release.metadata import source_identity_from_manifest
 from arancel_mx.release.package import SOURCE_ARCHIVE, verify_publication_bundle
+from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 
 
 
@@ -197,8 +199,36 @@ def _certify_source_provenance(
         )
         for item in identities
     ]
-    if any(item.registry_version != registry_version for item in identities):
-        raise ValueError("manifest.source_identity registry_version mismatch")
+    amendment_registry_version, amendments = load_amendments()
+    amendment_versions = {
+        amendment_role(amendment): amendment_registry_version
+        for amendment in amendments
+    }
+    for item in identities:
+        if item.document_role in amendment_versions:
+            prefix, separator, raw_dates = item.registry_version.partition(":")
+            if prefix != amendment_versions[item.document_role]:
+                raise ValueError(
+                    "manifest.source_identity amendment registry version mismatch"
+                )
+            if separator:
+                dates = raw_dates.split(":")
+                try:
+                    parsed_dates = [date.fromisoformat(value) for value in dates]
+                except ValueError as exc:
+                    raise ValueError(
+                        "manifest.source_identity amendment dates are invalid"
+                    ) from exc
+                if (
+                    not dates
+                    or len(set(dates)) != len(dates)
+                    or parsed_dates != sorted(parsed_dates)
+                ):
+                    raise ValueError(
+                        "manifest.source_identity amendment dates are not canonical"
+                    )
+        elif item.registry_version != registry_version:
+            raise ValueError("manifest.source_identity registry_version mismatch")
     capture_identity = [
         (
             row["dataset_key"],
