@@ -18,7 +18,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      models: read
     steps:
       - name: Check out monitor
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -42,9 +41,7 @@ jobs:
             test -s out/monitor.json
           fi
       - name: Scan editions and official source pages
-        env:
-          MODELS_TOKEN: ${{ github.token }}
-          DOF_MODEL: ${{ vars.DOF_MODEL }}
+        # Deterministic, read-only discovery only. No model token or inference permission.
         run: python -m scripts.monitor_sources
       - name: Retain diagnostics and pending dates
         if: always()
