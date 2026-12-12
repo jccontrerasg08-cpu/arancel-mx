@@ -945,3 +945,20 @@ test('NICO shows the general duties of its linked fraction', async ({ page }) =>
   await expect(card.getByTestId('rate-validity')).toContainText('2022-12-12');
   await expect(card.locator('.record-metrics')).toContainText('Ex.');
 });
+
+test('separates a scheduled duty from the release rate and ignores a mismatched history', async ({ page }) => {
+  await serveStaticRecords(page, [{ code: '01012101', description: 'Caballos', igi: { kind: 'ad_valorem', text: '10' } }]);
+  let tag = 'data-2026.08.15';
+  await page.route('**/data/v1/history/01.json', route => route.fulfill({ json: {
+    tag, rows: { '01012101': [{ kind: 'rate', dof_date: '2026-08-14', entry_into_force: '2027-01-01',
+      igi: '15', ige: 'Ex.', source_url: 'https://www.diputados.gob.mx/example.pdf' }] },
+  } }));
+  await page.goto('/app/record/01012101');
+  await expect(page.locator('.legal-history')).toContainText('Programado · 2027-01-01');
+  await expect(page.locator('.record-metrics')).toContainText('10%');
+  await expect(page.locator('.legal-history')).toContainText('15%');
+  tag = 'data-2025.01.01';
+  await Promise.all([page.waitForResponse('**/data/v1/history/01.json'), page.reload()]);
+  await expect(page.locator('.record-metrics')).toContainText('10%');
+  await expect(page.locator('.legal-history')).toHaveCount(0);
+});

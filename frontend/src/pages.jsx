@@ -1,4 +1,5 @@
 // Style: la ficha conserva la evidencia como contenido principal y ofrece el estimador como una salida contextual, no como navegación adicional.
+import { LegalHistory } from './legal-history.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -405,6 +406,7 @@ export function RecordPage() {
       </ul> : <p>{localize(language, 'Este corte no contiene NICO para esta fracción.', 'This release contains no NICO for this tariff fraction.')}</p>}
       <External href={OFFICIAL_LINKS.nico}>{localize(language, 'Consultar NICO en SNICE', 'Check NICO at SNICE')}</External>
     </section>}
+    {hasRates && !state.fallback && duties.dataset_version && <LegalHistory key={duties.code + duties.dataset_version} code={duties.code} version={duties.dataset_version} language={language} />}
     <section id="record-provenance">
       <h2>{copy.provenance}</h2>
       {provenance.length ? <ul>{provenance.map((entry, index) => {
