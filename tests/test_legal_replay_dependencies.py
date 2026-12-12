@@ -169,3 +169,55 @@ def test_shadow_replay_rejects_future_dependency_already_in_ledger():
         assert connection.execute(
             "SELECT COUNT(*) FROM legal_shadow_operations"
         ).fetchone()[0] == 1
+
+
+
+def test_shadow_replay_rolls_back_prior_operation_when_later_precondition_fails():
+    digest = "a" * 64
+    first = _operation(digest)
+    second = _operation(
+        digest,
+        kind="UPDATE_IGE",
+        before="9",
+        after="5",
+        effective_from="2026-02-01",
+        dependencies=(first["operation_id"],),
+    )
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.executemany(
+            """
+            INSERT INTO legal_shadow_state
+            (code, field, value, effective_from, effective_to, operation_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                ["72091601", "igi", "10", date(2025, 1, 1), None, "baseline-igi"],
+                ["72091601", "ige", "0", date(2025, 1, 1), None, "baseline-ige"],
+            ],
+        )
+
+        with pytest.raises(ValueError, match="precondition failed"):
+            apply_shadow_operations(
+                connection,
+                [second, first],
+                effective_as_of=date(2026, 3, 1),
+            )
+
+        state = connection.execute(
+            """
+            SELECT field, value, effective_from, effective_to
+            FROM legal_shadow_state
+            ORDER BY field
+            """
+        ).fetchall()
+        operations = connection.execute(
+            "SELECT COUNT(*) FROM legal_shadow_operations"
+        ).fetchone()[0]
+
+        assert state == [
+            ("ige", "0", date(2025, 1, 1), None),
+            ("igi", "10", date(2025, 1, 1), None),
+        ]
+        assert operations == 0
