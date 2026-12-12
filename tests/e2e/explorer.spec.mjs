@@ -962,3 +962,18 @@ test('separates a scheduled duty from the release rate and ignores a mismatched 
   await expect(page.locator('.record-metrics')).toContainText('10%');
   await expect(page.locator('.legal-history')).toHaveCount(0);
 });
+
+test('home and trust show the actual release counts and never certify an unverified release', async ({ page }) => {
+  await page.route('**/data/v1/meta.json', route => route.fulfill({ json: {
+    dataset_version: '2026.12.12.r0001', release_verified: false, structural_valid: true,
+    level_counts: { fraccion8: 8183, nico10: 11514 }, nom_status: 'available',
+  } }));
+  await page.goto('/');
+  await expect(page.getByTestId('release-pill')).toContainText('2026.12.12.r0001');
+  await expect(page.getByTestId('release-pill')).not.toContainText('verificada');
+  await expect(page.locator('.home-stats')).toContainText('11,514');
+  await page.goto('/trust');
+  const panel = page.getByRole('region', { name: 'Estado de los datos' });
+  await expect(panel).toContainText('8,183');
+  await expect(panel).toContainText('Verificación pendiente');
+});
