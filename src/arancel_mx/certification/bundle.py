@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 import hashlib
 import json
@@ -13,6 +14,7 @@ from typing import Any
 
 from arancel_mx.certification.consumer import certify_duckdb
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS
+from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 from arancel_mx.release.metadata import source_identity_from_manifest
 from arancel_mx.release.package import SOURCE_ARCHIVE, verify_publication_bundle
 
@@ -197,8 +199,49 @@ def _certify_source_provenance(
         )
         for item in identities
     ]
-    if any(item.registry_version != registry_version for item in identities):
-        raise ValueError("manifest.source_identity registry_version mismatch")
+    amendment_registry_version, amendments = load_amendments()
+    effective_as_of = manifest.get("effective_as_of")
+    if not isinstance(effective_as_of, str):
+        raise ValueError("manifest.effective_as_of is required for amendment provenance")
+    try:
+        release_date = date.fromisoformat(effective_as_of)
+    except ValueError as exc:
+        raise ValueError("manifest.effective_as_of is invalid") from exc
+
+    amendment_versions: dict[str, tuple[str, str]] = {}
+    for amendment in amendments:
+        role = amendment_role(amendment)
+        verified_dates = sorted(
+            {
+                row["verified_as_of"]
+                for row in amendment.get("requirements", [])
+                if isinstance(row, dict)
+                and isinstance(row.get("verified_as_of"), str)
+                and date.fromisoformat(row["verified_as_of"]) <= release_date
+            }
+        )
+        version = amendment_registry_version
+        if verified_dates:
+            version = ":".join([amendment_registry_version, *verified_dates])
+        amendment_versions[role] = (f"dof_{role}", version)
+
+    for item in identities:
+        amendment_identity = amendment_versions.get(item.document_role)
+        if amendment_identity is not None:
+            expected_dataset_key, expected_version = amendment_identity
+            if (
+                item.dataset_key != expected_dataset_key
+                or item.registry_version != expected_version
+            ):
+                raise ValueError(
+                    "manifest.source_identity amendment provenance mismatch"
+                )
+        elif item.document_role.startswith("amendment_"):
+            raise ValueError(
+                "manifest.source_identity contains an unregistered amendment role"
+            )
+        elif item.registry_version != registry_version:
+            raise ValueError("manifest.source_identity registry_version mismatch")
     capture_identity = [
         (
             row["dataset_key"],
