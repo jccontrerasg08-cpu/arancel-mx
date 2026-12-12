@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+from datetime import date
+from hashlib import sha256
+
+import duckdb
+import pytest
+
+from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema
+from scripts.rehearse_legal_shadow import rehearse
+
+
+def _operation(
+    digest: str,
+    *,
+    kind: str = "UPDATE_IGI",
+    before: str = "10",
+    after: str = "15",
+    effective_from: str = "2026-01-01",
+    dependencies: tuple[str, ...] = (),
+):
+    return create_operation(
+        instrument_id="fixture-instrument",
+        note_id=5800977,
+        sha256=digest,
+        source_url="https://sidof.segob.gob.mx/notas/docFuente/5800977",
+        page=1,
+        article="Único",
+        evidence="Fixture oficial de operación",
+        kind=kind,
+        code="72091601",
+        scope="fraction",
+        before=before,
+        after=after,
+        published_at="2025-12-01",
+        effective_from=effective_from,
+        dependencies=dependencies,
+    ).to_dict()
+
+
+def test_shadow_rehearsal_accounts_for_dependency_chain(tmp_path):
+    evidence = b"official evidence fixture"
+    digest = sha256(evidence).hexdigest()
+    (tmp_path / digest).write_bytes(evidence)
+    first = _operation(digest)
+    second = _operation(
+        digest,
+        kind="UPDATE_IGE",
+        before="0",
+        after="5",
+        effective_from="2026-02-01",
+        dependencies=(first["operation_id"],),
+    )
+    baseline = [
+        {"code": "72091601", "field": "igi", "value": "10", "effective_from": "2025-01-01"},
+        {"code": "72091601", "field": "ige", "value": "0", "effective_from": "2025-01-01"},
+    ]
+
+    report = rehearse(
+        baseline=baseline,
+        operations=[second, first],
+        evidence_dir=tmp_path,
+        effective_as_of=date(2026, 3, 1),
+    )
+
+    assert report["operations_accounted"] == 2
+    assert {item["status"] for item in report["operation_outcomes"]} == {"applied"}
+    assert report["publishable"] is False
+    assert report["release_gate_passed"] is False
+
+
+def test_shadow_rehearsal_rejects_missing_dependency(tmp_path):
+    evidence = b"official evidence fixture"
+    digest = sha256(evidence).hexdigest()
+    (tmp_path / digest).write_bytes(evidence)
+    operation = _operation(digest, dependencies=("op-not-in-batch-or-ledger",))
+
+    with pytest.raises(ValueError, match="missing legal operation dependency"):
+        rehearse(
+            baseline=[{
+                "code": "72091601",
+                "field": "igi",
+                "value": "10",
+                "effective_from": "2025-01-01",
+            }],
+            operations=[operation],
+            evidence_dir=tmp_path,
+            effective_as_of=date(2026, 3, 1),
+        )
+
+
+def test_shadow_rehearsal_rejects_dependency_with_later_effective_date(tmp_path):
+    evidence = b"official evidence fixture"
+    digest = sha256(evidence).hexdigest()
+    (tmp_path / digest).write_bytes(evidence)
+    dependency = _operation(digest, effective_from="2026-03-01")
+    dependent = _operation(
+        digest,
+        kind="UPDATE_IGE",
+        before="0",
+        after="5",
+        effective_from="2026-02-01",
+        dependencies=(dependency["operation_id"],),
+    )
+
+    with pytest.raises(ValueError, match="operation effective date precedes dependency"):
+        rehearse(
+            baseline=[
+                {"code": "72091601", "field": "igi", "value": "10", "effective_from": "2025-01-01"},
+                {"code": "72091601", "field": "ige", "value": "0", "effective_from": "2025-01-01"},
+            ],
+            operations=[dependency, dependent],
+            evidence_dir=tmp_path,
+            effective_as_of=date(2026, 3, 1),
+        )
+
+
+def test_shadow_replay_rejects_dependency_cycles():
+    digest = "a" * 64
+    first = _operation(digest)
+    second = _operation(digest, kind="UPDATE_IGE", before="0", after="5")
+    first["operation_id"] = "op-first"
+    second["operation_id"] = "op-second"
+    first["dependencies"] = ["op-second"]
+    second["dependencies"] = ["op-first"]
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        with pytest.raises(ValueError, match="cyclic legal operation dependencies"):
+            apply_shadow_operations(
+                connection,
+                [first, second],
+                effective_as_of=date(2026, 3, 1),
+            )
