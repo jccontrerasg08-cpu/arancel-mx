@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 import hashlib
 import json
@@ -16,6 +16,7 @@ from arancel_mx.certification.consumer import certify_duckdb
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS
 from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 from arancel_mx.release.metadata import source_identity_from_manifest
+from arancel_mx.storage.duckdb import connect
 from arancel_mx.release.package import SOURCE_ARCHIVE, verify_publication_bundle
 
 
@@ -336,6 +337,31 @@ def _certify_csv_json(release_dir: Path, manifest: dict[str, Any]) -> int:
                     "CSV/JSON value mismatch: "
                     f"record_id={record_id} column={column}"
                 )
+    # The site uses DuckDB. Compare it to the downloads by identity, not row order.
+    with connect(release_dir / "arancel_mx.duckdb", read_only=True) as connection:
+        cursor = connection.execute("SELECT * FROM arancel_mx")
+        columns = [field[0] for field in cursor.description]
+        id_index = columns.index("record_id")
+        while batch := cursor.fetchmany(1024):
+            for values in batch:
+                record_id = values[id_index]
+                expected = csv_by_id.pop(record_id, None)
+                if expected is None:
+                    raise ValueError(f"Unexpected DuckDB record_id: {record_id}")
+                for column, value in zip(columns, values, strict=True):
+                    if isinstance(value, datetime):
+                        # Public TIMESTAMP values are UTC at second precision.
+                        text = value.isoformat(timespec="seconds") + "Z"
+                    elif isinstance(value, date):
+                        text = value.isoformat()
+                    else:
+                        text = _json_to_csv_text(value)
+                    if text != expected[column]:
+                        raise ValueError(
+                            f"DuckDB/CSV value mismatch: record_id={record_id} column={column}"
+                        )
+    if csv_by_id:
+        raise ValueError("Missing DuckDB records from CSV")
     return len(csv_rows)
 
 
@@ -355,6 +381,7 @@ def certify_bundle(release_dir: Path) -> CertificationReport:
             "source_provenance",
             "required_source_roles",
             "csv_json_equivalence",
+            "duckdb_csv_equivalence",
         ),
         row_count=row_count,
     )
