@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Protocol
 
 _REQUIRED = ("code", "field", "effective_from", "value")
 
@@ -105,3 +105,41 @@ def reconcile_projected_fields(
             "<absent>" if key not in observed else ("<null>" if after is None else after),
         ))
     return FieldReconciliation(len(expected), len(observed), matched, tuple(discrepancies))
+
+
+class _DuckDBRelation(Protocol):
+    @property
+    def columns(self) -> list[str]: ...
+
+    def fetchall(self) -> list[tuple[Any, ...]]: ...
+
+
+def _relation_rows(relation: _DuckDBRelation, label: str) -> list[dict[str, Any]]:
+    """Materialize a read-only DuckDB relation with an explicit projection."""
+    columns = tuple(relation.columns)
+    if len(columns) != len(set(columns)):
+        raise ValueError(f"{label} DuckDB projection contains duplicate columns")
+    missing = [name for name in _REQUIRED if name not in columns]
+    if missing:
+        raise ValueError(
+            f"{label} DuckDB projection missing columns: {', '.join(missing)}"
+        )
+    return [
+        dict(zip(columns, values, strict=True))
+        for values in relation.fetchall()
+    ]
+
+
+def reconcile_duckdb_relations(
+    expected_relation: _DuckDBRelation,
+    observed_relation: _DuckDBRelation,
+) -> FieldReconciliation:
+    """Reconcile two caller-projected DuckDB relations without mutating either.
+
+    The caller owns snapshot selection and transaction boundaries. Both
+    relations must explicitly expose the legal field projection columns.
+    """
+    return reconcile_projected_fields(
+        _relation_rows(expected_relation, "expected"),
+        _relation_rows(observed_relation, "observed"),
+    )
