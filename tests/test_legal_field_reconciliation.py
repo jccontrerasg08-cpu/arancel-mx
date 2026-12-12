@@ -60,3 +60,12 @@ def test_empty_projection_has_undefined_coverage_and_is_not_publishable():
     assert result.observed_rows == 0
     assert result.coverage is None
     assert result.publishable is False
+
+
+def test_overlapping_effective_intervals_for_same_field_are_rejected():
+    expected = [
+        row("10", effective_from="2025-01-01", effective_to="2026-07-01"),
+        row("12", effective_from="2026-06-01", effective_to=None),
+    ]
+    with pytest.raises(ValueError, match="overlapping field intervals"):
+        reconcile_projected_fields(expected, [])
