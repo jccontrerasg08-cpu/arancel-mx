@@ -49,6 +49,20 @@ def test_new_table_only_confirms_independent_rates_within_its_window(monkeypatch
     assert decision.instrument_id == "dof-" + "a" * 16
     assert confirmed_registry(registry, table, date(2027, 2, 2), fractions, rates) is registry
 
+    from dataclasses import replace
+
+    partial = replace(registry, unmodeled={"01012101": ("staged",)})
+    for dates in ({}, {"staged": date(2026, 12, 31)}, {"staged": date(2027, 1, 1)}):
+        with pytest.raises(ValueError, match="Unresolved tariff history"):
+            confirmed_registry(replace(partial, unmodeled_dof_dates=dates),
+                               table, date(2027, 1, 1), fractions, rates)
+    earlier = replace(partial, unmodeled_dof_dates={"staged": date(2026, 12, 30)})
+    active = confirmed_registry(earlier, table, date(2027, 1, 1), fractions, rates)
+    decision = rate_validity(active, "01012101", "10", "Ex.", date(2027, 1, 1))
+    assert decision.rate_effective_from == date(2027, 1, 1)
+    assert decision.rate_effective_to == date(2027, 2, 1)
+    assert active.unmodeled == earlier.unmodeled
+
 
 def test_ambiguous_or_incomplete_evidence_requires_review():
     rows = [DecreeRow("01012101", "Caballos", "Cbza", "10", "Ex.")]

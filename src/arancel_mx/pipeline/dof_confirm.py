@@ -97,7 +97,13 @@ def confirmed_registry(registry: Registry, table: dict[str, Any], as_of: date,
                      source.source_document["published_at"], table["start"], table["last"],
                      source.fetched.final_url, source.capture.sha256)
     for code, (igi, ige) in values.items():
-        if code not in rows or code in registry.unmodeled:
+        # A later confirmed table supersedes earlier unmodeled history only
+        # within its own window. Keep that history for validity lookbacks.
+        prior = registry.unmodeled.get(code, ())
+        if code not in rows or any(
+            registry.unmodeled_dof_dates.get(key, date.max) >= law.dof_date
+            for key in prior
+        ):
             raise ValueError(f"Unresolved tariff history for {code}")
         rows[code] = (*rows[code], (law, _duty(igi), _duty(ige)))
     return replace(registry, rows=rows, instruments=(*registry.instruments, law))
