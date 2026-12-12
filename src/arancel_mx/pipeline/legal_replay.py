@@ -47,6 +47,80 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
         raise ValueError("operation sha256 must be a lowercase 64-character digest")
     return kind, code, start, end
 
+def _dependencies(operation: Mapping[str, Any]) -> tuple[str, ...]:
+    raw = operation.get("dependencies", [])
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError("operation dependencies must be an array")
+    values = tuple(raw)
+    if any(not isinstance(item, str) or not item for item in values):
+        raise ValueError("operation dependencies must contain non-empty IDs")
+    if len(set(values)) != len(values):
+        raise ValueError("operation dependencies must not contain duplicates")
+    operation_id = str(operation["operation_id"])
+    if operation_id in values:
+        raise ValueError(f"operation cannot depend on itself: {operation_id}")
+    return values
+
+
+def _dependency_order(
+    validated: list[tuple[Mapping[str, Any], str, str, date, date | None]],
+    connection: Any,
+) -> list[tuple[Mapping[str, Any], str, str, date, date | None]]:
+    by_id = {str(item[0]["operation_id"]): item for item in validated}
+    existing_dates = {
+        str(row[0]): row[1]
+        for row in connection.execute(
+            "SELECT operation_id, effective_from FROM legal_shadow_state"
+        ).fetchall()
+    }
+    registered = {
+        str(row[0])
+        for row in connection.execute("SELECT operation_id FROM legal_shadow_operations").fetchall()
+    }
+    pending: dict[str, set[str]] = {}
+    dependents: dict[str, set[str]] = {operation_id: set() for operation_id in by_id}
+    for operation_id, item in by_id.items():
+        operation, _, _, start, _ = item
+        unresolved = set()
+        for dependency in _dependencies(operation):
+            if dependency in by_id:
+                dependency_start = by_id[dependency][3]
+                if dependency_start > start:
+                    raise ValueError(
+                        f"operation effective date precedes dependency: {operation_id} -> {dependency}"
+                    )
+                unresolved.add(dependency)
+                dependents[dependency].add(operation_id)
+            elif dependency not in registered:
+                raise ValueError(f"missing legal operation dependency: {operation_id} -> {dependency}")
+            else:
+                persisted_dependency_start = existing_dates.get(dependency)
+                if persisted_dependency_start is None:
+                    raise ValueError(f"dependency has no applied shadow state: {dependency}")
+                if persisted_dependency_start > start:
+                    raise ValueError(
+                        f"operation effective date precedes dependency: {operation_id} -> {dependency}"
+                    )
+        pending[operation_id] = unresolved
+
+    def sort_key(operation_id: str) -> tuple[date, str, str]:
+        item = by_id[operation_id]
+        return item[3], str(item[0]["instrument_id"]), operation_id
+
+    ready = sorted((key for key, deps in pending.items() if not deps), key=sort_key)
+    ordered: list[str] = []
+    while ready:
+        current = ready.pop(0)
+        ordered.append(current)
+        for child in sorted(dependents[current], key=sort_key):
+            pending[child].discard(current)
+            if not pending[child] and child not in ordered and child not in ready:
+                ready.append(child)
+        ready.sort(key=sort_key)
+    if len(ordered) != len(by_id):
+        raise ValueError("cyclic legal operation dependencies")
+    return [by_id[operation_id] for operation_id in ordered]
+
 
 def initialize_shadow_schema(connection: Any) -> None:
     connection.execute("""
@@ -86,11 +160,10 @@ def apply_shadow_operations(
             raise ValueError("duplicate or empty operation_id in batch")
         seen.add(operation_id)
         validated.append((operation, kind, code, start, end))
-    validated.sort(key=lambda item: (item[3], str(item[0]["instrument_id"]), str(item[0]["operation_id"])))
-
     connection.execute("BEGIN TRANSACTION")
     try:
         initialize_shadow_schema(connection)
+        validated = _dependency_order(validated, connection)
         applied: list[str] = []
         skipped: list[str] = []
         for operation, kind, code, start, end in validated:
