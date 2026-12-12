@@ -129,3 +129,38 @@ def test_replay_rejects_backdated_write_without_changing_existing_intervals():
         )
 
     assert db.execute("SELECT * FROM legal_shadow_state ORDER BY effective_from").fetchall() == before
+
+
+def test_dependency_chain_replay_is_idempotent_when_batch_order_changes():
+    db = duckdb.connect(":memory:")
+    initialize_shadow_schema(db)
+    db.executemany(
+        "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            ["72091601", "igi", "10", date(2020, 1, 1), None, "baseline-igi"],
+            ["72091601", "ige", "0", date(2020, 1, 1), None, "baseline-ige"],
+        ],
+    )
+    first = op("op-igi")
+    second = {
+        **op("op-ige", before="0", after="5", start="2026-12-11"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["op-igi"],
+    }
+
+    initial = apply_shadow_operations(
+        db, [second, first], effective_as_of=date(2026, 12, 12)
+    )
+    replay = apply_shadow_operations(
+        db, [first, second], effective_as_of=date(2026, 12, 12)
+    )
+
+    assert initial["applied"] == ["op-igi", "op-ige"]
+    assert replay["skipped"] == ["op-igi", "op-ige"]
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_operations"
+    ).fetchone()[0] == 2
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_state"
+    ).fetchone()[0] == 4
+    db.close()
