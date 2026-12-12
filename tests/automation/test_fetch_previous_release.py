@@ -244,3 +244,8 @@ def test_a_previous_database_without_nom_never_fails_the_fetch(tmp_path, monkeyp
     assert code == 0
     assert (tmp_path / "m.json").exists() and not (tmp_path / "n.json").exists()
     assert "previous NOM rows not saved" in capsys.readouterr().err
+
+
+def test_intraday_order_is_independent_of_github_response_order():
+    tags = ["data-2026.08.10.r0010", "data-2026.08.10.r0009", "data-2026.08.10", "data-2026.08.10.r0000"]
+    assert latest_data_release([release(tag) for tag in tags])["tag_name"] == tags[0]

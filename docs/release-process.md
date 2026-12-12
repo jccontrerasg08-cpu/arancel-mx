@@ -2,7 +2,7 @@
 
 Este documento es el runbook canónico del pipeline que construye, certifica y publica los datos de `arancel-mx`, desde los tests hasta la API estática en GitHub Pages y la vigilancia diaria del DOF. Está dirigido a mantenedores y a integradores que quieren saber qué garantiza cada release.
 
-`arancel-mx` usa un pipeline autónomo y fail-closed. El workflow de producción es **Official data pipeline**, definido en [`.github/workflows/official-data-pipeline.yml`](../.github/workflows/official-data-pipeline.yml). Corre a diario con cron `17 11 * * *` y `47 17 * * *` ([decisión 0002](decisions/0002-arquitectura-github-primero.md)) y también admite `workflow_dispatch`. Una ejecución sin cambios de fuente termina como `no_change` y no publica.
+`arancel-mx` usa un pipeline autónomo y fail-closed. El workflow de producción es **Official data pipeline**, definido en [`.github/workflows/official-data-pipeline.yml`](../.github/workflows/official-data-pipeline.yml). Corre a diario con cron `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *` ([decisión 0002](decisions/0002-arquitectura-github-primero.md)) y también admite `workflow_dispatch`. Una ejecución sin cambios de fuente termina como `no_change` y no publica.
 
 El workflow tiene tres jobs en secuencia:
 
@@ -17,7 +17,7 @@ Las ejecuciones que pueden mutar (cron y `publish=true`) comparten un único gru
 
 > La publicación automatizada sólo debe activarse en producción después de habilitar release immutability y las protecciones de `main`. El modo manual `workflow_dispatch` usa `publish=false` por defecto para permitir un dry-run sin mutaciones.
 
-La versión y la vigencia usan el día de Ciudad de México. La marca de generación se conserva en UTC. La segunda corrida reintenta fallos y revisa las fuentes si aún no existe un corte del día. Las notas nuevas requieren revisión. Las enmiendas registradas se aplican desde `effective_from` hasta `effective_to` inclusive si hay fecha final, solo sobre la fuente base verificada.
+La versión y la vigencia usan el día de Ciudad de México. La marca de generación se conserva en UTC. Cada corrida vuelve a comprobar las fuentes. Actualiza el cliente antes de consumir revisiones intradía, pues las versiones antiguas solo reconocen el tag diario. Las notas nuevas requieren revisión. Las enmiendas registradas se aplican desde `effective_from` hasta `effective_to` inclusive si hay fecha final, solo sobre la fuente base verificada.
 
 ## 1. Tests y entorno reproducible
 
@@ -63,7 +63,7 @@ El pipeline descarga el `manifest.json` de la última release válida y compara 
 - Si la identidad no cambió, el resultado es `no_change`: la ejecución termina en verde, el publisher queda `skipped` y no se crea tag ni release.
 - Si hubo un cambio y todos los gates pasan, el resultado es `built`: se genera el bundle verificado y puede continuar a publicación.
 - Si falla cualquier gate, el resultado es `failed`: publicación bloqueada y diagnóstico disponible para el notifier.
-- Si la última release publicada ya tiene la versión del día (`data-YYYY.MM.DD` es inmutable y nombra un día de Ciudad de México), el resultado es `no_change` con etapa `deferred`: no se construye nada y el cambio se publica con la ejecución del siguiente día de Ciudad de México. Antes, un segundo cambio el mismo día fallaba al publicar con `release_tag_collision`.
+Cada cambio intradía verificado genera un tag inmutable adicional con sufijo `.r0001`, `.r0002` y sucesivos. Si las fuentes y vigencias no cambian, se conserva el último tag.
 
 ## 6. Manifest schema v2 y procedencia
 
@@ -130,7 +130,7 @@ La política es **immutable**: nunca se sobrescribe un tag o release existente.
 
 ### Same-date second change
 
-Si ocurre un segundo cambio válido el mismo día y ya existe `data-YYYY.MM.DD`, el sistema no sobreescribe esa identidad: la ejecución termina en `no_change` con etapa `deferred` y el cambio sale con la release del siguiente día de Ciudad de México. `release_tag_collision` queda como defensa si aun así se intenta publicar un tag existente.
+Si el tag ya existe, la publicación se detiene con `release_tag_collision`. Revisa la última versión certificada antes de reintentar.
 
 ## 9. API estática en GitHub Pages
 

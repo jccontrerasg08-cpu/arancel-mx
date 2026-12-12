@@ -19,7 +19,7 @@ from arancel_mx.consumer.release_diff import auxiliary_rows, current_rows, relea
 DIFF_INDEX = "diffs/index.json"
 DIFF_INDEX_POLICY = "release-diff-pages-v1"
 
-_TAG = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}$")
+_TAG = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
 
 
 def previous_tag(current: str, tags: Iterable[str]) -> str | None:

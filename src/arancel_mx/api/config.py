@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from arancel_mx.consumer.config import _parse_offline
 
 
-_DATASET_TAG = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}$")
+_DATASET_TAG = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
 _DEFAULT_TIMEOUT = 30.0
 _MAX_TIMEOUT = 120.0
 

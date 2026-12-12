@@ -18,7 +18,7 @@ from arancel_mx.sources.capture import atomic_write_json
 from scripts.github_api import GitHubApi
 
 
-_DATA_TAG = re.compile(r"^data-(\d{4})\.(\d{2})\.(\d{2})$")
+_DATA_TAG = re.compile(r"^data-(\d{4})\.(\d{2})\.(\d{2})(?:\.r(?!0000)\d{4})?$")
 _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 _LEGACY_BASELINE_VERSION = "2026.08.10"
 _RELEASE_ARTIFACTS = {"arancel_mx.csv", "arancel_mx.json", "arancel_mx.duckdb"}
@@ -48,7 +48,7 @@ def latest_data_release(
             candidates.append((published_date, release))
     if not candidates:
         return None
-    return max(candidates, key=lambda item: item[0])[1]
+    return max(candidates, key=lambda item: (item[0], str(item[1]["tag_name"])))[1]
 
 
 def _manifest_asset(release: Mapping[str, object]) -> Mapping[str, object]:

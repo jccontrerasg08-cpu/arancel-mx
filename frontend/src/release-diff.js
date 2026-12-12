@@ -1,4 +1,4 @@
-const VERSION = /^\d{4}\.\d{2}\.\d{2}$/u;
+const VERSION = /^\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$/u;
 const CODE = /^(?:\d{2}){1,5}$/u;
 const VERIFIED = 'verified_snapshots';
 

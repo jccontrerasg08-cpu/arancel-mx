@@ -20,7 +20,7 @@ from arancel_mx.release.package import PUBLIC_RELEASE_ASSETS
 
 _REPOSITORY = "jccontrerasg08-cpu/arancel-mx"
 _API_ROOT = f"https://api.github.com/repos/{_REPOSITORY}"
-_DATA_TAG_RE = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}$")
+_DATA_TAG_RE = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
 _API_DIGEST_RE = re.compile(r"^sha256:([0-9a-fA-F]{64})$")
 _MAX_LIST_PAGES = 10
 _PAGE_SIZE = 100
