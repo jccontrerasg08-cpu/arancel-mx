@@ -3,29 +3,12 @@ from __future__ import annotations
 
 from datetime import date
 import hashlib
-import os
 from typing import Any
-
-import requests
 
 from arancel_mx.pipeline.dof_amendments import load_amendments
 from arancel_mx.pipeline.dof_dates import resolve
-from arancel_mx.pipeline.dof_extract import extract, grounded_suggestions, review_prompt
+from arancel_mx.pipeline.dof_extract import extract
 from arancel_mx.sources.http import build_official_session, fetch_official_document
-
-
-def suggest(evidence: dict[str, Any], token: str) -> list[dict[str, str]]:
-    """Only public DOF rows go to GitHub Models. Never forward authorization."""
-    response = requests.post(
-        "https://models.github.ai/inference/chat/completions",
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-        json={"model": os.getenv("DOF_MODEL") or "openai/gpt-4o-mini", "temperature": 0,
-              "max_tokens": 1000, "response_format": {"type": "json_object"},
-              "messages": [{"role": "user", "content": review_prompt(evidence)}]},
-        timeout=25, allow_redirects=False,
-    )
-    response.raise_for_status()
-    return grounded_suggestions(evidence, response.json()["choices"][0]["message"]["content"])
 
 
 def classify(evidence: dict[str, Any], today: date) -> str:
@@ -78,7 +61,6 @@ def investigate(candidates: list[dict], prior: dict, today: date) -> dict:
     result: dict[str, dict] = {}
     pending = {}
     session = build_official_session()
-    budget = 3
     batch = list(notes.items())
     pending.update(batch[12:])
     for key, note in batch[:12]:
@@ -99,15 +81,6 @@ def investigate(candidates: list[dict], prior: dict, today: date) -> dict:
             if evidence.get("changed_from") and status not in ("registered", "scheduled", "expired"):
                 status = "conflict"
             evidence["status"] = status
-            token = os.getenv("MODELS_TOKEN")
-            if old.get("sha256") == digest and "suggestions" in old:
-                evidence["suggestions"] = old["suggestions"]
-            elif token and budget and evidence["rows"] and status in ("proposal", "review"):
-                budget -= 1
-                try:
-                    evidence["suggestions"] = suggest(evidence, token)
-                except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
-                    evidence["model_unavailable"] = True
             result[key] = evidence
         except (OSError, ValueError, RuntimeError):
             pending[key] = note
@@ -144,5 +117,5 @@ def dashboard(report: dict) -> str:
             label = "Reintentar"
         lines.append(f"| [{key}]({item['url']}) | {item['published_at']} | {start} | {len(item['rows'])} | {label} |")
     lines += ["", f"Documentos por recuperar o volver a verificar: {len(report['pending_documents'])}.",
-              "Las propuestas y las citas del modelo no modifican las tasas publicadas."]
+              "Las propuestas del monitor no modifican las tasas publicadas."]
     return "\n".join(lines)

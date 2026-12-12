@@ -6,7 +6,7 @@ El [panel de GitHub Actions](https://github.com/jccontrerasg08-cpu/arancel-mx/ac
 
 El monitor consulta tres días de ediciones SIDOF y reintenta fechas pendientes. Cada seis horas compara las páginas de SNICE, Economía, SAT y Cámara de Diputados. Un cambio de una página puede ser editorial. El monitor no importa por sí solo anexos fiscales, permisos ni cupos. La alerta de una fuente inaccesible conserva la última huella conocida. Una nota nueva que requiere revisión genera un asunto deduplicado en la siguiente corrida de producción.
 
-GitHub Models recibe únicamente filas y texto público del DOF. La variable de repositorio `DOF_MODEL` permite elegir el modelo habilitado. El valor predeterminado es `openai/gpt-4o-mini`. La falta de permisos, cuota o disponibilidad deja el análisis determinista en funcionamiento. Las sugerencias requieren una cita literal vinculada al mismo código y no tienen acceso a la publicación.
+El monitor extrae las filas y los transitorios mediante reglas locales. La tarea programada no solicita permisos de inferencia ni envía documentos a un modelo. El panel conserva la evidencia para revisión jurídica.
 
 ## Decisiones
 
