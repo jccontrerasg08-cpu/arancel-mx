@@ -1,6 +1,11 @@
 import pytest
 
-import duckdb\n\nfrom arancel_mx.pipeline.legal_field_reconciliation import (\n    reconcile_duckdb_relations,\n    reconcile_projected_fields,\n)
+import duckdb
+
+from arancel_mx.pipeline.legal_field_reconciliation import (
+    reconcile_duckdb_relations,
+    reconcile_projected_fields,
+)
 
 
 def row(value="10", **overrides):
