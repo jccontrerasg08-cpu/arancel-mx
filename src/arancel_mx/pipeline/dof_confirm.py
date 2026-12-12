@@ -25,8 +25,8 @@ def explicit_window(text: str, published: date) -> Window | None:
         return None
     if not re.search(r"art[ií]culo\s+[uú]nico\b", clauses[0]):
         return None
-    if re.search(r"salvo|excepto|exclusivamente|únicamente|cuota compensatoria|prórroga|"
-                 r"cupo|condicionad|escalonad|se (?:crean?|suprimen?|derogan?)|"
+    if re.search(r"salvo|excepto|exclusivamente|[uú]nicamente|cuotas? compensatorias?|pr[oó]rroga|"
+                 r"a excepci[oó]n|except[uú]a|originari[oa]s? de|cupo|condicionad|escalonad|se (?:crean?|suprimen?|derogan?)|"
                  r"artículo (?:primero|segundo)|por un plazo|temporalmente", body):
         return None
     return resolve(published, clauses[1])
@@ -36,8 +36,12 @@ def corroborate(rows: list[DecreeRow], fractions: list[dict[str, object]],
                 rates: list[dict[str, object]], text: str) -> dict[str, tuple[str, str]]:
     descriptions = {str(row["code"]): row["description"] for row in fractions}
     snapshot = {str(row["code"]): row for row in rates}
-    seen = re.findall(r"\b\d{4}\.\d{2}\.\d{2}\b", text)
-    if not rows or sorted(c.replace(".", "") for c in seen) != sorted(r.code for r in rows):
+    if len(descriptions) != len(fractions) or len(snapshot) != len(rates):
+        raise ValueError("Duplicate SNICE fraction or rate")
+    # Also count compact and partially separated codes, even when the PDF
+    # table parser skipped their rows. Ambiguous coverage requires review.
+    seen = re.findall(r"(?<!\d)\d{4}[.\s]?\d{2}[.\s]?\d{2}(?!\d)", text)
+    if not rows or sorted(re.sub(r"\D", "", c) for c in seen) != sorted(r.code for r in rows):
         raise ValueError("Incomplete DOF table coverage")
     verified: dict[str, tuple[str, str]] = {}
     for row in rows:

@@ -48,3 +48,17 @@ def test_new_table_only_confirms_independent_rates_within_its_window(monkeypatch
     decision = rate_validity(active, "01012101", "10", "Ex.", date(2027, 1, 1))
     assert decision.instrument_id == "dof-" + "a" * 16
     assert confirmed_registry(registry, table, date(2027, 2, 2), fractions, rates) is registry
+
+
+def test_ambiguous_or_incomplete_evidence_requires_review():
+    rows = [DecreeRow("01012101", "Caballos", "Cbza", "10", "Ex.")]
+    fractions = [{"code": "01012101", "description": "Caballos"}]
+    rates = [{"code": "01012101", "unit_name": "Cbza", "igi_text": "10", "ige_text": "Ex."}]
+    for codes, duties in ((fractions * 2, rates), (fractions, rates * 2)):
+        with pytest.raises(ValueError, match="Duplicate SNICE"):
+            corroborate(rows, codes, duties, TEXT)
+    for missed in ("01012102", "0101 21 02", "0101.2102"):
+        with pytest.raises(ValueError, match="coverage"):
+            corroborate(rows, fractions, rates, TEXT + " " + missed)
+    for restriction in ("Cuotas compensatorias", "A excepción de", "Originarias de"):
+        assert explicit_window(restriction + " " + TEXT, date(2026, 12, 12)) is None
