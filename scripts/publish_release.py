@@ -203,6 +203,14 @@ def publish_release(
             "bundle_certification", f"publication bundle certification failed: {exc}"
         ) from exc
     manifest = _load_certified_manifest(release_dir)
+    validity = manifest.get("rate_validity")
+    if ("rate_validity" in manifest or manifest.get("schema_version") == "2") and (
+        not isinstance(validity, Mapping) or validity.get("discrepancies") != []
+    ):
+        raise PublicationError(
+            "bundle_certification",
+            "Review conflicting or incomplete DOF and SNICE tariff evidence before publication",
+        )
     dataset_version = _nonblank(str(manifest.get("dataset_version") or ""), "dataset_version")
     manifest_commit = _nonblank(str(manifest.get("git_commit_sha") or ""), "manifest git_commit_sha")
     if manifest_commit != commit_sha:
