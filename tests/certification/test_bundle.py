@@ -330,6 +330,7 @@ def test_certify_bundle_accepts_verified_cross_format_bundle(tmp_path: Path):
         "source_provenance",
         "required_source_roles",
         "csv_json_equivalence",
+        "duckdb_csv_equivalence",
     }
 
 
@@ -511,4 +512,13 @@ def test_certify_bundle_rejects_noncanonical_json_columns(tmp_path: Path):
     _refresh_manifest_artifact_hashes(release)
 
     with pytest.raises(ValueError, match="JSON columns"):
+        certify_bundle(release)
+
+
+def test_certification_rejects_rehashed_database_with_different_description(tmp_path: Path):
+    release = _bundle(tmp_path)
+    with connect(release / "arancel_mx.duckdb") as db:
+        db.execute("UPDATE canonical_record SET description='Otra' WHERE level='fraccion8'")
+    _refresh_manifest_artifact_hashes(release)
+    with pytest.raises(ValueError, match="DuckDB/CSV value mismatch: .*column=description"):
         certify_bundle(release)

@@ -207,6 +207,23 @@ def _require_value_origin(connection) -> None:
             """
         ).fetchone()[0]
     )
+    inconsistent = connection.execute(
+        """
+        SELECT n.code FROM arancel_mx n
+        JOIN arancel_mx f ON f.code = n.fraccion8 AND f.level = 'fraccion8'
+          AND f.ligie_version = n.ligie_version AND f.is_current
+        WHERE n.level = 'nico10' AND n.is_current AND (
+            left(n.code, 8) IS DISTINCT FROM f.code OR
+            (n.unit_code, n.unit_name, n.igi_text, n.igi_kind, n.igi_value,
+             n.ige_text, n.ige_kind, n.ige_value, n.rate_effective_from, n.rate_effective_to)
+            IS DISTINCT FROM
+            (f.unit_code, f.unit_name, f.igi_text, f.igi_kind, f.igi_value,
+             f.ige_text, f.ige_kind, f.ige_value, f.rate_effective_from, f.rate_effective_to)
+        ) LIMIT 1
+        """
+    ).fetchone()
+    if inconsistent:
+        raise ValueError(f"NICO value origin mismatch for {inconsistent[0]}")
     if hs_values or tariff_origin:
         raise ValueError(
             "public DuckDB value origin failure: "
