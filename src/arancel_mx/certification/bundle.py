@@ -200,33 +200,46 @@ def _certify_source_provenance(
         for item in identities
     ]
     amendment_registry_version, amendments = load_amendments()
-    amendment_versions = {
-        amendment_role(amendment): amendment_registry_version
-        for amendment in amendments
-    }
+    effective_as_of = manifest.get("effective_as_of")
+    if not isinstance(effective_as_of, str):
+        raise ValueError("manifest.effective_as_of is required for amendment provenance")
+    try:
+        release_date = date.fromisoformat(effective_as_of)
+    except ValueError as exc:
+        raise ValueError("manifest.effective_as_of is invalid") from exc
+
+    amendment_versions: dict[str, tuple[str, str]] = {}
+    for amendment in amendments:
+        role = amendment_role(amendment)
+        verified_dates = sorted(
+            {
+                row["verified_as_of"]
+                for row in amendment.get("requirements", [])
+                if isinstance(row, dict)
+                and isinstance(row.get("verified_as_of"), str)
+                and date.fromisoformat(row["verified_as_of"]) <= release_date
+            }
+        )
+        version = amendment_registry_version
+        if verified_dates:
+            version = ":".join([amendment_registry_version, *verified_dates])
+        amendment_versions[role] = (f"dof_{role}", version)
+
     for item in identities:
-        if item.document_role in amendment_versions:
-            prefix, separator, raw_dates = item.registry_version.partition(":")
-            if prefix != amendment_versions[item.document_role]:
+        amendment_identity = amendment_versions.get(item.document_role)
+        if amendment_identity is not None:
+            expected_dataset_key, expected_version = amendment_identity
+            if (
+                item.dataset_key != expected_dataset_key
+                or item.registry_version != expected_version
+            ):
                 raise ValueError(
-                    "manifest.source_identity amendment registry version mismatch"
+                    "manifest.source_identity amendment provenance mismatch"
                 )
-            if separator:
-                dates = raw_dates.split(":")
-                try:
-                    parsed_dates = [date.fromisoformat(value) for value in dates]
-                except ValueError as exc:
-                    raise ValueError(
-                        "manifest.source_identity amendment dates are invalid"
-                    ) from exc
-                if (
-                    not dates
-                    or len(set(dates)) != len(dates)
-                    or parsed_dates != sorted(parsed_dates)
-                ):
-                    raise ValueError(
-                        "manifest.source_identity amendment dates are not canonical"
-                    )
+        elif item.document_role.startswith("amendment_"):
+            raise ValueError(
+                "manifest.source_identity contains an unregistered amendment role"
+            )
         elif item.registry_version != registry_version:
             raise ValueError("manifest.source_identity registry_version mismatch")
     capture_identity = [
