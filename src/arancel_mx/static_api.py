@@ -237,6 +237,11 @@ def build_static_api(
             "read_only": True,
             "release_verified": release_verified,
             "structural_valid": info.structural_valid,
+            "level_counts": {
+                "fraccion8": sum(len(record.code) == 8 for record in records),
+                "nico10": sum(len(record.code) == 10 for record in records),
+            },
+            "nom_status": annex["status"],
             "static_format": STATIC_FORMAT,
         }
     )

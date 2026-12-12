@@ -41,3 +41,9 @@ test('there is no citation without a well-formed release tag', () => {
   assert.equal(recordCitation({ meta: null, record, consultedOn: '2026-11-22' }), null);
   assert.equal(recordCitation({ meta: { dataset_tag: 'latest' }, record, consultedOn: '2026-11-22' }), null);
 });
+
+test('preserves the full intraday release identity', async () => {
+  const { datasetTag } = await import('../../frontend/src/citation.js');
+  assert.equal(datasetTag({ dataset_version: '2026.12.12.r0001' }), 'data-2026.12.12.r0001');
+  assert.equal(datasetTag({ dataset_version: '2026.12.12.r0000' }), null);
+});

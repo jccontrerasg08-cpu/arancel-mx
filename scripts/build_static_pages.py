@@ -18,6 +18,7 @@ from arancel_mx.consumer.dataset import Dataset
 from arancel_mx.consumer.manager import DatasetManager
 from arancel_mx.diff_pages import previous_tag, release_diff_files
 from arancel_mx.static_api import build_static_api, verify_static_api
+from scripts.legal_history import history_files
 
 
 def write_host_files(out: Path) -> None:
@@ -85,7 +86,7 @@ def build_pages(
         root,
         dataset_tag=resolved_tag,
         release_verified=True,
-        extra_files=extra,
+        extra_files={**extra, **history_files(resolved_tag)},
     )
     problems = verify_static_api(root)
     if problems:

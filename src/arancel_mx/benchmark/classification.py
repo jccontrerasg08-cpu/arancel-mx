@@ -63,7 +63,7 @@ class ClassificationBenchmarkCase:
     def __post_init__(self) -> None:
         object.__setattr__(self, "case_id", _nonblank(self.case_id, "case_id"))
         release_tag = _nonblank(self.release_tag, "release_tag")
-        if not re.fullmatch(r"data-\d{4}\.\d{2}\.\d{2}", release_tag):
+        if not re.fullmatch(r"data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?", release_tag):
             raise ValueError("release_tag must reference an immutable data release")
         object.__setattr__(self, "release_tag", release_tag)
         object.__setattr__(self, "query", _nonblank(self.query, "query"))

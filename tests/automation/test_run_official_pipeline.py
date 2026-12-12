@@ -174,24 +174,24 @@ def test_unexpected_error_is_sanitized_and_never_contains_environment_secrets(
     assert "[REDACTED]" in result["message"]
 
 
-def test_a_second_change_on_the_same_day_waits_for_the_next_daily_run(tmp_path):
-    build_config = config(tmp_path)
+def test_intraday_build_allocates_a_new_tag_only_for_changes(tmp_path):
+    from scripts.run_official_pipeline import next_version
 
-    def builder(config, session=None, previous_manifest=None):
-        raise AssertionError("the build must not start")
+    assert next_version("2026.08.10", "2026.08.10.r0009") == "2026.08.10.r0010"
+    assert next_version("2026.08.11", "2026.08.10.r0009") == "2026.08.11"
+    for changed in (False, True):
+        def builder(config, previous_manifest):
+            assert config.dataset_version == "2026.08.10.r0001"
+            if changed:
+                config.output_dir.mkdir()
+            return {"status": "built" if changed else "no_change"}
 
-    exit_code, result = execute_pipeline(
-        build_config,
-        previous_manifest={"dataset_version": "2026.08.10", "source_identity": []},
-        result_path=result_file(tmp_path),
-        builder=builder,
-    )
-
-    assert exit_code == 0
-    assert result["status"] == "no_change"
-    assert result["stage"] == "deferred"
-    assert "data-2026.08.10 is already published" in result["message"]
-    assert json.loads(result_file(tmp_path).read_text(encoding="utf-8")) == result
+        code, result = execute_pipeline(
+            config(tmp_path), previous_manifest={"dataset_version": "2026.08.10"},
+            result_path=result_file(tmp_path), builder=builder,
+        )
+        assert code == 0
+        assert result["dataset_version"] == ("2026.08.10.r0001" if changed else "2026.08.10")
 
 
 def test_pipeline_rejects_a_rollback_and_mismatched_effective_date(tmp_path):

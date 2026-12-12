@@ -4,7 +4,7 @@
 
 export const REPOSITORY_URL = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 
-const TAG = /^data-\d{4}\.\d{2}\.\d{2}$/u;
+const TAG = /^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$/u;
 
 // The release tag from meta.json, or null when it is missing or not shaped data-YYYY.MM.DD.
 export const datasetTag = (meta) => {
