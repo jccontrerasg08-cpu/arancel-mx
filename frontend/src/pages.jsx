@@ -1,4 +1,5 @@
 // Style: la ficha conserva la evidencia como contenido principal y ofrece el estimador como una salida contextual, no como navegación adicional.
+import { LegalHistory } from './legal-history.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -102,32 +103,42 @@ const HOME_TILE_ICONS = {
   trust: <><path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></>,
 };
 
-// Compact landing: one search, verified examples as shortcuts and four color-coded entry points.
-export function HomePage() {
-  const [query, setQuery] = useState('');
-  const [releaseVersion, setReleaseVersion] = useState(null);
-  const navigate = useNavigate();
-  const { copy } = useLocale();
-  const visibleReleaseVersion = releaseVersion || VERIFIED_EXAMPLES[0].dataset_version;
+function usePublicRelease() {
+  const [release, setRelease] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     api('/v1/meta', controller.signal)
-      .then((metadata) => setReleaseVersion(metadata.dataset_version || null))
-      .catch(() => {});
+      .then(metadata => { if (!controller.signal.aborted) setRelease(metadata || {}); })
+      .catch(() => { if (!controller.signal.aborted) setRelease({}); });
     return () => controller.abort();
   }, []);
+  return release;
+}
+
+const verifiedRelease = release => release?.release_verified === true && release.structural_valid === true;
+const countLabel = (release, level) => {
+  const count = release?.level_counts?.[level];
+  return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString('en-US') : '—';
+};
+
+export function HomePage() {
+  const [query, setQuery] = useState('');
+  const navigate = useNavigate();
+  const { copy, language } = useLocale();
+  const release = usePublicRelease();
+  const dailyCounts = [countLabel(release, 'fraccion8'), countLabel(release, 'nico10')];
   const submit = (event) => {
     event.preventDefault();
     navigate(`/app${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
   };
   return <>
     <section className="home-hero" aria-labelledby="home-title">
-      <p className="release-pill" data-testid="release-pill"><span aria-hidden="true"/>release {visibleReleaseVersion} · {copy.home.verified}</p>
+      <p className="release-pill" data-testid="release-pill">{verifiedRelease(release) && <span aria-hidden="true"/>}{release?.dataset_version ? `release ${release.dataset_version}` : localize(language, 'Corte sin confirmar', 'Release unconfirmed')}{verifiedRelease(release) && ` · ${copy.home.verified}`}</p>
       <h1 id="home-title">{copy.home.title}<span>{copy.home.titleEmphasis}</span></h1>
       <p className="home-hero__lead">{copy.home.description}</p>
       <form className="hero-search" onSubmit={submit}><label className="sr-only" htmlFor="home-query">{copy.home.searchLabel}</label><div className="inline-form"><input id="home-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.home.searchPlaceholder}/><button className="button primary" type="submit">{copy.home.submit}</button></div></form>
       <div className="home-chips"><span>{copy.home.tryWith}</span>{VERIFIED_EXAMPLES.map((example) => <Link key={example.code} className="chip" viewTransition to={`/app?q=${encodeURIComponent(formatCode(example.code))}`} title={example.description}>{formatCode(example.code)}</Link>)}</div>
-      <dl className="home-stats">{copy.home.metrics.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <dl className="home-stats">{copy.home.metrics.map(([value, label], i) => <div key={label}><dt>{label}</dt><dd>{dailyCounts[i] ?? value}</dd></div>)}</dl>
     </section>
     <section className="home-start" aria-labelledby="home-start-title"><h2 id="home-start-title">{copy.home.startTitle}</h2><div className="home-tiles">{copy.home.tiles.map(([description, href, id]) => <Link key={id} className={`home-tile home-tile--${id}`} to={href} viewTransition><span className="home-tile__badge"><svg viewBox="0 0 24 24" aria-hidden="true">{HOME_TILE_ICONS[id]}</svg><strong>{copy.navGroups[id]}</strong></span><p>{description}</p></Link>)}</div></section>
   </>;
@@ -405,6 +416,7 @@ export function RecordPage() {
       </ul> : <p>{localize(language, 'Este corte no contiene NICO para esta fracción.', 'This release contains no NICO for this tariff fraction.')}</p>}
       <External href={OFFICIAL_LINKS.nico}>{localize(language, 'Consultar NICO en SNICE', 'Check NICO at SNICE')}</External>
     </section>}
+    {hasRates && !state.fallback && duties.dataset_version && <LegalHistory key={duties.code + duties.dataset_version} code={duties.code} version={duties.dataset_version} language={language} />}
     <section id="record-provenance">
       <h2>{copy.provenance}</h2>
       {provenance.length ? <ul>{provenance.map((entry, index) => {
@@ -589,10 +601,23 @@ export function DocumentationPage() {
 }
 
 export function TrustPage() {
+  const release = usePublicRelease();
   const { language } = useLocale();
   const t = (spanish, english) => localize(language, spanish, english);
   const steps = [['01', t('Fuentes registradas', 'Registered sources'), t('Cada fuente tiene un rol declarado y una procedencia registrada.', 'Each source has a declared role and recorded provenance.')], ['02', t('Conciliación de evidencia', 'Evidence reconciliation'), t('Los datos publicados se comparan con su evidencia.', 'Published data is compared against its evidence.')], ['03', t('Build que falla cerrado', 'Fail-closed build'), t('Si falta evidencia requerida, la release se detiene.', 'When required evidence is incomplete, the release stops.')], ['04', t('Verificación independiente', 'Independent verification'), t('Los artefactos exponen manifests, checksums e identidades de release.', 'Artifacts expose manifests, checksums and release identities.')]];
-  return <><PageHero page={editorialPage('/trust', language)}><External href={`${REPOSITORY}/blob/main/docs/production-certification.md`}>{t('Leer la guía de verificación', 'Read verification guide')}</External></PageHero><section className="card-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><External href={OFFICIAL_LINKS.releases}>{t('Consultar releases públicas', 'Inspect public releases')}</External></>;
+  return <><PageHero page={editorialPage('/trust', language)}><External href={`${REPOSITORY}/blob/main/docs/production-certification.md`}>{t('Leer la guía de verificación', 'Read verification guide')}</External></PageHero>
+    <section className="legal-history" aria-labelledby="audit-heading">
+      <h2 id="audit-heading">{t('Estado de los datos', 'Data status')}</h2>
+      <p role="status">{release?.dataset_version || '—'} · {verifiedRelease(release) ? t('Corte verificado', 'Verified release') : t('Verificación pendiente', 'Verification pending')}</p>
+      <dl className="home-stats">
+        <div><dt>{t('Fracciones', 'Tariff items')}</dt><dd>{countLabel(release, 'fraccion8')}</dd></div>
+        <div><dt>NICO</dt><dd>{countLabel(release, 'nico10')}</dd></div>
+        <div><dt>{t('Anexo 2.4.1', 'Annex 2.4.1')}</dt><dd>{release?.nom_status === 'available' ? t('Disponible', 'Available') : release?.nom_status === 'carried_forward' ? t('Anterior', 'Previous') : '—'}</dd></div>
+      </dl>
+      <p>{t('La verificación corresponde al corte publicado. Consulta las corridas para conocer fallos o cambios en revisión.', 'Verification applies to the published release. Check the runs for failures and changes under review.')}</p>
+      <p><External href={`${REPOSITORY}/actions/workflows/source-monitor.yml`}>{t('Monitor de fuentes', 'Source monitor')}</External> · <External href={`${REPOSITORY}/actions/workflows/official-data-pipeline.yml`}>{t('Publicaciones', 'Publication runs')}</External> · <External href={`${REPOSITORY}/issues?q=is%3Aopen+label%3Adof-candidate`}>{t('Revisión del DOF', 'DOF review')}</External></p>
+    </section>
+    <section className="card-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><External href={OFFICIAL_LINKS.releases}>{t('Consultar releases públicas', 'Inspect public releases')}</External></>;
 }
 
 export function RecordsPage() {

@@ -945,3 +945,35 @@ test('NICO shows the general duties of its linked fraction', async ({ page }) =>
   await expect(card.getByTestId('rate-validity')).toContainText('2022-12-12');
   await expect(card.locator('.record-metrics')).toContainText('Ex.');
 });
+
+test('separates a scheduled duty from the release rate and ignores a mismatched history', async ({ page }) => {
+  await serveStaticRecords(page, [{ code: '01012101', description: 'Caballos', igi: { kind: 'ad_valorem', text: '10' } }]);
+  let tag = 'data-2026.08.15';
+  await page.route('**/data/v1/history/01.json', route => route.fulfill({ json: {
+    tag, rows: { '01012101': [{ kind: 'rate', dof_date: '2026-08-14', entry_into_force: '2027-01-01',
+      igi: '15', ige: 'Ex.', source_url: 'https://www.diputados.gob.mx/example.pdf' }] },
+  } }));
+  await page.goto('/app/record/01012101');
+  await expect(page.locator('.legal-history')).toContainText('Programado · 2027-01-01');
+  await expect(page.locator('.record-metrics')).toContainText('10%');
+  await expect(page.locator('.legal-history')).toContainText('15%');
+  tag = 'data-2025.01.01';
+  await Promise.all([page.waitForResponse('**/data/v1/history/01.json'), page.reload()]);
+  await expect(page.locator('.record-metrics')).toContainText('10%');
+  await expect(page.locator('.legal-history')).toHaveCount(0);
+});
+
+test('home and trust show the actual release counts and never certify an unverified release', async ({ page }) => {
+  await page.route('**/data/v1/meta.json', route => route.fulfill({ json: {
+    dataset_version: '2026.12.12.r0001', release_verified: false, structural_valid: true,
+    level_counts: { fraccion8: 8183, nico10: 11514 }, nom_status: 'available',
+  } }));
+  await page.goto('/');
+  await expect(page.getByTestId('release-pill')).toContainText('2026.12.12.r0001');
+  await expect(page.getByTestId('release-pill')).not.toContainText('verificada');
+  await expect(page.locator('.home-stats')).toContainText('11,514');
+  await page.goto('/trust');
+  const panel = page.getByRole('region', { name: 'Estado de los datos' });
+  await expect(panel).toContainText('8,183');
+  await expect(panel).toContainText('Verificación pendiente');
+});

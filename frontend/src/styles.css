@@ -510,3 +510,8 @@ h1,h2,h3 { text-wrap:balance; }
   .record-page section,.record-page article,.record-page li,.record-page tr { break-inside:avoid; }
   .print-only { display:block; margin-top:1.5rem; border-top:1px solid #000; padding-top:.5rem; font-size:.85rem; }
 }
+
+.legal-history summary { cursor: pointer; padding-block: .8rem; font-weight: 600; }
+.legal-history ol { list-style: none; margin: 0; padding: 0; }
+.legal-history li { display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; padding: 1rem 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.legal-history small { display: block; margin-top: .35rem; font-variant-numeric: tabular-nums; }

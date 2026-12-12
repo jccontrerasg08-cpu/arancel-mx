@@ -75,6 +75,7 @@ def test_meta_identifies_the_release(exported, tmp_path: Path) -> None:
     assert meta["dataset_version"] == "2026.08.11"
     assert meta["read_only"] is True
     assert meta["static_format"] == "1"
+    assert meta["level_counts"] == {"fraccion8": 1, "nico10": 1}
 
 
 @pytest.mark.parametrize("code", CODES)
