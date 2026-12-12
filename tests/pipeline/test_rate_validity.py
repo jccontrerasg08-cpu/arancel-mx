@@ -248,3 +248,14 @@ def test_without_the_date_of_the_staged_decree_the_start_stays_at_the_governing_
     assert rate_validity(registry, "10101010", "35", "Ex.", AS_OF) == RateValidity(
         date(2026, 4, 24), None, "reform"
     )
+
+
+def test_same_day_conflict_cannot_be_resolved_by_file_order():
+    instruments = [
+        _instrument(key, "temporary_rate", "2026-01-01", None, [["01010101", rate, "Ex."]])
+        for key, rate in (("a", "25"), ("b", "10"))
+    ]
+    for order in [instruments, instruments[::-1]]:
+        registry = load_registry(json.dumps({"version": "test", "instruments": order}).encode())
+        with pytest.raises(ValueError, match="Conflicting tariff"):
+            rate_validity(registry, "01010101", "25", "Ex.", AS_OF)

@@ -91,6 +91,8 @@ def load_registry(raw: bytes | None = None) -> Registry:
             source_url=item["source_url"],
             sha256=item["sha256"],
         )
+        if instrument.validity_end and instrument.validity_end < instrument.entry_into_force:
+            raise ValueError(f"Reversed tariff interval: {instrument.id}")
         instruments.append(instrument)
         for code, igi, ige in item["rows"]:
             rows[code].append((instrument, _duty(igi), _duty(ige)))
@@ -124,9 +126,15 @@ def _governing(
     if not active:
         return None
     # The latest instrument in force wins; the base text is always the oldest.
-    return max(
+    winner = max(
         active, key=lambda entry: (entry[0].entry_into_force, entry[0].kind != "base")
     )
+    for other in active:
+        if (winner[0].entry_into_force == other[0].entry_into_force
+                and (winner[0].kind == "base") == (other[0].kind == "base")
+                and winner[1:] != other[1:]):
+            raise ValueError(f"Conflicting tariff instruments: {winner[0].id} and {other[0].id}")
+    return winner
 
 
 def rate_validity(
