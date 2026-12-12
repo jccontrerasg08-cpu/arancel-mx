@@ -18,7 +18,7 @@ from arancel_mx.pipeline.official_dataset import (
 )
 
 
-_DATASET_VERSION = re.compile(r"^\d{4}\.\d{2}\.\d{2}$")
+_DATASET_VERSION = re.compile(r"^\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -20,7 +20,7 @@ from arancel_mx.consumer.errors import (
 )
 
 
-_DATA_TAG_RE = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}$")
+_DATA_TAG_RE = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _VERIFIED_KEYS = frozenset(
     {

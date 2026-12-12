@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime, timezone
 import json
 import os
@@ -80,6 +81,21 @@ def classify_failure(error: BaseException) -> str:
 
 
 
+def next_version(day: str, previous: str) -> str:
+    """One immutable base tag, then sortable revisions only on material change."""
+    match = re.fullmatch(r"(\d{4}\.\d{2}\.\d{2})(?:\.r(?!0000)(\d{4}))?", previous)
+    if not match:
+        raise ValueError("Invalid previous dataset version")
+    if match[1] > day:
+        raise ValueError("Cannot publish an older dataset than the latest release")
+    if match[1] < day:
+        return day
+    revision = int(match[2] or 0) + 1
+    if revision > 9999:
+        raise ValueError("Intraday revision limit reached")
+    return f"{day}.r{revision:04d}"
+
+
 def execute_pipeline(
     config: OfficialDatasetConfig,
     *,
@@ -92,23 +108,10 @@ def execute_pipeline(
         if config.dataset_version != config.effective_as_of.strftime("%Y.%m.%d"):
             raise ValueError("Dataset version must match the effective date")
         previous_version = previous_manifest.get("dataset_version") if previous_manifest else None
-        if isinstance(previous_version, str) and previous_version > config.dataset_version:
-            raise ValueError("Cannot publish an older dataset than the latest release")
-        if previous_version == config.dataset_version:
-            # Release tags are immutable and name one Mexico City day, so a second change on
-            # the same day waits for the next daily run instead of failing to publish.
-            result: dict[str, object] = {
-                "status": "no_change",
-                "stage": "deferred",
-                "dataset_version": config.dataset_version,
-                "artifact_name": config.github_artifact_name,
-                "message": (
-                    f"release data-{config.dataset_version} is already published; "
-                    "a change publishes with the next Mexico City day's run"
-                ),
-            }
-            atomic_write_json(Path(result_path), result)
-            return 0, result
+        if isinstance(previous_version, str):
+            candidate = next_version(config.dataset_version, previous_version)
+            config = replace(config, dataset_version=candidate)
+        result: dict[str, object]
         extra = {"previous_nom": previous_nom} if previous_nom is not None else {}
         summary = builder(config, previous_manifest=previous_manifest, **extra)
         status = summary.get("status")
@@ -116,7 +119,7 @@ def execute_pipeline(
             result = {
                 "status": "no_change",
                 "stage": "complete",
-                "dataset_version": config.dataset_version,
+                "dataset_version": previous_version or config.dataset_version,
                 "artifact_name": config.github_artifact_name,
                 "message": "registered source identity is unchanged",
             }

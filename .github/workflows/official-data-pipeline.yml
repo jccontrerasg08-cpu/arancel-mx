@@ -13,7 +13,9 @@ on:
         type: boolean
         default: false
   schedule:
-    # Morning run and midday recovery. The production lock serializes retries.
+    # Mexico City 00:05, 05:17, 11:47 and 18:30. Runs share the production lock.
+    - cron: "5 6 * * *"
+    - cron: "30 0 * * *"
     - cron: "17 11 * * *"
     - cron: "47 17 * * *"
 
@@ -345,6 +347,22 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" \
             || echo "::warning::gh-pages updated, but the Pages build request failed; enable Pages from the gh-pages branch"
+
+      - name: Verify public manifest and consumer metadata after Pages propagation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 15 "https://jccontrerasg08-cpu.github.io/arancel-mx/v1/manifest.json?run=$GITHUB_RUN_ID-$attempt" -o out/public.json &&
+               python -m scripts.static_pages_unchanged out/public.json out/pages/v1/manifest.json &&
+               curl -fsS --max-time 15 "https://arancel-mx.vercel.app/data/v1/meta.json?run=$GITHUB_RUN_ID-$attempt" -o out/public-meta.json &&
+               cmp -s out/public-meta.json out/pages/v1/meta.json; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::The public data API has not converged to the verified build."
+          exit 1
 
   notify:
     needs: [build-and-verify, publish]
