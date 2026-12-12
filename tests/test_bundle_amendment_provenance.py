@@ -19,7 +19,7 @@ REQUIRED_ROLES = (
 
 
 def _provenance(amendment_version: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    digest, amendments = load_amendments()
+    _, amendments = load_amendments()
     role = amendment_role(amendments[0])
     rows = [
         (key, document_role, REGISTRY_VERSION)
