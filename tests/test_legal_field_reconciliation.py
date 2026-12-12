@@ -1,6 +1,6 @@
 import pytest
 
-from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
+import duckdb\n\nfrom arancel_mx.pipeline.legal_field_reconciliation import (\n    reconcile_duckdb_relations,\n    reconcile_projected_fields,\n)
 
 
 def row(value="10", **overrides):
@@ -69,3 +69,41 @@ def test_overlapping_effective_intervals_for_same_field_are_rejected():
     ]
     with pytest.raises(ValueError, match="overlapping field intervals"):
         reconcile_projected_fields(expected, [])
+
+
+def test_duckdb_relations_reconcile_real_snapshot_rows_without_mutation():
+    connection = duckdb.connect(":memory:")
+    try:
+        connection.execute(
+            "CREATE TABLE expected AS SELECT "
+            "'72091601' code, 'igi' field, '10' value, "
+            "DATE '2026-01-01' effective_from, "
+            "CAST(NULL AS DATE) effective_to"
+        )
+        connection.execute(
+            "CREATE TABLE observed AS SELECT "
+            "'72091601' code, 'igi' field, '10' value, "
+            "DATE '2026-01-01' effective_from, "
+            "CAST(NULL AS DATE) effective_to"
+        )
+        result = reconcile_duckdb_relations(
+            connection.sql("SELECT * FROM expected"),
+            connection.sql("SELECT * FROM observed"),
+        )
+        assert result.publishable is True
+        assert result.coverage == 1.0
+        assert connection.execute("SELECT count(*) FROM expected").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_duckdb_relation_projection_must_include_all_legal_fields():
+    connection = duckdb.connect(":memory:")
+    try:
+        relation = connection.sql(
+            "SELECT '72091601' code, 'igi' field, '10' value"
+        )
+        with pytest.raises(ValueError, match="missing columns"):
+            reconcile_duckdb_relations(relation, relation)
+    finally:
+        connection.close()
