@@ -1,0 +1,74 @@
+"""Read-only discovery. A changed page is evidence to inspect, never a tariff."""
+from __future__ import annotations
+
+from datetime import datetime
+import hashlib
+from importlib.resources import files
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+from arancel_mx.sources.http import build_official_session, fetch_official_document
+from scripts.watch_dof import MEXICO_CITY, _fetch_day_from_sidof, watch
+
+
+def official_pages(year: int) -> dict[str, str]:
+    registry = json.loads(files("arancel_mx.sources").joinpath("source_registry.json").read_bytes())
+    pages = {k: registry["sources"][k]["canonical_page"] for k in
+             ("diputados_ligie", "ligie", "nico", "national_notes")}
+    pages["sat_rgce"] = f"https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce{year}.html"
+    pages["economia"] = "https://www.snice.gob.mx/cs/avi/snice/home.html"
+    return pages
+
+
+def scan(previous: dict, now: datetime, full: bool) -> dict:
+    from datetime import date
+
+    retries = [date.fromisoformat(day) for day in previous.get("retry", [])]
+    report = watch(_fetch_day_from_sidof, today=now.date(), days=3, client=None,
+                   retry_days=sorted(retries)[:3])
+    report["retry"] = sorted((set(previous.get("retry", [])) - set(report["days_checked"]))
+                             | {f["date"] for f in report["failures"]})
+    report["sources"] = dict(previous.get("sources", {}))
+    report["changed"] = []
+    report["unavailable"] = []
+    session = build_official_session()
+    for key, url in official_pages(now.year).items():
+        prior = report["sources"].get(key)
+        if not full and prior and key not in previous.get("unavailable", []):
+            continue
+        try:
+            page = fetch_official_document(session, url, (urlparse(url).netloc,),
+                                           ("text/html",), timeout_s=15, max_bytes=8_000_000)
+            digest = hashlib.sha256(page.content).hexdigest()
+            if prior and prior["sha256"] != digest:
+                report["changed"].append(key)
+            report["sources"][key] = {"url": url, "sha256": digest, "checked": now.isoformat()}
+        except (OSError, ValueError, RuntimeError):
+            report["unavailable"].append(key)
+    return report
+
+
+def main() -> int:
+    path = Path("out/monitor.json")
+    path.parent.mkdir(exist_ok=True)
+    previous = json.loads(path.read_bytes()) if path.exists() else {}
+    now = datetime.now(MEXICO_CITY)
+    last = previous.get("full_scan")
+    full = not last or (now - datetime.fromisoformat(last)).total_seconds() >= 21600
+    report = scan(previous, now, full)
+    report["full_scan"] = now.isoformat() if full else last
+    path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+    summary = (f"DOF · {now.isoformat()} · {len(report['candidates'])} candidatos · "
+               f"cambios {report['changed']} · sin respuesta {report['unavailable']} · "
+               f"fechas pendientes {report['retry']}")
+    print(summary)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+            handle.write(summary + "\n")
+    return int(bool(report["retry"] or report["unavailable"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
