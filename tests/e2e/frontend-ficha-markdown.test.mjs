@@ -65,3 +65,13 @@ test('the English ficha uses English labels', () => {
   assert.match(text, /\| IGI \(import duty\) \| Ex\. \|/);
   assert.match(text, /does not determine duties or regulatory compliance/);
 });
+
+test('a NICO quotes only its own fraction from the same release', () => {
+  const parent = { ...RECORD, level: 'fraccion8', igi: { kind: 'ad_valorem', text: '15' } };
+  const record = { level: 'nico10', code: '8517130100', parent_code: parent.code, dataset_version: parent.dataset_version };
+  const render = item => fichaMarkdown({ ...base, record, hierarchy: [item, record] });
+  assert.match(render(parent), /15%/);
+  assert.match(render(parent), /IGI e IGE de la fracción 85171301/);
+  assert.doesNotMatch(render({ ...parent, dataset_version: '2025.01.01' }), /15%/);
+  assert.doesNotMatch(render({ ...parent, code: '85171302' }), /15%/);
+});

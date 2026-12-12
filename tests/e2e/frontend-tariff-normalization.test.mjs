@@ -30,3 +30,13 @@ test('keeps descendant fractions when the exact match is a non-estimable heading
 
   assert.deepEqual(selectPrimarySearchResults(results, '8517'), results);
 });
+
+test('only numeric ad valorem rates acquire a percent sign', async () => {
+  const { displayRate } = await import('../../frontend/src/tariff.js');
+  for (const text of ['10', '0', '7.5', '3,5']) {
+    assert.equal(displayRate({ text, kind: 'ad_valorem' }), text + '%');
+  }
+  assert.equal(displayRate({ text: '10%', kind: 'ad_valorem' }), '10%');
+  assert.equal(displayRate({ text: '5 + 2 USD/kg', kind: 'compuesta' }), '5 + 2 USD/kg');
+  assert.equal(displayRate({ value: 4, kind: 'especifica' }), '—');
+});

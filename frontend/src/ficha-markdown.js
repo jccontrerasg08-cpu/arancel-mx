@@ -1,5 +1,6 @@
 // Markdown export of one record page, built only from data the page already loaded from the verified release.
 // Nothing is computed or inferred: a value the release does not publish is written as such, never as 0 or "none".
+import { displayRate, parentFraction } from './tariff.js';
 import { nomAnnexState } from './nom-state.js';
 import { AUTOMOTIVE_PRIOR_PERMIT } from './content.js';
 
@@ -92,9 +93,11 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
   const t = COPY[language === 'en' ? 'en' : 'es'];
   const code = String(record.code || '').replace(/\D/g, '');
   const value = (field) => (present(record[field]) ? escapeMarkdown(record[field]) : `_${t.notPublished}_`);
+  const parent = parentFraction(record, hierarchy);
+  const duties = parent || record;
   const rate = (duty) => {
-    const text = typeof duty === 'object' ? duty?.text : duty;
-    return present(text) ? escapeMarkdown(text) : `_${t.notPublished}_`;
+    const text = displayRate(duty);
+    return present(text) && text !== '—' ? escapeMarkdown(text) : `_${t.notPublished}_`;
   };
   const lines = [
     `# ${t.title} ${escapeMarkdown(record.formatted_code || code)}`,
@@ -109,10 +112,11 @@ export function fichaMarkdown({ record, hierarchy = [], provenance = [], regulat
     `| ${t.code} | ${escapeMarkdown(code)} |`,
     `| ${t.description} | ${value('description')} |`,
     `| ${t.unit} | ${value('unit_name')} |`,
-    `| ${t.igi} | ${rate(record.igi)} |`,
-    `| ${t.ige} | ${rate(record.ige)} |`,
-    `| ${t.validity} | ${present(record.effective_from) ? `${t.from} ${escapeMarkdown(record.effective_from)}${present(record.effective_to) ? ` ${t.to} ${escapeMarkdown(record.effective_to)}` : ''}` : `_${t.notPublished}_`} |`,
+    `| ${t.igi} | ${rate(duties.igi)} |`,
+    `| ${t.ige} | ${rate(duties.ige)} |`,
+    `| ${t.validity} | ${present(duties.effective_from) ? `${t.from} ${escapeMarkdown(duties.effective_from)}${present(duties.effective_to) ? ` ${t.to} ${escapeMarkdown(duties.effective_to)}` : ''}` : `_${t.notPublished}_`} |`,
   ];
+  if (parent) lines.push('', language === 'en' ? 'IGI and IGE of tariff fraction ' + parent.code : 'IGI e IGE de la fracción ' + parent.code);
   if (code.length >= 8) lines.push('', t.generalRate);
   if (code === AUTOMOTIVE_PRIOR_PERMIT.code) {
     const permit = AUTOMOTIVE_PRIOR_PERMIT[language === 'en' ? 'en' : 'es'];

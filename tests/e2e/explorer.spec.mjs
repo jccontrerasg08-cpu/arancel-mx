@@ -932,3 +932,15 @@ test('prints only the record, opens collapsed sections and adds the source and n
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await expect(notes).not.toHaveAttribute('open', '');
 });
+
+test('NICO shows the general duties of its linked fraction', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '01012101', description: 'Caballos', igi: { kind: 'ad_valorem', text: '10' }, ige: { kind: 'exento', text: 'Ex.' } },
+    { code: '0101210100', description: 'Reproductores de raza pura.' },
+  ]);
+  await page.goto('/app/record/0101210100');
+  const card = page.getByTestId('result-card');
+  await expect(card.getByText(/IGI e IGE de la fracción/).getByRole('link')).toHaveAttribute('href', '/app/record/01012101');
+  await expect(card.locator('.record-metrics')).toContainText('10%');
+  await expect(card.locator('.record-metrics')).toContainText('Ex.');
+});
