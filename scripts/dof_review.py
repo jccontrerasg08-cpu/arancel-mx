@@ -69,7 +69,12 @@ def classify(evidence: dict[str, Any], today: date) -> str:
 def investigate(candidates: list[dict], prior: dict, today: date) -> dict:
     previous = prior.get("documents", {})
     waiting = prior.get("pending_documents", {})
-    notes = {**waiting, **{str(int(n["cod_nota"])): n for n in candidates}}
+    # Keep unresolved conflicts visible beyond the three-day SIDOF window.
+    conflicts = {
+        key: {"cod_nota": int(key), "published_on": item["published_at"], "title": item["title"]}
+        for key, item in previous.items() if item.get("status") == "conflict"
+    }
+    notes = {**waiting, **{str(int(n["cod_nota"])): n for n in candidates}, **conflicts}
     result: dict[str, dict] = {}
     pending = {}
     session = build_official_session()
@@ -111,8 +116,12 @@ def investigate(candidates: list[dict], prior: dict, today: date) -> dict:
         start = old_item.get("proposed_start") or old_item.get("verified_start")
         if key not in notes and start and start >= today.isoformat():
             result[key] = {**old_item, "status": classify(old_item, today)}
+    # Rotate persistent conflicts behind documents that have not been tried.
+    for key, note in batch[:12]:
+        if result.get(key, {}).get("status") == "conflict":
+            pending[key] = note
     for key in pending:
-        if key in previous:
+        if key in previous and key not in result:
             result[key] = previous[key]
     return {"documents": result, "pending_documents": pending}
 
@@ -130,8 +139,10 @@ def dashboard(report: dict) -> str:
               "|---|---|---|---|---|"]
     for key, item in report["documents"].items():
         start = item.get("verified_start") or item.get("proposed_start", "—")
-        label = "Reintentar" if key in report["pending_documents"] else labels[item["status"]]
+        label = labels[item["status"]]
+        if key in report["pending_documents"] and item["status"] != "conflict":
+            label = "Reintentar"
         lines.append(f"| [{key}]({item['url']}) | {item['published_at']} | {start} | {len(item['rows'])} | {label} |")
-    lines += ["", f"Documentos por recuperar: {len(report['pending_documents'])}.",
+    lines += ["", f"Documentos por recuperar o volver a verificar: {len(report['pending_documents'])}.",
               "Las propuestas y las citas del modelo no modifican las tasas publicadas."]
     return "\n".join(lines)

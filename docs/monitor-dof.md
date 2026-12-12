@@ -14,3 +14,5 @@ GitHub Models recibe únicamente filas y texto público del DOF. La variable de 
 - Un decreto general nuevo solo puede confirmar tasas de una tabla completa cuando el PDF reconciliado, el transitorio simple y SNICE coinciden. Se exige concordancia de código, descripción, unidad, IGI e IGE. Un caso no respaldado requiere revisión. Las cuotas compensatorias se analizan aparte.
 - Una propuesta no sustituye la tasa vigente. Revisa las discrepancias, las disposiciones escalonadas, las prórrogas y las excepciones en el documento enlazado. Registra la interpretación revisada y su evidencia en el inventario correspondiente antes de publicar.
 - El flujo oficial revisa las fuentes a las 00:05, 05:17, 11:47 y 18:30 de Ciudad de México. Un fallo no autoriza sobrescribir una versión. Ante una caída de la fuente espera el reintento o ejecuta una prueba manual con publicación desactivada. Comprueba la recuperación en el resumen y la versión en `/data/v1/meta.json`.
+
+Los conflictos permanecen en la cola de revisión después de los tres días de consulta. El monitor vuelve a descargar las notas y conserva la evidencia anterior si falla la descarga.
