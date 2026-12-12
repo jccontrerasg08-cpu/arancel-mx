@@ -67,7 +67,13 @@ def _dependency_order(
     connection: Any,
 ) -> list[tuple[Mapping[str, Any], str, str, date, date | None]]:
     by_id = {str(item[0]["operation_id"]): item for item in validated}
-    existing = {
+    existing_dates = {
+        str(row[0]): row[1]
+        for row in connection.execute(
+            "SELECT operation_id, effective_from FROM legal_shadow_state"
+        ).fetchall()
+    }
+    registered = {
         str(row[0])
         for row in connection.execute("SELECT operation_id FROM legal_shadow_operations").fetchall()
     }
@@ -85,8 +91,16 @@ def _dependency_order(
                     )
                 unresolved.add(dependency)
                 dependents[dependency].add(operation_id)
-            elif dependency not in existing:
+            elif dependency not in registered:
                 raise ValueError(f"missing legal operation dependency: {operation_id} -> {dependency}")
+            else:
+                dependency_start = existing_dates.get(dependency)
+                if dependency_start is None:
+                    raise ValueError(f"dependency has no applied shadow state: {dependency}")
+                if dependency_start > start:
+                    raise ValueError(
+                        f"operation effective date precedes dependency: {operation_id} -> {dependency}"
+                    )
         pending[operation_id] = unresolved
 
     def sort_key(operation_id: str) -> tuple[date, str, str]:
