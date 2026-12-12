@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from arancel_mx.certification.bundle import _certify_source_provenance
@@ -16,7 +18,7 @@ REQUIRED_ROLES = (
 )
 
 
-def _provenance(amendment_version: str) -> tuple[dict[str, object], list[dict[str, str]]]:
+def _provenance(amendment_version: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     digest, amendments = load_amendments()
     role = amendment_role(amendments[0])
     rows = [
@@ -24,9 +26,9 @@ def _provenance(amendment_version: str) -> tuple[dict[str, object], list[dict[st
         for key, document_role in REQUIRED_ROLES
     ]
     rows.append(("dof_amendment", role, amendment_version))
-    captured: list[dict[str, str]] = []
-    documents: list[dict[str, str]] = []
-    identities: list[dict[str, str]] = []
+    captured: list[dict[str, Any]] = []
+    documents: list[dict[str, Any]] = []
+    identities: list[dict[str, Any]] = []
     for index, (dataset_key, document_role, version) in enumerate(rows):
         source_id = f"source-{index}"
         source_url = f"https://official.example/{source_id}.pdf"
