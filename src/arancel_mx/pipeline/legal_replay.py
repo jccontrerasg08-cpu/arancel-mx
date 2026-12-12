@@ -94,10 +94,10 @@ def _dependency_order(
             elif dependency not in registered:
                 raise ValueError(f"missing legal operation dependency: {operation_id} -> {dependency}")
             else:
-                dependency_start = existing_dates.get(dependency)
-                if dependency_start is None:
+                persisted_dependency_start = existing_dates.get(dependency)
+                if persisted_dependency_start is None:
                     raise ValueError(f"dependency has no applied shadow state: {dependency}")
-                if dependency_start > start:
+                if persisted_dependency_start > start:
                     raise ValueError(
                         f"operation effective date precedes dependency: {operation_id} -> {dependency}"
                     )
