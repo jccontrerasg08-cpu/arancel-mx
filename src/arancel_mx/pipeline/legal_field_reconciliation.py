@@ -61,6 +61,17 @@ def _normalise(rows: Iterable[Mapping[str, Any]], label: str) -> dict[tuple[str,
         if key in indexed:
             raise ValueError(f"{label} contains duplicate field interval: {key}")
         indexed[key] = value
+    by_field: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    for code, field, start, end in indexed:
+        by_field.setdefault((code, field), []).append((start, end))
+    for identity, intervals in by_field.items():
+        ordered = sorted(intervals)
+        for previous, current in zip(ordered, ordered[1:]):
+            previous_end = previous[1]
+            if not previous_end or previous_end > current[0]:
+                raise ValueError(
+                    f"{label} contains overlapping field intervals for {identity[0]}.{identity[1]}"
+                )
     return indexed
 
 
