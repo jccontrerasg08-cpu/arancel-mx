@@ -53,3 +53,10 @@ def test_null_and_special_tariff_text_are_preserved():
     result = reconcile_projected_fields(expected, expected)
     assert result.publishable is True
     assert result.matched_rows == 2
+
+def test_empty_projection_has_undefined_coverage_and_is_not_publishable():
+    result = reconcile_projected_fields([], [])
+    assert result.expected_rows == 0
+    assert result.observed_rows == 0
+    assert result.coverage is None
+    assert result.publishable is False
