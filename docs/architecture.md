@@ -22,7 +22,7 @@ DOF / SIDOF               ┘            → publicación                       
 
 | Pieza | Dónde vive | Qué hace | Estado |
 |---|---|---|---|
-| Pipeline oficial | `.github/workflows/official-data-pipeline.yml` | Captura, reconcilia, construye, certifica, atestigua y publica. | Vigente, diario (`17 11 * * *`). |
+| Pipeline oficial | `.github/workflows/official-data-pipeline.yml` | Captura, reconcilia, construye, certifica, atestigua y publica. | Vigente, dos veces al día (`17 11 * * *` y `47 17 * * *`). |
 | Release de datos | GitHub Releases `data-YYYY.MM.DD` | `arancel_mx.duckdb`, `.csv`, `.json`, `manifest.json`, `SHA256SUMS`, `official-sources.tar.gz`. | Vigente. Fuente de verdad. |
 | API estática | rama `gh-pages`, servida por GitHub Pages | JSON por capítulo HS2, índice de búsqueda y manifest con SHA-256 por archivo. | Vigente. |
 | Paquete Python | PyPI `arancel-mx` | Cliente `Dataset`, CLI y servidor FastAPI opcional. | Vigente. |
@@ -149,7 +149,7 @@ Si un cambio rompe uno de estos puntos, el cambio está mal aunque las pruebas l
 
 1. **Una sola fuente de verdad.** Ninguna superficie publica datos que no estén en una release verificada.
 2. **Fail-closed.** Una discrepancia legal, un parser ambiguo o una verificación fallida bloquean la publicación. Nunca se corrigen datos en silencio.
-3. **Releases inmutables.** Un tag `data-YYYY.MM.DD` publicado no se reescribe. Un segundo cambio el mismo día UTC no se publica: la ejecución termina en `no_change` con etapa `deferred` y el cambio sale con la release del día siguiente.
+3. **Releases inmutables.** Un tag `data-YYYY.MM.DD` publicado no se reescribe. Un segundo cambio el mismo día de Ciudad de México no se publica: la ejecución termina en `no_change` con etapa `deferred` y el cambio sale con la release del día siguiente.
 4. **Mínimo privilegio.** Los permisos de escritura viven en un solo job cada uno; las acciones se fijan por SHA.
 5. **Sólo lectura hacia fuera.** Ninguna superficie pública acepta escrituras ni requiere credenciales.
 6. **Recuperar, no clasificar.** `search` y `suggest` recuperan evidencia; el proyecto no clasifica mercancías ni da asesoría legal.

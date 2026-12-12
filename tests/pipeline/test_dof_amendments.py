@@ -39,3 +39,20 @@ def test_nom_changes_keep_ellipses_and_use_the_amendment_for_new_text():
     assert any(row["fraction8"] == "85171301" and row["nom"] == "NOM-221/2-SCFI-2018" for row in updated)
     early_september = amend_nom(earlier, september, "dof-5799697", date(2026, 9, 29))
     assert not any(row["nom"] == "NOM-221/2-SCFI-2018" for row in early_september)
+
+
+def test_reviewed_nico_amendment_starts_after_publication_and_respects_expiry():
+    import pytest
+
+    from arancel_mx.pipeline.dof_amendments import amendment_applies
+
+    _, amendments = load_amendments()
+    nico = next(item for item in amendments if item["note"] == 5804791)
+    assert not amendment_applies(nico, date(2026, 11, 24))
+    assert amendment_applies(nico, date(2026, 11, 25))
+    assert amendment_applies(nico, date(2027, 1, 1))
+    temporary = {**nico, "effective_to": "2026-12-31"}
+    assert amendment_applies(temporary, date(2026, 12, 31))
+    assert not amendment_applies(temporary, date(2027, 1, 1))
+    with pytest.raises(ValueError, match="ends before"):
+        amendment_applies({**nico, "effective_to": "2026-11-24"}, date(2026, 11, 25))

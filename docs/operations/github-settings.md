@@ -53,7 +53,7 @@ En `publish`, `contents: write` crea la release inmutable y `attestations: write
 
 | Workflow | Cron (UTC) | Frecuencia |
 |---|---|---|
-| **Official data pipeline** (`official-data-pipeline.yml`) | `17 11 * * *` | Diario, 11:17 UTC. Sin cambios de fuente termina como `no_change`. |
+| **Official data pipeline** (`official-data-pipeline.yml`) | `17 11 * * *` y `47 17 * * *` | Diario, 11:17 y 17:47 UTC. Sin cambios de fuente termina como `no_change`. |
 | **Published bundle canary** (`published-bundle-canary.yml`) | `47 12 * * *` | Diario, 12:47 UTC, después del pipeline. |
 
 GitHub deshabilita automáticamente los workflows programados de un repositorio público después de **60 días sin actividad** y avisa al mantenedor. Si un schedule deja de ejecutarse, revisa primero **Settings → Actions** y la pestaña **Actions** en busca del aviso de schedule deshabilitado antes de investigar el pipeline; reactivarlo es un paso manual. Las ejecuciones programadas no reinician ese reloj: hace falta un commit o un PR.

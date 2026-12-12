@@ -192,3 +192,20 @@ def test_a_second_change_on_the_same_day_waits_for_the_next_daily_run(tmp_path):
     assert result["stage"] == "deferred"
     assert "data-2026.08.10 is already published" in result["message"]
     assert json.loads(result_file(tmp_path).read_text(encoding="utf-8")) == result
+
+
+def test_pipeline_rejects_a_rollback_and_mismatched_effective_date(tmp_path):
+    from dataclasses import replace
+
+    build = config(tmp_path)
+    for candidate, previous in [
+        (build, {"dataset_version": "2026.08.11"}),
+        (replace(build, effective_as_of=date(2026, 8, 9)), None),
+    ]:
+        code, result = execute_pipeline(
+            candidate, previous_manifest=previous, result_path=result_file(tmp_path),
+            builder=lambda *args, **kwargs: {"status": "no_change"},
+        )
+        assert code == 2
+        assert result["status"] == "failed"
+        assert "older dataset" in result["message"] or "effective date" in result["message"]

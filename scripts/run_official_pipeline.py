@@ -89,10 +89,13 @@ def execute_pipeline(
     previous_nom: Mapping[str, object] | None = None,
 ) -> tuple[int, dict[str, object]]:
     try:
-        if previous_manifest is not None and previous_manifest.get(
-            "dataset_version"
-        ) == config.dataset_version:
-            # Release tags are immutable and name one UTC day, so a second change on
+        if config.dataset_version != config.effective_as_of.strftime("%Y.%m.%d"):
+            raise ValueError("Dataset version must match the effective date")
+        previous_version = previous_manifest.get("dataset_version") if previous_manifest else None
+        if isinstance(previous_version, str) and previous_version > config.dataset_version:
+            raise ValueError("Cannot publish an older dataset than the latest release")
+        if previous_version == config.dataset_version:
+            # Release tags are immutable and name one Mexico City day, so a second change on
             # the same day waits for the next daily run instead of failing to publish.
             result: dict[str, object] = {
                 "status": "no_change",
@@ -101,7 +104,7 @@ def execute_pipeline(
                 "artifact_name": config.github_artifact_name,
                 "message": (
                     f"release data-{config.dataset_version} is already published; "
-                    "a change publishes with the next UTC day's run"
+                    "a change publishes with the next Mexico City day's run"
                 ),
             }
             atomic_write_json(Path(result_path), result)

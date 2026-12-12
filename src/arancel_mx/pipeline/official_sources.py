@@ -31,7 +31,7 @@ from arancel_mx.sources.legal_evidence import (
     RequiredDofEvidence,
     required_dof_evidence,
 )
-from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
+from arancel_mx.pipeline.dof_amendments import amendment_applies, amendment_role, load_amendments
 from arancel_mx.sources.registry import (
     RegistryEntry,
     load_source_registry,
@@ -458,7 +458,7 @@ def capture_official_inputs(
     for amendment in amendments:
         if (
             baseline_digests.get(amendment["baseline_kind"]) != amendment["baseline_sha256"]
-            or config.effective_as_of < date.fromisoformat(amendment["effective_from"])
+            or not amendment_applies(amendment, config.effective_as_of)
         ):
             continue
         captured = _capture_legal_evidence(

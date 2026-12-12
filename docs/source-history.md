@@ -25,7 +25,7 @@ Este mecanismo no escribe datos si falta evidencia requerida o si la reconciliac
 
 ## Revisión diaria
 
-El workflow **Official data pipeline** (`.github/workflows/official-data-pipeline.yml`) corre todos los días a las 11:17 UTC (cron `17 11 * * *`, [decisión 0002](decisions/0002-arquitectura-github-primero.md)). Cada ejecución hace dos revisiones independientes:
+El workflow **Official data pipeline** (`.github/workflows/official-data-pipeline.yml`) corre todos los días a las 11:17 y 17:47 UTC (cron `17 11 * * *` y `47 17 * * *`, [decisión 0002](decisions/0002-arquitectura-github-primero.md)). Cada ejecución hace dos revisiones independientes:
 
 1. **Fuentes registradas.** El job `build-and-verify` captura las fuentes del registro, calcula sus identidades y las compara con el último manifest certificado. Si no cambiaron, termina como `no_change`; si cambiaron, construye, certifica y publica una release nueva.
 2. **Vigilancia del DOF.** El job `notify` ejecuta `scripts/watch_dof.py`, que consulta los servicios web oficiales de SIDOF para los últimos siete días del DOF, de modo que una ejecución perdida la cubre la siguiente. Por cada nota con título arancelario nueva abre un issue con la etiqueta `dof-candidate` para revisión humana.

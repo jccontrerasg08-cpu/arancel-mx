@@ -15,6 +15,16 @@ def load_amendments() -> tuple[str, list[dict[str, Any]]]:
     return hashlib.sha256(raw).hexdigest(), json.loads(raw)["amendments"]
 
 
+def amendment_applies(amendment: dict[str, Any], as_of: date) -> bool:
+    """A reviewed amendment stays active through its inclusive last day."""
+    start = date.fromisoformat(amendment["effective_from"])
+    end = amendment.get("effective_to")
+    last = date.fromisoformat(end) if end is not None else None
+    if last is not None and last < start:
+        raise ValueError("DOF amendment ends before its effective date")
+    return start <= as_of and (last is None or as_of <= last)
+
+
 def amendment_role(amendment: dict[str, Any]) -> str:
     return f"amendment_{amendment['note']}"
 

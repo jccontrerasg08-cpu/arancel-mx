@@ -13,8 +13,9 @@ on:
         type: boolean
         default: false
   schedule:
-    # Daily: an unchanged source ends as no_change without publishing (decision 0002).
+    # Morning run and midday recovery. The production lock serializes retries.
     - cron: "17 11 * * *"
+    - cron: "47 17 * * *"
 
 permissions:
   contents: read
@@ -70,15 +71,16 @@ jobs:
           ARANCEL_MX_SKIP_URL_CHECKS: "1"
         run: python -m pytest -q
 
-      - name: Resolve UTC dataset version and provenance
+      - name: Resolve Mexico City dataset date and UTC provenance
         shell: bash
         run: |
           set -euo pipefail
-          dataset_date="$(date -u +%Y-%m-%d)"
+          generated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          dataset_date="$(TZ=America/Mexico_City date --date="$generated_at" +%Y-%m-%d)"
           {
             echo "DATASET_DATE=${dataset_date}"
             echo "DATASET_VERSION=${dataset_date//-/.}"
-            echo "GENERATED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "GENERATED_AT=${generated_at}"
             echo "ARANCEL_MX_ARTIFACT_NAME=arancel-mx-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           } >> "$GITHUB_ENV"
 
