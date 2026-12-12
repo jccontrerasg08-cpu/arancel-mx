@@ -133,3 +133,39 @@ def test_shadow_replay_rejects_dependency_cycles():
                 [first, second],
                 effective_as_of=date(2026, 3, 1),
             )
+
+
+
+def test_shadow_replay_rejects_future_dependency_already_in_ledger():
+    digest = "a" * 64
+    dependent = _operation(
+        digest,
+        effective_from="2026-02-01",
+        dependencies=("op-existing-future",),
+    )
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.execute(
+            "INSERT INTO legal_shadow_operations VALUES (?, ?, ?)",
+            ["op-existing-future", digest, "prior-instrument"],
+        )
+        connection.execute(
+            """
+            INSERT INTO legal_shadow_state
+            (code, field, value, effective_from, effective_to, operation_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            ["72091601", "igi", "15", date(2026, 3, 1), None, "op-existing-future"],
+        )
+
+        with pytest.raises(ValueError, match="operation effective date precedes dependency"):
+            apply_shadow_operations(
+                connection,
+                [dependent],
+                effective_as_of=date(2026, 3, 1),
+            )
+
+        assert connection.execute(
+            "SELECT COUNT(*) FROM legal_shadow_operations"
+        ).fetchone()[0] == 1
