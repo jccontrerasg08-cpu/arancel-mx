@@ -27,12 +27,14 @@ class FieldReconciliation:
 
     @property
     def publishable(self) -> bool:
+        # An empty projection is not evidence of a complete comparison.
         # Clean comparison is not legal review or release authorization.
-        return not self.discrepancies
+        return self.expected_rows > 0 and not self.discrepancies
 
     @property
-    def coverage(self) -> float:
-        return self.matched_rows / self.expected_rows if self.expected_rows else 1.0
+    def coverage(self) -> float | None:
+        # Keep the denominator explicit; zero expected rows means undefined coverage.
+        return self.matched_rows / self.expected_rows if self.expected_rows else None
 
 
 def _normalise(rows: Iterable[Mapping[str, Any]], label: str) -> dict[tuple[str, str, str, str], str | None]:
