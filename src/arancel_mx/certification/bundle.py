@@ -14,9 +14,9 @@ from typing import Any
 
 from arancel_mx.certification.consumer import certify_duckdb
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS
+from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 from arancel_mx.release.metadata import source_identity_from_manifest
 from arancel_mx.release.package import SOURCE_ARCHIVE, verify_publication_bundle
-from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
 
 
 
