@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Any, Iterable, Mapping
+
+_REQUIRED = ("code", "field", "effective_from", "value")
+
+
+@dataclass(frozen=True, order=True)
+class FieldDiscrepancy:
+    kind: str
+    code: str
+    field: str
+    effective_from: str
+    effective_to: str
+    expected: str
+    observed: str
+
+
+@dataclass(frozen=True)
+class FieldReconciliation:
+    expected_rows: int
+    observed_rows: int
+    matched_rows: int
+    discrepancies: tuple[FieldDiscrepancy, ...]
+
+    @property
+    def publishable(self) -> bool:
+        # Clean comparison is not legal review or release authorization.
+        return not self.discrepancies
+
+    @property
+    def coverage(self) -> float:
+        return self.matched_rows / self.expected_rows if self.expected_rows else 1.0
+
+
+def _normalise(rows: Iterable[Mapping[str, Any]], label: str) -> dict[tuple[str, str, str, str], str | None]:
+    indexed: dict[tuple[str, str, str, str], str | None] = {}
+    for position, row in enumerate(rows):
+        if not isinstance(row, Mapping):
+            raise ValueError(f"{label} row {position} must be a mapping")
+        missing = [name for name in _REQUIRED if name not in row]
+        if missing:
+            raise ValueError(f"{label} row {position} missing fields: {', '.join(missing)}")
+        code, field, value = row["code"], row["field"], row["value"]
+        if not isinstance(code, str) or not code.strip():
+            raise ValueError(f"{label} row {position} has an empty code")
+        if not isinstance(field, str) or not field.strip():
+            raise ValueError(f"{label} row {position} has an empty field")
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"{label} row {position} value must be text or null")
+        start = date.fromisoformat(str(row["effective_from"])).isoformat()
+        raw_end = row.get("effective_to")
+        end = date.fromisoformat(str(raw_end)).isoformat() if raw_end not in (None, "") else ""
+        if end and end <= start:
+            raise ValueError(f"{label} row {position} has an invalid half-open interval")
+        key = (code.strip(), field.strip(), start, end)
+        if key in indexed:
+            raise ValueError(f"{label} contains duplicate field interval: {key}")
+        indexed[key] = value
+    return indexed
+
+
+def reconcile_projected_fields(
+    expected_rows: Iterable[Mapping[str, Any]],
+    observed_rows: Iterable[Mapping[str, Any]],
+) -> FieldReconciliation:
+    """Compare explicit projections; omissions never imply repeal or deletion.
+
+    Values are compared literally so Ex., mixed rates, units and descriptions
+    are not coerced into numbers or silently normalized.
+    """
+    expected = _normalise(expected_rows, "expected")
+    observed = _normalise(observed_rows, "observed")
+    discrepancies: list[FieldDiscrepancy] = []
+    matched = 0
+    for key in sorted(set(expected) | set(observed)):
+        before, after = expected.get(key), observed.get(key)
+        if key in expected and key in observed and before == after:
+            matched += 1
+            continue
+        if key not in observed:
+            kind = "missing_expected_field"
+        elif key not in expected:
+            kind = "unexpected_observed_field"
+        else:
+            kind = "field_value_mismatch"
+        discrepancies.append(FieldDiscrepancy(
+            kind, key[0], key[1], key[2], key[3],
+            "<absent>" if key not in expected else ("<null>" if before is None else before),
+            "<absent>" if key not in observed else ("<null>" if after is None else after),
+        ))
+    return FieldReconciliation(len(expected), len(observed), matched, tuple(discrepancies))
