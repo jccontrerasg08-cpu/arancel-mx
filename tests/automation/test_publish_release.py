@@ -320,3 +320,14 @@ def test_cleanup_failure_preserves_original_publication_category_and_context(
     assert "simulated draft cleanup failure" in message
     assert "publish_draft" not in client.events
     assert client.events[-1] == "delete_draft_failed"
+
+
+@pytest.mark.parametrize("report", [{"discrepancies": [{"code": "01010101"}]}, {}, None])
+def test_unresolved_tariff_conflicts_stop_before_github_writes(tmp_path, monkeypatch, report):
+    client = FakeGitHub()
+    patch_local_verifier(monkeypatch, client.events)
+    monkeypatch.setattr("scripts.publish_release._load_certified_manifest",
+                        lambda path: manifest(rate_validity=report))
+    with pytest.raises(PublicationError, match="DOF and SNICE"):
+        publish_release(client, bundle(tmp_path), COMMIT)
+    assert not client.mutations
