@@ -29,7 +29,7 @@ from arancel_mx.parsers.decrees import parse_decree_rows
 
 LEDGER = "https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/"
 OUTPUT = Path("src/arancel_mx/sources/legal_instruments.json")
-VERSION = "2026-10-30"
+VERSION = "2026-11-20"
 
 # Instruments whose Tarifa rows set a general IGI/IGE rate. validity_end is the
 # last day the rate applies (inclusive); abrogation ends the day before the
