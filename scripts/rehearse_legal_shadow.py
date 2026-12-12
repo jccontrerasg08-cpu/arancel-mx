@@ -41,9 +41,6 @@ def rehearse(
         operation = create_operation(**values, dependencies=tuple(dependencies))
         if operation.operation_id != operation_id:
             raise ValueError("operation ID does not match the canonical legal record")
-        if operation.dependencies:
-            raise ValueError(f"dependent operations are not supported by shadow replay: {operation_id}")
-
         digest = operation.sha256
         if digest not in verified_digests:
             evidence = evidence_dir / digest
