@@ -112,3 +112,26 @@ def test_duckdb_relation_projection_must_include_all_legal_fields():
             reconcile_duckdb_relations(relation, relation)
     finally:
         connection.close()
+
+
+def test_missing_effective_to_cannot_hide_a_different_expiry():
+    with duckdb.connect(":memory:") as connection:
+        connection.execute(
+            "CREATE TABLE expected AS SELECT '72091601' code, 'igi' field, '10' value, "
+            "DATE '2026-01-01' effective_from, DATE '2026-07-01' effective_to"
+        )
+        connection.execute(
+            "CREATE TABLE observed AS SELECT * REPLACE (DATE '2026-08-01' AS effective_to) FROM expected"
+        )
+        result = reconcile_duckdb_relations(connection.sql("FROM expected"), connection.sql("FROM observed"))
+        assert not result.publishable
+        with pytest.raises(ValueError, match="missing columns: effective_to"):
+            reconcile_duckdb_relations(
+                connection.sql("SELECT * EXCLUDE (effective_to) FROM expected"),
+                connection.sql("SELECT * EXCLUDE (effective_to) FROM observed"),
+            )
+
+    omitted = row()
+    del omitted["effective_to"]
+    with pytest.raises(ValueError, match="missing fields: effective_to"):
+        reconcile_projected_fields([omitted], [omitted])

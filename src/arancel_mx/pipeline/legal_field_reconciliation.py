@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Iterable, Mapping, Protocol
 
-_REQUIRED = ("code", "field", "effective_from", "value")
+_REQUIRED = ("code", "field", "effective_from", "effective_to", "value")
 
 
 @dataclass(frozen=True, order=True)
@@ -53,7 +53,7 @@ def _normalise(rows: Iterable[Mapping[str, Any]], label: str) -> dict[tuple[str,
         if value is not None and not isinstance(value, str):
             raise ValueError(f"{label} row {position} value must be text or null")
         start = date.fromisoformat(str(row["effective_from"])).isoformat()
-        raw_end = row.get("effective_to")
+        raw_end = row["effective_to"]
         end = date.fromisoformat(str(raw_end)).isoformat() if raw_end not in (None, "") else ""
         if end and end <= start:
             raise ValueError(f"{label} row {position} has an invalid half-open interval")
@@ -137,7 +137,8 @@ def reconcile_duckdb_relations(
     """Reconcile two caller-projected DuckDB relations without mutating either.
 
     The caller owns snapshot selection and transaction boundaries. Both
-    relations must explicitly expose the legal field projection columns.
+    relations must explicitly expose the legal field projection columns,
+    including a null effective_to for an open interval.
     """
     return reconcile_projected_fields(
         _relation_rows(expected_relation, "expected"),
