@@ -34,6 +34,8 @@ Este mecanismo no escribe datos si falta evidencia requerida o si la reconciliac
 
 El canario diario de anexos reconstruye las listas IMMEX a partir de los documentos oficiales y compara cada fila con `frontend/src/immex-annexes.json`. La vigilancia del DOF y de SNICE identifica nuevas publicaciones para revisión. Un cambio de SHA-256, una diferencia de filas o una fuente inaccesible aparece en GitHub Actions. El canario funciona en modo de lectura.
 
+Cada ejecución conserva por 30 días el artefacto `immex-audit-<intento>`, disponible en el resumen del workflow. Su JSON registra el resultado de las cinco fuentes con sus SHA-256 esperado y observado cuando hay descarga, y las diferencias completas por fracción con el valor anterior y el reconstruido. La reconstrucción requiere que las cinco huellas coincidan. Para generar el mismo informe localmente, añade `--report immex-audit.json` al comando de verificación.
+
 Para reproducir la verificación local, ejecuta `python -m scripts.check_immex_annexes` con las dependencias de mantenimiento. La opción `--sources-dir` acepta las copias `annexI.html`, `annexII.pdf`, `textile.html`, `rule8.html` y `sugar.html`. Una vez revisadas las fuentes y el alcance, `--write` regenera los datos con el registro de fuentes aprobado. Ejecuta `npm ci` y `npm run build:frontend` e incluye el diff de fracciones y los archivos compilados en el PR. El CI comprueba que el sitio versionado coincida con la compilación del lockfile.
 
 ## Revisión diaria
