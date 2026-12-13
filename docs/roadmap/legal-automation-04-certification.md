@@ -1,5 +1,18 @@
 # P0/P1: Certificación y operación autónoma
 Estado: propuesta, no implementado. Depende de 01-03.
+
+## Dependencias y estado de integración
+
+| Etapa | Entrega a la siguiente etapa | Estado |
+| --- | --- | --- |
+| Descubrimiento DOF | Notas, fechas y resultado por edición | `watch_dof` conserva cobertura de consulta |
+| Registro durable | Checkpoint verificado e identificadores de origen | El ensayo restaura el registro desde Actions. La captura documental es una etapa aparte |
+| Operaciones | Operaciones canónicas con SHA-256, fuente y vigencia | Modelo y extracción parcial. Faltan tipos y cobertura histórica |
+| Reconciliación | Diferencias por campo e intervalo con denominador explícito | El ensayo puede comparar una referencia suministrada con el estado de DuckDB |
+| Aplicación | Estado candidato y resultado por operación | Transacciones en el ensayo. El orden por dependencias se prueba en el borrador #392 |
+| Certificación | Evidencia de cobertura, hashes y resultado bloqueante | La certificación del bundle oficial sigue operativa. Falta unirla con la validación legal independiente |
+| Publicación | Release inmutable autorizada | El pipeline oficial sigue su ruta vigente. El ensayo legal permanece aislado |
+| Verificación y restauración | Identidad pública comprobada y evidencia de recuperación | El canario verifica SHA-256 del sitio. Falta ensayar la restauración del flujo legal completo |
 ## Cambios
 Reutilizar .github/workflows/official-data-pipeline.yml, certification/bundle.py, release/package.py, static_api.py y scripts/fetch_previous_release.py. Integrar primero en shadow mode sin publicación; luego gate obligatorio antes de no_change, materialización y publicación. Verificar independientemente el reporte semántico y evidencia, no confiar en un booleano generado por el builder.
 Fingerprint determinista de fuentes, parsers, registros, configuración, esquema, dependencias bloqueadas y transiciones de vigencia; reconstruir al cambiar lógica o cruzar fecha efectiva aunque bytes oficiales no cambien. Distinguir cambio de código irrelevante. Mantener releases inmutables y resolver colisiones de versión intradía sin sobrescribir.
@@ -13,7 +26,8 @@ Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintento
 
 ```sh
 python -m scripts.rehearse_legal_shadow --baseline baseline.json \
-  --operations operations.json --evidence-dir evidencia --as-of 2026-12-10
+  --operations operations.json --evidence-dir evidencia --as-of 2026-12-10 \
+  --reference referencia.json
 ```
 
 Las operaciones provienen del modelo `LegalOperation.to_dict()`. Cada archivo de evidencia se guarda
@@ -25,6 +39,14 @@ Usa DuckDB en memoria e informa un resultado por operación. En caso de fallo
 termina con código distinto de cero y no emite una certificación parcial.
 El informe tiene `publishable: false`. La captura de fuentes, el baseline
 oficial y la ejecución dentro de Actions todavía se integran por separado.
+
+`--reference` compara las filas de DuckDB después de aplicar el lote con una
+proyección preparada por separado. La referencia incluye todos los intervalos
+esperados del alcance ensayado y declara `effective_to: null` para intervalos
+abiertos. El reporte incluye las huellas de ambas proyecciones, los conteos y
+las diferencias. Una referencia vacía o un desacuerdo conserva el informe y
+produce salida no exitosa. La coincidencia solo acredita el alcance de la
+referencia entregada.
 
 La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
 5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica

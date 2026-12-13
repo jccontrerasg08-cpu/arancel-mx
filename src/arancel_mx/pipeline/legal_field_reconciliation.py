@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from hashlib import sha256
+import json
 from typing import Any, Iterable, Mapping, Protocol
 
 _REQUIRED = ("code", "field", "effective_from", "effective_to", "value")
@@ -24,6 +26,8 @@ class FieldReconciliation:
     observed_rows: int
     matched_rows: int
     discrepancies: tuple[FieldDiscrepancy, ...]
+    expected_sha256: str
+    observed_sha256: str
 
     @property
     def matches(self) -> bool:
@@ -106,7 +110,13 @@ def reconcile_projected_fields(
             "<absent>" if key not in expected else ("<null>" if before is None else before),
             "<absent>" if key not in observed else ("<null>" if after is None else after),
         ))
-    return FieldReconciliation(len(expected), len(observed), matched, tuple(discrepancies))
+    def digest(projection: dict[tuple[str, str, str, str], str | None]) -> str:
+        canonical = json.dumps(sorted(projection.items()), ensure_ascii=False, separators=(",", ":"))
+        return sha256(canonical.encode("utf-8")).hexdigest()
+
+    return FieldReconciliation(
+        len(expected), len(observed), matched, tuple(discrepancies), digest(expected), digest(observed)
+    )
 
 
 class _DuckDBRelation(Protocol):

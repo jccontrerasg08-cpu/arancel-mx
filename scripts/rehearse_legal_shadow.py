@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 from datetime import date
 from hashlib import file_digest
 import json
@@ -13,6 +14,7 @@ import duckdb
 
 from arancel_mx.certification.legal_shadow import deterministic_fingerprint, verify_shadow_accounting
 from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema
 
 
@@ -29,6 +31,7 @@ def rehearse(
     operations: list[dict[str, Any]],
     evidence_dir: Path,
     effective_as_of: date,
+    reference: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
     verified_digests: set[str] = set()
@@ -82,6 +85,16 @@ def rehearse(
                 rows,
             )
         replay = apply_shadow_operations(connection, operations, effective_as_of=effective_as_of)
+        field_report = None
+        if reference is not None:
+            columns = ("code", "field", "value", "effective_from", "effective_to")
+            observed = connection.execute(
+                "SELECT code, field, value, effective_from, effective_to FROM legal_shadow_state"
+            ).fetchall()
+            comparison = reconcile_projected_fields(
+                reference, (dict(zip(columns, row, strict=True)) for row in observed)
+            )
+            field_report = {**asdict(comparison), "matches": comparison.matches, "coverage": comparison.coverage}
 
     applied_ids = set(replay["applied"])
     future_ids = {
@@ -104,17 +117,21 @@ def rehearse(
         }
         for record in ordered_operations
     ]
-    fingerprint = deterministic_fingerprint({
+    fingerprint_inputs = {
         "report_schema": 1,
         "effective_as_of": effective_as_of.isoformat(),
         "baseline": rows,
         "operations": ordered_operations,
-    })
+    }
+    if field_report is not None:
+        fingerprint_inputs["field_reconciliation"] = field_report
+    fingerprint = deterministic_fingerprint(fingerprint_inputs)
     report = verify_shadow_accounting(operations, outcomes, fingerprint=fingerprint)
     return {
         **report,
         "effective_as_of": effective_as_of.isoformat(),
         "operation_outcomes": outcomes,
+        **({"field_reconciliation": field_report} if field_report is not None else {}),
     }
 
 
@@ -122,6 +139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--operations", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, help="Independently prepared legal field intervals")
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     args = parser.parse_args(argv)
@@ -131,11 +149,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             operations=_read_records(args.operations),
             evidence_dir=args.evidence_dir,
             effective_as_of=args.as_of,
+            reference=_read_records(args.reference) if args.reference is not None else None,
         )
     except (ValueError, TypeError, KeyError, OSError, duckdb.Error) as error:
         parser.exit(1, f"shadow rehearsal failed: {error}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
-    return 0
+    comparison = report.get("field_reconciliation")
+    return 1 if comparison is not None and not comparison["matches"] else 0
 
 
 if __name__ == "__main__":
