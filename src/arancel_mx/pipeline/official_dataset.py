@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from arancel_mx.parsers.documents import (
     parse_ligie_pdf_hierarchy,
@@ -49,6 +49,7 @@ from arancel_mx.pipeline.official_sources import (
 from arancel_mx.pipeline.rate_validity import Registry, assign_rate_validity, load_registry
 from arancel_mx.release.metadata import (
     ReleaseProvenance,
+    SourceIdentity,
     source_identity_changed,
     source_identity_from_manifest,
     source_identity_history,
@@ -248,8 +249,26 @@ def _read_nom_annex(
     }
 
 
-def _without_annex(identities: Any) -> list[Any]:
-    return [item for item in identities if item.dataset_key != "nom_annex"]
+def _without_annex(
+    identities: Sequence[SourceIdentity], amendment_roles: set[str]
+) -> tuple[SourceIdentity, ...]:
+    return tuple(
+        item for item in identities
+        if item.dataset_key != "nom_annex" and item.document_role not in amendment_roles
+    )
+
+
+def _nom_counts(rows: Sequence[Mapping[str, object]]) -> dict[str, object]:
+    return {
+        "rows": len(rows),
+        "requirements": len(rows),
+        "fractions": len({row["fraction8"] for row in rows}),
+        "numerals": sorted({cast(int, row["numeral"]) for row in rows}),
+        "sections": sorted({
+            cast(str, row["section"]) for row in rows
+            if row["numeral"] == 3 and row.get("section")
+        }),
+    }
 
 
 def _release_metadata(
@@ -412,13 +431,14 @@ def build_official_dataset(
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
     _, amendments = load_amendments()
     amendment_sources = {source.document_role: source for source in snapshot.sources}
-    for amendment in amendments:
-        if amendment["baseline_kind"] == "nom_annex" and amendment_role(amendment) in amendment_sources:
-            if nom_annex_status["status"] != "available":
-                raise ValueError("Cannot apply the reviewed NOM amendments to an unreadable annex")
-            amendment_source_id = str(amendment_sources[amendment_role(amendment)].source_document["source_document_id"])
-            nom_requirements = amend_nom(nom_requirements, amendment, amendment_source_id, config.effective_as_of)
-            nom_annex_status["rows"] = len(nom_requirements)
+    nom_amendments = [amendment for amendment in amendments if amendment["baseline_kind"] == "nom_annex"]
+    if nom_annex_status["status"] == "available":
+        for amendment in nom_amendments:
+            captured = amendment_sources.get(amendment_role(amendment))
+            if captured is not None:
+                source_id = str(captured.source_document["source_document_id"])
+                nom_requirements = amend_nom(nom_requirements, amendment, source_id, config.effective_as_of)
+        nom_annex_status.update(_nom_counts(nom_requirements))
     if previous_manifest is not None and not legacy_baseline:
         previous_identity = source_identity_from_manifest(previous_manifest)
         current_identity = snapshot.identities
@@ -426,13 +446,20 @@ def build_official_dataset(
             # An annex that cannot be read must not by itself replace a release that has NOM data
             # with one that has none (decision 0004): compare everything but the annex, and keep the
             # previous release when nothing else moved. The canary reports the failure.
-            current_identity = tuple(_without_annex(current_identity))
-            previous_identity = tuple(_without_annex(previous_identity))
+            roles = {amendment_role(amendment) for amendment in nom_amendments}
+            current_identity = _without_annex(current_identity, roles)
+            previous_identity = _without_annex(previous_identity, roles)
         previous_annex = previous_manifest.get("nom_annex")
         annex_recovered = (
             nom_annex_status["status"] == "available"
             and isinstance(previous_annex, Mapping)
             and previous_annex.get("status") in {"unavailable", "carried_forward"}
+        )
+        annex_counts_changed = (
+            nom_annex_status["status"] == "available"
+            and isinstance(previous_annex, Mapping)
+            and previous_annex.get("status") == "available"
+            and any(previous_annex.get(key) != nom_annex_status[key] for key in ("requirements", "fractions"))
         )
         if (
             not source_identity_changed(current_identity, previous_identity)
@@ -443,6 +470,7 @@ def build_official_dataset(
                      str(previous_manifest.get("effective_as_of", "")) <= decree["last"].isoformat()
                      < config.effective_as_of.isoformat())
             and not annex_recovered
+            and not annex_counts_changed
         ):
             return _no_change_result(
                 config,
@@ -532,6 +560,7 @@ def build_official_dataset(
         )
         if carried is not None:
             nom_requirements, carried_documents, nom_annex_status = carried
+            nom_annex_status.update(_nom_counts(nom_requirements))
             known_ids = {str(row["source_document_id"]) for row in source_documents}
             source_documents.extend(
                 row for row in carried_documents if str(row["source_document_id"]) not in known_ids
