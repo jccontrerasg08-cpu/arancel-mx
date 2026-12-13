@@ -304,6 +304,26 @@ test('serves ANAM source-indexed wiki and searchable glossary routes', async ({ 
   await expect(page.getByRole('link', { name: /abrir glosario ANAM/i })).toHaveAttribute('href', 'https://www.anam.gob.mx/glosario-anam/');
 });
 
+test('links the IMMEX guide and labels announced measures separately', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/wiki');
+  await page.getByRole('link', { name: 'Consultar IMMEX e IMMEX 4.0' }).click();
+  await expect(page).toHaveURL(/\/wiki#immex$/);
+  const guide = page.getByRole('region', { name: 'IMMEX e IMMEX 4.0' });
+  await expect(guide.getByRole('heading', { name: 'Programa IMMEX vigente' })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Medidas anunciadas de IMMEX 4.0' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Decreto de la Ventanilla Única' })).toHaveAttribute('href', /\/5786598$/);
+  await expect(guide.getByRole('link', { name: 'Consultar fracción y NICO' })).toHaveAttribute('href', '/app');
+  await page.reload();
+  const heading = guide.getByRole('heading', { name: 'IMMEX e IMMEX 4.0' });
+  await expect(heading).toBeInViewport();
+  await expect.poll(async () => {
+    const header = await page.locator('.site-header').boundingBox();
+    const title = await heading.boundingBox();
+    return Boolean(header && title && title.y >= header.y + header.height);
+  }).toBe(true);
+});
+
 test('serves the homepage-aligned verified explorer', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: /explora una referencia arancelaria/i })).toBeVisible();
@@ -490,6 +510,31 @@ test('shows the prior permit alongside the automotive fraction exemption', async
   await expect(permit).toContainText('importación definitiva o depósito fiscal');
   await expect(permit).toContainText('30 de octubre de 2026');
   await expect(permit.getByRole('link')).toHaveAttribute('href', /codigo=5802465/);
+});
+
+test('shows IMMEX annex evidence on matching fractions and their NICO', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '64011001', description: 'Calzado con puntera metálica de protección.' },
+    { code: '6401100100', description: 'Calzado con puntera metálica de protección.', level: 'nico10', parent_code: '64011001' },
+    { code: '17011205', description: 'De remolacha.' },
+    { code: '71129102', description: 'De oro o de chapado de oro.' },
+  ]);
+  const guide = page.getByRole('region', { name: 'Anexos IMMEX' });
+
+  await page.goto('/app/record/6401100100');
+  await expect(guide).toContainText('6401.10.01');
+  await expect(guide.getByRole('heading', { name: /Anexo I · Mercancía excluida/ })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Reforma del Anexo I en el DOF' })).toHaveAttribute('href', /\/5766797$/);
+
+  await page.goto('/app/record/17011205');
+  await expect(guide.getByRole('heading', { name: /Anexo I · Restricción con excepción/ })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: /Anexo II · Apartado A/ })).toBeVisible();
+  await expect(guide).toContainText('programa de reexportación de azúcar');
+
+  await page.goto('/app/record/71129102');
+  await expect(guide.getByRole('heading', { name: /Anexo II · Apartado E/ })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: /Anexo I · / })).toHaveCount(0);
+  await expect(guide.getByRole('link', { name: 'Guía IMMEX e IMMEX 4.0' })).toHaveAttribute('href', '/wiki#immex');
 });
 
 test('shows the National Notes of the chapter and flags the ones that cite the heading', async ({ page }) => {
