@@ -101,14 +101,33 @@ def test_rehearsal_with_tarifa16_official_evidence(tmp_path):
     ).to_dict()
 
     for day, status in [(published_at, "future"), (effective_from, "applied")]:
+        reference = (
+            [
+                {**baseline[0], "effective_to": effective_from.isoformat()},
+                {
+                    "code": code, "field": "igi", "value": igi,
+                    "effective_from": effective_from.isoformat(), "effective_to": effective_to.isoformat(),
+                },
+            ]
+            if status == "applied"
+            else [{**baseline[0], "effective_to": None}]
+        )
         result = rehearse(
             baseline=baseline, operations=[operation], evidence_dir=tmp_path, effective_as_of=day,
+            reference=reference,
         )
         assert result["operation_outcomes"] == [
             {"operation_id": operation["operation_id"], "sha256": digest, "status": status},
         ]
         assert result["publishable"] is False
         assert result["release_gate_passed"] is False
+        comparison = result["field_reconciliation"]
+        assert comparison["matches"] and comparison["matched_rows"] == len(reference)
+        assert comparison["expected_sha256"] == comparison["observed_sha256"]
+        assert result == rehearse(
+            baseline=baseline, operations=[operation], evidence_dir=tmp_path, effective_as_of=day,
+            reference=reference[::-1],
+        )
 
 
 @pytest.mark.parametrize("corruption", ["missing", "incorrect", "operation-id"])
@@ -162,3 +181,35 @@ def test_cli_outputs_a_report_only_when_replay_completes(tmp_path, prepared_batc
     captured = capsys.readouterr()
     assert not captured.out
     assert "precondition failed" in captured.err
+
+
+@pytest.mark.parametrize("reference_value", ["15.0", None])
+def test_cli_reports_mismatched_or_empty_reference_and_fails(tmp_path, prepared_batch, capsys, reference_value):
+    baseline, operations, _ = prepared_batch
+    reference = [] if reference_value is None else [
+        {**baseline[0], "effective_to": "2026-01-01"},
+        {**baseline[1], "effective_to": None},
+        {**baseline[0], "value": reference_value, "effective_from": "2026-01-01", "effective_to": None},
+    ]
+    inputs = {"baseline": baseline, "operations": operations, "reference": reference}
+    args = ["--evidence-dir", str(tmp_path), "--as-of", "2026-12-10"]
+    for name, value in inputs.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(value), encoding="utf-8")
+        args.extend([f"--{name}", str(path)])
+
+    assert main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    comparison = report["field_reconciliation"]
+    assert not comparison["matches"]
+    assert comparison["observed_rows"] == 3
+    assert comparison["expected_sha256"] != comparison["observed_sha256"]
+    assert not report["release_gate_passed"]
+    if reference_value is None:
+        assert comparison["coverage"] is None
+        assert {item["kind"] for item in comparison["discrepancies"]} == {"unexpected_observed_field"}
+    else:
+        discrepancy, = comparison["discrepancies"]
+        assert (discrepancy["kind"], discrepancy["expected"], discrepancy["observed"]) == (
+            "field_value_mismatch", "15.0", "15",
+        )
