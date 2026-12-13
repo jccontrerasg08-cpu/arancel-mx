@@ -112,6 +112,45 @@ def test_shadow_replay_rejects_a_baseline_advanced_by_another_writer(tmp_path):
         assert connection.execute("SELECT count(*) FROM legal_shadow_operations").fetchone() == (0,)
 
 
+def test_overlapping_shadow_writers_conflict_even_for_disjoint_fields(tmp_path):
+    database = tmp_path / "shadow.duckdb"
+    digest = sha256(b"fixture").hexdigest()
+    igi = _operation(digest)
+    ige = _operation(digest, kind="UPDATE_IGE", before="0", after="5")
+    day = date(2026, 3, 1)
+    with duckdb.connect(str(database)) as connection, duckdb.connect(str(database)) as another:
+        initialize_shadow_schema(connection)
+        connection.execute("""
+            INSERT INTO legal_shadow_state VALUES
+                ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline'),
+                ('72091601', 'ige', '0', '2025-01-01', NULL, 'baseline')
+        """)
+        baseline_sha = shadow_state_sha256(connection)
+
+        class InterleavedConnection:
+            def execute(self, sql, params=None):
+                result = connection.execute(sql, params)
+                if sql.startswith("UPDATE legal_shadow_checkpoint"):
+                    with pytest.raises(duckdb.TransactionException, match="[Cc]onflict"):
+                        apply_shadow_operations(
+                            another, [ige], effective_as_of=day, expected_baseline_sha256=baseline_sha,
+                        )
+                return result
+
+        receipt = apply_shadow_operations(
+            InterleavedConnection(), [igi], effective_as_of=day, expected_baseline_sha256=baseline_sha,
+        )
+        assert another.execute("SELECT operation_id FROM legal_shadow_operations").fetchall() == [
+            (igi["operation_id"],),
+        ]
+        with pytest.raises(ValueError, match="shadow baseline SHA-256 mismatch"):
+            apply_shadow_operations(another, [ige], effective_as_of=day, expected_baseline_sha256=baseline_sha)
+        second = apply_shadow_operations(
+            another, [ige], effective_as_of=day, expected_baseline_sha256=receipt["result_sha256"],
+        )
+        assert second["applied"] == [ige["operation_id"]]
+
+
 def test_shadow_replay_recovers_when_process_exits_after_uncommitted_write(tmp_path):
     database = tmp_path / "shadow.duckdb"
     operation = _operation(sha256(b"fixture").hexdigest())

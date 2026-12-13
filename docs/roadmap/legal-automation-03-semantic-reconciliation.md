@@ -8,3 +8,5 @@ Validar conjunto exacto de cambios esperado vs observado, capítulos, duplicados
 Replay histórico de decretos oficiales con resultados anotados independientemente, comparación con snapshots posteriores, SNICE rezagado, conflictos, bajas con NICO dependientes, tasa futura y expiración sin cambio de fuente, idempotencia, rollback, extracción truncada. Cero cambios sin explicación; reportar denominador de cobertura y desconocidos. Pruebas de integración con DuckDB real, no solo mocks. No certificar cobertura universal.
 
 El borrador de replay permite exigir la huella del estado inicial. Se comprueba dentro de la transacción y abarca el historial de campos y el registro de operaciones. El comprobante del ensayo devuelve las huellas anterior y posterior. El ensayo sobre archivo DuckDB interrumpe un proceso después de una escritura sin confirmar y comprueba que se puede reintentar desde el estado original.
+
+Los escritores del motor de replay actualizan una fila común dentro de la transacción. DuckDB rechaza a un escritor concurrente aunque los lotes afecten campos distintos. Tras ese rechazo, el escritor debe comprobar la nueva huella antes de reintentar.
