@@ -10,7 +10,7 @@ import duckdb
 from openpyxl import Workbook
 import pytest
 
-from arancel_mx.pipeline import official_sources
+from arancel_mx.pipeline import official_dataset, official_sources
 from arancel_mx.pipeline.official_dataset import (
     OfficialDatasetConfig,
     build_official_dataset,
@@ -593,6 +593,54 @@ def test_a_readable_annex_is_recorded_as_available_with_its_counts(tmp_path, mon
     assert manifest["nom_annex"]["status"] == "available"
     assert manifest["nom_annex"]["records"] == 1
     assert manifest["nom_annex"]["fractions"] == 1
+
+
+def test_reviewed_nom_amendments_refresh_counts_and_survive_annex_outages(tmp_path, monkeypatch):
+    note_url = "https://sidof.segob.gob.mx/notas/docFuente/5788992"
+    note = b"<html><body>Reviewed NOM amendment</body></html>"
+    with_annex = fake_session()
+    with_annex.responses[note_url] = Response(note_url, note, "text/html")
+    amendment = {
+        "note": 5788992,
+        "baseline_kind": "nom_annex",
+        "baseline_sha256": hashlib.sha256(with_annex.responses[ANNEX_URL].content).hexdigest(),
+        "effective_from": "2026-05-30",
+        "published_at": "2026-05-29",
+        "url": note_url,
+        "sha256": hashlib.sha256(note).hexdigest(),
+        "title": "Reviewed NOM amendment",
+        "requirements": [{
+            "fraction8": "01012101", "numeral": 1, "section": None,
+            "nom": "NOM-999-SCFI-2026", "scope": None, "annex_page": 1,
+            "carry_nicos": False, "nico": [],
+        }],
+    }
+    monkeypatch.setattr(official_sources, "load_amendments", lambda: ("a" * 64, [amendment]))
+    monkeypatch.setattr(official_dataset, "load_amendments", lambda: ("a" * 64, [amendment]))
+    with monkeypatch.context() as relaxed:
+        relax_annex_floors(relaxed)
+        first = config(tmp_path, "with-review")
+        build_official_dataset(first, session=with_annex)
+    manifest = json.loads((first.output_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["nom_annex"]["rows"] == manifest["nom_annex"]["requirements"] == 2
+    assert any(identity["document_role"] == "amendment_5788992" for identity in manifest["source_identity"])
+
+    missing = config(tmp_path, "missing-annex")
+    result = build_official_dataset(missing, session=session_without_annex(), previous_manifest=manifest)
+    assert result["status"] == "no_change"
+
+    unreadable = config(tmp_path, "unreadable-annex")
+    result = build_official_dataset(unreadable, session=with_annex, previous_manifest=manifest)
+    assert result["status"] == "no_change"
+
+    with monkeypatch.context() as relaxed:
+        relax_annex_floors(relaxed)
+        repair = config(tmp_path, "repair-count")
+        manifest["nom_annex"]["requirements"] = 1
+        result = build_official_dataset(repair, session=with_annex, previous_manifest=manifest)
+    assert result["status"] == "built"
+    repaired = json.loads((repair.output_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert repaired["nom_annex"]["requirements"] == 2
 
 
 def test_an_annex_that_stops_working_keeps_the_previous_release_when_nothing_else_changed(tmp_path, monkeypatch):
