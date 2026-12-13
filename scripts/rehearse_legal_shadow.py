@@ -32,6 +32,7 @@ def rehearse(
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
     verified_digests: set[str] = set()
+    verified_operations: list[dict[str, Any]] = []
     for record in operations:
         values = dict(record)
         operation_id = values.pop("operation_id", None)
@@ -52,6 +53,7 @@ def rehearse(
             if actual_digest != digest:
                 raise ValueError(f"evidence SHA-256 mismatch for {operation_id}")
             verified_digests.add(digest)
+        verified_operations.append(operation.to_dict())
 
     rows: list[tuple[str, str, str | None, date, date | None]] = []
     for row in baseline:
@@ -78,21 +80,21 @@ def rehearse(
                 "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, 'baseline')",
                 rows,
             )
-        replay = apply_shadow_operations(connection, operations, effective_as_of=effective_as_of)
+        replay = apply_shadow_operations(connection, verified_operations, effective_as_of=effective_as_of)
 
     applied_ids = set(replay["applied"])
     future_ids = {
         record["operation_id"]
-        for record in operations
+        for record in verified_operations
         if date.fromisoformat(record["effective_from"]) > effective_as_of
     }
     if set(replay["skipped"]) != future_ids or applied_ids & future_ids:
         raise ValueError("unexpected replay state in a fresh database")
-    all_ids = {record["operation_id"] for record in operations}
+    all_ids = {record["operation_id"] for record in verified_operations}
     if applied_ids | future_ids != all_ids:
         raise ValueError("replay did not account for every operation")
 
-    ordered_operations = sorted(operations, key=lambda row: row["operation_id"])
+    ordered_operations = sorted(verified_operations, key=lambda row: row["operation_id"])
     outcomes = [
         {
             "operation_id": record["operation_id"],

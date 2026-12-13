@@ -90,6 +90,40 @@ def test_shadow_rehearsal_rejects_missing_dependency(tmp_path):
         )
 
 
+def test_dependency_order_does_not_change_rehearsal_or_persisted_replay(tmp_path):
+    evidence = b"official evidence fixture"
+    digest = sha256(evidence).hexdigest()
+    (tmp_path / digest).write_bytes(evidence)
+    igi = _operation(digest)
+    ige = _operation(digest, kind="UPDATE_IGE", before="0", after="5")
+    description = _operation(
+        digest, kind="UPDATE_DESCRIPTION", before="Original", after="Nueva",
+        dependencies=(igi["operation_id"], ige["operation_id"]),
+    )
+    reordered = {**description, "dependencies": list(reversed(description["dependencies"]))}
+    baseline = [
+        {"code": "72091601", "field": field, "value": value, "effective_from": "2025-01-01"}
+        for field, value in (("igi", "10"), ("ige", "0"), ("description", "Original"))
+    ]
+    as_of = date(2026, 3, 1)
+    inputs = {"baseline": baseline, "evidence_dir": tmp_path, "effective_as_of": as_of}
+    assert rehearse(operations=[igi, ige, description], **inputs) == rehearse(
+        operations=[reordered, ige, igi], **inputs
+    )
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.executemany(
+            "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, NULL, 'baseline')",
+            [(row["code"], row["field"], row["value"], row["effective_from"]) for row in baseline],
+        )
+        first = apply_shadow_operations(connection, [igi, ige, reordered], effective_as_of=as_of)
+        second = apply_shadow_operations(connection, [description], effective_as_of=as_of)
+        assert len(first["applied"]) == 3
+        assert second["applied"] == []
+        assert second["skipped"] == [description["operation_id"]]
+
+
 def test_shadow_rehearsal_rejects_dependency_with_later_effective_date(tmp_path):
     evidence = b"official evidence fixture"
     digest = sha256(evidence).hexdigest()

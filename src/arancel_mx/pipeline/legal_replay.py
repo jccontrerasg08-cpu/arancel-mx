@@ -172,13 +172,17 @@ def apply_shadow_operations(
         skipped: list[str] = []
         for operation, kind, code, start, end in validated:
             operation_id = str(operation["operation_id"])
-            payload_hash = _payload_hash(operation)
+            canonical = dict(operation)
+            if "dependencies" in canonical:
+                canonical["dependencies"] = sorted(_dependencies(operation))
+            payload_hash = _payload_hash(canonical)
             existing = connection.execute(
                 "SELECT payload_sha256 FROM legal_shadow_operations WHERE operation_id = ?",
                 [operation_id],
             ).fetchone()
             if existing:
-                if existing[0] != payload_hash:
+                # Older shadow ledgers may contain the hash of the original input order.
+                if existing[0] != payload_hash and existing[0] != _payload_hash(operation):
                     raise ValueError(f"operation_id reused with different payload: {operation_id}")
                 skipped.append(operation_id)
                 continue
