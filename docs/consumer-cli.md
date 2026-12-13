@@ -26,8 +26,8 @@ arancel-mx data verify
 
 La versión del paquete y la versión del dataset son identificadores independientes.
 
-- **Versión del paquete:** la distribución de Python y la implementación de la CLI, que reporta `arancel-mx --version`. PyPI publica actualmente `0.3.6`. El checkout declara `0.3.7`; los candidatos anteriores `0.3.3`, `0.3.4` y `0.3.5` siguen sólo en TestPyPI y no son elegibles para promoverse a PyPI.
-- **Versión del dataset:** una release pública e inmutable de datos arancelarios con nombre `data-YYYY.MM.DD`. `/releases/latest` resuelve actualmente a `data-2026.08.17`.
+- **Versión del paquete.** La distribución de Python y la implementación de la CLI, que reporta `arancel-mx --version`. Las revisiones del mismo día requieren `0.3.8` o posterior. [PyPI](https://pypi.org/project/arancel-mx/)
+- **Versión del dataset.** Una release pública e inmutable con nombre `data-YYYY.MM.DD` o `data-YYYY.MM.DD.rNNNN`. [Release vigente](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)
 
 Actualizar el paquete de Python no reemplaza en silencio una versión de dataset fijada. Publicar una nueva release de datos no exige cambiar la versión del paquete.
 

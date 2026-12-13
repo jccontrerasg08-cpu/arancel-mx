@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Compatibility
+
+- The packaged CLI accepts immutable intraday dataset revisions such as `data-2026.12.13.r0001`. The package release workflow downloads and verifies a revised six-asset dataset with the installed TestPyPI wheel before production publication.
+
 ### Removed
 
 - The dynamic `/v1` API on Vercel, its weekly Neon sync cron and the `arancel_mx.operational` projection (`api/operational.py`, `api/sync_operational.py`, `scripts/promote_operational_release.py`, the `operational` extra and the `psycopg` pins), retired on 2026-11-20 ahead of the announced 2027-01-31 sunset. `/v1/meta`, `/v1/sections` and `/v1/chapters` redirect permanently to `/data/v1`; any other `/v1/...` redirects to `/documentation`; `/healthz` and `/readyz` no longer exist on Vercel. The static data API under `/data/v1` and the FastAPI server in `arancel_mx.api` are unchanged. The Neon database and the Vercel variables are no longer used and can be deleted (see `docs/operations/v1-sunset.md`).
