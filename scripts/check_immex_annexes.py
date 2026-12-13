@@ -26,7 +26,6 @@ SOURCE_FILES = {
     "sugar": "sugar.html",
 }
 FRACTION = re.compile(r"\d{4}\.\d{2}\.\d{2}")
-EXPECTED_SECTIONS = {"A": 9, "B": 237, "C": 585, "D": 75, "E": 8, "F": 10, "G": 13}
 
 
 def _clean(text: str) -> str:
@@ -117,15 +116,15 @@ def build(evidence: Mapping[str, bytes]) -> dict[str, Any]:
     annex_i = _html_rows(_html_tables(evidence["annexI"]))
     sections = _pdf_sections(evidence["annexII"])
     removals = _html_rows(_html_tables(evidence["textile"])[2:3])
-    if len(removals) != 302 or not removals.keys() <= sections["C"].keys():
-        raise ValueError("The 2024 removals do not resolve to 302 entries in Annex II, part C")
+    if not removals or not removals.keys() <= sections["C"].keys():
+        raise ValueError("The 2024 removals must resolve to entries in Annex II, part C")
     sections["C"] = {key: value for key, value in sections["C"].items() if key not in removals}
     sections["G"] = _html_rows(_html_tables(evidence["rule8"])[-2:])
     annex_ii = {code: [part, description] for part, rows in sections.items() for code, description in rows.items()}
     if (
-        len(annex_i) != 370
-        or {part: len(rows) for part, rows in sections.items()} != EXPECTED_SECTIONS
-        or len(annex_ii) != sum(EXPECTED_SECTIONS.values())
+        not annex_i
+        or not all(sections.values())
+        or len(annex_ii) != sum(map(len, sections.values()))
         or any(not item[1] for item in annex_ii.values())
     ):
         raise ValueError("Unexpected IMMEX annex coverage. Review the source tables before updating the register")

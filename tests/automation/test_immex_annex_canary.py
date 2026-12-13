@@ -37,3 +37,23 @@ def test_check_reports_drift_and_write_mode_preserves_metadata(tmp_path, monkeyp
 
     assert canary.main(["--register", str(register), "--write"]) == 0
     assert json.loads(register.read_text()) == {**original, **rebuilt}
+
+
+def test_reviewed_sources_can_add_and_remove_rows_without_a_count_change_in_code(monkeypatch):
+    # The layouts model the published Annex I, the 2024 removals and Rule 8.
+    tables = {
+        b"annexI": [[["6401.10.01", "Old."], ["6401.92.11", "New."]]],
+        b"textile": [[], [], [["6101.20.03", "Removed."]]],
+        b"rule8": [[["9802.00.26", "Rule 8."], ["9802.00.27", "Rule 8."]], []],
+    }
+    sections = {part: {f"1000000{i}": "Reviewed."} for i, part in enumerate("ABCDEF")}
+    sections["C"]["61012003"] = "Removed."
+    monkeypatch.setattr(canary, "_html_tables", tables.__getitem__)
+    monkeypatch.setattr(canary, "_pdf_sections", lambda *_args: sections)
+    evidence = {key: key.encode() for key in canary.SOURCE_FILES}
+
+    rebuilt = canary.build(evidence)
+
+    assert rebuilt["annexI"]["64019211"] == "New."
+    assert "61012003" not in rebuilt["annexII"]
+    assert rebuilt["annexII"]["98020027"] == ["G", "Rule 8."]
