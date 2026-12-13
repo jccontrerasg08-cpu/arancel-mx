@@ -194,3 +194,40 @@ def test_dependency_chain_replay_is_idempotent_when_batch_order_changes():
         "SELECT COUNT(*) FROM legal_shadow_state"
     ).fetchone()[0] == 4
     db.close()
+
+def test_dependency_can_reference_operation_committed_in_an_earlier_batch():
+    db = duckdb.connect(":memory:")
+    initialize_shadow_schema(db)
+    db.executemany(
+        "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            ["72091601", "igi", "10", date(2020, 1, 1), None, "baseline-igi"],
+            ["72091601", "ige", "0", date(2020, 1, 1), None, "baseline-ige"],
+        ],
+    )
+
+    prerequisite = op("prerequisite", start="2026-12-10")
+    dependent = {
+        **op("dependent", before="0", after="5", start="2026-12-11"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["prerequisite"],
+    }
+
+    first = apply_shadow_operations(
+        db, [prerequisite], effective_as_of=date(2026, 12, 12)
+    )
+    second = apply_shadow_operations(
+        db, [dependent], effective_as_of=date(2026, 12, 12)
+    )
+
+    assert first["applied"] == ["prerequisite"]
+    assert second["applied"] == ["dependent"]
+    assert db.execute(
+        "SELECT operation_id, effective_from FROM legal_shadow_state "
+        "WHERE operation_id IN ('prerequisite', 'dependent') ORDER BY effective_from"
+    ).fetchall() == [
+        ("prerequisite", date(2026, 12, 10)),
+        ("dependent", date(2026, 12, 11)),
+    ]
+    db.close()
+
