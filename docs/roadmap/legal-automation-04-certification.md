@@ -27,7 +27,7 @@ Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintento
 ```sh
 python -m scripts.rehearse_legal_shadow --baseline baseline.json \
   --operations operations.json --evidence-dir evidencia --as-of 2026-12-10 \
-  --reference referencia.json
+  --reference referencia.json --discovery-report dof-watch.json
 ```
 
 Las operaciones provienen del modelo `LegalOperation.to_dict()`. Cada archivo de evidencia se guarda
@@ -47,6 +47,12 @@ abiertos. El reporte incluye las huellas de ambas proyecciones, los conteos y
 las diferencias. Una referencia vacía o un desacuerdo conserva el informe y
 produce salida no exitosa. La coincidencia solo acredita el alcance de la
 referencia entregada.
+
+`--discovery-report` enlaza el inventario del watcher con el lote del ensayo.
+El resultado identifica días pendientes, notas sin título, candidatos sin
+operaciones y operaciones de notas fuera del inventario o con fecha distinta.
+Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
+el inventario proporcionado. Las notas sin título conservan su estado pendiente.
 
 La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
 5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica

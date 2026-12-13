@@ -6,6 +6,7 @@ a dataset certification, or permission to publish.
 from __future__ import annotations
 
 from collections import Counter
+from datetime import date
 import hashlib
 import json
 import re
@@ -21,6 +22,72 @@ def deterministic_fingerprint(inputs: Mapping[str, Any]) -> str:
         raise ValueError("fingerprint inputs cannot be empty")
     canonical = json.dumps(dict(inputs), ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _note_ids(values: Iterable[object]) -> list[int]:
+    identifiers: list[int] = []
+    for note in values:
+        if type(note) is not int or note <= 0:
+            raise ValueError("invalid note ID in DOF discovery coverage")
+        identifiers.append(note)
+    return identifiers
+
+
+def verify_discovery_coverage(
+    report: Mapping[str, Any], operations: Iterable[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Compare the watcher's explicit note inventory with the shadow batch."""
+    checked_days = report["days_checked"]
+    candidates = report["candidates"]
+    untitled = report["unclassified_untitled_notes"]
+    failures = report["failures"]
+    backfill = report["backfill_remaining"]
+    if (
+        not isinstance(checked_days, list)
+        or any(not isinstance(day, str) for day in checked_days)
+        or not isinstance(candidates, list)
+        or not isinstance(untitled, list)
+        or not isinstance(failures, list)
+        or not isinstance(backfill, bool)
+    ):
+        raise ValueError("invalid DOF discovery coverage report")
+    if any(not isinstance(candidate, Mapping) for candidate in candidates):
+        raise ValueError("invalid candidate in DOF discovery report")
+    days = set(checked_days)
+    if any(date.fromisoformat(day).isoformat() != day for day in days):
+        raise ValueError("invalid date in DOF discovery report")
+    if any(candidate.get("published_on") not in days for candidate in candidates):
+        raise ValueError("candidate note is outside checked DOF dates")
+    candidate_ids = _note_ids(candidate.get("cod_nota") for candidate in candidates)
+    untitled_ids = _note_ids(untitled)
+    batch = list(operations)
+    operation_ids = _note_ids(operation.get("note_id") for operation in batch)
+
+    candidates_by_id = set(candidate_ids)
+    if len(candidates_by_id) != len(candidate_ids):
+        raise ValueError("duplicate candidate note in DOF discovery report")
+    note_dates = {candidate["cod_nota"]: candidate["published_on"] for candidate in candidates}
+    date_mismatches = sorted({
+        operation["note_id"] for operation in batch
+        if operation["note_id"] in note_dates and operation["published_at"] != note_dates[operation["note_id"]]
+    })
+    missing = sorted(candidates_by_id - set(operation_ids))
+    unexpected = sorted(set(operation_ids) - candidates_by_id)
+    complete = (
+        report.get("status") == "ok" and bool(checked_days) and not failures and not backfill
+        and not untitled_ids and not missing and not unexpected and not date_mismatches
+    )
+    return {
+        "matches": complete,
+        "days_checked": sorted(days),
+        "failures": len(failures),
+        "backfill_remaining": backfill,
+        "candidate_note_ids": sorted(candidates_by_id),
+        "unclassified_untitled_notes": sorted(set(untitled_ids)),
+        "candidate_notes_without_operations": missing,
+        "operation_notes_outside_discovery": unexpected,
+        "operation_note_date_mismatches": date_mismatches,
+    }
 
 
 def verify_shadow_accounting(

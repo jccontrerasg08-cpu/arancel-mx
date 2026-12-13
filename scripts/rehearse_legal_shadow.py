@@ -12,7 +12,11 @@ from typing import Any, Sequence
 
 import duckdb
 
-from arancel_mx.certification.legal_shadow import deterministic_fingerprint, verify_shadow_accounting
+from arancel_mx.certification.legal_shadow import (
+    deterministic_fingerprint,
+    verify_discovery_coverage,
+    verify_shadow_accounting,
+)
 from arancel_mx.parsers.legal_operations import create_operation
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
@@ -32,6 +36,7 @@ def rehearse(
     evidence_dir: Path,
     effective_as_of: date,
     reference: list[dict[str, Any]] | None = None,
+    discovery_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
     verified_digests: set[str] = set()
@@ -129,6 +134,11 @@ def rehearse(
     }
     if field_report is not None:
         fingerprint_inputs["field_reconciliation"] = field_report
+    discovery_coverage = (
+        verify_discovery_coverage(discovery_report, ordered_operations) if discovery_report is not None else None
+    )
+    if discovery_coverage is not None:
+        fingerprint_inputs["discovery_coverage"] = discovery_coverage
     fingerprint = deterministic_fingerprint(fingerprint_inputs)
     report = verify_shadow_accounting(operations, outcomes, fingerprint=fingerprint)
     return {
@@ -138,6 +148,7 @@ def rehearse(
         "baseline_sha256": replay["baseline_sha256"],
         "result_sha256": replay["result_sha256"],
         **({"field_reconciliation": field_report} if field_report is not None else {}),
+        **({"discovery_coverage": discovery_coverage} if discovery_coverage is not None else {}),
     }
 
 
@@ -146,22 +157,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--operations", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independently prepared legal field intervals")
+    parser.add_argument("--discovery-report", type=Path, help="DOF watcher results for the shadow batch")
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     args = parser.parse_args(argv)
     try:
+        discovery = json.loads(args.discovery_report.read_text(encoding="utf-8")) if args.discovery_report else None
+        if args.discovery_report and not isinstance(discovery, dict):
+            raise ValueError("DOF discovery report must be a JSON object")
         report = rehearse(
             baseline=_read_records(args.baseline),
             operations=_read_records(args.operations),
             evidence_dir=args.evidence_dir,
             effective_as_of=args.as_of,
             reference=_read_records(args.reference) if args.reference is not None else None,
+            discovery_report=discovery,
         )
     except (ValueError, TypeError, KeyError, OSError, duckdb.Error) as error:
         parser.exit(1, f"shadow rehearsal failed: {error}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
-    comparison = report.get("field_reconciliation")
-    return 1 if comparison is not None and not comparison["matches"] else 0
+    return int(any(not report[key]["matches"] for key in ("field_reconciliation", "discovery_coverage") if key in report))
 
 
 if __name__ == "__main__":

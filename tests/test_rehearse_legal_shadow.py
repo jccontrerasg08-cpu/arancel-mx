@@ -213,3 +213,31 @@ def test_cli_reports_mismatched_or_empty_reference_and_fails(tmp_path, prepared_
         assert (discrepancy["kind"], discrepancy["expected"], discrepancy["observed"]) == (
             "field_value_mismatch", "15.0", "15",
         )
+
+
+def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_batch, capsys):
+    baseline, operations, _ = prepared_batch
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+    }
+    args = ["--evidence-dir", str(tmp_path), "--as-of", "2026-12-10"]
+    for name, value in {"baseline": baseline, "operations": operations, "discovery-report": discovery}.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(value), encoding="utf-8")
+        args.extend([f"--{name}", str(path)])
+    assert main(args) == 0
+    ok = json.loads(capsys.readouterr().out)
+    assert ok["discovery_coverage"]["matches"]
+    assert not ok["release_gate_passed"]
+
+    discovery["unclassified_untitled_notes"] = [2]
+    discovery["candidates"].append({"cod_nota": 3, "published_on": "2025-12-01"})
+    path.write_text(json.dumps(discovery), encoding="utf-8")
+    assert main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    coverage = report["discovery_coverage"]
+    assert not coverage["matches"]
+    assert coverage["unclassified_untitled_notes"] == [2]
+    assert coverage["candidate_notes_without_operations"] == [3]
+    assert not report["publishable"]
