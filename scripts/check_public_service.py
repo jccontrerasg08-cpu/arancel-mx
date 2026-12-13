@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 import re
@@ -18,8 +19,12 @@ _USER_AGENT = "arancel-mx-public-contract-canary/1.0"
 
 class Response(Protocol):
     status_code: int
-    headers: dict[str, str]
-    content: bytes
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
+
+    @property
+    def content(self) -> bytes: ...
 
     def json(self) -> Any: ...
 
