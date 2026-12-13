@@ -38,18 +38,21 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
     kind = str(operation["kind"])
     if kind not in _FIELD_BY_KIND:
         raise ValueError(f"unsupported operation kind for shadow replay: {kind}")
-    code = str(operation["code"]).strip()
-    if not code:
-        raise ValueError("operation code cannot be empty")
+    code = operation["code"]
+    if not isinstance(code, str) or not code.strip():
+        raise ValueError("operation code must be a non-empty string")
     start = date.fromisoformat(str(operation["effective_from"]))
     end_raw = operation["effective_to"]
-    end = date.fromisoformat(str(end_raw)) if end_raw else None
+    try:
+        end = date.fromisoformat(str(end_raw)) if end_raw is not None else None
+    except ValueError as error:
+        raise ValueError("operation effective_to must be an ISO calendar date or null") from error
     if end is not None and end <= start:
         raise ValueError("effective_to is exclusive and must be after effective_from")
     digest = str(operation["sha256"])
     if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("operation sha256 must be a lowercase 64-character digest")
-    return kind, code, start, end
+    return kind, code.strip(), start, end
 
 def _dependencies(operation: Mapping[str, Any]) -> tuple[str, ...]:
     raw = operation.get("dependencies", [])
