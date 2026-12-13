@@ -150,11 +150,29 @@ def initialize_shadow_schema(connection: Any) -> None:
     """)
 
 
+def shadow_state_sha256(connection: Any) -> str:
+    """Fingerprint the field history and replay ledger of an initialized shadow database."""
+    fields = connection.execute(
+        """
+        SELECT code, field, value, effective_from, effective_to, operation_id
+        FROM legal_shadow_state ORDER BY code, field, effective_from
+        """
+    ).fetchall()
+    ledger = connection.execute(
+        """
+        SELECT operation_id, payload_sha256, instrument_id
+        FROM legal_shadow_operations ORDER BY operation_id
+        """
+    ).fetchall()
+    return _payload_hash({"schema": 1, "fields": fields, "ledger": ledger})
+
+
 def apply_shadow_operations(
     connection: Any,
     operations: Iterable[Mapping[str, Any]],
     *,
     effective_as_of: date,
+    expected_baseline_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Apply supported field updates atomically, enforcing before-values and idempotency."""
     batch = list(operations)
@@ -170,6 +188,13 @@ def apply_shadow_operations(
     connection.execute("BEGIN TRANSACTION")
     try:
         initialize_shadow_schema(connection)
+        if expected_baseline_sha256 is not None:
+            baseline_sha256 = shadow_state_sha256(connection)
+            if baseline_sha256 != expected_baseline_sha256:
+                raise ValueError(
+                    f"shadow baseline SHA-256 mismatch: expected {expected_baseline_sha256}, "
+                    f"found {baseline_sha256}"
+                )
         validated = _dependency_order(validated, connection)
         applied: list[str] = []
         skipped: list[str] = []
@@ -240,8 +265,14 @@ def apply_shadow_operations(
                 [operation_id, payload_hash, str(operation["instrument_id"])],
             )
             applied.append(operation_id)
+        result: dict[str, Any] = {
+            "applied": applied, "skipped": skipped, "effective_as_of": effective_as_of.isoformat(),
+        }
+        if expected_baseline_sha256 is not None:
+            result["baseline_sha256"] = expected_baseline_sha256
+            result["result_sha256"] = shadow_state_sha256(connection)
         connection.execute("COMMIT")
-        return {"applied": applied, "skipped": skipped, "effective_as_of": effective_as_of.isoformat()}
+        return result
     except Exception:
         connection.execute("ROLLBACK")
         raise

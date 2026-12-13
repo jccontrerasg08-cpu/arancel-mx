@@ -2,12 +2,16 @@ from __future__ import annotations
 
 from datetime import date
 from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
 
 import duckdb
 import pytest
 
 from arancel_mx.parsers.legal_operations import create_operation
-from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema
+from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
 from scripts.rehearse_legal_shadow import rehearse
 
 
@@ -88,6 +92,80 @@ def test_shadow_rehearsal_rejects_missing_dependency(tmp_path):
             evidence_dir=tmp_path,
             effective_as_of=date(2026, 3, 1),
         )
+
+
+def test_shadow_replay_rejects_a_baseline_advanced_by_another_writer(tmp_path):
+    database = tmp_path / "shadow.duckdb"
+    operation = _operation(sha256(b"fixture").hexdigest())
+    day = date(2026, 3, 1)
+    with duckdb.connect(str(database)) as connection, duckdb.connect(str(database)) as other_writer:
+        initialize_shadow_schema(connection)
+        connection.execute("INSERT INTO legal_shadow_state VALUES ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline')")
+        baseline_sha = shadow_state_sha256(connection)
+        other_writer.execute("UPDATE legal_shadow_state SET value = '11'")
+        advanced_sha = shadow_state_sha256(other_writer)
+
+        with pytest.raises(ValueError, match="shadow baseline SHA-256 mismatch"):
+            apply_shadow_operations(connection, [operation], effective_as_of=day, expected_baseline_sha256=baseline_sha)
+
+        assert shadow_state_sha256(connection) == advanced_sha
+        assert connection.execute("SELECT count(*) FROM legal_shadow_operations").fetchone() == (0,)
+
+
+def test_shadow_replay_recovers_when_process_exits_after_uncommitted_write(tmp_path):
+    database = tmp_path / "shadow.duckdb"
+    operation = _operation(sha256(b"fixture").hexdigest())
+    with duckdb.connect(str(database)) as connection:
+        initialize_shadow_schema(connection)
+        connection.execute("INSERT INTO legal_shadow_state VALUES ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline')")
+        baseline_sha = shadow_state_sha256(connection)
+
+    worker = """
+from datetime import date
+import json
+import os
+import sys
+import duckdb
+from arancel_mx.pipeline.legal_replay import apply_shadow_operations
+
+class InterruptedConnection:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, sql, params=None):
+        result = self.connection.execute(sql, params)
+        if sql.startswith("INSERT INTO legal_shadow_operations"):
+            os._exit(73)
+        return result
+
+connection = duckdb.connect(sys.argv[1])
+apply_shadow_operations(
+    InterruptedConnection(connection), [json.loads(sys.argv[2])],
+    effective_as_of=date(2026, 3, 1), expected_baseline_sha256=sys.argv[3],
+)
+"""
+    interrupted = subprocess.run(
+        [sys.executable, "-c", worker, str(database), json.dumps(operation), baseline_sha],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert interrupted.returncode == 73, interrupted.stderr
+
+    with duckdb.connect(str(database)) as connection:
+        assert shadow_state_sha256(connection) == baseline_sha
+        assert connection.execute("SELECT count(*) FROM legal_shadow_operations").fetchone() == (0,)
+        day = date(2026, 3, 1)
+        receipt = apply_shadow_operations(
+            connection, [operation], effective_as_of=day, expected_baseline_sha256=baseline_sha,
+        )
+        assert receipt["applied"] == [operation["operation_id"]]
+        assert receipt["baseline_sha256"] == baseline_sha
+        assert receipt["result_sha256"] == shadow_state_sha256(connection) != baseline_sha
+        retry = apply_shadow_operations(
+            connection, [operation], effective_as_of=day, expected_baseline_sha256=receipt["result_sha256"],
+        )
+        assert retry["skipped"] == [operation["operation_id"]]
+        assert retry["result_sha256"] == receipt["result_sha256"]
 
 
 def test_dependency_order_does_not_change_rehearsal_or_persisted_replay(tmp_path):

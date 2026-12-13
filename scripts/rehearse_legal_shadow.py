@@ -13,7 +13,7 @@ import duckdb
 
 from arancel_mx.certification.legal_shadow import deterministic_fingerprint, verify_shadow_accounting
 from arancel_mx.parsers.legal_operations import create_operation
-from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema
+from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
 
 
 def _read_records(path: Path) -> list[dict[str, Any]]:
@@ -80,7 +80,12 @@ def rehearse(
                 "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, 'baseline')",
                 rows,
             )
-        replay = apply_shadow_operations(connection, verified_operations, effective_as_of=effective_as_of)
+        replay = apply_shadow_operations(
+            connection,
+            verified_operations,
+            effective_as_of=effective_as_of,
+            expected_baseline_sha256=shadow_state_sha256(connection),
+        )
 
     applied_ids = set(replay["applied"])
     future_ids = {
@@ -114,6 +119,8 @@ def rehearse(
         **report,
         "effective_as_of": effective_as_of.isoformat(),
         "operation_outcomes": outcomes,
+        "baseline_sha256": replay["baseline_sha256"],
+        "result_sha256": replay["result_sha256"],
     }
 
 
