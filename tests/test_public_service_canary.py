@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+from hashlib import sha256
+import json
 from pathlib import Path
+from typing import Any
 
+import pytest
+
+from scripts import check_public_service
+from scripts.check_public_service import check_public_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -10,23 +17,14 @@ def test_public_service_canary_script_is_versioned() -> None:
     assert (ROOT / "scripts" / "check_public_service.py").is_file()
 
 
-from typing import Any
-
-import pytest
-
-from scripts import check_public_service
-from scripts.check_public_service import check_public_contract
-
-
 class _Response:
     def __init__(self, payload: Any, *, content_type: str = "application/json") -> None:
-        self._payload = payload
         self.status_code = 200
         self.headers = {"Content-Type": content_type}
-        self.text = "<html>Swagger UI</html>" if content_type == "text/html" else "{}"
+        self.content = b"<html>Swagger UI</html>" if content_type == "text/html" else json.dumps(payload).encode()
 
     def json(self) -> Any:
-        return self._payload
+        return json.loads(self.content)
 
     def raise_for_status(self) -> None:
         return None
@@ -47,18 +45,12 @@ def _responses(*, record_dataset_version: str = "2026.08.17") -> dict[str, _Resp
         "level": "nico10",
         "dataset_version": record_dataset_version,
     }
-    return {
+    responses = {
         f"{base}/meta.json": _Response(
             {
                 "dataset_tag": "data-2026.08.17",
                 "dataset_version": "2026.08.17",
                 "release_verified": True,
-            }
-        ),
-        f"{base}/manifest.json": _Response(
-            {
-                "dataset_tag": "data-2026.08.17",
-                "files": {"meta.json": {}, "records/85.json": {}, "search-index.json": {}},
             }
         ),
         f"{base}/records/85.json": _Response([record]),
@@ -67,6 +59,17 @@ def _responses(*, record_dataset_version: str = "2026.08.17") -> dict[str, _Resp
         ),
         "https://example.test/v1/meta": _Response({}),
     }
+    responses[f"{base}/manifest.json"] = _Response(
+        {
+            "dataset_tag": "data-2026.08.17",
+            "files": {
+                url.removeprefix(f"{base}/"): {"sha256": sha256(response.content).hexdigest()}
+                for url, response in responses.items()
+                if url.startswith(f"{base}/")
+            },
+        }
+    )
+    return responses
 
 
 def test_public_contract_probes_only_the_static_data_api() -> None:
@@ -134,4 +137,22 @@ def test_public_contract_rejects_a_non_json_response() -> None:
     responses["https://example.test/data/v1/records/85.json"] = _Response({}, content_type="text/html")
 
     with pytest.raises(ValueError, match="application/json"):
+        check_public_contract(_Session(responses), base_url="https://example.test")
+
+
+@pytest.mark.parametrize("path", ["meta.json", "records/85.json", "search-index.json"])
+def test_public_contract_compares_raw_response_bytes(path: str) -> None:
+    responses = _responses()
+    responses[f"https://example.test/data/v1/{path}"].content += b"\n"
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        check_public_contract(_Session(responses), base_url="https://example.test")
+
+
+def test_public_contract_requires_a_digest_for_each_sampled_file() -> None:
+    responses = _responses()
+    manifest_url = "https://example.test/data/v1/manifest.json"
+    manifest = responses[manifest_url].json()
+    del manifest["files"]["search-index.json"]
+    responses[manifest_url] = _Response(manifest)
+    with pytest.raises(ValueError, match="must declare SHA-256 for /data/v1/search-index.json"):
         check_public_contract(_Session(responses), base_url="https://example.test")
