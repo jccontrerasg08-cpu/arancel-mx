@@ -76,13 +76,13 @@ def test_operation_id_payload_collision_is_rejected():
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("operation_id", "   "), ("instrument_id", "")],
+    [("operation_id", "   "), ("instrument_id", ""), ("operation_id", " op-1"), ("instrument_id", "official-fixture-2026-001 ")],
 )
 def test_replay_rejects_blank_identity_fields_before_mutation(field, value):
     db = connection()
     operation = {**op(), field: value}
 
-    with pytest.raises(ValueError, match=f"operation {field} must be a non-empty string"):
+    with pytest.raises(ValueError, match=f"operation {field} must be a non-empty canonical string"):
         apply_shadow_operations(db, [operation], effective_as_of=date(2026, 12, 10))
 
     assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
