@@ -30,6 +30,12 @@ El resumen conserva la versión anterior y un diff determinista por `dataset_key
 
 Este mecanismo no escribe datos si falta evidencia requerida o si la reconciliación legal no es publicable. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; por ello, el historial describe cambios de fuentes que llegaron a una release certificada, no cada sondeo técnico.
 
+## Anexos IMMEX en las fichas
+
+El canario diario de anexos reconstruye las listas IMMEX a partir de los documentos oficiales y compara cada fila con `frontend/src/immex-annexes.json`. La vigilancia del DOF y de SNICE identifica nuevas publicaciones para revisión. Un cambio de SHA-256, una diferencia de filas o una fuente inaccesible aparece en GitHub Actions. El canario funciona en modo de lectura.
+
+Para reproducir la verificación local, ejecuta `python -m scripts.check_immex_annexes` con las dependencias de mantenimiento. La opción `--sources-dir` acepta las copias `annexI.html`, `annexII.pdf`, `textile.html`, `rule8.html` y `sugar.html`. Una vez revisadas las fuentes y el alcance, `--write` regenera los datos con el registro de fuentes aprobado. Incluye en el PR el diff de fracciones y los archivos de `npm run build:frontend`.
+
 ## Revisión diaria
 
 El workflow **Official data pipeline** (`.github/workflows/official-data-pipeline.yml`) corre todos los días a las 06:05, 11:17, 17:47 y 00:30 UTC (cron `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *`, [decisión 0002](decisions/0002-arquitectura-github-primero.md)). Cada ejecución hace dos revisiones independientes:

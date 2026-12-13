@@ -42,6 +42,8 @@ _RELEVANT_TITLE = re.compile(
     r"|\bprosec\b"
     r"|industria manufacturera, maquiladora"
     r"|\bimmex\b"
+    r"|ventanilla unica de tramites de comercio exterior"
+    r"|reglas y criterios de caracter general en materia de comercio exterior"
     r"|regla octava"
     r"|canasta basica"
     r"|tratado de libre comercio"

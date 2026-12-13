@@ -50,6 +50,8 @@ def test_tariff_candidates_keep_only_the_tarifa_decree() -> None:
         "Acuerdo por el que se da a conocer la Decisión No. 129 de la Comisión Administradora del Tratado de Libre Comercio entre los Estados Unidos Mexicanos y la República de Colombia",
         "DECRETO por el que se establecen diversos Programas de Promoción Sectorial",
         "ACUERDO por el que se dan a conocer los cupos para importar azúcar",
+        "Decreto por el que se habilita la Ventanilla Única de Trámites de Comercio Exterior",
+        "Acuerdo que modifica el diverso por el que la Secretaría de Economía emite reglas y criterios de carácter general en materia de comercio exterior",
     ],
 )
 def test_relevant_titles(title: str) -> None:

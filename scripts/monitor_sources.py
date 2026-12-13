@@ -20,6 +20,7 @@ def official_pages(year: int) -> dict[str, str]:
              ("diputados_ligie", "ligie", "nico", "national_notes")}
     pages["sat_rgce"] = f"https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce{year}.html"
     pages["economia"] = "https://www.snice.gob.mx/cs/avi/snice/home.html"
+    pages["immex"] = "https://www.snice.gob.mx/cs/avi/snice/progfom.immex.normatividad.html"
     return pages
 
 
