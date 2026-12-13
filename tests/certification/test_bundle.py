@@ -219,7 +219,7 @@ def _capture() -> list[dict[str, object]]:
     return rows
 
 
-def _bundle(tmp_path: Path) -> Path:
+def _bundle(tmp_path: Path, *, nom_annex: dict[str, object] | None = None, with_nom: bool = False) -> Path:
     warehouse = init_tariff_db(tmp_path / "warehouse.duckdb")
     classifications = [
         _classification("hs2", "01", "Animales vivos"),
@@ -244,13 +244,25 @@ def _bundle(tmp_path: Path) -> Path:
             "source_document_id": SOURCE_DOCUMENT_ID,
         }
     ]
+    metadata = _release_metadata()
+    if nom_annex is not None:
+        metadata["nom_annex"] = nom_annex
+    nom_requirements = [
+        {
+            "fraction8": "01012101", "numeral": 1,
+            "numeral_meaning": "imports_subject_to_noms", "nom": nom,
+            "annex_page": 1,
+            "source_document_id": SOURCE_DOCUMENT_ID,
+        }
+        for nom in ("NOM-001-TEST-2026", "NOM-002-TEST-2026")
+    ] if with_nom else []
     release_meta = {
         "dataset_version": "2026.08.10",
         "schema_version": "2",
         "ligie_version": "LIGIE-2022",
         "effective_as_of": date(2026, 8, 10),
         "generated_at": datetime(2026, 8, 10, 20, 35, 47),
-        "release_metadata": _release_metadata(),
+        "release_metadata": metadata,
     }
     with connect(warehouse) as connection:
         materialize_arancel(
@@ -259,6 +271,7 @@ def _bundle(tmp_path: Path) -> Path:
             classifications,
             rates,
             release_meta,
+            nom_requirements=nom_requirements,
         )
 
     release = tmp_path / "release"
@@ -332,6 +345,31 @@ def test_certify_bundle_accepts_verified_cross_format_bundle(tmp_path: Path):
         "csv_json_equivalence",
         "duckdb_csv_equivalence",
     }
+
+
+@pytest.mark.parametrize("status", ["available", "carried_forward", "unavailable"])
+def test_new_publication_certifies_nom_counts(tmp_path: Path, status: str):
+    with_nom = status != "unavailable"
+    annex = {"status": status, "rows": 2, "requirements": 2, "fractions": 1} if with_nom else {"status": status}
+    release = _bundle(tmp_path, nom_annex=annex, with_nom=with_nom)
+
+    assert "nom_annex_counts" in certify_bundle(release, require_nom_counts=True).checks
+
+
+@pytest.mark.parametrize(("override", "error"), [
+    ({"rows": 1}, r"nom_annex\.rows mismatch"),
+    ({"requirements": 1}, r"nom_annex\.requirements mismatch"),
+    ({"fractions": 2}, r"nom_annex\.fractions mismatch"),
+    ({"fractions": True}, r"nom_annex\.fractions mismatch"),
+    ({"status": "unavailable"}, "unavailable but DuckDB contains 2 rows"),
+])
+def test_new_publication_rejects_misleading_nom_metadata(tmp_path: Path, override: dict[str, object], error: str):
+    annex = {"status": "available", "rows": 2, "requirements": 2, "fractions": 1, **override}
+    release = _bundle(tmp_path, nom_annex=annex, with_nom=True)
+
+    assert "nom_annex_counts" not in certify_bundle(release).checks
+    with pytest.raises(ValueError, match=error):
+        certify_bundle(release, require_nom_counts=True)
 
 
 def test_certify_bundle_rejects_missing_legal_ledger_role(tmp_path: Path):

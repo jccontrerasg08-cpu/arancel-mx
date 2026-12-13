@@ -365,11 +365,38 @@ def _certify_csv_json(release_dir: Path, manifest: dict[str, Any]) -> int:
     return len(csv_rows)
 
 
-def certify_bundle(release_dir: Path) -> CertificationReport:
-    """Certify hashes, archived evidence, provenance, DuckDB, and CSV/JSON equivalence."""
+def _certify_nom_counts(database: Path, manifest: dict[str, Any]) -> None:
+    annex = manifest.get("nom_annex")
+    if not isinstance(annex, dict) or annex.get("status") not in (
+        "available", "carried_forward", "unavailable",
+    ):
+        raise ValueError("missing or invalid manifest.nom_annex status")
+    with connect(database, read_only=True) as connection:
+        counts = connection.execute(
+            "SELECT COUNT(*), COUNT(DISTINCT fraction8) FROM nom_requirement"
+        ).fetchone()
+    if counts is None:
+        raise ValueError("DuckDB NOM counts query returned no row")
+    rows, fractions = counts
+    unavailable = annex["status"] == "unavailable"
+    if unavailable and rows:
+        raise ValueError(f"manifest.nom_annex is unavailable but DuckDB contains {rows} rows")
+    for field, actual in (("rows", rows), ("requirements", rows), ("fractions", fractions)):
+        if unavailable and field not in annex:
+            continue
+        declared = annex.get(field)
+        if type(declared) is not int or declared != actual:
+            raise ValueError(f"manifest.nom_annex.{field} mismatch: manifest={declared!r} DuckDB={actual}")
+
+
+def certify_bundle(release_dir: Path, *, require_nom_counts: bool = False) -> CertificationReport:
+    """Certify a release. New official publications also require matching NOM counts."""
     release_dir = Path(release_dir).resolve()
     manifest = verify_publication_bundle(release_dir)
-    duckdb_checks = certify_duckdb(release_dir / "arancel_mx.duckdb", manifest)
+    database = release_dir / "arancel_mx.duckdb"
+    duckdb_checks = certify_duckdb(database, manifest)
+    if require_nom_counts:
+        _certify_nom_counts(database, manifest)
     captured, _members = _read_source_archive(release_dir)
     _certify_source_provenance(manifest, captured)
     row_count = _certify_csv_json(release_dir, manifest)
@@ -377,6 +404,7 @@ def certify_bundle(release_dir: Path) -> CertificationReport:
         checks=(
             "publication_bundle",
             *duckdb_checks,
+            *(("nom_annex_counts",) if require_nom_counts else ()),
             "source_archive",
             "source_provenance",
             "required_source_roles",
