@@ -33,6 +33,7 @@ jobs:
           cache-dependency-path: requirements/production-build.txt
 
       - name: Install runtime package without extras
+        id: install-runtime
         run: |
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
@@ -49,4 +50,6 @@ jobs:
         run: arancel-mx wco cite 01
 
       - name: Check deployed public contract
+        # The live site can still be checked when GitHub release discovery fails.
+        if: "!cancelled() && steps.install-runtime.outcome == 'success'"
         run: python scripts/check_public_service.py --timeout 20

@@ -4,15 +4,15 @@ Este documento es el contrato de mantenimiento para publicar `arancel-mx` en Tes
 
 ## Estado de las versiones
 
-`arancel-mx==0.3.6` está publicado en PyPI. El checkout declara `project.version` `0.3.7`; esa versión no está en PyPI hasta que `pkg-v0.3.7` pase TestPyPI y la matriz de sistemas operativos y versiones de Python. `0.3.3`, `0.3.4` y `0.3.5` existen sólo en TestPyPI y no deben promoverse ni reconstruirse con las mismas versiones:
+`arancel-mx==0.3.7` está publicado en PyPI. El checkout prepara `0.3.8` para consumir las revisiones intradía. Una versión candidata no está en PyPI hasta superar las pruebas de TestPyPI y recibir la aprobación del entorno `pypi`. El tag de este candidato es `pkg-v0.3.8`. `0.3.3`, `0.3.4` y `0.3.5` existen sólo en TestPyPI y no deben promoverse ni reconstruirse con las mismas versiones:
 
 - `0.3.3` falló porque el workflow anterior interpretaba `$GITHUB_WORKSPACE` con PowerShell;
 - `0.3.4` no podía imprimir una flecha Unicode en la ayuda de la CLI con CP1252;
 - `0.3.5` se certificó antes de que se integraran en main cambios posteriores de assets del Central Hub y de la API.
 
-La versión `0.3.7` alinea el sitio estático del paquete con la reconstrucción de la fuente del frontend integrada después de `pkg-v0.3.6`.
+La certificación de `0.3.8` comprueba que el paquete instalado desde TestPyPI descarga y verifica los seis archivos de una revisión oficial inmutable.
 
-El dataset no se empaqueta en el wheel ni en el sdist. Los datos arancelarios publicados permanecen en GitHub Releases inmutables con nombre `data-YYYY.MM.DD`.
+El dataset no se empaqueta en el wheel ni en el sdist. Los datos arancelarios publicados permanecen en GitHub Releases inmutables con nombre `data-YYYY.MM.DD` o `data-YYYY.MM.DD.rNNNN` para las revisiones del mismo día.
 
 Quien mantenga el repositorio y necesite el pipeline de ETL y parsing puede instalar el extra opcional:
 
@@ -22,7 +22,7 @@ pip install "arancel-mx[maintainer]"
 
 ## Versiones del paquete y de los datos son independientes
 
-La distribución de Python usa versiones de paquete PEP 440, como `0.3.6` (PyPI) y `0.3.7` (en el árbol). Los datasets arancelarios usan tags de fecha inmutables, como `data-2026.08.17` (el actual `/releases/latest`). La descripción larga de la página del proyecto en PyPI sigue siendo la de la subida de `0.3.6` hasta que `pkg-v0.3.7` complete sus compuertas de release.
+La distribución de Python usa versiones PEP 440. Los datasets arancelarios usan tags de fecha inmutables, como `data-2026.12.13.r0001`. La versión vigente del dataset se puede consultar en [GitHub Releases](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest) y la del paquete en [PyPI](https://pypi.org/project/arancel-mx/).
 
 Un cambio en el paquete no crea un dataset arancelario nuevo. Un dataset arancelario nuevo no exige reconstruir el wheel de Python.
 
@@ -70,7 +70,7 @@ Una versión del paquete no se considera lista sólo porque `python -m build` te
 8. aprobación manual del environment `pypi`;
 9. instalación desde PyPI después de publicar.
 
-Trusted Publishing subió `arancel-mx==0.2.0` el 2026-08-12. La matriz externa completa de sistemas operativos y versiones de Python del diseño del 2026-08-11 no fue una compuerta bloqueante para esa subida. `0.3.7` trata Ubuntu/Windows/macOS × CPython 3.11, 3.12 y 3.13 como una compuerta de publicación bloqueante después de TestPyPI (`external-certification-matrix` en `publish-python-package.yml`). No se afirma compatibilidad con CPython 3.14 ni con otros modos de instalación (pipx/uv).
+Trusted Publishing subió `arancel-mx==0.2.0` el 2026-08-12. La publicación actual exige la matriz Ubuntu/Windows/macOS × CPython 3.11, 3.12 y 3.13 después de TestPyPI (`external-certification-matrix` en `publish-python-package.yml`). La comprobación de una revisión de datos se realiza en Ubuntu con CPython 3.11.
 
 ## Relacionado
 

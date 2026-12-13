@@ -111,6 +111,8 @@ Las tres capas responden preguntas diferentes:
 
 La artifact attestation **is not a legal signature** sobre los documentos oficiales mexicanos. No sustituye evidencia DOF/Diputados, la procedencia de las fuentes ni la reconciliación legal bloqueante del repositorio.
 
+El canario público compara los bytes que sirve `/data/v1` para `meta.json`, `records/85.json` y `search-index.json` con sus SHA-256 en el manifiesto estático de la misma versión. El diagnóstico identifica el archivo afectado y las huellas esperada y observada. La comprobación del sitio se ejecuta aunque falle la verificación de la release en GitHub. Cualquiera de los dos fallos deja el canario en rojo.
+
 ## 8. Publicación automática e immutable release
 
 El job `publish` sólo puede ejecutarse cuando:

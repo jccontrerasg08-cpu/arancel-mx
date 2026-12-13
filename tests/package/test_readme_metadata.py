@@ -44,7 +44,7 @@ def test_package_release_doc_explains_lightweight_install_and_python_api() -> No
     assert 'pip install "arancel-mx[maintainer]"' in document
     assert "data-YYYY.MM.DD" in document
     assert "el dataset no se empaqueta" in document.lower()
-    assert "pkg-v0.3.7" in document
+    assert "pkg-v0.3.8" in document
     assert "[`docs/consumer-cli.md`](consumer-cli.md)" in document
     assert "[`docs/external-consumption.md`](external-consumption.md)" in document
     assert "[`docs/release-process.md`](release-process.md)" in document
@@ -76,7 +76,7 @@ def test_package_release_doc_is_the_source_of_truth_for_pypi_status() -> None:
     lowered = document.lower()
     assert "arancel-mx==0.2.0" in document
     assert "publicado en pypi" in lowered
-    assert "0.3.7" in document
+    assert "0.3.8" in document
     assert "no está en pypi" in lowered
 
     for readme in (_read("README.md"), _read("README.en.md")):
@@ -101,7 +101,7 @@ def test_package_release_doc_describes_020_as_published() -> None:
     assert "no debe afirmar que el candidato ya se publicó" not in lowered
     assert "0.2.0" in document
     assert "publicado" in lowered
-    assert "0.3.7" in document
+    assert "0.3.8" in document
     assert "matriz" in lowered
     assert "certificado para producción" not in lowered
 
