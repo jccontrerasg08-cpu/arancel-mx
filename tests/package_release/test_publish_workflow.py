@@ -173,6 +173,10 @@ def test_production_publish_requires_the_os_python_matrix(workflow_text: str) ->
     assert "arancel-mx doctor" not in matrix_job
     assert "${EXPECTED_VERSION}" not in matrix_job
     assert "os.environ['EXPECTED_VERSION']" in matrix_job
+    assert "Verify a revised official dataset with the installed package" in matrix_job
+    assert "ARANCEL_MX_DATASET: data-2026.12.13.r0001" in matrix_job
+    assert "python -m arancel_mx data download" in matrix_job
+    assert "python -m arancel_mx data verify --bundle" in matrix_job
     build = jobs["build-once"]
     assert "python -m build" in build
     assert "EXPECTED_VERSION: ${{ needs.validate-tag.outputs.version }}" in build
