@@ -74,6 +74,23 @@ def test_operation_id_payload_collision_is_rejected():
         apply_shadow_operations(db, [op(after="16")], effective_as_of=date(2026, 12, 10))
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("operation_id", "   "), ("instrument_id", "")],
+)
+def test_replay_rejects_blank_identity_fields_before_mutation(field, value):
+    db = connection()
+    operation = {**op(), field: value}
+
+    with pytest.raises(ValueError, match=f"operation {field} must be a non-empty string"):
+        apply_shadow_operations(db, [operation], effective_as_of=date(2026, 12, 10))
+
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_state WHERE effective_to IS NOT NULL"
+    ).fetchone()[0] == 0
+
+
 def test_unsupported_kind_and_duplicate_ids_fail_before_transaction():
     db = connection()
     with pytest.raises(ValueError, match="unsupported operation kind"):
