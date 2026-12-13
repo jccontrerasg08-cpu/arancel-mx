@@ -512,6 +512,31 @@ test('shows the prior permit alongside the automotive fraction exemption', async
   await expect(permit.getByRole('link')).toHaveAttribute('href', /codigo=5802465/);
 });
 
+test('shows IMMEX annex evidence on matching fractions and their NICO', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '64011001', description: 'Calzado con puntera metálica de protección.' },
+    { code: '6401100100', description: 'Calzado con puntera metálica de protección.', level: 'nico10', parent_code: '64011001' },
+    { code: '17011205', description: 'De remolacha.' },
+    { code: '71129102', description: 'De oro o de chapado de oro.' },
+  ]);
+  const guide = page.getByRole('region', { name: 'Anexos IMMEX' });
+
+  await page.goto('/app/record/6401100100');
+  await expect(guide).toContainText('6401.10.01');
+  await expect(guide.getByRole('heading', { name: /Anexo I · Mercancía excluida/ })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Reforma del Anexo I en el DOF' })).toHaveAttribute('href', /\/5766797$/);
+
+  await page.goto('/app/record/17011205');
+  await expect(guide.getByRole('heading', { name: /Anexo I · Restricción con excepción/ })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: /Anexo II · Apartado A/ })).toBeVisible();
+  await expect(guide).toContainText('programa de reexportación de azúcar');
+
+  await page.goto('/app/record/71129102');
+  await expect(guide.getByRole('heading', { name: /Anexo II · Apartado E/ })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: /Anexo I · / })).toHaveCount(0);
+  await expect(guide.getByRole('link', { name: 'Guía IMMEX e IMMEX 4.0' })).toHaveAttribute('href', '/wiki#immex');
+});
+
 test('shows the National Notes of the chapter and flags the ones that cite the heading', async ({ page }) => {
   await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: 'Ex.' }]);
   await page.route('**/data/v1/sections.json', (route) => route.fulfill({ json: [{ numeral: 'XVI', title: 'Máquinas y aparatos', chapter_from: '84', chapter_to: '85' }] }));

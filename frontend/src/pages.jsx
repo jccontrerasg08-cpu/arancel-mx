@@ -31,6 +31,7 @@ import { createStaticApi } from './static-api.js';
 
 const REPOSITORY = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 const RECORDS_KEY = 'arancel-mx-research-records';
+const ImmexAnnexSection = lazy(() => import('./immex-annex-section.jsx'));
 
 // Same-origin static data tree: GitHub Pages behind a Vercel rewrite in
 // production, the FastAPI app's /data/v1 route locally (decision 0002).
@@ -404,6 +405,9 @@ export function RecordPage() {
       <p>{priorPermit.text}</p>
       <External href={AUTOMOTIVE_PRIOR_PERMIT.url}>{priorPermit.source}</External>
     </section>}
+    {!state.fallback && hasSupportedEstimateCode && <Suspense fallback={null}>
+      <ImmexAnnexSection code={normalizedRecordCode} language={language} />
+    </Suspense>}
     {nicoChildren && <section id="record-nico" aria-labelledby="record-nico-title">
       <h2 id="record-nico-title">{localize(language, 'NICO en este corte', 'NICO in this release')}</h2>
       {nicoChildren.length ? <ul className="sibling-list nico-children">
@@ -551,6 +555,7 @@ function ImmexGuide() {
     </ul>
     <p><External href={presentation}>Presentación de la Secretaría de Economía (copia en Miura)</External></p>
     <p>La ficha arancelaria muestra la fracción, el NICO y las tasas generales. Para una operación IMMEX, coteja esos datos con el programa autorizado, el régimen, el origen y las reglas aplicables. <Link to="/app">Consultar fracción y NICO</Link></p>
+    <p>Fichas con evidencia de los anexos. <Link to="/app/record/64011001">Calzado de protección</Link> · <Link to="/app/record/17011205">Azúcar de remolacha</Link> · <Link to="/app/record/71129102">Desechos de oro</Link></p>
   </section>;
 }
 
