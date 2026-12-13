@@ -148,6 +148,13 @@ def initialize_shadow_schema(connection: Any) -> None:
             instrument_id VARCHAR NOT NULL
         )
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS legal_shadow_checkpoint (
+            singleton BOOLEAN PRIMARY KEY CHECK (singleton),
+            generation BIGINT NOT NULL
+        )
+    """)
+    connection.execute("INSERT INTO legal_shadow_checkpoint VALUES (TRUE, 0) ON CONFLICT DO NOTHING")
 
 
 def shadow_state_sha256(connection: Any) -> str:
@@ -188,6 +195,9 @@ def apply_shadow_operations(
     connection.execute("BEGIN TRANSACTION")
     try:
         initialize_shadow_schema(connection)
+        # DuckDB treats overlapping updates to this row as a write conflict,
+        # even when the replay batches would modify different tariff fields.
+        connection.execute("UPDATE legal_shadow_checkpoint SET generation = generation + 1")
         if expected_baseline_sha256 is not None:
             baseline_sha256 = shadow_state_sha256(connection)
             if baseline_sha256 != expected_baseline_sha256:
