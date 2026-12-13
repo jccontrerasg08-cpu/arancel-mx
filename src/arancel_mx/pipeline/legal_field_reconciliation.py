@@ -26,9 +26,8 @@ class FieldReconciliation:
     discrepancies: tuple[FieldDiscrepancy, ...]
 
     @property
-    def publishable(self) -> bool:
-        # An empty projection is not evidence of a complete comparison.
-        # Clean comparison is not legal review or release authorization.
+    def matches(self) -> bool:
+        """Whether two non-empty projections match; this is not release authorization."""
         return self.expected_rows > 0 and not self.discrepancies
 
     @property
