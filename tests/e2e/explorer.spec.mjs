@@ -315,7 +315,13 @@ test('links the IMMEX guide and labels announced measures separately', async ({ 
   await expect(guide.getByRole('link', { name: 'Decreto de la Ventanilla Única' })).toHaveAttribute('href', /\/5786598$/);
   await expect(guide.getByRole('link', { name: 'Consultar fracción y NICO' })).toHaveAttribute('href', '/app');
   await page.reload();
-  await expect(guide.getByRole('heading', { name: 'IMMEX e IMMEX 4.0' })).toBeInViewport();
+  const heading = guide.getByRole('heading', { name: 'IMMEX e IMMEX 4.0' });
+  await expect(heading).toBeInViewport();
+  await expect.poll(async () => {
+    const header = await page.locator('.site-header').boundingBox();
+    const title = await heading.boundingBox();
+    return Boolean(header && title && title.y >= header.y + header.height);
+  }).toBe(true);
 });
 
 test('serves the homepage-aligned verified explorer', async ({ page }) => {
