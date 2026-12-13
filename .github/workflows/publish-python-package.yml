@@ -168,6 +168,17 @@ jobs:
           python -c "import arancel_mx, os; assert arancel_mx.__version__ == os.environ['EXPECTED_VERSION']"
           python -m arancel_mx --help
 
+      - name: Verify a revised official dataset with the installed package
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        working-directory: ${{ runner.temp }}
+        env:
+          ARANCEL_MX_DATASET: data-2026.12.13.r0001
+          ARANCEL_MX_CACHE_DIR: ${{ runner.temp }}/arancel-mx-package-certification
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m arancel_mx data download
+          python -m arancel_mx data verify --bundle
+
   publish-pypi:
     needs: [validate-tag, build-once, publish-testpypi, external-certification-matrix]
     if: needs.validate-tag.outputs.production_eligible == 'true'

@@ -68,8 +68,11 @@ def test_canary_actions_are_pinned_to_full_commit_shas() -> None:
 def test_canary_checks_the_deployed_public_contract_read_only() -> None:
     workflow = _workflow()
 
-    assert "Check deployed public contract" in workflow
-    assert "python scripts/check_public_service.py --timeout 20" in workflow
+    assert "      - name: Install runtime package without extras\n        id: install-runtime" in workflow
+    assert (
+        '        if: "!cancelled() && steps.install-runtime.outcome == \'success\'"\n'
+        "        run: python scripts/check_public_service.py --timeout 20"
+    ) in workflow.split("      - name: Check deployed public contract\n", 1)[1]
     assert workflow.index("arancel-mx data verify --bundle") < workflow.index(
         "python scripts/check_public_service.py --timeout 20"
     )

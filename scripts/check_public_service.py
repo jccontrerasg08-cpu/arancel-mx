@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from dataclasses import dataclass
+from hashlib import sha256
+import re
 from time import monotonic
 from typing import Any, Callable, Protocol
 
@@ -16,8 +19,12 @@ _USER_AGENT = "arancel-mx-public-contract-canary/1.0"
 
 class Response(Protocol):
     status_code: int
-    headers: dict[str, str]
-    text: str
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
+
+    @property
+    def content(self) -> bytes: ...
 
     def json(self) -> Any: ...
 
@@ -65,13 +72,25 @@ def _endpoint(base_url: str, path: str) -> str:
     return f"{base_url.rstrip('/')}{path}"
 
 
-def _json_response(session: Session, base_url: str, path: str, *, timeout: float) -> Any:
+def _json_response(session: Session, base_url: str, path: str, *, timeout: float) -> Response:
     response = session.get(_endpoint(base_url, path), timeout=timeout)
     response.raise_for_status()
     content_type = response.headers.get("Content-Type", "").casefold()
     if "application/json" not in content_type:
         raise ValueError(f"{path} must return application/json")
-    return response.json()
+    return response
+
+
+def _require_manifest_digest(files: dict[str, Any], path: str, response: Response) -> None:
+    entry = files.get(path.removeprefix(f"{DATA_PREFIX}/"))
+    expected = entry.get("sha256") if isinstance(entry, dict) else None
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError(f"{_MANIFEST_PATH} must declare SHA-256 for {path}")
+    actual = sha256(response.content).hexdigest()
+    if actual != expected:
+        raise ValueError(
+            f"{path} SHA-256 mismatch against {_MANIFEST_PATH} (expected {expected}, got {actual})"
+        )
 
 
 def _require_object(payload: object, path: str) -> dict[str, Any]:
@@ -95,25 +114,27 @@ def check_public_contract(
 ) -> PublicContractResult:
     """Verify the static data API files that the public site serves under /data/v1."""
 
-    meta = _require_object(
-        _json_response(session, base_url, _META_PATH, timeout=timeout), _META_PATH
-    )
+    meta_response = _json_response(session, base_url, _META_PATH, timeout=timeout)
+    meta = _require_object(meta_response.json(), _META_PATH)
     dataset_tag = _require_text(meta, "dataset_tag", _META_PATH)
     dataset_version = _require_text(meta, "dataset_version", _META_PATH)
     if meta.get("release_verified") is not True:
         raise ValueError(f"{_META_PATH} must declare a verified release")
 
     manifest = _require_object(
-        _json_response(session, base_url, _MANIFEST_PATH, timeout=timeout),
+        _json_response(session, base_url, _MANIFEST_PATH, timeout=timeout).json(),
         _MANIFEST_PATH,
     )
     if manifest.get("dataset_tag") != dataset_tag:
         raise ValueError(f"{_MANIFEST_PATH} dataset_tag must match {_META_PATH}")
     files = manifest.get("files")
-    if not isinstance(files, dict) or "records/85.json" not in files:
-        raise ValueError(f"{_MANIFEST_PATH} must list every static file")
+    if not isinstance(files, dict):
+        raise ValueError(f"{_MANIFEST_PATH} must declare files")
+    _require_manifest_digest(files, _META_PATH, meta_response)
 
-    records = _json_response(session, base_url, _RECORDS_PATH, timeout=timeout)
+    records_response = _json_response(session, base_url, _RECORDS_PATH, timeout=timeout)
+    _require_manifest_digest(files, _RECORDS_PATH, records_response)
+    records = records_response.json()
     if not isinstance(records, list) or not records:
         raise ValueError(f"{_RECORDS_PATH} must return a non-empty array")
     for record in records:
@@ -122,10 +143,9 @@ def check_public_contract(
         if record.get("dataset_version", dataset_version) != dataset_version:
             raise ValueError(f"{_RECORDS_PATH} dataset_version must match {_META_PATH}")
 
-    search_index = _require_object(
-        _json_response(session, base_url, _SEARCH_INDEX_PATH, timeout=timeout),
-        _SEARCH_INDEX_PATH,
-    )
+    index_response = _json_response(session, base_url, _SEARCH_INDEX_PATH, timeout=timeout)
+    _require_manifest_digest(files, _SEARCH_INDEX_PATH, index_response)
+    search_index = _require_object(index_response.json(), _SEARCH_INDEX_PATH)
     entries = search_index.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError(f"{_SEARCH_INDEX_PATH} must contain retrieve-only entries")

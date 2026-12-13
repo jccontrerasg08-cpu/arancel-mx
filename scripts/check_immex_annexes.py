@@ -32,26 +32,37 @@ def _clean(text: str) -> str:
     return " ".join(text.split())
 
 
-def _source_bytes(sources: Mapping[str, Any], directory: Path | None) -> dict[str, bytes]:
+def _check_sources(
+    sources: Mapping[str, Any], directory: Path | None
+) -> tuple[dict[str, bytes], dict[str, dict[str, str]]]:
     if sources.keys() != SOURCE_FILES.keys():
         raise ValueError("IMMEX register must name all five reviewed sources")
     evidence: dict[str, bytes] = {}
+    checks: dict[str, dict[str, str]] = {}
     with build_official_session() as session:
         for key, filename in SOURCE_FILES.items():
             source = sources[key]
             media = "application/pdf" if filename.endswith(".pdf") else "text/html"
-            payload = (
-                (directory / filename).read_bytes()
-                if directory is not None
-                else fetch_official_document(
-                    session, source["url"], HOSTS, (media,), timeout_s=18, max_bytes=10_000_000
-                ).content
-            )
+            result = checks[key] = {"url": source["url"], "expected_sha256": source["sha256"]}
+            try:
+                payload = (
+                    (directory / filename).read_bytes()
+                    if directory is not None
+                    else fetch_official_document(
+                        session, source["url"], HOSTS, (media,), timeout_s=18, max_bytes=10_000_000
+                    ).content
+                )
+            except (OSError, ValueError) as error:
+                result.update(status="unavailable", error=str(error))
+                continue
             actual = sha256(payload).hexdigest()
+            result["actual_sha256"] = actual
             if actual != source["sha256"]:
-                raise ValueError(f"{key}: official source SHA-256 changed ({actual}). Review {source['url']}")
+                result.update(status="sha256_mismatch", error=f"official source SHA-256 changed ({actual})")
+                continue
+            result["status"] = "verified"
             evidence[key] = payload
-    return evidence
+    return evidence, checks
 
 
 def _html_tables(document: bytes) -> list[list[list[str]]]:
@@ -131,7 +142,7 @@ def build(evidence: Mapping[str, bytes]) -> dict[str, Any]:
     return {"annexI": annex_i, "annexII": annex_ii}
 
 
-def differences(existing: Mapping[str, Any], rebuilt: Mapping[str, Any]) -> list[str]:
+def differences(existing: Mapping[str, Any], rebuilt: Mapping[str, Any]) -> list[dict[str, Any]]:
     changes = []
     for annex, rows in rebuilt.items():
         previous = existing[annex]
@@ -139,7 +150,9 @@ def differences(existing: Mapping[str, Any], rebuilt: Mapping[str, Any]) -> list
             if previous.get(code) == rows.get(code):
                 continue
             action = "added" if code not in previous else "removed" if code not in rows else "changed"
-            changes.append(f"{annex} {code} {action}")
+            changes.append(
+                {"annex": annex, "code": code, "action": action, "before": previous.get(code), "after": rows.get(code)}
+            )
     return changes
 
 
@@ -152,10 +165,14 @@ def _write_register(path: Path, register: Mapping[str, Any]) -> None:
     for key in ("sources", "annexI", "annexII"):
         members = ",\n".join(f"    {encode(code)}: {encode(row)}" for code, row in register[key].items())
         blocks.append(f"  {encode(key)}: {{\n{members}\n  }}")
+    _write_text(path, "{\n" + ",\n".join(blocks) + "\n}\n")
+
+
+def _write_text(path: Path, content: str) -> None:
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
         temporary = Path(handle.name)
         try:
-            handle.write("{\n" + ",\n".join(blocks) + "\n}\n")
+            handle.write(content)
             handle.close()
             temporary.replace(path)
         finally:
@@ -167,20 +184,47 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--sources-dir", type=Path, help="Use a local source cache with annexI.html, annexII.pdf, etc.")
     parser.add_argument("--register", type=Path, default=REGISTER, help="Reviewed register to check")
     parser.add_argument("--write", action="store_true", help="Rewrite the selected register with the reviewed sources")
+    parser.add_argument("--report", type=Path, help="Save the source checks and full row diff as JSON")
     args = parser.parse_args(argv)
+    if args.report and args.report.resolve() == args.register.resolve():
+        parser.error("--report must use a different path from --register")
+    report: dict[str, Any] = {"schema_version": 1, "status": "error", "sources": {}, "changes": []}
+    error_message = None
     try:
         existing = json.loads(args.register.read_text(encoding="utf-8"))
-        rebuilt = build(_source_bytes(existing["sources"], args.sources_dir))
+        evidence, checks = _check_sources(existing["sources"], args.sources_dir)
+        report.update(reviewed_on=existing["reviewedOn"], sources=checks)
+        failures = [
+            f"{key}: {result['error']}. Review {result['url']}"
+            for key, result in checks.items()
+            if "error" in result
+        ]
+        if failures:
+            report["status"] = "source_check_failed"
+            raise ValueError("\n".join(failures))
+        rebuilt = build(evidence)
         changes = differences(existing, rebuilt)
+        report.update(changes=changes, row_counts={annex: len(rows) for annex, rows in rebuilt.items()})
         if changes and not args.write:
-            raise ValueError(f"{len(changes)} IMMEX rows differ: " + ", ".join(changes[:12]))
+            report["status"] = "row_drift"
+            preview = ", ".join(f"{row['annex']} {row['code']} {row['action']}" for row in changes[:12])
+            raise ValueError(f"{len(changes)} IMMEX rows differ: {preview}")
         if changes:
             for annex, rows in rebuilt.items():
                 existing[annex] = dict(sorted(rows.items()))
             _write_register(args.register, existing)
+        report["status"] = "rebuilt" if changes else "verified"
         print(f"IMMEX: Annex I {len(rebuilt['annexI'])}, Annex II {len(rebuilt['annexII'])}, official SHA-256 verified")
     except (OSError, ValueError, RuntimeError, KeyError, IndexError) as error:
-        parser.exit(1, f"{error}\n")
+        error_message = report["error"] = str(error)
+    if args.report:
+        try:
+            _write_text(args.report, json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        except OSError as error:
+            diagnostic = f"Could not save IMMEX audit report: {error}"
+            parser.exit(1, f"{error_message}\n{diagnostic}\n" if error_message else f"{diagnostic}\n")
+    if error_message is not None:
+        parser.exit(1, f"{error_message}\n")
     return 0
 
 
