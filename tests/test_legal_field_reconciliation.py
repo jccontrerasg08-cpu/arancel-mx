@@ -135,3 +135,9 @@ def test_missing_effective_to_cannot_hide_a_different_expiry():
     del omitted["effective_to"]
     with pytest.raises(ValueError, match="missing fields: effective_to"):
         reconcile_projected_fields([omitted], [omitted])
+
+
+@pytest.mark.parametrize("malformed_end", ["", False])
+def test_projected_end_date_must_be_a_date_or_explicit_null(malformed_end):
+    with pytest.raises(ValueError, match="observed row 0 effective_to"):
+        reconcile_projected_fields([row()], [row(effective_to=malformed_end)])

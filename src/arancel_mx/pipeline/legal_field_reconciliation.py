@@ -54,7 +54,10 @@ def _normalise(rows: Iterable[Mapping[str, Any]], label: str) -> dict[tuple[str,
             raise ValueError(f"{label} row {position} value must be text or null")
         start = date.fromisoformat(str(row["effective_from"])).isoformat()
         raw_end = row["effective_to"]
-        end = date.fromisoformat(str(raw_end)).isoformat() if raw_end not in (None, "") else ""
+        try:
+            end = date.fromisoformat(str(raw_end)).isoformat() if raw_end is not None else ""
+        except ValueError as error:
+            raise ValueError(f"{label} row {position} effective_to must be an ISO calendar date or null") from error
         if end and end <= start:
             raise ValueError(f"{label} row {position} has an invalid half-open interval")
         key = (code.strip(), field.strip(), start, end)
