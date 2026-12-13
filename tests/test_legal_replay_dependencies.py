@@ -257,7 +257,7 @@ def test_shadow_replay_rolls_back_prior_operation_when_later_precondition_fails(
         assert operations == 0
 
 
-@pytest.mark.parametrize("dependency", ["", "   ", "\t"])
+@pytest.mark.parametrize("dependency", ["", "   ", "\t", " op-prerequisite "])
 def test_dependency_ids_must_not_be_blank(dependency):
     operation = {
         "operation_id": "op-dependent",
