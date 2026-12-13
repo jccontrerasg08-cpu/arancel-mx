@@ -247,6 +247,13 @@ jobs:
       - name: Install browser test dependencies
         run: npm ci
 
+      - name: Verify published frontend assets match the locked build
+        shell: bash
+        run: |
+          npm run build:frontend
+          git status --short -- src/arancel_mx/api/static/site
+          test -z "$(git status --porcelain -- src/arancel_mx/api/static/site)"
+
       - name: Install Chromium
         # GitHub-hosted Ubuntu already provides the shared libraries required by Chromium.
         # Avoid --with-deps: its apt mirror fetch can stall before the browser suite starts.

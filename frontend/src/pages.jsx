@@ -31,6 +31,7 @@ import { createStaticApi } from './static-api.js';
 
 const REPOSITORY = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 const RECORDS_KEY = 'arancel-mx-research-records';
+const ImmexAnnexSection = lazy(() => import('./immex-annex-section.jsx'));
 
 // Same-origin static data tree: GitHub Pages behind a Vercel rewrite in
 // production, the FastAPI app's /data/v1 route locally (decision 0002).
@@ -404,6 +405,9 @@ export function RecordPage() {
       <p>{priorPermit.text}</p>
       <External href={AUTOMOTIVE_PRIOR_PERMIT.url}>{priorPermit.source}</External>
     </section>}
+    {!state.fallback && hasSupportedEstimateCode && <Suspense fallback={null}>
+      <ImmexAnnexSection code={normalizedRecordCode} language={language} />
+    </Suspense>}
     {nicoChildren && <section id="record-nico" aria-labelledby="record-nico-title">
       <h2 id="record-nico-title">{localize(language, 'NICO en este corte', 'NICO in this release')}</h2>
       {nicoChildren.length ? <ul className="sibling-list nico-children">
@@ -527,7 +531,56 @@ export function ChangesPage() {
 export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamMoa}>Abrir Manual de ANAM</External><External href={OFFICIAL_LINKS.anamMoaPdf}>Ver documento enlazado por ANAM</External><External href={OFFICIAL_LINKS.anamMoaNotice}>Leer aviso oficial</External></div></PageHero><section className="card-grid">{MOA_GROUPS.map(([number, title, description, href]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente oficial</External></article>)}</section><section className="source-strip"><h2>Marco jurídico y versión</h2><External href={OFFICIAL_LINKS.law}>Ley Aduanera</External><External href={OFFICIAL_LINKS.anamNormativity}>Normatividad ANAM</External></section></>;
 }
 
-export function WikiPage() { return <><PageHero page={EDITORIAL_PAGES['/wiki']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamNormativity}>Abrir normatividad ANAM</External><External href={OFFICIAL_LINKS.anamGlossary}>Abrir glosario ANAM</External></div></PageHero><section className="card-grid">{WIKI_REFERENCES.map(([category, title, description, href]) => <article key={title}><span>{category}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente</External></article>)}</section><aside className="example-note"><h2>Cómo usar esta wiki</h2><p>Lee la fuente primaria completa y verifica su vigencia antes de usarla como contexto.</p><Link to="/glossary">Explorar glosario</Link></aside></>;
+function ImmexGuide() {
+  const decree = 'https://www.snice.gob.mx/~oracle/SNICE_DOCS/DECRETO-IMMEX-BIBLIOTECA_20250925-20250925.08.2025%29.pdf';
+  const presentation = 'https://www.miuraops.com/wp-content/uploads/2026/12/IMMEX-4.0-Secretaria-de-Economia-dic-2026.pdf';
+  return <section id="immex" className="source-strip" aria-labelledby="immex-heading">
+    <h2 id="immex-heading">IMMEX e IMMEX 4.0</h2>
+    <p>IMMEX permite a empresas autorizadas importar temporalmente mercancías para manufactura o servicios de exportación. La Secretaría de Economía presentó IMMEX 4.0 en diciembre de 2026 para modernizar los programas de fomento. Fuentes revisadas el <time dateTime="2026-12-13">13 de diciembre de 2026</time>.</p>
+
+    <h3>Programa IMMEX vigente</h3>
+    <ul>
+      <li>Revisa la modalidad, las actividades y domicilios autorizados, y los plazos de permanencia y retorno. El artículo 11 del Decreto prevé 15 días hábiles para resolver una solicitud de programa y 10 para los demás trámites relacionados. <External href={decree}>Decreto IMMEX en SNICE</External></li>
+      <li>Consulta las mercancías excluidas del Anexo I y los requisitos para mercancías sensibles del Anexo II. En agosto de 2025 se añadieron fracciones de calzado al Anexo I. Confirma la fracción y la descripción exactas. <External href="https://sidof.segob.gob.mx/notas/docFuente/5766797">Reforma del Anexo I en el DOF</External></li>
+      <li>Revisa el reporte anual y el control de inventarios del Anexo 24 de las RGCE. Si aplica a la empresa, revisa también sus obligaciones de certificación IVA e IEPS o garantías y el control de créditos y garantías. <External href="https://www.snice.gob.mx/cs/avi/snice/programasdefom.immex.html">Reporte anual y trámites en SNICE</External> · <External href="https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce2026.html">RGCE y anexos en el SAT</External></li>
+    </ul>
+
+    <h3>Ventanilla y expediente publicados en el DOF</h3>
+    <p>El decreto del 4 de mayo de 2026 habilitó la Ventanilla Única de Trámites de Comercio Exterior y creó el Expediente Único de Comercio Exterior. Consulta la disponibilidad y los requisitos de cada trámite en la plataforma oficial. <External href="https://sidof.segob.gob.mx/notas/docFuente/5786598">Decreto de la Ventanilla Única</External> · <External href="https://www.ventanillaunica.gob.mx/vucem/index.html">Abrir VUCEM</External></p>
+
+    <h3>Medidas anunciadas de IMMEX 4.0</h3>
+    <ul>
+      <li>Evaluación semestral de riesgo y niveles propuestos Sobresaliente, Competente y En desarrollo. Su aplicación depende de las reglas que se publiquen.</li>
+      <li>Ampliación de actividades productivas mediante los anexos 3.2.2 y 3.2.20, trazabilidad de la fracción original en la Regla 8.ª y actualización de PROSEC. Las fechas de la presentación son metas sujetas a publicación.</li>
+    </ul>
+    <p><External href={presentation}>Presentación de la Secretaría de Economía (copia en Miura)</External></p>
+    <p>La ficha arancelaria muestra la fracción, el NICO y las tasas generales. Para una operación IMMEX, coteja esos datos con el programa autorizado, el régimen, el origen y las reglas aplicables. <Link to="/app">Consultar fracción y NICO</Link></p>
+    <p>Fichas con evidencia de los anexos. <Link to="/app/record/64011001">Calzado de protección</Link> · <Link to="/app/record/17011205">Azúcar de remolacha</Link> · <Link to="/app/record/71129102">Desechos de oro</Link></p>
+  </section>;
+}
+
+export function WikiPage() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#immex') document.getElementById('immex')?.scrollIntoView();
+  }, [hash]);
+
+  return <>
+    <PageHero page={EDITORIAL_PAGES['/wiki']}>
+      <div className="hero-actions">
+        <a href="#immex">Consultar IMMEX e IMMEX 4.0</a>
+        <External href={OFFICIAL_LINKS.anamNormativity}>Abrir normatividad ANAM</External>
+        <External href={OFFICIAL_LINKS.anamGlossary}>Abrir glosario ANAM</External>
+      </div>
+    </PageHero>
+    <ImmexGuide />
+    <section className="card-grid">
+      {WIKI_REFERENCES.map(([category, title, description, href]) => <article key={title}>
+        <span>{category}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente</External>
+      </article>)}
+    </section>
+    <aside className="example-note"><h2>Cómo usar esta wiki</h2><p>Lee la fuente primaria completa y verifica su vigencia antes de usarla como contexto.</p><Link to="/glossary">Explorar glosario</Link></aside>
+  </>;
 }
 
 export function TradeContextPage() {

@@ -425,6 +425,8 @@ h1,h2,h3 { text-wrap:balance; }
 .source-strip { max-width:62rem; margin-top:2rem; }
 .source-strip ul { margin:.6rem 0 0; padding-left:1.2rem; color:var(--muted); }
 .source-strip li + li { margin-top:.4rem; }
+#immex { scroll-margin-top:5.5rem; }
+#immex > h3 { margin-top:1.35rem; }
 @media (max-width:600px) { .data-section .stat-tiles { grid-template-columns:1fr; } }
 
 /* Balanza: leyenda, hilo de la balanza anual y titular con la conclusión. */
