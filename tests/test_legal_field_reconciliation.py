@@ -18,14 +18,14 @@ def test_identical_projected_snapshots_are_deterministic_and_complete():
     first = reconcile_projected_fields(rows, reversed(rows))
     second = reconcile_projected_fields(rows, rows)
     assert first == second
-    assert first.publishable is True
+    assert first.matches is True
     assert first.coverage == 1.0
     assert first.matched_rows == 2
 
 
 def test_field_value_mismatch_is_reported_without_numeric_coercion():
     result = reconcile_projected_fields([row("10.0")], [row("10")])
-    assert result.publishable is False
+    assert result.matches is False
     assert result.discrepancies[0].kind == "field_value_mismatch"
     assert result.discrepancies[0].expected == "10.0"
     assert result.discrepancies[0].observed == "10"
@@ -56,7 +56,7 @@ def test_invalid_half_open_interval_and_non_text_values_are_rejected():
 def test_null_and_special_tariff_text_are_preserved():
     expected = [row(None), row("Ex.", code="9803.00.01")]
     result = reconcile_projected_fields(expected, expected)
-    assert result.publishable is True
+    assert result.matches is True
     assert result.matched_rows == 2
 
 def test_empty_projection_has_undefined_coverage_and_is_not_publishable():
@@ -64,7 +64,7 @@ def test_empty_projection_has_undefined_coverage_and_is_not_publishable():
     assert result.expected_rows == 0
     assert result.observed_rows == 0
     assert result.coverage is None
-    assert result.publishable is False
+    assert result.matches is False
 
 
 def test_overlapping_effective_intervals_for_same_field_are_rejected():
@@ -95,7 +95,7 @@ def test_duckdb_relations_reconcile_real_snapshot_rows_without_mutation():
             connection.sql("SELECT * FROM expected"),
             connection.sql("SELECT * FROM observed"),
         )
-        assert result.publishable is True
+        assert result.matches is True
         assert result.coverage == 1.0
         assert connection.execute("SELECT count(*) FROM expected").fetchone()[0] == 1
     finally:
@@ -124,7 +124,7 @@ def test_missing_effective_to_cannot_hide_a_different_expiry():
             "CREATE TABLE observed AS SELECT * REPLACE (DATE '2026-08-01' AS effective_to) FROM expected"
         )
         result = reconcile_duckdb_relations(connection.sql("FROM expected"), connection.sql("FROM observed"))
-        assert not result.publishable
+        assert not result.matches
         with pytest.raises(ValueError, match="missing columns: effective_to"):
             reconcile_duckdb_relations(
                 connection.sql("SELECT * EXCLUDE (effective_to) FROM expected"),
