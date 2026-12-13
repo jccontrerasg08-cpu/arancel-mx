@@ -59,7 +59,7 @@ def _dependencies(operation: Mapping[str, Any]) -> tuple[str, ...]:
     if not isinstance(raw, (list, tuple)):
         raise ValueError("operation dependencies must be an array")
     values = tuple(raw)
-    if any(not isinstance(item, str) or not item.strip() for item in values):
+    if any(not isinstance(item, str) or not item.strip() or item != item.strip() for item in values):
         raise ValueError("operation dependencies must contain non-empty IDs")
     if len(set(values)) != len(values):
         raise ValueError("operation dependencies must not contain duplicates")
