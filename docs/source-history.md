@@ -13,6 +13,13 @@ el paquete de fuentes. Las altas NICO y las filas NOM actualizadas citan ese
 documento en sus fichas. Los anexos con una identidad nueva requieren su
 propia revisión antes de registrar otro ajuste.
 
+`nom_annex.requirements`, `rows` y `fractions` describen las filas y fracciones
+publicadas tras aplicar las reformas. `records` y las páginas inicial y final
+describen la lectura del PDF base. Si el anexo deja de estar accesible o resulta
+ilegible, su ausencia y la de sus reformas no activan por sí solas un nuevo
+corte. Si hay otro cambio de fuentes, el corte puede conservar las NOM del
+último anexo verificado con su procedencia original.
+
 Las dos NOM de telecomunicaciones de la reforma del 28 de septiembre tienen
 un transitorio de 30 días hábiles. El registro las incorpora a partir del
 corte comprobado del 11 de diciembre de 2026. Para cortes históricos previos,
