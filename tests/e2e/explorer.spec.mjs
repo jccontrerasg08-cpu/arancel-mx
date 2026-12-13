@@ -304,6 +304,20 @@ test('serves ANAM source-indexed wiki and searchable glossary routes', async ({ 
   await expect(page.getByRole('link', { name: /abrir glosario ANAM/i })).toHaveAttribute('href', 'https://www.anam.gob.mx/glosario-anam/');
 });
 
+test('links the IMMEX guide and labels announced measures separately', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/wiki');
+  await page.getByRole('link', { name: 'Consultar IMMEX e IMMEX 4.0' }).click();
+  await expect(page).toHaveURL(/\/wiki#immex$/);
+  const guide = page.getByRole('region', { name: 'IMMEX e IMMEX 4.0' });
+  await expect(guide.getByRole('heading', { name: 'Programa IMMEX vigente' })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Medidas anunciadas de IMMEX 4.0' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Decreto de la Ventanilla Única' })).toHaveAttribute('href', /\/5786598$/);
+  await expect(guide.getByRole('link', { name: 'Consultar fracción y NICO' })).toHaveAttribute('href', '/app');
+  await page.reload();
+  await expect(guide.getByRole('heading', { name: 'IMMEX e IMMEX 4.0' })).toBeInViewport();
+});
+
 test('serves the homepage-aligned verified explorer', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: /explora una referencia arancelaria/i })).toBeVisible();
