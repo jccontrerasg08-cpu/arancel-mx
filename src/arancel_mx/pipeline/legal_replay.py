@@ -33,8 +33,8 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
         raise ValueError(f"operation missing required fields: {', '.join(missing)}")
     for identity_field in ("operation_id", "instrument_id"):
         identity = operation[identity_field]
-        if not isinstance(identity, str) or not identity.strip():
-            raise ValueError(f"operation {identity_field} must be a non-empty string")
+        if not isinstance(identity, str) or not identity.strip() or identity != identity.strip():
+            raise ValueError(f"operation {identity_field} must be a non-empty canonical string")
     kind = str(operation["kind"])
     if kind not in _FIELD_BY_KIND:
         raise ValueError(f"unsupported operation kind for shadow replay: {kind}")
