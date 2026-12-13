@@ -255,3 +255,28 @@ def test_shadow_replay_rolls_back_prior_operation_when_later_precondition_fails(
             ("igi", "10", date(2025, 1, 1), None),
         ]
         assert operations == 0
+
+
+@pytest.mark.parametrize("dependency", ["", "   ", "\\t"])
+def test_dependency_ids_must_not_be_blank(dependency):
+    operation = {
+        "operation_id": "op-dependent",
+        "instrument_id": "fixture-instrument",
+        "kind": "UPDATE_IGI",
+        "code": "72091601",
+        "before": "10",
+        "after": "15",
+        "effective_from": "2026-01-01",
+        "effective_to": None,
+        "sha256": "a" * 64,
+        "dependencies": [dependency],
+    }
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        with pytest.raises(ValueError, match="dependencies must contain non-empty IDs"):
+            apply_shadow_operations(
+                connection, [operation], effective_as_of=date(2026, 3, 1)
+            )
+        assert connection.execute(
+            "SELECT COUNT(*) FROM legal_shadow_operations"
+        ).fetchone()[0] == 0
