@@ -201,7 +201,7 @@ jobs:
 
           from arancel_mx.certification.bundle import certify_bundle
 
-          certify_bundle(Path("out/release"))
+          certify_bundle(Path("out/release"), require_nom_counts=True)
           PY
 
       # Passing no predicate input selects the action's SLSA build provenance mode,
