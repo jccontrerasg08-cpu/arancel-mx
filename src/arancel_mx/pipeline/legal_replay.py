@@ -6,6 +6,7 @@ connection and never publishes or touches production release files.
 from __future__ import annotations
 
 from datetime import date
+import heapq
 import hashlib
 import json
 from typing import Any, Iterable, Mapping
@@ -114,16 +115,18 @@ def _dependency_order(
         item = by_id[operation_id]
         return item[3], str(item[0]["instrument_id"]), operation_id
 
-    ready = sorted((key for key, deps in pending.items() if not deps), key=sort_key)
+    ready = [(sort_key(operation_id), operation_id) for operation_id, deps in pending.items() if not deps]
+    heapq.heapify(ready)
     ordered: list[str] = []
+    emitted: set[str] = set()
     while ready:
-        current = ready.pop(0)
+        _, current = heapq.heappop(ready)
         ordered.append(current)
-        for child in sorted(dependents[current], key=sort_key):
+        emitted.add(current)
+        for child in dependents[current]:
             pending[child].discard(current)
-            if not pending[child] and child not in ordered and child not in ready:
-                ready.append(child)
-        ready.sort(key=sort_key)
+            if not pending[child] and child not in emitted:
+                heapq.heappush(ready, (sort_key(child), child))
     if len(ordered) != len(by_id):
         raise ValueError("cyclic legal operation dependencies")
     return [by_id[operation_id] for operation_id in ordered]
