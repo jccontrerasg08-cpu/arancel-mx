@@ -86,7 +86,7 @@ Ejemplos en el repositorio: [examples/quickstart_duckdb.py](examples/quickstart_
 ## Empieza en 60 segundos
 
 ```bash
-pip install --upgrade arancel-mx
+pip install arancel-mx
 arancel-mx doctor
 arancel-mx data download
 arancel-mx lookup 01012101
