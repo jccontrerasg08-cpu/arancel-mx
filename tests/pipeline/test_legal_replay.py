@@ -249,7 +249,7 @@ def test_cyclic_dependencies_fail_closed_before_any_shadow_write():
     db = connection()
     first = {**op("cycle-a"), "dependencies": ["cycle-b"]}
     second = {
-        **op("cycle-b", before="10", after="15", start="2026-12-11"),
+        **op("cycle-b", before="10", after="15", start="2026-12-10"),
         "dependencies": ["cycle-a"],
     }
     with pytest.raises(ValueError, match="cyclic legal operation dependencies"):
