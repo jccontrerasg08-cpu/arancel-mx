@@ -67,6 +67,8 @@ dev = [
 arancel-mx = "arancel_mx.cli:entrypoint"
 
 [project.urls]
+Homepage = "https://arancel-mx.vercel.app/"
+"Web Documentation" = "https://arancel-mx.vercel.app/documentation"
 Repository = "https://github.com/jccontrerasg08-cpu/arancel-mx"
 Issues = "https://github.com/jccontrerasg08-cpu/arancel-mx/issues"
 Documentation = "https://github.com/jccontrerasg08-cpu/arancel-mx/tree/main/docs"
