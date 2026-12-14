@@ -123,6 +123,18 @@ def test_workflow_never_creates_a_github_release(workflow_text: str) -> None:
         assert forbidden not in lowered
 
 
+def test_freshness_checks_the_public_package_even_when_versions_differ() -> None:
+    workflow = (ROOT / ".github/workflows/pypi-freshness.yml").read_text(encoding="utf-8")
+    smoke = workflow.split("      - name: Verify current dataset using published package\n", 1)[1]
+
+    assert "continue-on-error:" not in workflow
+    assert "        if:" not in smoke
+    assert "arancel_mx data download" in smoke
+    assert "arancel_mx data verify --bundle --format json" in smoke
+    assert "https://arancel-mx.vercel.app/data/v1/meta.json" in smoke
+    assert 'expected != actual' in smoke
+
+
 def test_external_certification_resolves_dependencies_from_pypi_only(
     workflow_text: str,
 ) -> None:
