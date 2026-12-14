@@ -106,7 +106,7 @@ def test_latest_accepts_non_draft_non_prerelease_data_tag() -> None:
         FakeResponse([]),
     )
 
-    release = client.latest()
+    release = client.version(TAG)
 
     assert release.tag == TAG
     assert release.release_id == 368540643
@@ -117,7 +117,7 @@ def test_latest_accepts_non_draft_non_prerelease_data_tag() -> None:
 
 def test_resolved_release_models_are_immutable() -> None:
     client, _ = _client(FakeResponse(_release()))
-    release = client.latest()
+    release = client.version(TAG)
 
     with pytest.raises(FrozenInstanceError):
         release.tag = "data-2000.01.01"  # type: ignore[misc]
@@ -149,14 +149,14 @@ def test_latest_rejects_draft() -> None:
     client, _ = _client(FakeResponse(_release(draft=True)))
 
     with pytest.raises(DatasetIntegrityError, match="draft"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_latest_rejects_prerelease() -> None:
     client, _ = _client(FakeResponse(_release(prerelease=True)))
 
     with pytest.raises(DatasetIntegrityError, match="prerelease"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_release_requires_exact_six_asset_names() -> None:
@@ -164,7 +164,7 @@ def test_release_requires_exact_six_asset_names() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="asset set"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_release_rejects_duplicate_asset_name() -> None:
@@ -173,7 +173,7 @@ def test_release_rejects_duplicate_asset_name() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="duplicate"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_release_rejects_extra_asset_name() -> None:
@@ -182,7 +182,7 @@ def test_release_rejects_extra_asset_name() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="asset set"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_release_records_valid_sha256_api_digest() -> None:
@@ -218,7 +218,7 @@ def test_release_rejects_malformed_present_api_digest() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="digest"):
-        client.latest()
+        client.version(TAG)
 
 
 def test_version_rejects_invalid_requested_tag_before_network() -> None:
@@ -275,7 +275,7 @@ def test_resolved_asset_urls_are_exact_release_urls_not_releases_latest_urls() -
 
     release = client.version(TAG)
 
-    for name, asset in release.assets_by_name.items()
+    for name, asset in release.assets_by_name.items():
         assert "/releases/latest/" not in asset.url
         assert f"/releases/download/{TAG}/{name}" in asset.url
 
@@ -288,4 +288,4 @@ def test_release_rejects_asset_urls_outside_github_com() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="must download from https://github.com"):
-        client.latest()
+        client.version(TAG)
