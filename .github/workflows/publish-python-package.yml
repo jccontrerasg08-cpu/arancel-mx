@@ -217,3 +217,37 @@ jobs:
         with:
           packages-dir: dist
           print-hash: true
+
+  verify-production:
+    needs: [validate-tag, publish-pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - name: Install exact public release
+        env:
+          EXPECTED_VERSION: ${{ needs.validate-tag.outputs.version }}
+        run: |
+          for attempt in $(seq 1 20); do
+            if python -m pip install --index-url https://pypi.org/simple --no-cache-dir "arancel-mx==$EXPECTED_VERSION"; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - name: Verify public installation and latest dataset
+        working-directory: ${{ runner.temp }}
+        env:
+          EXPECTED_VERSION: ${{ needs.validate-tag.outputs.version }}
+          ARANCEL_MX_CACHE_DIR: ${{ runner.temp }}/arancel-mx-production-certification
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import importlib.metadata, os; assert importlib.metadata.version('arancel-mx') == os.environ['EXPECTED_VERSION']"
+          python -m pip check
+          python -m arancel_mx data download
+          python -m arancel_mx data verify --bundle
+          python -m arancel_mx lookup 01012101
