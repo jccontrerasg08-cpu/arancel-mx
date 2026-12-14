@@ -230,7 +230,7 @@ def watch(
         ],
         "issues_created_for": created,
         "backfill_remaining": backfill_remaining,
-        "status": "failed" if not checked else ("degraded" if failures or backfill_remaining else "ok"),
+        "status": "failed" if not checked else ("degraded" if failures or backfill_remaining or untitled else "ok"),
     }
 
 
