@@ -42,7 +42,7 @@ The **public HTTP API** is **GET-only**, **read-only**, and requires **no API ke
 The Python package and the dataset have separate version cycles. A package version does not pin the data: dataset releases use immutable `data-YYYY.MM.DD[.rNNNN]` tags.
 
 
-## Package, data and API versions
+**Package, data and API versions.**
 
 The PyPI version tracks the Python SDK, not the tariff dataset. `/data/v1` is the static HTTP contract, not the package version. The former hosted dynamic `/v1` API has been retired. Download and verify the current dataset independently; an offline cache may be older. The hosted web interface can ship changes independently of the SDK.
 

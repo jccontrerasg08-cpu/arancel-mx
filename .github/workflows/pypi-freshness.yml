@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4.2.2
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -35,8 +35,13 @@ jobs:
           print(f"Source: {expected}; PyPI: {published}")
           compatible = expected == published
           print(f"compatible={str(compatible).lower()}")
-          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"compatible={str(compatible).lower()}\\n")
+          import os
+          from pathlib import Path
+          from scripts.workflow_diagnostics import write_github_output
+          write_github_output(
+              {"compatible": str(compatible).lower()},
+              Path(os.environ["GITHUB_" + "OUTPUT"]),
+          )
           if not compatible:
               print("::warning::Published SDK differs from source; dataset smoke is deferred until the matching SDK is published.")
           PY

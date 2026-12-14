@@ -45,7 +45,7 @@ La **API HTTP pública** es **GET-only**, **read-only** y funciona **sin API key
 El paquete Python y el dataset se versionan por separado. Una versión del paquete no fija los datos: las releases del dataset usan tags inmutables `data-YYYY.MM.DD[.rNNNN]`.
 
 
-## Versiones del paquete, datos y API
+**Versiones del paquete, datos y API.**
 
 La versión de PyPI identifica el SDK Python, no el dataset arancelario. `/data/v1` es el contrato HTTP estático, no la versión del paquete. La antigua API dinámica `/v1` alojada fue retirada. Descarga y verifica el dataset vigente por separado; una caché offline puede ser anterior. La interfaz web puede recibir cambios independientemente del SDK.
 
