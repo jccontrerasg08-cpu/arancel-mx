@@ -179,6 +179,17 @@ jobs:
           python -m arancel_mx data download
           python -m arancel_mx data verify --bundle
 
+      - name: Verify default latest dataset resolution
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        working-directory: ${{ runner.temp }}
+        env:
+          ARANCEL_MX_CACHE_DIR: ${{ runner.temp }}/arancel-mx-latest-certification
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m arancel_mx data download
+          python -m arancel_mx data verify --bundle
+          python -m arancel_mx lookup 01012101
+
   publish-pypi:
     needs: [validate-tag, build-once, publish-testpypi, external-certification-matrix]
     if: needs.validate-tag.outputs.production_eligible == 'true'
