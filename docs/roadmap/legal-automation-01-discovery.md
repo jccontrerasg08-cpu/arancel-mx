@@ -35,6 +35,13 @@ Los días con notas sin título quedan pendientes y se vuelven a consultar con
 el mismo límite. Esto incluye los días de un ledger anterior que conservan
 un título vacío y quedaron registrados como completos. La nueva consulta se
 agrega al historial y el checkpoint avanza cuando se resuelve el hueco.
+
+Para comprobar si SIDOF incluyó encabezados de dependencia sin título, ejecuta
+`python -m scripts.check_dof_index_headings 2026-12-11 2026-12-14`. La auditoría
+compara cada identificador con el índice oficial de su fecha y edición y emite
+la URL y el SHA-256 de cada respuesta. Las coincidencias ambiguas quedan
+pendientes. El informe es de solo lectura y no modifica el checkpoint.
+
 La pérdida de un artefacto requiere recuperar y verificar una copia antes
 de reanudar la cadena. No equivale a empezar un registro nuevo.
 
