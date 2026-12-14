@@ -81,7 +81,7 @@ arancel-mx lookup 85171301 --dataset data-YYYY.MM.DD
 ## Start in 60 seconds
 
 ```bash
-pip install --upgrade arancel-mx
+pip install arancel-mx
 arancel-mx doctor
 arancel-mx data download
 arancel-mx lookup 01012101
