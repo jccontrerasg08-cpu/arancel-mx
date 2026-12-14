@@ -12,6 +12,8 @@ jobs:
   published-package:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The public package may be behind the candidate; do not deadlock its fix.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
