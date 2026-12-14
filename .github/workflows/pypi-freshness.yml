@@ -3,17 +3,19 @@ on:
   schedule:
     - cron: '23 15 * * *'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/pypi-freshness.yml'
 permissions:
   contents: read
+
+concurrency:
+  group: pypi-freshness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   published-package:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The public package may be behind the candidate; do not deadlock its fix.
-    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -22,6 +24,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compare source and published versions
+        id: versions
         run: |
           python - <<'PY'
           import json, tomllib, urllib.request
@@ -30,14 +33,19 @@ jobs:
           with urllib.request.urlopen("https://pypi.org/pypi/arancel-mx/json", timeout=30) as response:
               published = json.load(response)["info"]["version"]
           print(f"Source: {expected}; PyPI: {published}")
-          if expected != published:
-              print("::warning::Package version differs from PyPI; review release readiness.")
+          compatible = expected == published
+          print(f"compatible={str(compatible).lower()}")
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"compatible={str(compatible).lower()}\\n")
+          if not compatible:
+              print("::warning::Published SDK differs from source; dataset smoke is deferred until the matching SDK is published.")
           PY
       - name: Install published package in isolated environment
         run: |
           python -m venv "$RUNNER_TEMP/pypi-smoke"
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip install arancel-mx
       - name: Verify current dataset using published package
+        if: steps.versions.outputs.compatible == 'true'
         working-directory: ${{ runner.temp }}
         env:
           ARANCEL_MX_CACHE_DIR: ${{ runner.temp }}/arancel-mx-freshness
