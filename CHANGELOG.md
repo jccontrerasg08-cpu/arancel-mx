@@ -4,8 +4,6 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
-## [0.3.8]
-
 ### Compatibility
 
 - Clarify the static HTTP API and independent SDK/data versions in the PyPI description; certify default latest dataset resolution before and after production publication.
