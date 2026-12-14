@@ -51,7 +51,10 @@ def test_watch_opens_one_issue_per_new_tariff_note() -> None:
     client = FakeClient()
     result = watch_dof.watch(_fetch, today=date(2026, 10, 16), days=7, client=client)
 
-    assert result["status"] == "ok"
+    # The fixture also contains an untitled SIDOF note; issue creation for the
+    # titled tariff candidate does not classify that separate note.
+    assert result["status"] == "degraded"
+    assert result["unclassified_untitled_notes"] == [5800976]
     assert len(result["days_checked"]) == 7
     assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
     assert result["issues_created_for"] == [5800977]
