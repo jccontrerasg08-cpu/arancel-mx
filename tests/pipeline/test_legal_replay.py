@@ -231,3 +231,52 @@ def test_dependency_can_reference_operation_committed_in_an_earlier_batch():
     ]
     db.close()
 
+
+
+def test_missing_dependency_fails_closed_before_any_shadow_write():
+    db = connection()
+    operation = {**op("dependent"), "dependencies": ["not-present"]}
+    with pytest.raises(ValueError, match="missing legal operation dependency"):
+        apply_shadow_operations(db, [operation], effective_as_of=date(2026, 12, 12))
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
+
+
+def test_cyclic_dependencies_fail_closed_before_any_shadow_write():
+    db = connection()
+    first = {**op("cycle-a"), "dependencies": ["cycle-b"]}
+    second = {
+        **op("cycle-b", before="10", after="15", start="2026-12-11"),
+        "dependencies": ["cycle-a"],
+    }
+    with pytest.raises(ValueError, match="cyclic legal operation dependencies"):
+        apply_shadow_operations(
+            db, [first, second], effective_as_of=date(2026, 12, 12)
+        )
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
+
+
+def test_dependency_with_later_effective_date_is_rejected_before_mutation():
+    db = connection()
+    prerequisite = op("later-prerequisite", start="2026-12-11")
+    dependent = {
+        **op("earlier-dependent", before="0", after="5", start="2026-12-10"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["later-prerequisite"],
+    }
+    with pytest.raises(ValueError, match="precedes dependency"):
+        apply_shadow_operations(
+            db, [dependent, prerequisite], effective_as_of=date(2026, 12, 12)
+        )
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
