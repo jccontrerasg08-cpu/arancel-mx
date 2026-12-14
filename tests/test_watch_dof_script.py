@@ -101,7 +101,7 @@ def test_unreachable_days_are_recorded_without_hiding_others(tmp_path: Path) -> 
 
     assert {event.day: event.status for event in ledger.read()} == {
         "2026-10-16": "complete", "2026-10-15": "failed",
-        "2026-10-14": "complete", "2026-10-13": "complete",
+        "2026-10-14": "complete", "2026-10-13": "degraded",
     }
     assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-15"
@@ -171,6 +171,34 @@ def test_watch_reports_untitled_notes() -> None:
     assert result["unclassified_untitled_notes"] == [5800976]
 
 
+def test_watch_retries_legacy_day_until_sidof_supplies_missing_title(tmp_path: Path) -> None:
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    old_day = date(2026, 10, 13)
+    previous_day = date(2026, 10, 12)
+    today = date(2026, 10, 15)
+    ledger.append(day=previous_day, status="complete")
+    legacy = ledger.append(day=old_day, status="complete", notes=[{"cod_nota": 5800976, "title": ""}])
+    ledger.append(day=date(2026, 10, 14), status="complete")
+    assert ledger.confirmed_checkpoint() == previous_day
+
+    first = watch_dof.watch(_fetch, today=today, days=1, client=None, ledger=ledger)
+    assert first["status"] == "degraded"
+    assert first["days_checked"] == [today.isoformat(), old_day.isoformat()]
+    assert ledger.confirmed_checkpoint() == previous_day
+
+    def corrected_source(day: date) -> dict:
+        payload = _fetch(day)
+        for item in payload["NotasMatutinas"]:
+            if item["codNota"] == 5800976:
+                item["titulo"] = "Aviso administrativo"
+        return payload
+
+    second = watch_dof.watch(corrected_source, today=today, days=1, client=None, ledger=ledger)
+    assert second["status"] == "ok"
+    assert ledger.confirmed_checkpoint() == today
+    assert ledger.read()[1] == legacy
+
+
 def test_watch_rejects_wrong_publication_date() -> None:
     result = watch_dof.watch(
         lambda day: _payload(), today=date(2026, 10, 14), days=1, client=None
@@ -221,13 +249,13 @@ def test_cli_ledger_retries_failed_dates_outside_the_recent_window(tmp_path, mon
     assert watch_dof.main([
         "--days", "1", "--today", "2026-10-21",
         "--result", str(result_path), "--ledger", str(ledger_path), "--dry-run",
-    ]) == 1  # The older failed day recovered, but other gaps remain.
+    ]) == 1  # The older date responded, but an untitled note still needs review.
 
     assert ledger_path.read_bytes().startswith(before)
     events = ledger.read()
-    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "complete"]
+    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "degraded"]
     assert any(note["cod_nota"] == 5800977 for note in events[-1].notes)
-    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+    assert ledger.confirmed_checkpoint() is None
     result = json.loads(result_path.read_text())
     assert result["days_checked"] == ["2026-10-21", "2026-10-14", "2026-10-13"]
     assert result["backfill_remaining"] is True

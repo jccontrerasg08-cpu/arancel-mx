@@ -152,7 +152,7 @@ def watch(
             latest_by_day[day] = event
         pending = (
             day for day, event in latest_by_day.items()
-            if event.status != "complete" and day not in recent_days and day not in days_to_retry
+            if not event.is_complete and day not in recent_days and day not in days_to_retry
         )
         days_to_retry.update(islice(pending, days))
         backfill_remaining = next(pending, None) is not None
@@ -184,17 +184,18 @@ def watch(
                 ledger.append(day=day, status="failed", failures=[failure])
             continue
 
+        missing_titles = [note.cod_nota for note in notes if not note.title]
         if ledger is not None:
             ledger.append(
                 day=day,
-                status="complete",
+                status="degraded" if missing_titles else "complete",
                 editions=[note.edition for note in notes],
                 notes=[
                     {**asdict(note), "published_on": note.published_on.isoformat(), "url": note.public_url}
                     for note in notes
                 ],
             )
-        untitled.extend(note.cod_nota for note in notes if not note.title)
+        untitled.extend(missing_titles)
         candidates.extend(note for note in notes if is_tariff_relevant(note.title))
         checked.append(day.isoformat())
 

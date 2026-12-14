@@ -31,6 +31,10 @@ Si hubo una pausa, el watcher selecciona los huecos más antiguos, hasta
 una ventana adicional por corrida. Los reintentos automáticos de fechas fallidas
 fuera de la ventana también se acotan y rotan según el último intento. El
 resultado indica si el atraso persiste.
+Los días con notas sin título quedan pendientes y se vuelven a consultar con
+el mismo límite. Esto incluye los días de un ledger anterior que conservan
+un título vacío y quedaron registrados como completos. La nueva consulta se
+agrega al historial y el checkpoint avanza cuando se resuelve el hueco.
 La pérdida de un artefacto requiere recuperar y verificar una copia antes
 de reanudar la cadena. No equivale a empezar un registro nuevo.
 

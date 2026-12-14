@@ -38,6 +38,11 @@ class DiscoveryEvent:
     previous_hash: str
     event_hash: str
 
+    @property
+    def is_complete(self) -> bool:
+        # Earlier watcher versions recorded an empty title on complete days.
+        return self.status == "complete" and all(note.get("title") != "" for note in self.notes)
+
     @classmethod
     def create(
         cls, *, day: date, status: str, editions: Iterable[str],
@@ -160,7 +165,7 @@ class DiscoveryLedger:
         for day_text in sorted(latest_by_day):
             current = date.fromisoformat(day_text)
             event = latest_by_day[day_text]
-            if event.status != "complete":
+            if not event.is_complete:
                 break
             if checkpoint is not None and current != checkpoint + timedelta(days=1):
                 break
