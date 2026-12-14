@@ -17,8 +17,10 @@ from arancel_mx.certification.legal_shadow import (
     verify_discovery_coverage,
     verify_shadow_accounting,
 )
+from arancel_mx.consumer.errors import DatasetIntegrityError
 from arancel_mx.parsers.legal_operations import create_operation
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
+from arancel_mx.pipeline.legal_nico_reconciliation import reconcile_inherited_nico
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
 
 
@@ -37,6 +39,7 @@ def rehearse(
     effective_as_of: date,
     reference: list[dict[str, Any]] | None = None,
     discovery_report: dict[str, Any] | None = None,
+    nico_snapshots: tuple[tuple[Path, str], tuple[Path, str]] | None = None,
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
     verified_digests: set[str] = set()
@@ -95,6 +98,7 @@ def rehearse(
             expected_baseline_sha256=shadow_state_sha256(connection),
         )
         field_report = None
+        nico_report = None
         if reference is not None:
             columns = ("code", "field", "value", "effective_from", "effective_to")
             observed = connection.execute(
@@ -104,6 +108,15 @@ def rehearse(
                 reference, (dict(zip(columns, row, strict=True)) for row in observed)
             )
             field_report = {**asdict(comparison), "matches": comparison.matches, "coverage": comparison.coverage}
+        if nico_snapshots is not None:
+            applied = set(replay["applied"])
+            nico_report = reconcile_inherited_nico(
+                connection,
+                [op for op in verified_operations if op["operation_id"] in applied],
+                effective_as_of=effective_as_of,
+                baseline=nico_snapshots[0],
+                reference=nico_snapshots[1],
+            )
 
     applied_ids = set(replay["applied"])
     future_ids = {
@@ -134,6 +147,8 @@ def rehearse(
     }
     if field_report is not None:
         fingerprint_inputs["field_reconciliation"] = field_report
+    if nico_report is not None:
+        fingerprint_inputs["nico_reconciliation"] = nico_report
     discovery_coverage = (
         verify_discovery_coverage(discovery_report, ordered_operations) if discovery_report is not None else None
     )
@@ -148,6 +163,7 @@ def rehearse(
         "baseline_sha256": replay["baseline_sha256"],
         "result_sha256": replay["result_sha256"],
         **({"field_reconciliation": field_report} if field_report is not None else {}),
+        **({"nico_reconciliation": nico_report} if nico_report is not None else {}),
         **({"discovery_coverage": discovery_coverage} if discovery_coverage is not None else {}),
     }
 
@@ -158,9 +174,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--operations", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independently prepared legal field intervals")
     parser.add_argument("--discovery-report", type=Path, help="DOF watcher results for the shadow batch")
+    parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
+    parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     args = parser.parse_args(argv)
+    if bool(args.nico_baseline) != bool(args.nico_reference):
+        parser.error("--nico-baseline and --nico-reference must be supplied together")
+    nico_snapshots = None
+    if args.nico_baseline:
+        nico_snapshots = (
+            (Path(args.nico_baseline[0]), args.nico_baseline[1]),
+            (Path(args.nico_reference[0]), args.nico_reference[1]),
+        )
     try:
         discovery = json.loads(args.discovery_report.read_text(encoding="utf-8")) if args.discovery_report else None
         if args.discovery_report and not isinstance(discovery, dict):
@@ -172,11 +198,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             effective_as_of=args.as_of,
             reference=_read_records(args.reference) if args.reference is not None else None,
             discovery_report=discovery,
+            nico_snapshots=nico_snapshots,
         )
-    except (ValueError, TypeError, KeyError, OSError, duckdb.Error) as error:
+    except (ValueError, TypeError, KeyError, OSError, duckdb.Error, DatasetIntegrityError) as error:
         parser.exit(1, f"shadow rehearsal failed: {error}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
-    return int(any(not report[key]["matches"] for key in ("field_reconciliation", "discovery_coverage") if key in report))
+    checks = ("field_reconciliation", "discovery_coverage", "nico_reconciliation")
+    return int(any(not report[key]["matches"] for key in checks if key in report))
 
 
 if __name__ == "__main__":

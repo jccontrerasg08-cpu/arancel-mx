@@ -54,6 +54,17 @@ operaciones y operaciones de notas fuera del inventario o con fecha distinta.
 Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
 el inventario proporcionado. Las notas sin título conservan su estado pendiente.
 
+Para reconciliar los NICO de las fracciones cuyo IGI o IGE cambió, agrega
+`--nico-baseline DUCKDB SHA256 --nico-reference DUCKDB SHA256`. Usa cortes
+publicados que se hayan verificado antes. El corte inicial debe preceder al
+primer cambio y el de referencia debe coincidir con `--as-of`. El ensayo lee
+ambos en modo de solo lectura y usa la relación explícita
+`values_from_level = 'fraccion8'` del corte inicial para proyectar la tarifa
+vigente de la fracción a sus NICO. Un NICO añadido, ausente o con un valor
+distinto queda visible en el reporte. Esta comprobación cubre los IGI e IGE
+afectados en la fecha de corte. Los cambios de clasificación y sus intervalos
+requieren evidencia y reconciliación propias.
+
 La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
 5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica
 el SHA-256, extrae la fila `9803.00.01` y reproduce el cambio de IGI de `10` a
