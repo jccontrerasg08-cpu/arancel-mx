@@ -13,6 +13,7 @@
 </p>
 
 [![CI](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/ci.yml/badge.svg)](https://github.com/jccontrerasg08-cpu/arancel-mx/actions)
+[![PyPI](https://img.shields.io/pypi/v/arancel-mx?logo=pypi)](https://pypi.org/project/arancel-mx/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&style=flat-square)](https://www.python.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![DuckDB](https://img.shields.io/badge/DuckDB-embedded-FFF000?logo=duckdb&logoColor=000)](https://duckdb.org/)
@@ -38,8 +39,12 @@ The interactive experience lives at **[arancel-mx.vercel.app](https://arancel-mx
 
 The **public HTTP API** is **GET-only**, **read-only**, and requires **no API key**: static JSON files that GitHub Pages publishes with each release and the hub serves under `/data/v1`. The route-and-limit hub lives at `/documentation`.
 
-The Python package and the dataset have separate version cycles. A package version does not pin the data: dataset releases use immutable `data-YYYY.MM.DD` tags.
+The Python package and the dataset have separate version cycles. A package version does not pin the data: dataset releases use immutable `data-YYYY.MM.DD[.rNNNN]` tags.
 
+
+## Package, data and API versions
+
+The PyPI version tracks the Python SDK, not the tariff dataset. `/data/v1` is the static HTTP contract, not the package version. The former hosted dynamic `/v1` API has been retired. Download and verify the current dataset independently; an offline cache may be older. The hosted web interface can ship changes independently of the SDK.
 
 ## Status and how to cite
 
@@ -48,7 +53,7 @@ The Python package and the dataset have separate version cycles. A package versi
 | Surface | Version / status |
 |---|---|
 | Python package | [latest on PyPI](https://pypi.org/project/arancel-mx/) |
-| Public dataset | [latest verified release](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest) (`data-YYYY.MM.DD`, immutable tag) |
+| Public dataset | [latest verified release](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest) (`data-YYYY.MM.DD[.rNNNN]`, immutable tag) |
 | Web hub | [arancel-mx.vercel.app](https://arancel-mx.vercel.app/) |
 | NICO coverage | Missing published NICO codes are not filled in. `lookup` and `ficha` fail closed when the code is absent. |
 
@@ -76,7 +81,7 @@ arancel-mx lookup 85171301 --dataset data-YYYY.MM.DD
 ## Start in 60 seconds
 
 ```bash
-pip install arancel-mx
+pip install --upgrade arancel-mx
 arancel-mx doctor
 arancel-mx data download
 arancel-mx lookup 01012101
