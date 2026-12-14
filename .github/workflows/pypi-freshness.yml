@@ -1,0 +1,46 @@
+name: PyPI freshness
+on:
+  schedule:
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/pypi-freshness.yml'
+permissions:
+  contents: read
+jobs:
+  published-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Compare source and published versions
+        run: |
+          python - <<'PY'
+          import json, tomllib, urllib.request
+          with open("pyproject.toml", "rb") as f:
+              expected = tomllib.load(f)["project"]["version"]
+          with urllib.request.urlopen("https://pypi.org/pypi/arancel-mx/json", timeout=30) as response:
+              published = json.load(response)["info"]["version"]
+          print(f"Source: {expected}; PyPI: {published}")
+          if expected != published:
+              print("::warning::Package version differs from PyPI; review release readiness.")
+          PY
+      - name: Install published package in isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/pypi-smoke"
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip install arancel-mx
+      - name: Verify current dataset using published package
+        working-directory: ${{ runner.temp }}
+        env:
+          ARANCEL_MX_CACHE_DIR: ${{ runner.temp }}/arancel-mx-freshness
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data download
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data verify --bundle
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx lookup 01012101
