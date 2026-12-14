@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import scripts.watch_dof as watch_dof
+from arancel_mx.sources.dof_index import IndexHeadingEvidence
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from scripts.github_api import GitHubNotFound
 
@@ -169,6 +170,61 @@ def test_watch_reports_untitled_notes() -> None:
         _fetch, today=date(2026, 10, 13), days=1, client=None
     )
     assert result["unclassified_untitled_notes"] == [5800976]
+
+
+def test_shadow_index_retries_legacy_day_and_preserves_evidence(tmp_path: Path) -> None:
+    day = date(2026, 10, 13)
+    today = date(2026, 10, 14)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    legacy = ledger.append(day=day, status="complete", notes=[{"cod_nota": 5800976, "title": ""}])
+    url = "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=MAT"
+
+    def verify_index(index_day, edition):
+        assert (index_day, edition) == (day, "MAT")
+        return IndexHeadingEvidence(frozenset({5800976, 5800977}), url, "a" * 64)
+
+    result = watch_dof.watch(_fetch, today=today, days=1, client=None, ledger=ledger, verify_index=verify_index)
+
+    assert result["status"] == "ok"
+    assert result["unclassified_untitled_notes"] == []
+    assert result["verified_index_headings"] == [
+        {"date": day.isoformat(), "edition": "MAT", "ids": [5800976], "url": url, "sha256": "a" * 64},
+    ]
+    assert [candidate["cod_nota"] for candidate in result["candidates"]] == [5800977]
+    assert ledger.confirmed_checkpoint() == today
+    assert ledger.read()[0] == legacy
+    note = next(note for note in ledger.read()[-1].notes if note["cod_nota"] == 5800976)
+    assert note["title"] == ""
+    assert note["index_heading"] == {"url": url, "sha256": "a" * 64}
+
+
+@pytest.mark.parametrize("invalid_index", [False, True])
+def test_shadow_index_keeps_unverified_notes_pending(tmp_path: Path, invalid_index: bool) -> None:
+    day = date(2026, 10, 13)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+
+    def verify_index(index_day, edition):
+        if invalid_index:
+            raise ValueError("index date or edition mismatch")
+        return IndexHeadingEvidence(frozenset({5800977}), "https://dof.gob.mx/index.php?edicion=MAT", "a" * 64)
+
+    result = watch_dof.watch(_fetch, today=day, days=1, client=None, ledger=ledger, verify_index=verify_index)
+
+    assert result["status"] == "degraded"
+    assert result["unclassified_untitled_notes"] == [5800976]
+    assert result["verified_index_headings"] == []
+    assert bool(result["failures"]) is invalid_index
+    assert ledger.confirmed_checkpoint() is None
+
+
+def test_cli_rejects_index_verification_outside_shadow(tmp_path: Path, capsys) -> None:
+    with pytest.raises(SystemExit) as error:
+        watch_dof.main([
+            "--result", str(tmp_path / "watch.json"), "--ledger", str(tmp_path / "ledger.jsonl"),
+            "--verify-index-headings",
+        ])
+    assert error.value.code == 2
+    assert "requires --dry-run and --ledger" in capsys.readouterr().err
 
 
 def test_watch_retries_legacy_day_until_sidof_supplies_missing_title(tmp_path: Path) -> None:

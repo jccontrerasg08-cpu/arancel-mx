@@ -20,6 +20,9 @@ from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from requests import RequestException
+
+from arancel_mx.sources.dof_index import IndexHeadingEvidence, fetch_index_headings
 from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import (
     build_official_session,
@@ -133,11 +136,13 @@ def watch(
     client: GitHubApi | None,
     retry_days: Sequence[date] = (),
     ledger: DiscoveryLedger | None = None,
+    verify_index: Callable[[date, str], IndexHeadingEvidence] | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
     untitled: list[int] = []
+    verified_headings: list[dict[str, Any]] = []
     recent_days = set(days_to_check(today, days))
     days_to_retry = set(retry_days)
     backfill_remaining = False
@@ -184,18 +189,42 @@ def watch(
                 ledger.append(day=day, status="failed", failures=[failure])
             continue
 
-        missing_titles = [note.cod_nota for note in notes if not note.title]
+        missing_titles = {(note.edition, note.cod_nota) for note in notes if not note.title}
+        index_evidence: dict[tuple[str, int], dict[str, str]] = {}
+        index_failures: list[dict[str, str]] = []
+        if verify_index is not None:
+            for edition in sorted({edition for edition, _ in missing_titles}):
+                try:
+                    evidence = verify_index(day, edition)
+                except (RequestException, ValueError) as error:
+                    index_failures.append({
+                        "date": day.isoformat(), "edition": edition, "source": "DOF index",
+                        "error": f"{type(error).__name__}: {error}"[:300],
+                    })
+                    continue
+                matches = sorted(code for current, code in missing_titles if current == edition and code in evidence.ids)
+                if matches:
+                    source = {"url": evidence.url, "sha256": evidence.sha256}
+                    index_evidence.update({(edition, code): source for code in matches})
+                    verified_headings.append({"date": day.isoformat(), "edition": edition, "ids": matches, **source})
+
+        unresolved = missing_titles - index_evidence.keys()
         if ledger is not None:
+            records = []
+            for note in notes:
+                record = {**asdict(note), "published_on": note.published_on.isoformat(), "url": note.public_url}
+                if not note.title and (proof := index_evidence.get((note.edition, note.cod_nota))) is not None:
+                    record["index_heading"] = proof
+                records.append(record)
             ledger.append(
                 day=day,
-                status="degraded" if missing_titles else "complete",
+                status="degraded" if unresolved else "complete",
                 editions=[note.edition for note in notes],
-                notes=[
-                    {**asdict(note), "published_on": note.published_on.isoformat(), "url": note.public_url}
-                    for note in notes
-                ],
+                notes=records,
+                failures=index_failures,
             )
-        untitled.extend(missing_titles)
+        failures.extend(index_failures)
+        untitled.extend(code for _, code in unresolved)
         candidates.extend(note for note in notes if is_tariff_relevant(note.title))
         checked.append(day.isoformat())
 
@@ -225,6 +254,7 @@ def watch(
         "days_checked": checked,
         "failures": failures,
         "unclassified_untitled_notes": sorted(set(untitled)),
+        "verified_index_headings": verified_headings,
         "candidates": [
             {**asdict(note), "published_on": note.published_on.isoformat()}
             for note in candidates
@@ -257,6 +287,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--today", type=date.fromisoformat, default=None)
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--previous-result", type=Path, default=None)
+    parser.add_argument("--verify-index-headings", action="store_true",
+                        help="Verify untitled SIDOF headings against the public index in a dry run")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -271,6 +303,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.ledger is not None and args.ledger.resolve() == args.result.resolve():
         parser.error("--ledger and --result must be different files")
+    if args.verify_index_headings and (not args.dry_run or args.ledger is None):
+        parser.error("--verify-index-headings requires --dry-run and --ledger")
 
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
@@ -288,6 +322,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _fetch_day_from_sidof, today=today, days=args.days, client=client,
         retry_days=retry_days,
         ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
+        verify_index=fetch_index_headings if args.verify_index_headings else None,
     )
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(
@@ -302,6 +337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "backfill_remaining": result["backfill_remaining"],
                 "candidates": len(result["candidates"]),
                 "unclassified_untitled_notes": result["unclassified_untitled_notes"],
+                "verified_index_heading_count": sum(len(item["ids"]) for item in result["verified_index_headings"]),
                 "issues_created_for": result["issues_created_for"],
             }
         )
@@ -309,7 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # The result file is not uploaded, so the run log is the only place a
     # maintainer can see why SIDOF could not be read.
     for failure in result["failures"]:
-        print(f"::warning::SIDOF {failure['date']}: {failure['error']}")
+        print(f"::warning::{failure.get('source', 'SIDOF')} {failure['date']}: {failure['error']}")
     return 0 if result["status"] == "ok" else 1
 
 

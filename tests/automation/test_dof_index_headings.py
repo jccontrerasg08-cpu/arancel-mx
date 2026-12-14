@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from scripts.check_dof_index_headings import heading_ids
+from arancel_mx.sources.dof_index import heading_ids
 
 
 def test_only_unambiguous_official_heading_ids_are_returned():
