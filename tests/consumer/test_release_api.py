@@ -100,19 +100,15 @@ def test_expected_assets_constant_is_exact() -> None:
     assert EXPECTED_ASSETS == frozenset(EXPECTED_NAMES)
 
 
-def test_latest_accepts_non_draft_non_prerelease_data_tag() -> None:
-    client, session = _client(
-        FakeResponse([_release(tag="pkg-v0.3.8"), _release(tag=TAG)]),
-        FakeResponse([]),
-    )
+def test_version_accepts_non_draft_non_prerelease_data_tag() -> None:
+    client, session = _client(FakeResponse(_release()))
 
     release = client.version(TAG)
 
     assert release.tag == TAG
     assert release.release_id == 368540643
     assert set(release.assets_by_name) == EXPECTED_NAMES
-    assert session.calls[0][0].endswith("/releases")
-    assert session.calls[0][1]["params"] == {"per_page": 100, "page": 1}
+    assert session.calls[0][0].endswith(f"/releases/tags/{TAG}")
 
 
 def test_resolved_release_models_are_immutable() -> None:
