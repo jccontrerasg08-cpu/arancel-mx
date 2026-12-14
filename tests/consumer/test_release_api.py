@@ -101,14 +101,18 @@ def test_expected_assets_constant_is_exact() -> None:
 
 
 def test_latest_accepts_non_draft_non_prerelease_data_tag() -> None:
-    client, session = _client(FakeResponse(_release()))
+    client, session = _client(
+        FakeResponse([_release(tag="pkg-v0.3.8"), _release(tag=TAG)]),
+        FakeResponse([]),
+    )
 
     release = client.latest()
 
     assert release.tag == TAG
     assert release.release_id == 368540643
     assert set(release.assets_by_name) == EXPECTED_NAMES
-    assert session.calls[0][0].endswith("/releases/latest")
+    assert session.calls[0][0].endswith("/releases")
+    assert session.calls[0][1]["params"] == {"per_page": 100, "page": 1}
 
 
 def test_resolved_release_models_are_immutable() -> None:
@@ -121,10 +125,23 @@ def test_resolved_release_models_are_immutable() -> None:
         release.assets_by_name["extra"] = next(iter(release.assets_by_name.values()))  # type: ignore[index]
 
 
-def test_latest_rejects_non_data_tag() -> None:
-    client, _ = _client(FakeResponse(_release(tag="pkg-v0.2.0")))
+def test_latest_skips_package_release_and_selects_newest_data_release() -> None:
+    client, _ = _client(
+        FakeResponse([
+            _release(tag="pkg-v0.3.8"),
+            _release(tag="data-2026.08.10"),
+            _release(tag="data-2026.08.12"),
+        ]),
+        FakeResponse([]),
+    )
 
-    with pytest.raises(DatasetIntegrityError, match="data release tag"):
+    assert client.latest().tag == "data-2026.08.12"
+
+
+def test_latest_fails_when_no_data_release_exists() -> None:
+    client, _ = _client(FakeResponse([_release(tag="pkg-v0.3.8")]), FakeResponse([]))
+
+    with pytest.raises(DatasetVersionNotFoundError, match="no public data release"):
         client.latest()
 
 
@@ -176,7 +193,7 @@ def test_release_records_valid_sha256_api_digest() -> None:
     ]
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
-    release = client.latest()
+    release = client.version(TAG)
 
     assert release.assets_by_name["arancel_mx.duckdb"].api_sha256 == expected
 
@@ -188,7 +205,7 @@ def test_release_allows_missing_api_digest_as_none() -> None:
     ]
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
-    release = client.latest()
+    release = client.version(TAG)
 
     assert release.assets_by_name["manifest.json"].api_sha256 is None
 
@@ -256,9 +273,9 @@ def test_list_stops_at_ten_pages() -> None:
 def test_resolved_asset_urls_are_exact_release_urls_not_releases_latest_urls() -> None:
     client, _ = _client(FakeResponse(_release()))
 
-    release = client.latest()
+    release = client.version(TAG)
 
-    for name, asset in release.assets_by_name.items():
+    for name, asset in release.assets_by_name.items()
         assert "/releases/latest/" not in asset.url
         assert f"/releases/download/{TAG}/{name}" in asset.url
 
