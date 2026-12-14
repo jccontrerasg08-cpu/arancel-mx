@@ -6,8 +6,8 @@ connection and never publishes or touches production release files.
 from __future__ import annotations
 
 from datetime import date
-import heapq
 import hashlib
+import heapq
 import json
 from typing import Any, Iterable, Mapping
 
@@ -54,6 +54,7 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
     if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("operation sha256 must be a lowercase 64-character digest")
     return kind, code.strip(), start, end
+
 
 def _dependencies(operation: Mapping[str, Any]) -> tuple[str, ...]:
     raw = operation.get("dependencies", [])
