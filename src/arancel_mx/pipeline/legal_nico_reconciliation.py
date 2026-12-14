@@ -43,6 +43,18 @@ def _read_snapshot(
     return version, as_of, indexed
 
 
+def _ordered_duty_changes(operations: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """Return duty changes in a stable legal identity order, independent of input order."""
+    return sorted(
+        (operation for operation in operations if operation["kind"] in _DUTIES),
+        key=lambda operation: (
+            str(operation["effective_from"]),
+            str(operation["instrument_id"]),
+            str(operation["operation_id"]),
+        ),
+    )
+
+
 def reconcile_inherited_nico(
     connection: duckdb.DuckDBPyConnection,
     operations: Sequence[Mapping[str, Any]],
@@ -52,10 +64,7 @@ def reconcile_inherited_nico(
     reference: tuple[Path, str],
 ) -> dict[str, Any]:
     """Compare applied fraction duties with NICO children at two pinned cuts."""
-    changes = sorted(
-        (operation for operation in operations if operation["kind"] in _DUTIES),
-        key=lambda operation: operation["effective_from"],
-    )
+    changes = _ordered_duty_changes(operations)
     first_change: dict[tuple[str, str], Mapping[str, Any]] = {}
     for operation in changes:
         first_change.setdefault((operation["code"], _DUTIES[operation["kind"]]), operation)
