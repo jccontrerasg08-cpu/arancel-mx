@@ -171,10 +171,12 @@ class GitHubReleaseClient:
             ) from exc
 
     def latest(self) -> DataRelease:
-        """Return GitHub's latest release only if it satisfies the data contract."""
+        """Return the newest valid data release, ignoring package-only releases."""
 
-        payload = self._get_json(f"{_API_ROOT}/releases/latest")
-        return _parse_release(payload)
+        releases = self.list()
+        if not releases:
+            raise DatasetVersionNotFoundError("no public data release found")
+        return releases[0]
 
     def version(self, tag: str) -> DataRelease:
         """Resolve one exact data tag, mapping a GitHub 404 to the public error."""
@@ -219,10 +221,13 @@ class GitHubReleaseClient:
             if not payload:
                 break
             for item in payload:
-                try:
-                    releases.append(_parse_release(item))
-                except DatasetIntegrityError:
+                release_payload = _require_mapping(item, context="GitHub release")
+                tag = release_payload.get("tag_name")
+                # GitHub's releases/latest can point at a package release (pkg-v*).
+                # Ignore non-data tags, but fail closed for malformed data releases.
+                if not isinstance(tag, str) or _DATA_TAG_RE.fullmatch(tag) is None:
                     continue
+                releases.append(_parse_release(release_payload))
 
         releases.sort(key=lambda release: release.tag, reverse=True)
         return tuple(releases)
