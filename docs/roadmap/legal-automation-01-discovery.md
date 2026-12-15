@@ -31,6 +31,24 @@ Si hubo una pausa, el watcher selecciona los huecos más antiguos, hasta
 una ventana adicional por corrida. Los reintentos automáticos de fechas fallidas
 fuera de la ventana también se acotan y rotan según el último intento. El
 resultado indica si el atraso persiste.
+Los días con notas sin título quedan pendientes y se vuelven a consultar con
+el mismo límite. Esto incluye los días de un ledger anterior que conservan
+un título vacío y quedaron registrados como completos. La nueva consulta se
+agrega al historial y el checkpoint avanza cuando se resuelve el hueco.
+
+Para comprobar si SIDOF incluyó encabezados de dependencia sin título, ejecuta
+`python -m scripts.check_dof_index_headings 2026-12-11 2026-12-14`. La auditoría
+compara cada identificador con el índice oficial de su fecha y edición y emite
+la URL y el SHA-256 de cada respuesta. Las coincidencias ambiguas quedan
+pendientes. El informe es de solo lectura y no modifica el checkpoint.
+
+El pipeline oficial verifica los encabezados por identificador antes de
+confirmar el día. El ensayo manual puede registrar esa evidencia con
+`python -m scripts.watch_dof --dry-run --verify-index-headings --days 7 --ledger out/discovery.jsonl --result out/dof-watch.json`.
+El registro conserva el título vacío y agrega la URL y el SHA-256 del índice a
+la entrada confirmada. Cuando falta evidencia o el índice falla, el día sigue
+pendiente aunque se hayan podido consultar otros índices de la fecha.
+
 La pérdida de un artefacto requiere recuperar y verificar una copia antes
 de reanudar la cadena. No equivale a empezar un registro nuevo.
 
