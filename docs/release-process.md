@@ -187,10 +187,11 @@ Activa el candidato mediante un puntero local, altera el archivo de su capítulo
 y confirma que la verificación SHA-256 falla. Antes de restaurar el corte
 anterior comprueba todos sus archivos y la huella del manifiesto inicial.
 La versión de referencia debe ser anterior a la candidata, incluidas las
-revisiones intradía. El JSON final registra las versiones, los SHA-256 de las
-bases DuckDB de entrada y las tasas observadas en cada paso. El manifiesto usa
-la fecha de generación que registra cada release para que el ensayo sea
-reproducible. El ensayo se detiene si una base cambia durante la generación.
+revisiones intradía. El ensayo copia cada DuckDB y su manifiesto de release al
+directorio temporal y contrasta sus SHA-256 con los del comprobante de la caché
+verificada, antes y después de generar la API. El JSON final registra esos hashes,
+las versiones y las tasas observadas en cada paso. El manifiesto estático usa
+la fecha de generación que registra cada release para que el ensayo sea reproducible.
 
 El alcance incluye los datos estáticos y el historial legal que genera este
 checkout. La restauración del servicio de GitHub Pages, Vercel y las publicaciones

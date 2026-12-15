@@ -6,9 +6,11 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from typing import Any, Sequence
 
+from arancel_mx.consumer.cache import DatasetCache
 from arancel_mx.consumer.dataset import Dataset
 from arancel_mx.consumer.integrity import sha256_file
 from arancel_mx.domain.normalization import normalize_code
@@ -63,7 +65,10 @@ def rehearse_rollback(
     baseline: Dataset, candidate: Dataset, *, probe_code: str,
 ) -> dict[str, Any]:
     """Activate a candidate in a temporary tree, corrupt it and restore the prior tree."""
-    if not baseline.info.release_verified or not candidate.info.release_verified:
+    if any(
+        not dataset.info.release_verified or dataset.info.source != "managed-cache"
+        for dataset in (baseline, candidate)
+    ):
         raise ValueError("rollback rehearsal requires two verified cached releases")
     baseline_version, candidate_version = baseline.info.dataset_version, candidate.info.dataset_version
     # Cached data tags use zero-padded ISO dates and revision numbers.
@@ -72,7 +77,8 @@ def rehearse_rollback(
     baseline_tag = f"data-{baseline_version}"
     candidate_tag = f"data-{candidate_version}"
     code = normalize_code(probe_code)
-    source_sha256 = {}
+    database_sha256 = {}
+    manifest_sha256 = {}
     with TemporaryDirectory(prefix="arancel-rollback-") as directory:
         root = Path(directory)
         previous, next_release = root / "baseline", root / "candidate"
@@ -80,23 +86,45 @@ def rehearse_rollback(
             (baseline, previous, baseline_tag), (candidate, next_release, candidate_tag),
         ):
             source = Path(dataset.info.path)
-            fingerprint = sha256_file(source)
-            with dataset.connect() as connection:
+            cache = DatasetCache(source.parent.parent)
+            paths = cache.paths(tag)
+            if source != paths.duckdb:
+                raise ValueError(f"rollback input does not match the verified cache path for {tag}")
+            receipt = cache.load_verified(tag)
+            expected_files = (
+                ("DuckDB", paths.duckdb, receipt.duckdb_sha256),
+                ("manifest", paths.manifest, receipt.manifest_sha256),
+            )
+            snapshot = root / f"{target.name}-source"
+            snapshot.mkdir()
+            for label, original, expected in expected_files:
+                copied = snapshot / original.name
+                copyfile(original, copied)
+                if sha256_file(copied) != expected:
+                    raise ValueError(f"source {label} differs from verified cache for {tag}")
+
+            snapshot_db = snapshot / source.name
+            with Dataset.open(snapshot_db).connect() as connection:
                 release_row = connection.execute(
                     "SELECT generated_at FROM dataset_release WHERE dataset_version = ?",
                     [dataset.info.dataset_version],
                 ).fetchone()
             if release_row is None or not isinstance(release_row[0], datetime):
                 raise ValueError(f"missing release timestamp for {tag}")
-            generated_at = release_row[0].replace(tzinfo=timezone.utc)
+            timestamp = release_row[0]
+            generated_at = (
+                timestamp.astimezone(timezone.utc) if timestamp.tzinfo else timestamp.replace(tzinfo=timezone.utc)
+            )
             build_static_api(
-                source, target, dataset_tag=tag, release_verified=True,
+                snapshot_db, target, dataset_tag=tag, release_verified=True,
                 generated_at=generated_at,
                 extra_files=history_files(tag),
             )
-            if sha256_file(source) != fingerprint:
-                raise ValueError(f"source DuckDB changed during static build for {tag}")
-            source_sha256[tag] = fingerprint
+            for label, original, expected in expected_files:
+                if sha256_file(snapshot / original.name) != expected:
+                    raise ValueError(f"source {label} changed during static build for {tag}")
+            database_sha256[tag] = receipt.duckdb_sha256
+            manifest_sha256[tag] = receipt.manifest_sha256
 
         active = root / "active"
         _activate(root, previous, baseline_tag, code)
@@ -116,7 +144,8 @@ def rehearse_rollback(
             raise ValueError("restored release differs from the initial verified tree")
         return {
             "mode": "isolated_static_rollback",
-            "source_duckdb_sha256": source_sha256,
+            "source_duckdb_sha256": database_sha256,
+            "source_manifest_sha256": manifest_sha256,
             "baseline": initial,
             "activated_candidate": activated,
             "detected_failures": problems,
