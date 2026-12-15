@@ -180,6 +180,43 @@ def shadow_state_sha256(connection: Any) -> str:
     return _payload_hash({"schema": 1, "fields": fields, "ledger": ledger})
 
 
+def _verify_applied_state(
+    connection: Any,
+    operation_id: str,
+    *,
+    code: str,
+    field: str,
+    value: str | None,
+    start: date,
+    end: date | None,
+) -> None:
+    rows = connection.execute(
+        """
+        SELECT code, field, value, effective_from, effective_to
+        FROM legal_shadow_state WHERE operation_id = ? LIMIT 2
+        """,
+        [operation_id],
+    ).fetchall()
+    if len(rows) != 1 or rows[0][:4] != (code, field, value, start):
+        raise ValueError(f"applied operation state mismatch: {operation_id}")
+    actual_end = rows[0][4]
+    if actual_end == end:
+        return
+    # A later applied operation can legitimately shorten the original interval.
+    if actual_end is None or actual_end <= start or (end is not None and actual_end > end):
+        raise ValueError(f"applied operation state mismatch: {operation_id} has an invalid effective interval")
+    successor = connection.execute(
+        """
+        SELECT 1 FROM legal_shadow_state AS state
+        JOIN legal_shadow_operations AS receipt USING (operation_id)
+        WHERE state.code = ? AND state.field = ? AND state.effective_from = ?
+        """,
+        [code, field, actual_end],
+    ).fetchone()
+    if successor is None:
+        raise ValueError(f"applied operation state mismatch: {operation_id} has an unexplained effective end")
+
+
 def apply_shadow_operations(
     connection: Any,
     operations: Iterable[Mapping[str, Any]],
@@ -216,6 +253,8 @@ def apply_shadow_operations(
         skipped: list[str] = []
         for operation, kind, code, start, end in validated:
             operation_id = str(operation["operation_id"])
+            field = _FIELD_BY_KIND[kind]
+            after = str(operation["after"]) if operation["after"] is not None else None
             canonical = dict(operation)
             if "dependencies" in canonical:
                 canonical["dependencies"] = sorted(_dependencies(operation))
@@ -228,12 +267,14 @@ def apply_shadow_operations(
                 # Older shadow ledgers may contain the hash of the original input order.
                 if existing[0] != payload_hash and existing[0] != _payload_hash(operation):
                     raise ValueError(f"operation_id reused with different payload: {operation_id}")
+                _verify_applied_state(
+                    connection, operation_id, code=code, field=field, value=after, start=start, end=end,
+                )
                 skipped.append(operation_id)
                 continue
             if start > effective_as_of:
                 skipped.append(operation_id)
                 continue
-            field = _FIELD_BY_KIND[kind]
             if connection.execute(
                 """
                 SELECT 1 FROM legal_shadow_state
@@ -242,15 +283,18 @@ def apply_shadow_operations(
                 [code, field, start],
             ).fetchone():
                 raise ValueError(f"out-of-order effective date for {code}.{field}: {start}")
-            current = connection.execute(
+            active_rows = connection.execute(
                 """
                 SELECT value, effective_from FROM legal_shadow_state
                 WHERE code = ? AND field = ? AND effective_from <= ?
                   AND (effective_to IS NULL OR ? < effective_to)
-                ORDER BY effective_from DESC LIMIT 1
+                LIMIT 2
                 """,
                 [code, field, start, start],
-            ).fetchone()
+            ).fetchall()
+            if len(active_rows) > 1:
+                raise ValueError(f"overlapping shadow baseline for {code}.{field} at {start}")
+            current = active_rows[0] if active_rows else None
             current_value = current[0] if current else None
             expected_before = (
                 str(operation["before"]) if operation["before"] is not None else None
@@ -274,7 +318,7 @@ def apply_shadow_operations(
                 (code, field, value, effective_from, effective_to, operation_id)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                [code, field, None if operation["after"] is None else str(operation["after"]), start, end, operation_id],
+                [code, field, after, start, end, operation_id],
             )
             connection.execute(
                 "INSERT INTO legal_shadow_operations VALUES (?, ?, ?)",
