@@ -7,10 +7,8 @@ Unknown/new codes and incomplete source rows are returned as blocked items.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 import hashlib
 from pathlib import Path
-import re
 from typing import Mapping
 from urllib.parse import urlsplit
 
