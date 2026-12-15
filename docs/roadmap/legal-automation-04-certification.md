@@ -53,6 +53,11 @@ El resultado identifica días pendientes, notas sin título, candidatos sin
 operaciones y operaciones de notas fuera del inventario o con fecha distinta.
 Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
 el inventario proporcionado. Las notas sin título conservan su estado pendiente.
+Cuando el inventario trae comprobantes de encabezados, el ensayo valida sus
+identificadores, fechas, ediciones, URL y formato SHA-256. Incorpora estos
+comprobantes a la huella del reporte y señala cualquier encabezado que
+también figure como candidato, nota sin resolver u operación. El ensayo
+comprueba la coherencia de los comprobantes entregados en modo offline.
 
 Para reconciliar los NICO de las fracciones cuyo IGI o IGE cambió, agrega
 `--nico-baseline DUCKDB SHA256 --nico-reference DUCKDB SHA256`. Usa cortes

@@ -304,3 +304,41 @@ def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_b
     assert coverage["unclassified_untitled_notes"] == [2]
     assert coverage["candidate_notes_without_operations"] == [3]
     assert not report["publishable"]
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_discovery_fingerprint_binds_heading_receipts(tmp_path, prepared_batch, conflict):
+    baseline, operations, _ = prepared_batch
+    evidence = {
+        "date": "2025-12-01", "edition": "MAT", "ids": [1 if conflict else 2],
+        "url": "https://dof.gob.mx/index.php?year=2025&month=12&day=01&edicion=MAT",
+        "sha256": "a" * 64,
+    }
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+        "verified_index_headings": [evidence],
+    }
+
+    first = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery,
+    )
+    coverage = first["discovery_coverage"]
+    assert coverage["matches"] is not conflict
+    assert coverage["verified_index_headings"] == [evidence]
+    assert coverage["conflicting_heading_note_ids"] == ([1] if conflict else [])
+    assert first["publishable"] is False
+
+    second = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report={**discovery, "verified_index_headings": [{**evidence, "sha256": "b" * 64}]},
+    )
+    assert first["fingerprint"] != second["fingerprint"]
+
+    discovery["verified_index_headings"] = [{**evidence, "url": evidence["url"].replace("day=01", "day=02")}]
+    with pytest.raises(ValueError, match="receipt URL differs"):
+        rehearse(
+            baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+            discovery_report=discovery,
+        )

@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 from typing import Any, Iterable, Mapping
+from urllib.parse import parse_qs, urlsplit
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _OUTCOME_STATES = frozenset({"applied", "future", "out_of_scope", "blocked"})
@@ -31,6 +32,37 @@ def _note_ids(values: Iterable[object]) -> list[int]:
             raise ValueError("invalid note ID in DOF discovery coverage")
         identifiers.append(note)
     return identifiers
+
+
+def _heading_receipts(value: object, checked_days: set[str]) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        raise ValueError("invalid DOF index heading receipts")
+    receipts = []
+    editions = set()
+    seen_ids: set[int] = set()
+    for row in value:
+        if not isinstance(row, Mapping):
+            raise ValueError("invalid DOF index heading receipt")
+        day, edition = row.get("date"), row.get("edition")
+        url, digest, ids = row.get("url"), row.get("sha256"), row.get("ids")
+        if (not isinstance(day, str) or day not in checked_days or edition not in ("MAT", "VES", "EXT")
+                or not isinstance(url, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest)
+                or not isinstance(ids, list) or not ids):
+            raise ValueError("invalid DOF index heading receipt")
+        parsed = urlsplit(url)
+        year, month, day_of_month = day.split("-")
+        if (parsed.scheme, parsed.netloc, parsed.path, parse_qs(parsed.query), parsed.fragment) != (
+            "https", "dof.gob.mx", "/index.php",
+            {"year": [year], "month": [month], "day": [day_of_month], "edicion": [edition]}, "",
+        ):
+            raise ValueError("DOF index heading receipt URL differs from its date or edition")
+        note_ids = _note_ids(ids)
+        if (day, edition) in editions or len(note_ids) != len(set(note_ids)) or seen_ids.intersection(note_ids):
+            raise ValueError("duplicate DOF index heading receipt")
+        editions.add((day, edition))
+        seen_ids.update(note_ids)
+        receipts.append({"date": day, "edition": edition, "url": url, "sha256": digest, "ids": sorted(note_ids)})
+    return sorted(receipts, key=lambda receipt: (receipt["date"], receipt["edition"]))
 
 
 def verify_discovery_coverage(
@@ -60,6 +92,8 @@ def verify_discovery_coverage(
         raise ValueError("candidate note is outside checked DOF dates")
     candidate_ids = _note_ids(candidate.get("cod_nota") for candidate in candidates)
     untitled_ids = _note_ids(untitled)
+    heading_receipts = _heading_receipts(report.get("verified_index_headings", []), days)
+    heading_ids = {note for receipt in heading_receipts for note in receipt["ids"]}
     batch = list(operations)
     operation_ids = _note_ids(operation.get("note_id") for operation in batch)
 
@@ -73,9 +107,10 @@ def verify_discovery_coverage(
     })
     missing = sorted(candidates_by_id - set(operation_ids))
     unexpected = sorted(set(operation_ids) - candidates_by_id)
+    conflicting_headings = sorted(heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
     complete = (
         report.get("status") == "ok" and bool(checked_days) and not failures and not backfill
-        and not untitled_ids and not missing and not unexpected and not date_mismatches
+        and not untitled_ids and not missing and not unexpected and not date_mismatches and not conflicting_headings
     )
     return {
         "matches": complete,
@@ -84,6 +119,8 @@ def verify_discovery_coverage(
         "backfill_remaining": backfill,
         "candidate_note_ids": sorted(candidates_by_id),
         "unclassified_untitled_notes": sorted(set(untitled_ids)),
+        "verified_index_headings": heading_receipts,
+        "conflicting_heading_note_ids": conflicting_headings,
         "candidate_notes_without_operations": missing,
         "operation_notes_outside_discovery": unexpected,
         "operation_note_date_mismatches": date_mismatches,
