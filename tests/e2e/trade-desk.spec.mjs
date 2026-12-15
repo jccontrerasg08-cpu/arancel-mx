@@ -457,6 +457,52 @@ test('preloads a verified tariff hypothesis from a record context without writin
   await expect.poll(() => page.evaluate(() => localStorage.getItem('arancel-mx-trade-draft'))).toBeNull();
 });
 
+test('accepts a link whose release matches the published record', async ({ page }) => {
+  await serveStaticRecords(page, [{
+    code: '85171301', igi: { kind: 'exento', value: null, text: 'Ex.' }, dataset_version: '2026.12.14.r0001',
+  }]);
+  await page.goto('/trade?code=85171301&release=data-2026.12.14.r0001');
+
+  await expect(page.getByTestId('igi-rate')).toHaveValue('0');
+  await expect(page.getByTestId('trade-context')).toContainText('release 2026.12.14.r0001');
+});
+
+for (const scenario of ['corte distinto', 'tasa específica', 'ficha inaccesible']) {
+  test(`clears a previous IGI when opening a new code with ${scenario}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('arancel-mx-trade-draft', JSON.stringify({
+      form: { 'tariff-code': '01012101', 'igi-rate': '25', 'customs-value': '1000' },
+      traceability: { dataset: { record_code: '01012101', version: '2026.08.15' } },
+    })));
+    const record = {
+      code: '85171301',
+      igi: scenario === 'tasa específica'
+        ? { kind: 'especifica', value: 5, text: '5 USD por pieza' }
+        : { kind: 'ad_valorem', value: 10, text: '10%' },
+      dataset_version: '2026.12.14.r0001',
+    };
+    await serveStaticRecords(page, [record]);
+    if (scenario === 'ficha inaccesible') {
+      await page.route('**/data/v1/records/85.json', (route) => route.abort());
+    }
+    const suffix = scenario === 'corte distinto' ? '&release=data-2026.12.13' : '';
+    await page.goto(`/trade?code=85171301${suffix}`);
+
+    await expect(page.locator('#tariff-code')).toHaveValue('85171301');
+    await expect(page.getByTestId('igi-rate')).toHaveValue('');
+    if (scenario === 'corte distinto') {
+      await expect(page.getByTestId('trade-context')).toContainText('El corte solicitado no coincide');
+    }
+    if (scenario === 'tasa específica') {
+      await expect(page.getByTestId('trade-context')).toContainText('5 USD por pieza');
+    }
+    await page.getByTestId('calculate-import').click();
+    await expect(page.getByTestId('import-result')).toContainText('Indica una tasa IGI');
+    await page.getByTestId('igi-rate').fill('0');
+    await page.getByTestId('calculate-import').click();
+    await expect(page.getByTestId('import-result')).toContainText('IGI estimado');
+  });
+}
+
 test('reveals verified tariff matches from the primary search', async ({ page }) => {
   await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfono inteligente', igi: { value: 0, text: '0%' } }]);
   await page.goto('/trade');
