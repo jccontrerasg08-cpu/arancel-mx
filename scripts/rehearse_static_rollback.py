@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -64,21 +65,38 @@ def rehearse_rollback(
     """Activate a candidate in a temporary tree, corrupt it and restore the prior tree."""
     if not baseline.info.release_verified or not candidate.info.release_verified:
         raise ValueError("rollback rehearsal requires two verified cached releases")
-    baseline_tag = f"data-{baseline.info.dataset_version}"
-    candidate_tag = f"data-{candidate.info.dataset_version}"
-    if baseline_tag == candidate_tag:
-        raise ValueError("baseline and candidate must be distinct releases")
+    baseline_version, candidate_version = baseline.info.dataset_version, candidate.info.dataset_version
+    # Cached data tags use zero-padded ISO dates and revision numbers.
+    if not baseline_version or not candidate_version or baseline_version >= candidate_version:
+        raise ValueError("baseline must be an older verified release than the candidate")
+    baseline_tag = f"data-{baseline_version}"
+    candidate_tag = f"data-{candidate_version}"
     code = normalize_code(probe_code)
+    source_sha256 = {}
     with TemporaryDirectory(prefix="arancel-rollback-") as directory:
         root = Path(directory)
         previous, next_release = root / "baseline", root / "candidate"
         for dataset, target, tag in (
             (baseline, previous, baseline_tag), (candidate, next_release, candidate_tag),
         ):
+            source = Path(dataset.info.path)
+            fingerprint = sha256_file(source)
+            with dataset.connect() as connection:
+                release_row = connection.execute(
+                    "SELECT generated_at FROM dataset_release WHERE dataset_version = ?",
+                    [dataset.info.dataset_version],
+                ).fetchone()
+            if release_row is None or not isinstance(release_row[0], datetime):
+                raise ValueError(f"missing release timestamp for {tag}")
+            generated_at = release_row[0].replace(tzinfo=timezone.utc)
             build_static_api(
-                Path(dataset.info.path), target, dataset_tag=tag, release_verified=True,
+                source, target, dataset_tag=tag, release_verified=True,
+                generated_at=generated_at,
                 extra_files=history_files(tag),
             )
+            if sha256_file(source) != fingerprint:
+                raise ValueError(f"source DuckDB changed during static build for {tag}")
+            source_sha256[tag] = fingerprint
 
         active = root / "active"
         _activate(root, previous, baseline_tag, code)
@@ -98,6 +116,7 @@ def rehearse_rollback(
             raise ValueError("restored release differs from the initial verified tree")
         return {
             "mode": "isolated_static_rollback",
+            "source_duckdb_sha256": source_sha256,
             "baseline": initial,
             "activated_candidate": activated,
             "detected_failures": problems,

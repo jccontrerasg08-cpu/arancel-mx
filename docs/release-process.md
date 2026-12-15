@@ -186,7 +186,11 @@ El ensayo genera los árboles de la API estática en un directorio temporal.
 Activa el candidato mediante un puntero local, altera el archivo de su capítulo
 y confirma que la verificación SHA-256 falla. Antes de restaurar el corte
 anterior comprueba todos sus archivos y la huella del manifiesto inicial.
-El JSON final registra la versión y las tasas observadas en cada paso.
+La versión de referencia debe ser anterior a la candidata, incluidas las
+revisiones intradía. El JSON final registra las versiones, los SHA-256 de las
+bases DuckDB de entrada y las tasas observadas en cada paso. El manifiesto usa
+la fecha de generación que registra cada release para que el ensayo sea
+reproducible. El ensayo se detiene si una base cambia durante la generación.
 
 El alcance incluye los datos estáticos y el historial legal que genera este
 checkout. La restauración del servicio de GitHub Pages, Vercel y las publicaciones
