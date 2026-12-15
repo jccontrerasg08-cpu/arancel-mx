@@ -92,12 +92,14 @@ def test_replay_rejects_blank_identity_fields_before_mutation(field, value):
 
 
 @pytest.mark.parametrize(("field", "value"), [
-    ("code", None), ("code", 72091601), ("effective_to", ""), ("effective_to", False),
+    ("code", None), ("code", 72091601), ("code", " 72091601 "),
+    ("effective_to", ""), ("effective_to", False),
 ])
 def test_invalid_code_or_end_date_cannot_write_shadow_state(field, value):
     with connection() as db:
         invalid = {**op("invalid", before=None if field == "code" else "10"), field: value}
-        with pytest.raises(ValueError, match=field):
+        expected_message = "operation code must not contain surrounding whitespace" if field == "code" and value == " 72091601 " else field
+        with pytest.raises(ValueError, match=expected_message):
             apply_shadow_operations(db, [invalid], effective_as_of=date(2026, 12, 10))
 
         assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone() == (0,)
