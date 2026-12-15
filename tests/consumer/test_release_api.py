@@ -141,6 +141,18 @@ def test_latest_fails_when_no_data_release_exists() -> None:
         client.latest()
 
 
+def test_latest_rejects_malformed_data_tag_instead_of_skipping() -> None:
+    client, _ = _client(
+        FakeResponse([
+            _release(tag="data-not-a-date"),
+            _release(tag="data-2026.08.12"),
+        ]),
+    )
+
+    with pytest.raises(DatasetIntegrityError, match="malformed data release tag"):
+        client.latest()
+
+
 def test_latest_rejects_draft() -> None:
     client, _ = _client(FakeResponse(_release(draft=True)))
 
