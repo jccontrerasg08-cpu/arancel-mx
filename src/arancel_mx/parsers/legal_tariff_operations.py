@@ -27,9 +27,16 @@ class BlockedTariffRow:
 
 @dataclass(frozen=True)
 class TariffExtraction:
+    # Operations are application-ready only when the entire instrument parsed
+    # without blocked rows. Review candidates are retained separately.
     operations: tuple[LegalOperation, ...]
     blocked: tuple[BlockedTariffRow, ...]
     source_sha256: str
+    review_operations: tuple[LegalOperation, ...] = ()
+
+    @property
+    def complete(self) -> bool:
+        return not self.blocked
 
 
 def _page_for_code(path: Path, code: str) -> int | None:
@@ -61,6 +68,11 @@ def extract_tariff_operations(
     Only explicit IGI/IGE changes for codes present in the baseline become
     operations. A new code, ambiguous PDF page, or missing rate is blocked.
     No baseline or legal date is synthesized here.
+
+    Application is instrument-atomic: if any row is blocked, no operation is
+    returned in `operations`. Extracted candidates remain available only in
+    `review_operations` for human review and cannot be passed as a complete
+    batch by accidentally consuming the application-ready field.
     """
     if not article.strip() or not scope.strip():
         raise ValueError("article and scope must be explicitly supplied")
@@ -75,9 +87,7 @@ def extract_tariff_operations(
     blocked: list[BlockedTariffRow] = []
     if not rows:
         return TariffExtraction(
-            (),
-            (BlockedTariffRow("*", "no tariff rows parsed from official PDF", str(pdf_path)),),
-            digest,
+            (), (BlockedTariffRow("*", "no tariff rows parsed from official PDF", str(pdf_path)),), digest
         )
     seen: set[str] = set()
 
@@ -132,4 +142,10 @@ def extract_tariff_operations(
                 effective_to=effective_to,
             ))
 
-    return TariffExtraction(tuple(operations), tuple(blocked), digest)
+    candidates = tuple(operations)
+    return TariffExtraction(
+        operations=() if blocked else candidates,
+        blocked=tuple(blocked),
+        source_sha256=digest,
+        review_operations=candidates if blocked else (),
+    )
