@@ -1,0 +1,125 @@
+"""Extract explicitly changed tariff fields into evidence-bound shadow operations.
+
+This adapter does not infer legal scope, effective dates, or missing baseline
+values. Callers must provide those facts from an independently reviewed source.
+Unknown/new codes and incomplete source rows are returned as blocked items.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+import hashlib
+from pathlib import Path
+import re
+from typing import Mapping
+
+import pymupdf
+
+from arancel_mx.parsers.decrees import parse_decree_rows
+from arancel_mx.parsers.legal_operations import LegalOperation, create_operation, parse_rate
+
+
+@dataclass(frozen=True)
+class BlockedTariffRow:
+    code: str
+    reason: str
+    evidence: str
+
+
+@dataclass(frozen=True)
+class TariffExtraction:
+    operations: tuple[LegalOperation, ...]
+    blocked: tuple[BlockedTariffRow, ...]
+    source_sha256: str
+
+
+def _page_for_code(path: Path, code: str) -> int | None:
+    dotted = f"{code[:4]}.{code[4:6]}.{code[6:]}"
+    with pymupdf.open(path) as document:
+        matches = [
+            index + 1
+            for index, page in enumerate(document)
+            if dotted in page.get_text()
+        ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def extract_tariff_operations(
+    pdf_path: Path,
+    *,
+    instrument_id: str,
+    note_id: int,
+    source_url: str,
+    published_at: str,
+    effective_from: str,
+    effective_to: str | None,
+    article: str,
+    scope: str,
+    baseline: Mapping[str, Mapping[str, str]],
+) -> TariffExtraction:
+    """Compare parsed official tariff rows with a caller-supplied baseline.
+
+    Only explicit IGI/IGE changes for codes present in the baseline become
+    operations. A new code, ambiguous PDF page, or missing rate is blocked.
+    No baseline or legal date is synthesized here.
+    """
+    if not article.strip() or not scope.strip():
+        raise ValueError("article and scope must be explicitly supplied")
+    digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+    rows = parse_decree_rows(pdf_path)
+    operations: list[LegalOperation] = []
+    blocked: list[BlockedTariffRow] = []
+    seen: set[str] = set()
+
+    for row in rows:
+        if row.code in seen:
+            blocked.append(BlockedTariffRow(row.code, "duplicate fraction row", row.description))
+            continue
+        seen.add(row.code)
+        prior = baseline.get(row.code)
+        evidence = (
+            f"{row.code} | {row.description} | unidad={row.unit or ''} "
+            f"| IGI={row.igi or ''} | IGE={row.ige or ''}"
+        )
+        if prior is None:
+            blocked.append(BlockedTariffRow(row.code, "missing independently verified baseline", evidence))
+            continue
+        page = _page_for_code(pdf_path, row.code)
+        if page is None:
+            blocked.append(BlockedTariffRow(row.code, "PDF page identity is missing or ambiguous", evidence))
+            continue
+
+        for field, after in (("igi", row.igi), ("ige", row.ige)):
+            before = prior.get(field)
+            if not before or not after:
+                if before != after:
+                    blocked.append(BlockedTariffRow(row.code, f"incomplete {field} before/after value", evidence))
+                continue
+            try:
+                normalized_before = parse_rate(before)
+                normalized_after = parse_rate(after)
+            except ValueError as exc:
+                blocked.append(BlockedTariffRow(row.code, f"invalid {field} rate: {exc}", evidence))
+                continue
+            if normalized_before == normalized_after:
+                continue
+            kind = "UPDATE_IGI" if field == "igi" else "UPDATE_IGE"
+            operations.append(create_operation(
+                instrument_id=instrument_id,
+                note_id=note_id,
+                sha256=digest,
+                source_url=source_url,
+                page=page,
+                article=article,
+                evidence=evidence,
+                kind=kind,
+                code=row.code,
+                scope=scope,
+                before=normalized_before,
+                after=normalized_after,
+                published_at=published_at,
+                effective_from=effective_from,
+                effective_to=effective_to,
+            ))
+
+    return TariffExtraction(tuple(operations), tuple(blocked), digest)
