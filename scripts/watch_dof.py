@@ -288,7 +288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--previous-result", type=Path, default=None)
     parser.add_argument("--verify-index-headings", action="store_true",
-                        help="Verify untitled SIDOF headings against the public index in a dry run")
+                        help="Verify untitled SIDOF headings against the public index and record the evidence")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -303,8 +303,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.ledger is not None and args.ledger.resolve() == args.result.resolve():
         parser.error("--ledger and --result must be different files")
-    if args.verify_index_headings and (not args.dry_run or args.ledger is None):
-        parser.error("--verify-index-headings requires --dry-run and --ledger")
+    if args.verify_index_headings and args.ledger is None:
+        parser.error("--verify-index-headings requires --ledger")
 
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None

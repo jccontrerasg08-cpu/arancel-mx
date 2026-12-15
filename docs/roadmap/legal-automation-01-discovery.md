@@ -42,7 +42,8 @@ compara cada identificador con el índice oficial de su fecha y edición y emite
 la URL y el SHA-256 de cada respuesta. Las coincidencias ambiguas quedan
 pendientes. El informe es de solo lectura y no modifica el checkpoint.
 
-El ensayo manual también puede registrar esa evidencia con
+El pipeline oficial verifica los encabezados por identificador antes de
+confirmar el día. El ensayo manual puede registrar esa evidencia con
 `python -m scripts.watch_dof --dry-run --verify-index-headings --days 7 --ledger out/discovery.jsonl --result out/dof-watch.json`.
 El registro conserva el título vacío y agrega la URL y el SHA-256 del índice a
 la entrada confirmada. Cuando falta evidencia o el índice falla, el día sigue

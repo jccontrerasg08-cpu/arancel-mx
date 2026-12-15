@@ -217,14 +217,37 @@ def test_shadow_index_keeps_unverified_notes_pending(tmp_path: Path, invalid_ind
     assert ledger.confirmed_checkpoint() is None
 
 
-def test_cli_rejects_index_verification_outside_shadow(tmp_path: Path, capsys) -> None:
+def test_cli_rejects_index_verification_without_ledger(tmp_path: Path, capsys) -> None:
     with pytest.raises(SystemExit) as error:
         watch_dof.main([
-            "--result", str(tmp_path / "watch.json"), "--ledger", str(tmp_path / "ledger.jsonl"),
-            "--verify-index-headings",
+            "--result", str(tmp_path / "watch.json"), "--verify-index-headings", "--dry-run",
         ])
     assert error.value.code == 2
-    assert "requires --dry-run and --ledger" in capsys.readouterr().err
+    assert "requires --ledger" in capsys.readouterr().err
+
+
+def test_cli_production_watch_preserves_titled_issue_with_index_enabled(tmp_path: Path, monkeypatch) -> None:
+    day = date(2026, 10, 13)
+    client = FakeClient()
+    monkeypatch.setenv("GITHUB_REPOSITORY", "example/arancel-mx")
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setattr(watch_dof, "GitHubApi", lambda *args, **kwargs: client)
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", _fetch)
+    evidence = IndexHeadingEvidence(
+        frozenset({5800976}), "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=MAT", "a" * 64,
+    )
+    monkeypatch.setattr(watch_dof, "fetch_index_headings", lambda day, edition: evidence)
+    ledger_path = tmp_path / "ledger.jsonl"
+    result_path = tmp_path / "watch.json"
+
+    assert watch_dof.main([
+        "--days", "1", "--today", day.isoformat(), "--ledger", str(ledger_path),
+        "--result", str(result_path), "--verify-index-headings",
+    ]) == 0
+    result = json.loads(result_path.read_text())
+    assert result["issues_created_for"] == [5800977]
+    assert result["verified_index_headings"][0]["ids"] == [5800976]
+    assert DiscoveryLedger(ledger_path).confirmed_checkpoint() == day
 
 
 def test_watch_retries_legacy_day_until_sidof_supplies_missing_title(tmp_path: Path) -> None:
