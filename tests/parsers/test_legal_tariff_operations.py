@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 from pathlib import Path
 
 import pymupdf
 import pytest
 
-from arancel_mx.parsers.decrees import DecreeRow
+from arancel_mx.parsers.decrees import DecreeRow, parse_decree_rows
 from arancel_mx.parsers import legal_tariff_operations as adapter
 from arancel_mx.parsers.legal_tariff_operations import extract_tariff_operations
 
@@ -64,8 +65,8 @@ def test_no_change_does_not_emit_an_operation() -> None:
 
 @pytest.mark.parametrize("missing", ["igi", "ige"])
 def test_missing_duty_in_both_inputs_blocks_the_instrument(monkeypatch, missing: str) -> None:
-    row, = adapter.parse_decree_rows(FIXTURE)
-    monkeypatch.setattr(adapter, "parse_decree_rows", lambda _: [replace(row, **{missing: None})])
+    row, = parse_decree_rows(FIXTURE)
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [replace(row, **{missing: None})])
     prior = {"igi": "10", "ige": "Ex."}
     del prior[missing]
 
@@ -78,8 +79,8 @@ def test_missing_duty_in_both_inputs_blocks_the_instrument(monkeypatch, missing:
 
 
 def test_missing_unit_blocks_a_possible_shifted_duty(monkeypatch) -> None:
-    row, = adapter.parse_decree_rows(FIXTURE)
-    monkeypatch.setattr(adapter, "parse_decree_rows", lambda _: [replace(row, unit=None, igi="Kg")])
+    row, = parse_decree_rows(FIXTURE)
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [replace(row, unit=None, igi="Kg")])
 
     result = _extract({row.code: {"igi": "10", "ige": "Ex."}})
 
@@ -138,7 +139,7 @@ def test_one_blocked_row_blocks_the_entire_instrument_batch(tmp_path, monkeypatc
         page.insert_text((72, 72), "9803.00.01")
         document.save(path)
 
-    monkeypatch.setattr(adapter, "parse_decree_rows", lambda _: [
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [
         DecreeRow("98030001", "Valid fraction", "Kg", "15", "Ex."),
         DecreeRow("99000001", "Unmatched fraction", "Kg", "5", "Ex."),
     ])
@@ -162,3 +163,40 @@ def test_one_blocked_row_blocks_the_entire_instrument_batch(tmp_path, monkeypatc
     assert len(result.review_operations) == 1
     assert result.review_operations[0].code == "98030001"
     assert [item.code for item in result.blocked] == ["99000001"]
+
+
+def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path) -> None:
+    path = tmp_path / "edition.pdf"
+    with pymupdf.open(FIXTURE) as note, pymupdf.open() as edition:
+        edition.new_page()
+        edition.insert_pdf(note)
+        edition.insert_pdf(note)
+        edition.save(path)
+
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    kwargs = {
+        "instrument_id": "tarifa16",
+        "note_id": 5800977,
+        "source_url": "https://sidofqa.segob.gob.mx/dof/sidof/documentos/pdf/330185",
+        "published_at": "2026-10-13",
+        "effective_from": "2026-10-14",
+        "effective_to": "2031-10-14",
+        "article": "Artículo Único",
+        "scope": "general",
+        "baseline": {"98030001": {"igi": "10", "ige": "Ex."}},
+    }
+
+    with pytest.raises(ValueError, match="explicit page range and SHA-256"):
+        extract_tariff_operations(path, expected_source_sha256=digest, **kwargs)
+    with pytest.raises(ValueError, match="expected source SHA-256"):
+        extract_tariff_operations(path, edition_pages=(2, 3), expected_source_sha256="0" * 64, **kwargs)
+    with pytest.raises(ValueError, match="outside the source document"):
+        extract_tariff_operations(path, edition_pages=(2, 6), expected_source_sha256=digest, **kwargs)
+
+    result = extract_tariff_operations(path, edition_pages=(2, 3), expected_source_sha256=digest, **kwargs)
+
+    assert result.complete
+    operation, = result.operations
+    assert operation.page == 3
+    assert operation.after == "Ex."
+    assert operation.sha256 == result.source_sha256 == digest

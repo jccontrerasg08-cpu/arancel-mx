@@ -9,12 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
+import re
 from typing import Mapping
 from urllib.parse import urlsplit
 
 import pymupdf
 
-from arancel_mx.parsers.decrees import parse_decree_rows
+from arancel_mx.parsers.decrees import parse_decree_pages
 from arancel_mx.parsers.legal_operations import LegalOperation, create_operation, parse_rate
 
 
@@ -39,14 +40,9 @@ class TariffExtraction:
         return not self.blocked
 
 
-def _page_for_code(path: Path, code: str) -> int | None:
+def _page_for_code(page_text: Mapping[int, str], code: str) -> int | None:
     dotted = f"{code[:4]}.{code[4:6]}.{code[6:]}"
-    with pymupdf.open(path) as document:
-        matches = [
-            index + 1
-            for index, page in enumerate(document)
-            if dotted in page.get_text()
-        ]
+    matches = [page for page, content in page_text.items() if dotted in content]
     return matches[0] if len(matches) == 1 else None
 
 
@@ -62,12 +58,18 @@ def extract_tariff_operations(
     article: str,
     scope: str,
     baseline: Mapping[str, Mapping[str, str]],
+    edition_pages: tuple[int, int] | None = None,
+    expected_source_sha256: str | None = None,
 ) -> TariffExtraction:
     """Compare parsed official tariff rows with a caller-supplied baseline.
 
     Only explicit IGI/IGE changes for codes present in the baseline become
     operations. A new code, ambiguous PDF page, or missing rate is blocked.
     No baseline or legal date is synthesized here.
+
+    Full SIDOF editions require an independently reviewed, inclusive page range
+    (one-based) and an expected digest. The digest binds extraction to those
+    bytes but does not validate the signature or the legal scope.
 
     Application is instrument-atomic: if any row is blocked, no operation is
     returned in `operations`. Extracted candidates remain available only in
@@ -78,11 +80,26 @@ def extract_tariff_operations(
         raise ValueError("article and scope must be explicitly supplied")
     parsed_url = urlsplit(source_url)
     if parsed_url.scheme != "https" or parsed_url.hostname not in {
-        "dof.gob.mx", "sidof.segob.gob.mx", "www.diputados.gob.mx"
+        "dof.gob.mx", "sidof.segob.gob.mx", "sidofqa.segob.gob.mx", "www.diputados.gob.mx"
     } or parsed_url.username is not None or parsed_url.password is not None:
         raise ValueError("source_url must identify an official DOF, SIDOF, or Diputados HTTPS host")
-    digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
-    rows = parse_decree_rows(pdf_path)
+    is_edition = bool(re.fullmatch(r"/dof/sidof/documentos/pdf/[0-9]+", parsed_url.path))
+    if parsed_url.hostname == "sidofqa.segob.gob.mx" and not is_edition:
+        raise ValueError("SIDOF edition URL must identify the official PDF")
+    if is_edition and (edition_pages is None or expected_source_sha256 is None):
+        raise ValueError("SIDOF editions require an explicit page range and SHA-256")
+
+    pdf = pdf_path.read_bytes()
+    digest = hashlib.sha256(pdf).hexdigest()
+    if expected_source_sha256 is not None and digest != expected_source_sha256:
+        raise ValueError("PDF does not match the expected source SHA-256")
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        first, last = edition_pages if edition_pages is not None else (1, len(document))
+        if not 1 <= first <= last <= len(document):
+            raise ValueError("PDF page range is outside the source document")
+        indices = range(first - 1, last)
+        rows = parse_decree_pages(document[index] for index in indices)
+        page_text = {index + 1: document[index].get_text() for index in indices}
     operations: list[LegalOperation] = []
     blocked: list[BlockedTariffRow] = []
     if not rows:
@@ -107,7 +124,7 @@ def extract_tariff_operations(
         if not row.unit:
             blocked.append(BlockedTariffRow(row.code, "missing unit in extracted tariff row", evidence))
             continue
-        page = _page_for_code(pdf_path, row.code)
+        page = _page_for_code(page_text, row.code)
         if page is None:
             blocked.append(BlockedTariffRow(row.code, "PDF page identity is missing or ambiguous", evidence))
             continue

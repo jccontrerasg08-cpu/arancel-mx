@@ -10,6 +10,7 @@ that a page break splits keeps the text of both halves.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -117,41 +118,46 @@ def _row(
 
 def parse_decree_rows(path: Path) -> list[DecreeRow]:
     """Return the fraction rows of every Tarifa table in the decree, in order."""
+    with pymupdf.open(path) as document:
+        return parse_decree_pages(document)
+
+
+def parse_decree_pages(pages: Iterable[pymupdf.Page]) -> list[DecreeRow]:
+    """Read tariff tables within the supplied pages, in document order."""
     rows: list[DecreeRow] = []
     columns: _Columns | None = None
     # Continuation lines belong to the last coded row, which may be a heading.
     last_was_fraction = False
-    with pymupdf.open(path) as document:
-        for page in document:
-            for table in page.find_tables().tables:
-                for raw in table.extract():
-                    if _is_header(raw):
-                        # A table that is not a Tarifa table (an annex) resets the
-                        # columns, so its rows are skipped.
-                        columns = _header_columns(raw)
-                        continue
-                    if columns is None or len(raw) <= columns.unit:
-                        continue
-                    code, is_heading, description, unit, igi, ige = _row(raw, columns)
-                    if is_heading:
-                        last_was_fraction = False
-                        continue
-                    if code is None:
-                        # A wrapped line or page break split the previous row.
-                        if rows and last_was_fraction and description and not igi:
-                            last = rows[-1]
-                            rows[-1] = DecreeRow(
-                                last.code,
-                                f"{last.description} {description}",
-                                last.unit,
-                                last.igi,
-                                last.ige,
-                            )
-                        continue
-                    last_was_fraction = bool(description)
-                    if not description:
-                        continue
-                    rows.append(DecreeRow(code, description, unit, igi, ige))
+    for page in pages:
+        for table in page.find_tables().tables:
+            for raw in table.extract():
+                if _is_header(raw):
+                    # A table that is not a Tarifa table (an annex) resets the
+                    # columns, so its rows are skipped.
+                    columns = _header_columns(raw)
+                    continue
+                if columns is None or len(raw) <= columns.unit:
+                    continue
+                code, is_heading, description, unit, igi, ige = _row(raw, columns)
+                if is_heading:
+                    last_was_fraction = False
+                    continue
+                if code is None:
+                    # A wrapped line or page break split the previous row.
+                    if rows and last_was_fraction and description and not igi:
+                        last = rows[-1]
+                        rows[-1] = DecreeRow(
+                            last.code,
+                            f"{last.description} {description}",
+                            last.unit,
+                            last.igi,
+                            last.ige,
+                        )
+                    continue
+                last_was_fraction = bool(description)
+                if not description:
+                    continue
+                rows.append(DecreeRow(code, description, unit, igi, ige))
     return rows
 
 
