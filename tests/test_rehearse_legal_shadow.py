@@ -58,7 +58,7 @@ def test_rehearsal_is_deterministic_and_does_not_certify_publication(tmp_path, p
     assert list(tmp_path.iterdir()) == [tmp_path / digest]
 
 
-def _nico_snapshot(path, *, day, duty, children):
+def _nico_snapshot(path, *, day, duty, children, export_duty="0", child_export_duty="0"):
     with duckdb.connect(str(path)) as db:
         db.execute("CREATE TABLE dataset_release (dataset_version VARCHAR, effective_as_of DATE, validation_status VARCHAR)")
         db.execute("INSERT INTO dataset_release VALUES (?, ?, 'passed')", (day, day))
@@ -68,9 +68,9 @@ def _nico_snapshot(path, *, day, duty, children):
                 igi_text VARCHAR, ige_text VARCHAR, is_current BOOLEAN
             )
         """)
-        db.execute("INSERT INTO canonical_record VALUES ('72091601', '72091601', 'fraccion8', 'fraccion8', ?, '0', true)", [duty])
+        db.execute("INSERT INTO canonical_record VALUES ('72091601', '72091601', 'fraccion8', 'fraccion8', ?, ?, true)", [duty, export_duty])
         for code, child_duty in children:
-            db.execute("INSERT INTO canonical_record VALUES (?, '72091601', 'nico10', 'fraccion8', ?, '0', true)", [code, child_duty])
+            db.execute("INSERT INTO canonical_record VALUES (?, '72091601', 'nico10', 'fraccion8', ?, ?, true)", [code, child_duty, child_export_duty])
     return path, sha256(path.read_bytes()).hexdigest()
 
 
@@ -105,20 +105,49 @@ def test_nico_rehearsal_compares_only_explicit_inheritance_and_reports_membershi
     assert result == run(correct)
     assert not result["publishable"] and not result["release_gate_passed"]
     assert result["nico_reconciliation"]["matches"]
-    assert result["nico_reconciliation"]["matched_fields"] == 2
+    assert result["nico_reconciliation"]["matched_fields"] == 4
     failed = run(different)["nico_reconciliation"]
     assert not failed["matches"]
-    assert [(item["code"], item["expected_present"], item["observed_present"]) for item in failed["differences"]] == [
-        ("7209160100", True, True), ("7209160101", True, False), ("7209160102", False, True),
+    assert [
+        (row["code"], row["field"], row["expected_present"], row["observed_present"])
+        for row in failed["differences"]
+    ] == [
+        ("7209160100", "igi", True, True),
+        ("7209160101", "ige", True, False), ("7209160101", "igi", True, False),
+        ("7209160102", "ige", False, True), ("7209160102", "igi", False, True),
     ]
     mismatch = run(wrong_parent)["nico_reconciliation"]
-    assert not mismatch["matches"] and mismatch["matched_fields"] == 2
+    assert not mismatch["matches"] and mismatch["matched_fields"] == 4
     assert mismatch["parent_differences"][0]["observed"] == "10"
     for path, digest in (before, correct, different, wrong_parent):
         assert sha256(path.read_bytes()).hexdigest() == digest
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         run((correct[0], "0" * 64))
 
+
+def test_nico_rehearsal_rejects_unexplained_changes_to_the_other_duty(tmp_path, prepared_batch):
+    baseline, operations, _ = prepared_batch
+    before = _nico_snapshot(
+        tmp_path / "before.duckdb", day="2025-12-31", duty="10",
+        children=[("7209160100", "10")],
+    )
+    reference = _nico_snapshot(
+        tmp_path / "reference.duckdb", day="2026-12-10", duty="15",
+        children=[("7209160100", "15")], export_duty="5", child_export_duty="5",
+    )
+
+    comparison = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path,
+        effective_as_of=date(2026, 12, 10), nico_snapshots=(before, reference),
+    )["nico_reconciliation"]
+
+    assert not comparison["matches"]
+    assert [(row["field"], row["expected"], row["observed"]) for row in comparison["parent_differences"]] == [
+        ("ige", "0", "5"),
+    ]
+    assert [(row["code"], row["field"], row["expected"], row["observed"]) for row in comparison["differences"]] == [
+        ("7209160100", "ige", "0", "5"),
+    ]
 
 def test_rehearsal_with_tarifa16_official_evidence(tmp_path):
     tests_dir = Path(__file__).resolve().parent

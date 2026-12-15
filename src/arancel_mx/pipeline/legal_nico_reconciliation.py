@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from itertools import product
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -78,25 +79,26 @@ def reconcile_inherited_nico(
     observed: dict[tuple[str, str, str], str | None] = {}
     without_nico: set[str] = set()
     parent_differences = []
-    for (fraction, field), operation in sorted(first_change.items()):
-        index = 2 if field == "igi" else 3
+    for fraction, (field, index) in product(fractions, (("igi", 2), ("ige", 3))):
         parent = before.get(fraction)
-        if (
-            before_date >= date.fromisoformat(operation["effective_from"])
-            or parent is None or parent[1] != "fraccion8" or parent[index] != operation["before"]
-        ):
-            raise ValueError(f"NICO baseline does not support the first change for {fraction}.{field}")
-        active = connection.execute(
-            """
-            SELECT value FROM legal_shadow_state
-            WHERE code = ? AND field = ? AND effective_from <= ?
-              AND (effective_to IS NULL OR ? < effective_to)
-            """,
-            [fraction, field, effective_as_of, effective_as_of],
-        ).fetchall()
-        if len(active) != 1:
-            raise ValueError(f"No unique replayed duty at the NICO reference date for {fraction}.{field}")
-        value = active[0][0]
+        if parent is None or parent[1] != "fraccion8":
+            raise ValueError(f"NICO baseline lacks a fraction parent for {fraction}")
+        applied_change = first_change.get((fraction, field))
+        value = parent[index]
+        if applied_change is not None:
+            if before_date >= date.fromisoformat(applied_change["effective_from"]) or value != applied_change["before"]:
+                raise ValueError(f"NICO baseline does not support the first change for {fraction}.{field}")
+            active = connection.execute(
+                """
+                SELECT value FROM legal_shadow_state
+                WHERE code = ? AND field = ? AND effective_from <= ?
+                  AND (effective_to IS NULL OR ? < effective_to)
+                """,
+                [fraction, field, effective_as_of, effective_as_of],
+            ).fetchall()
+            if len(active) != 1:
+                raise ValueError(f"No unique replayed duty at the NICO reference date for {fraction}.{field}")
+            value = active[0][0]
         reference_parent = after.get(fraction)
         if reference_parent is None or reference_parent[1] != "fraccion8" or reference_parent[index] != value:
             parent_differences.append({

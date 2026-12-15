@@ -65,10 +65,12 @@ publicados que se hayan verificado antes. El corte inicial debe preceder al
 primer cambio y el de referencia debe coincidir con `--as-of`. El ensayo lee
 ambos en modo de solo lectura y usa la relación explícita
 `values_from_level = 'fraccion8'` del corte inicial para proyectar la tarifa
-vigente de la fracción a sus NICO. Un NICO añadido, ausente o con un valor
-distinto queda visible en el reporte. Esta comprobación cubre los IGI e IGE
-afectados en la fecha de corte. Los cambios de clasificación y sus intervalos
-requieren evidencia y reconciliación propias.
+vigente de la fracción a sus NICO. Para cada fracción seleccionada, el ensayo
+compara ambos impuestos, también cuando el lote sólo modifica uno. El valor sin
+operación debe coincidir con el corte inicial tanto en la fracción como en sus
+NICO. Un NICO añadido, ausente o con un valor distinto queda visible en el
+reporte. Los cambios de clasificación y sus intervalos requieren evidencia y
+reconciliación propias.
 
 La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
 5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica
