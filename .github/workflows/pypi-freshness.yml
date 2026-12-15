@@ -24,23 +24,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install published package in isolated environment
+        id: install_published_package
         run: |
           python -m venv "$RUNNER_TEMP/pypi-smoke"
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip --isolated install --index-url https://pypi.org/simple arancel-mx
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip check
-
-      - name: Compare source and installed package versions
-        run: |
-          "$RUNNER_TEMP/pypi-smoke/bin/python" - <<'PY'
-          import tomllib
-          from importlib.metadata import version
-          with open("pyproject.toml", "rb") as f:
-              expected = tomllib.load(f)["project"]["version"]
-          published = version("arancel-mx")
-          print(f"Source: {expected}; PyPI: {published}")
-          if expected != published:
-              raise SystemExit(f"Published SDK differs from source: source={expected} pypi={published}")
-          PY
 
       - name: Verify current dataset using published package
         working-directory: ${{ runner.temp }}
@@ -55,3 +43,17 @@ jobs:
             --site-url https://arancel-mx.vercel.app/data/v1/meta.json \
             --attempts 4 \
             --delay 5
+
+      - name: Compare source and installed package versions
+        if: ${{ !cancelled() && steps.install_published_package.outcome == 'success' }}
+        run: |
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -I - <<'PY'
+          import tomllib
+          from importlib.metadata import version
+          with open("pyproject.toml", "rb") as f:
+              expected = tomllib.load(f)["project"]["version"]
+          published = version("arancel-mx")
+          print(f"Source: {expected}; PyPI: {published}")
+          if expected != published:
+              raise SystemExit(f"Published SDK differs from source: source={expected} pypi={published}")
+          PY

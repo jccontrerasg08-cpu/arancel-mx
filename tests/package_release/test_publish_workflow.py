@@ -125,10 +125,13 @@ def test_workflow_never_creates_a_github_release(workflow_text: str) -> None:
 
 def test_freshness_checks_the_public_package_even_when_versions_differ() -> None:
     workflow = (ROOT / ".github/workflows/pypi-freshness.yml").read_text(encoding="utf-8")
-    smoke = workflow.split("      - name: Verify current dataset using published package\n", 1)[1]
+    installation, after_installation = workflow.split("      - name: Verify current dataset using published package\n", 1)
+    smoke, version_check = after_installation.split("      - name: Compare source and installed package versions\n", 1)
 
     assert "continue-on-error:" not in workflow
+    assert "id: install_published_package" in installation
     assert "        if:" not in smoke
+    assert "!cancelled() && steps.install_published_package.outcome == 'success'" in version_check
     assert "arancel_mx data download" in smoke
     assert "arancel_mx data verify --bundle --format json" in smoke
     assert "https://arancel-mx.vercel.app/data/v1/meta.json" in smoke
@@ -138,7 +141,7 @@ def test_freshness_checks_the_public_package_even_when_versions_differ() -> None
     parity_checker = (ROOT / "scripts" / "check_pypi_vercel_parity.py").read_text(
         encoding="utf-8"
     )
-    assert "Published SDK differs from source" in workflow
+    assert "raise SystemExit(f\"Published SDK differs from source" in version_check
     assert "release_manifest_sha256" in parity_checker
     assert "release_duckdb_sha256" in parity_checker
     assert "RetryableMetadataError" in parity_checker
