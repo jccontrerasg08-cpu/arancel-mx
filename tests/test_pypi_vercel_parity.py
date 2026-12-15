@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts import check_pypi_vercel_parity
 from scripts.check_pypi_vercel_parity import _assert_parity, _expected_identity
 
 
@@ -47,3 +48,44 @@ def test_tag_lag_is_retryable_but_matching_tag_hash_mismatch_is_fatal() -> None:
     }
     with pytest.raises(ValueError, match="release_manifest_sha256 mismatch"):
         _assert_parity(expected, current_but_corrupt)
+
+
+def test_check_parity_retries_tag_lag_then_accepts_matching_hashes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database = tmp_path / "data-2026.12.14.r0001" / "arancel_mx.duckdb"
+    database.parent.mkdir()
+    database.write_bytes(b"duckdb-fixture")
+    manifest = database.with_name("manifest.json")
+    manifest.write_bytes(b'{"dataset_version":"2026.12.14.r0001"}\\n')
+    package_json = tmp_path / "package.json"
+    package_json.write_text(
+        json.dumps({
+            "dataset_version": "2026.12.14.r0001",
+            "path": str(database),
+            "release_verified": True,
+        }),
+        encoding="utf-8",
+    )
+    expected = _expected_identity(json.loads(package_json.read_text(encoding="utf-8")))
+    responses = [
+        {"dataset_tag": "data-2026.12.13.r0001"},
+        {
+            **expected,
+            "release_verified": True,
+        },
+    ]
+    sleeps: list[float] = []
+    monkeypatch.setattr(
+        check_pypi_vercel_parity,
+        "_fetch_metadata",
+        lambda _url: responses.pop(0),
+    )
+    monkeypatch.setattr(check_pypi_vercel_parity.time, "sleep", sleeps.append)
+
+    check_pypi_vercel_parity.check_parity(
+        package_json, "https://example.invalid/meta.json", attempts=2, delay=3
+    )
+
+    assert responses == []
+    assert sleeps == [3]
