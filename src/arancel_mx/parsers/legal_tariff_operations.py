@@ -83,10 +83,11 @@ def extract_tariff_operations(
         "dof.gob.mx", "sidof.segob.gob.mx", "sidofqa.segob.gob.mx", "www.diputados.gob.mx"
     } or parsed_url.username is not None or parsed_url.password is not None:
         raise ValueError("source_url must identify an official DOF, SIDOF, or Diputados HTTPS host")
-    is_edition = bool(re.fullmatch(r"/dof/sidof/documentos/pdf/[0-9]+", parsed_url.path))
-    if parsed_url.hostname == "sidofqa.segob.gob.mx" and not is_edition:
+    is_edition_pdf = bool(re.fullmatch(r"/dof/sidof/documentos/pdf/[0-9]+/?", parsed_url.path))
+    is_newsletter = bool(re.fullmatch(r"/notas/getNewsletter/[^/]+/[^/]+/[0-9]+/?", parsed_url.path))
+    if parsed_url.hostname == "sidofqa.segob.gob.mx" and not is_edition_pdf:
         raise ValueError("SIDOF edition URL must identify the official PDF")
-    if is_edition and (edition_pages is None or expected_source_sha256 is None):
+    if (is_edition_pdf or is_newsletter) and (edition_pages is None or expected_source_sha256 is None):
         raise ValueError("SIDOF editions require an explicit page range and SHA-256")
 
     pdf = pdf_path.read_bytes()

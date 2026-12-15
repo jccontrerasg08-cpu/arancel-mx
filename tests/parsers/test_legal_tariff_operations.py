@@ -165,7 +165,11 @@ def test_one_blocked_row_blocks_the_entire_instrument_batch(tmp_path, monkeypatc
     assert [item.code for item in result.blocked] == ["99000001"]
 
 
-def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path) -> None:
+@pytest.mark.parametrize("source_url", [
+    "https://sidofqa.segob.gob.mx/dof/sidof/documentos/pdf/330185",
+    "https://sidof.segob.gob.mx/notas/getNewsletter/13-10-2026/Matutina/330185",
+])
+def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path, source_url: str) -> None:
     path = tmp_path / "edition.pdf"
     with pymupdf.open(FIXTURE) as note, pymupdf.open() as edition:
         edition.new_page()
@@ -177,7 +181,7 @@ def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path) -> None:
     kwargs = {
         "instrument_id": "tarifa16",
         "note_id": 5800977,
-        "source_url": "https://sidofqa.segob.gob.mx/dof/sidof/documentos/pdf/330185",
+        "source_url": source_url,
         "published_at": "2026-10-13",
         "effective_from": "2026-10-14",
         "effective_to": "2031-10-14",
