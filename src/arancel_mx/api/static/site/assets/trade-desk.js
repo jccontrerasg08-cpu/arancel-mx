@@ -41,7 +41,8 @@ const LOCAL_FORM_FIELD_IDS = Object.freeze([
 const byId = (id) => document.getElementById(id);
 const value = (id) => byId(id)?.value ?? '';
 const checked = (id) => byId(id)?.checked === true;
-let selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+const NO_SELECTED_RECORD = Object.freeze({ code: null, datasetVersion: null, publishedIgi: null });
+let selectedRecord = NO_SELECTED_RECORD;
 let isDraftDirty = false;
 
 function numberValue(id) {
@@ -71,6 +72,7 @@ function applyTariffRecord(record, { dirty = false } = {}) {
   selectedRecord = Object.freeze({
     code,
     datasetVersion: typeof record?.dataset_version === 'string' ? record.dataset_version : null,
+    publishedIgi: hasPercentRate ? rate : null,
   });
   const context = byId('trade-context');
   if (context) {
@@ -78,6 +80,7 @@ function applyTariffRecord(record, { dirty = false } = {}) {
     const rateText = typeof record?.igi?.text === 'string' ? record.igi.text : hasPercentRate ? `${rate}%` : 'sin tasa porcentual';
     context.textContent = `Hipótesis cargada: ${code} · IGI publicado ${rateText}${selectedRecord.datasetVersion ? ` · release ${selectedRecord.datasetVersion}` : ''}. ${hasPercentRate ? 'Verifica vigencia, clasificación y evidencia.' : 'Captura una tasa porcentual sólo si cuentas con evidencia para tu escenario.'}`;
   }
+  renderTextMessage(byId('import-result'), 'Calcula el escenario con la fracción y los supuestos actuales.');
   renderTmecResult();
   renderPedimentoChecklist();
   if (dirty) markDraftDirty();
@@ -131,6 +134,13 @@ function appendSourceLink(container, source, testId) {
   container.append(link);
 }
 
+function igiRateSource() {
+  return selectedRecord.datasetVersion && selectedRecord.publishedIgi !== null &&
+    selectedRecord.code === normalizeTariffCode(value('tariff-code')) &&
+    value('igi-rate').trim() !== '' && selectedRecord.publishedIgi === numberValue('igi-rate')
+    ? 'release' : 'declared';
+}
+
 function renderEstimate(estimate, customsValue) {
   const result = byId('import-result');
   if (!result) return;
@@ -145,6 +155,7 @@ function renderEstimate(estimate, customsValue) {
     <p class="trade-result__caption">Contribuciones estimadas; costo orientativo total: <strong>${money.format(estimate.landedCost)}</strong></p>
     <p class="trade-result__caption">Base ${customsValue.method === 'direct_value' ? 'directa declarada' : `por componentes ${customsValue.incoterm}`}: <strong>${money.format(customsValue.customsValueMxn)}</strong>${customsValue.currency === 'USD' ? ` · capturada en USD a ${customsValue.exchangeRate} MXN por USD` : ''}</p>
     <div class="trade-breakdown">${rows}</div>
+    <p class="trade-result__caption">${igiRateSource() === 'release' ? 'IGI tomado de la release consultada.' : 'IGI declarado para este escenario.'}</p>
     ${estimate.dtaScenario !== 'manual' ? `<p class="trade-result__caption">DTA según supuesto declarado: <strong>${DTA_SCENARIO_LABELS[estimate.dtaScenario]}</strong> · ${sourceLink(TRADE_SOURCES.dta)}</p>` : ''}
     ${estimate.iepsBase !== null ? `<p class="trade-result__caption">Base del IEPS ad valorem: <strong>${money.format(estimate.iepsBase)}</strong> · ${sourceLink(TRADE_SOURCES.importIeps)}</p>` : ''}
     <p class="trade-result__caption">Base del IVA: <strong>${money.format(estimate.ivaBase)}</strong></p>
@@ -407,7 +418,7 @@ async function preloadTariffFromQuery() {
   const expectedRelease = params.get('release');
   const normalizeRelease = (value) => String(value ?? '').trim().replace(/^data-/, '');
   byId('igi-rate').value = '';
-  selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+  selectedRecord = NO_SELECTED_RECORD;
   const context = byId('trade-context');
   if (context) {
     context.hidden = false;
@@ -432,7 +443,7 @@ async function preloadTariffFromQuery() {
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'La consulta no está disponible.';
     applyTariffRecord({ code });
-    selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+    selectedRecord = NO_SELECTED_RECORD;
     const message = `No se cargó la tasa de ${code}. ${reason} Revisa la evidencia antes de calcular.`;
     if (context) context.textContent = message;
     updateStatus(message);
@@ -471,7 +482,7 @@ function bindTabs() {
 function buildLocalTraceability() {
   const { customsValue, estimate } = buildScenario();
   const currentTariffCode = value('tariff-code').trim() || null;
-  const selectedDataset = selectedRecord.code === currentTariffCode ? selectedRecord : { code: null, datasetVersion: null };
+  const selectedDataset = selectedRecord.code === normalizeTariffCode(currentTariffCode) ? selectedRecord : NO_SELECTED_RECORD;
   return Object.freeze({
     schema_version: 1,
     saved_at: new Date().toISOString(),
@@ -486,6 +497,7 @@ function buildLocalTraceability() {
       iva: numberValue('iva-rate'),
       ieps: numberValue('ieps-rate'),
     }),
+    igi_rate_source: igiRateSource(),
     customs_value_method: customsValue.method,
     dta_scenario: estimate.dtaScenario,
     inputs: Object.freeze({
@@ -603,9 +615,11 @@ function restoreDraft() {
     }
     const dataset = draft.traceability?.dataset;
     if (dataset && typeof dataset === 'object') {
+      const savedIgi = draft.traceability.rates_percent?.igi;
       selectedRecord = Object.freeze({
         code: typeof dataset.record_code === 'string' ? dataset.record_code : null,
         datasetVersion: typeof dataset.version === 'string' ? dataset.version : null,
+        publishedIgi: draft.traceability.igi_rate_source === 'release' && Number.isFinite(savedIgi) ? savedIgi : null,
       });
     }
     updateDraftStatus('Expediente local restaurado en este navegador.');
@@ -646,9 +660,16 @@ function initialize() {
     field.addEventListener(eventName, markDraftDirty);
   });
   byId('tariff-code').addEventListener('input', () => {
-    if (selectedRecord.code !== value('tariff-code').trim()) {
-      selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+    if (selectedRecord.code && selectedRecord.code !== normalizeTariffCode(value('tariff-code'))) {
+      selectedRecord = NO_SELECTED_RECORD;
+      byId('igi-rate').value = '';
+      byId('trade-context').hidden = true;
+      renderTextMessage(byId('import-result'), 'Revisa la tasa IGI para la nueva fracción antes de calcular.');
     }
+  });
+  byId('igi-rate').addEventListener('input', () => {
+    selectedRecord = Object.freeze({ ...selectedRecord, publishedIgi: null });
+    renderTextMessage(byId('import-result'), 'Calcula de nuevo con la tasa IGI declarada.');
   });
   byId('save-draft')?.addEventListener('click', persistDraft);
   byId('clear-draft')?.addEventListener('click', clearDraft);

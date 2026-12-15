@@ -289,6 +289,7 @@ test('persists a local orientation trace with declared rates, assumptions and so
     schema_version: 1,
     scenario_status: 'orientation_only',
     rates_percent: { igi: 10, dta: 0.8, iva: 16, ieps: 0 },
+    igi_rate_source: 'declared',
     customs_value_method: 'direct_value',
   });
   expect(draft.traceability.sources).toEqual(expect.arrayContaining([
@@ -356,12 +357,50 @@ test('clears selected release provenance when the tariff hypothesis is manually 
   await page.getByRole('tab', { name: /clasificación asistida/i }).click();
   await page.locator('#classification-results button').click();
   await page.locator('#tariff-code').fill('85299099');
+  await expect(page.getByTestId('igi-rate')).toHaveValue('');
+  await expect(page.getByTestId('trade-context')).toBeHidden();
+  await page.getByTestId('igi-rate').fill('0');
   await page.getByTestId('customs-value').fill('1000');
   await page.getByRole('tab', { name: /clasificación asistida/i }).click();
   await page.getByRole('button', { name: /guardar expediente local/i }).click();
 
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('arancel-mx-trade-draft')));
   expect(draft.traceability.dataset).toEqual({ version: null, record_code: '85299099' });
+  expect(draft.traceability.igi_rate_source).toBe('declared');
+});
+
+test('distinguishes an IGI loaded from the release from one edited by the user', async ({ page }) => {
+  await serveStaticRecords(page, [{
+    code: '85171301', igi: { kind: 'ad_valorem', value: 10, text: '10%' }, dataset_version: '2026.12.14.r0001',
+  }]);
+  await page.goto('/trade?code=85171301&release=data-2026.12.14.r0001');
+  const rate = page.getByTestId('igi-rate');
+  const result = page.getByTestId('import-result');
+  const calculate = page.getByTestId('calculate-import');
+  const save = page.getByRole('button', { name: /guardar expediente local/i });
+  const savedTrace = () => page.evaluate(() => JSON.parse(localStorage.getItem('arancel-mx-trade-draft')).traceability);
+
+  await expect(rate).toHaveValue('10');
+  await page.getByTestId('customs-value').fill('1000');
+  await calculate.click();
+  await expect(result).toContainText('IGI tomado de la release consultada');
+  await save.click();
+  expect(await savedTrace()).toMatchObject({
+    igi_rate_source: 'release', dataset: { version: '2026.12.14.r0001', record_code: '85171301' },
+  });
+
+  await page.goto('/trade');
+  await expect(rate).toHaveValue('10');
+  await calculate.click();
+  await expect(result).toContainText('IGI tomado de la release consultada');
+  await rate.fill('12');
+  await expect(result).toContainText('Calcula de nuevo');
+  await calculate.click();
+  await expect(result).toContainText('IGI declarado para este escenario');
+  await save.click();
+  expect(await savedTrace()).toMatchObject({
+    igi_rate_source: 'declared', rates_percent: { igi: 12 }, dataset: { version: '2026.12.14.r0001' },
+  });
 });
 
 
