@@ -167,7 +167,10 @@ def test_rehearsal_with_tarifa16_official_evidence(tmp_path):
     discovery = watch(lambda day: notes, today=published_at, days=1, client=None, ledger=ledger)
     assert [candidate["cod_nota"] for candidate in discovery["candidates"]] == [5800977]
     assert discovery["issues_created_for"] == []
-    assert ledger.confirmed_checkpoint() == published_at
+    # The known instrument can be replayed in shadow while the unrelated note is unresolved.
+    assert discovery["unclassified_untitled_notes"] == [5800976]
+    assert discovery["status"] == "degraded"
+    assert ledger.confirmed_checkpoint() is None
 
     pdf = fixtures / "pdf/decrees/LIGIE_2022_tarifa16_13oct26.pdf"
     digest = instrument["sha256"]

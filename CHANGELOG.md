@@ -1,10 +1,12 @@
 # Changelog
 
-All notable changes to the Python package are documented here. Dataset releases have an independent `data-YYYY.MM.DD` lifecycle in GitHub Releases and are not duplicated as package versions.
+All notable changes to the Python package are documented here. Dataset releases have an independent `data-YYYY.MM.DD[.rNNNN]` lifecycle in GitHub Releases and are not duplicated as package versions.
 
 ## [Unreleased]
 
 ### Compatibility
+
+- Clarify the static HTTP API and independent SDK/data versions in the PyPI description; certify default latest dataset resolution before and after production publication.
 
 - The packaged CLI accepts immutable intraday dataset revisions such as `data-2026.12.13.r0001`. The package release workflow downloads and verifies a revised six-asset dataset with the installed TestPyPI wheel before production publication.
 

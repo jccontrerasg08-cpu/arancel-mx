@@ -59,7 +59,7 @@ jobs:
       - name: Rehearse SIDOF discovery without creating issues
         id: watch
         run: |
-          python -m scripts.watch_dof --dry-run --days 7 \
+          python -m scripts.watch_dof --dry-run --verify-index-headings --days 7 \
             --ledger "$LEDGER_DIR/ledger.jsonl" --result out/dof-watch.json
 
       - name: Seal ledger even if some dates failed

@@ -10,3 +10,8 @@ Replay histórico de decretos oficiales con resultados anotados independientemen
 El borrador de replay permite exigir la huella del estado inicial. Se comprueba dentro de la transacción y abarca el historial de campos y el registro de operaciones. El comprobante del ensayo devuelve las huellas anterior y posterior. El ensayo sobre archivo DuckDB interrumpe un proceso después de una escritura sin confirmar y comprueba que se puede reintentar desde el estado original.
 
 Los escritores del motor de replay actualizan una fila común dentro de la transacción. DuckDB rechaza a un escritor concurrente aunque los lotes afecten campos distintos. Tras ese rechazo, el escritor debe comprobar la nueva huella antes de reintentar.
+
+En el ensayo, dos filas activas para el mismo campo en la fecha de una operación
+bloquean la transacción. Un reintento comprueba el valor y el intervalo guardados
+para cada operación que ya tiene comprobante. Si otro cambio acortó el intervalo,
+debe existir la operación registrada que empieza en ese límite.

@@ -397,3 +397,64 @@ def test_dependency_ids_must_not_be_blank(dependency):
         assert connection.execute(
             "SELECT COUNT(*) FROM legal_shadow_operations"
         ).fetchone()[0] == 0
+
+
+def test_replay_rolls_back_earlier_writes_when_an_affected_field_has_overlapping_baseline_rows():
+    digest = sha256(b"fixture").hexdigest()
+    first = _operation(digest, kind="UPDATE_IGE", before="0", after="5")
+    second = _operation(digest, effective_from="2026-02-01")
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.execute("""
+            INSERT INTO legal_shadow_state VALUES
+                ('72091601', 'ige', '0', '2025-01-01', NULL, 'baseline'),
+                ('72091601', 'igi', '9', '2024-01-01', NULL, 'baseline'),
+                ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline')
+        """)
+        checkpoint = shadow_state_sha256(connection)
+        with pytest.raises(ValueError, match="overlapping shadow baseline"):
+            apply_shadow_operations(
+                connection, [first, second], effective_as_of=date(2026, 3, 1),
+                expected_baseline_sha256=checkpoint,
+            )
+        assert shadow_state_sha256(connection) == checkpoint
+        assert connection.execute("SELECT count(*) FROM legal_shadow_operations").fetchone() == (0,)
+        assert connection.execute("SELECT generation FROM legal_shadow_checkpoint").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("mutation", [
+    "DELETE FROM legal_shadow_state WHERE operation_id = ?",
+    "UPDATE legal_shadow_state SET value = '999' WHERE operation_id = ?",
+    "UPDATE legal_shadow_state SET effective_to = '2026-01-15' WHERE operation_id = ?",
+])
+def test_retry_rejects_receipt_with_missing_or_inconsistent_saved_state(tmp_path, mutation):
+    operation = _operation(sha256(b"fixture").hexdigest())
+    day = date(2026, 3, 1)
+    with duckdb.connect(str(tmp_path / "shadow.duckdb")) as connection:
+        initialize_shadow_schema(connection)
+        connection.execute("INSERT INTO legal_shadow_state VALUES ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline')")
+        apply_shadow_operations(connection, [operation], effective_as_of=day)
+        connection.execute(mutation, [operation["operation_id"]])
+        checkpoint = shadow_state_sha256(connection)
+        with pytest.raises(ValueError, match="applied operation state mismatch"):
+            apply_shadow_operations(
+                connection, [operation], effective_as_of=day, expected_baseline_sha256=checkpoint,
+            )
+        assert shadow_state_sha256(connection) == checkpoint
+
+
+def test_retry_accepts_interval_shortened_by_a_recorded_later_operation():
+    digest = sha256(b"fixture").hexdigest()
+    first = _operation(digest)
+    second = _operation(digest, before="15", after="20", effective_from="2026-02-01")
+    day = date(2026, 3, 1)
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.execute("INSERT INTO legal_shadow_state VALUES ('72091601', 'igi', '10', '2025-01-01', NULL, 'baseline')")
+        apply_shadow_operations(connection, [first, second], effective_as_of=day)
+        checkpoint = shadow_state_sha256(connection)
+        retry = apply_shadow_operations(
+            connection, [second, first], effective_as_of=day, expected_baseline_sha256=checkpoint,
+        )
+        assert retry["skipped"] == [first["operation_id"], second["operation_id"]]
+        assert retry["result_sha256"] == checkpoint
