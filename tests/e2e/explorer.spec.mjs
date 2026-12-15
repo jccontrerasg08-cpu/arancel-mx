@@ -620,24 +620,40 @@ test('retries a direct record request without leaving the record route', async (
   await expect(page).toHaveURL(/\/app\/record\/99999999$/);
 });
 
-test('exposes rates only on fraction cards', async ({ page }) => {
+test('links fraction and NICO cards to the estimator with their release', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '01012101', igi: { kind: 'exento', value: 0, text: 'Ex.' } },
+    { code: '0101210100' },
+  ]);
   await page.goto('/app/record/01012101');
   const fractionCard = page.getByTestId('result-card');
   await expect(fractionCard).toContainText('0101.21.01');
   await expect(fractionCard.locator('.record-metrics').getByText('IGI', { exact: true })).toBeVisible();
   await expect(fractionCard.locator('.record-metrics').getByText('IGE', { exact: true })).toBeVisible();
-  await expect(fractionCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=01012101');
+  await expect(fractionCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=01012101&release=data-2026.08.15');
 
   await page.goto('/app/record/0101210100');
   const nicoCard = page.getByTestId('result-card');
   await expect(nicoCard).toContainText('0101.21.01 00');
-  await expect(nicoCard.locator('.record-metrics')).not.toContainText(/\bIG[IE]\b/);
-  await expect(nicoCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=0101210100');
+  await expect(nicoCard.getByText('IGI e IGE de la fracción')).toContainText('0101.21.01');
+  await expect(nicoCard.getByTestId('open-estimate')).toHaveAttribute('href', '/trade?code=0101210100&release=data-2026.08.15');
 
   await page.goto('/app/record/01');
   await expect(page.getByTestId('result-card').getByTestId('open-estimate')).toHaveCount(0);
   await expect(page.getByTestId('estimate-guidance')).toContainText(/fracción de 8 dígitos o un NICO de 10 dígitos/i);
   await expect(page.getByTestId('estimate-guidance').getByRole('link', { name: /buscar una fracción compatible/i })).toHaveAttribute('href', '/app?q=01');
+});
+
+test('opens the estimator with the fraction and its verified intraday release', async ({ page }) => {
+  await serveStaticRecords(page, [{
+    code: '85171301', description: 'Teléfonos inteligentes', dataset_version: '2026.12.14.r0001',
+    igi: { kind: 'exento', value: null, text: 'Ex.' },
+  }]);
+  await page.goto('/app/record/85171301');
+  await page.getByTestId('open-estimate').click();
+  await expect(page).toHaveURL(/\/trade\?code=85171301&release=data-2026\.12\.14\.r0001$/);
+  await expect(page.getByTestId('trade-context')).toContainText('release 2026.12.14.r0001');
+  await expect(page.getByTestId('igi-rate')).toHaveValue('0');
 });
 
 test('renders every non-fraction direct record without rate fields or a page error', async ({ page }) => {
