@@ -96,6 +96,7 @@ def check_parity(
     for attempt in range(1, attempts + 1):
         try:
             site = _fetch_metadata(site_url)
+            last_error = None
             if _assert_parity(expected, site):
                 print(f"PyPI and Vercel dataset: {expected['dataset_tag']}")
                 print(f"manifest SHA-256: {expected['release_manifest_sha256']}")
