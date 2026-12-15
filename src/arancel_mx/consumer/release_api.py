@@ -223,10 +223,13 @@ class GitHubReleaseClient:
             for item in payload:
                 release_payload = _require_mapping(item, context="GitHub release")
                 tag = release_payload.get("tag_name")
-                # GitHub's releases/latest can point at a package release (pkg-v*).
-                # Ignore non-data tags, but fail closed for malformed data releases.
-                if not isinstance(tag, str) or _DATA_TAG_RE.fullmatch(tag) is None:
+                # Package and other non-data releases are expected in this repository.
+                # A tag claiming the data namespace must never be silently skipped:
+                # otherwise a malformed newest dataset can make an older release look current.
+                if not isinstance(tag, str) or not tag.startswith("data-"):
                     continue
+                if _DATA_TAG_RE.fullmatch(tag) is None:
+                    raise DatasetIntegrityError(f"malformed data release tag: {tag!r}")
                 releases.append(_parse_release(release_payload))
 
         releases.sort(key=lambda release: release.tag, reverse=True)
