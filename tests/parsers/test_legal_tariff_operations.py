@@ -42,7 +42,7 @@ def test_tarifa16_fixture_extracts_only_explicit_baseline_changes() -> None:
     assert operation.after == "Ex."
     assert operation.sha256 == result.source_sha256
     assert operation.page > 0
-    assert operation.evidence.startswith("9803.00.01")
+    assert operation.evidence.startswith("98030001")
 
 
 def test_unknown_fraction_is_blocked_instead_of_inventing_a_baseline() -> None:
