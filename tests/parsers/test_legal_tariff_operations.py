@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pymupdf
+
 from arancel_mx.parsers.legal_tariff_operations import extract_tariff_operations
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "pdf" / "decrees" / "LIGIE_2022_tarifa16_13oct26.pdf"
@@ -86,3 +88,28 @@ def test_untrusted_https_host_is_not_accepted_as_legal_evidence() -> None:
             scope="general",
             baseline={"98030001": {"igi": "10", "ige": "Ex."}},
         )
+
+
+def test_unrecognized_pdf_layout_is_blocked_not_reported_as_no_change(tmp_path: Path) -> None:
+    path = tmp_path / "unknown-layout.pdf"
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((72, 72), "Official decree with an unsupported layout")
+        document.save(path)
+
+    result = extract_tariff_operations(
+        path,
+        instrument_id="unknown-layout",
+        note_id=5800977,
+        source_url="https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/example.pdf",
+        published_at="2026-10-13",
+        effective_from="2026-10-14",
+        effective_to=None,
+        article="Artículo Único",
+        scope="general",
+        baseline={},
+    )
+
+    assert result.operations == ()
+    assert len(result.blocked) == 1
+    assert result.blocked[0].reason == "no tariff rows parsed from official PDF"
