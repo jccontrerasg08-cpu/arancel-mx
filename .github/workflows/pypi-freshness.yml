@@ -51,10 +51,8 @@ jobs:
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data download
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data verify --bundle --format json > pypi-dataset.json
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx lookup 01012101
-          "$RUNNER_TEMP/pypi-smoke/bin/python" - <<'PY'
           python "${GITHUB_WORKSPACE}/scripts/check_pypi_vercel_parity.py" \
             --package-json pypi-dataset.json \
             --site-url https://arancel-mx.vercel.app/data/v1/meta.json \
             --attempts 4 \
             --delay 5
-          PY
