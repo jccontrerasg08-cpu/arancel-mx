@@ -26,9 +26,10 @@ EXPECTED_NAMES = {
 
 
 class FakeResponse:
-    def __init__(self, payload: Any, *, status_code: int = 200) -> None:
+    def __init__(self, payload: Any, *, status_code: int = 200, has_next: bool = False) -> None:
         self._payload = payload
         self.status_code = status_code
+        self.links = {"next": {"rel": "next"}} if has_next else {}
 
     def json(self) -> Any:
         return self._payload
@@ -122,29 +123,28 @@ def test_resolved_release_models_are_immutable() -> None:
 
 
 def test_latest_skips_package_release_and_selects_newest_data_release() -> None:
-    client, _ = _client(
-        FakeResponse([
-            _release(tag="pkg-v0.3.8"),
-            _release(tag="data-2026.08.10"),
-            _release(tag="data-2026.08.12"),
-        ]),
-        FakeResponse([]),
-    )
+    client, session = _client(FakeResponse([
+        _release(tag="pkg-v0.3.8"),
+        _release(tag="data-2026.08.10"),
+        _release(tag="data-2026.08.12"),
+    ]))
 
     assert client.latest().tag == "data-2026.08.12"
+    assert len(session.calls) == 1
 
 
 def test_latest_fails_when_no_data_release_exists() -> None:
-    client, _ = _client(FakeResponse([_release(tag="pkg-v0.3.8")]), FakeResponse([]))
+    client, _ = _client(FakeResponse([_release(tag="pkg-v0.3.8")]))
 
     with pytest.raises(DatasetVersionNotFoundError, match="no public data release"):
         client.latest()
 
 
-def test_latest_rejects_malformed_data_tag_instead_of_skipping() -> None:
+@pytest.mark.parametrize("invalid_tag", ["data-not-a-date", "data-2026.02.30"])
+def test_latest_rejects_malformed_data_tag_instead_of_skipping(invalid_tag: str) -> None:
     client, _ = _client(
         FakeResponse([
-            _release(tag="data-not-a-date"),
+            _release(tag=invalid_tag),
             _release(tag="data-2026.08.12"),
         ]),
     )
@@ -257,25 +257,24 @@ def test_list_filters_invalid_releases_and_sorts_newest_first() -> None:
     newest = _release(tag="data-2026.08.12", release_id=12)
     invalid = _release(tag="pkg-v0.2.0", release_id=99)
     client, session = _client(
-        FakeResponse([older, invalid]),
+        FakeResponse([older, invalid], has_next=True),
         FakeResponse([newest]),
-        FakeResponse([]),
     )
 
     releases = client.list()
 
     assert [release.tag for release in releases] == ["data-2026.08.12", "data-2026.08.10"]
-    assert len(session.calls) == 3
+    assert len(session.calls) == 2
     assert session.calls[0][1]["params"] == {"per_page": 100, "page": 1}
 
 
 def test_list_stops_at_ten_pages() -> None:
-    pages = [FakeResponse([] if page == 10 else [_release(release_id=page)]) for page in range(1, 11)]
+    pages = [FakeResponse([_release(release_id=page)], has_next=page < 10) for page in range(1, 11)]
     client, session = _client(*pages)
 
     client.list()
 
-    assert len(session.calls) <= 10
+    assert len(session.calls) == 10
 
 
 def test_resolved_asset_urls_are_exact_release_urls_not_releases_latest_urls() -> None:
@@ -296,4 +295,47 @@ def test_release_rejects_asset_urls_outside_github_com() -> None:
     client, _ = _client(FakeResponse(_release(assets=assets)))
 
     with pytest.raises(DatasetIntegrityError, match="must download from https://github.com"):
+        client.version(TAG)
+
+
+def test_latest_does_not_require_unrelated_historical_assets_to_be_usable() -> None:
+    newest = _release(tag="data-2026.08.12", release_id=12)
+    older = _release(tag="data-2026.08.10", release_id=10, assets=[])
+    client, _ = _client(FakeResponse([older, newest, _release(tag="pkg-v0.3.8")]))
+
+    assert client.latest().tag == "data-2026.08.12"
+
+
+def test_latest_ignores_a_data_release_that_is_still_a_draft() -> None:
+    draft = _release(tag="data-2026.08.13", draft=True, assets=[])
+    public = _release(tag="data-2026.08.12")
+    client, _ = _client(FakeResponse([draft, public]))
+
+    assert client.latest().tag == "data-2026.08.12"
+
+
+def test_latest_never_falls_back_if_newest_public_release_is_incomplete() -> None:
+    newest = _release(tag="data-2026.08.12", assets=[])
+    client, _ = _client(FakeResponse([_release(), newest]))
+
+    with pytest.raises(DatasetIntegrityError, match=r"data-2026\.08\.12 asset set mismatch"):
+        client.latest()
+
+
+def test_latest_cannot_select_from_a_truncated_listing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("arancel_mx.consumer.release_api._MAX_LIST_PAGES", 1)
+    client, _ = _client(FakeResponse([_release()], has_next=True))
+
+    with pytest.raises(DatasetDownloadError, match="did not reach the end"):
+        client.latest()
+
+
+def test_version_rejects_assets_from_another_repository() -> None:
+    assets = [_asset(name) for name in EXPECTED_NAMES]
+    assets[0]["browser_download_url"] = str(assets[0]["browser_download_url"]).replace(
+        "jccontrerasg08-cpu/arancel-mx", "another-owner/another-project"
+    )
+    client, _ = _client(FakeResponse(_release(assets=assets)))
+
+    with pytest.raises(DatasetIntegrityError, match="exact release download URL"):
         client.version(TAG)
