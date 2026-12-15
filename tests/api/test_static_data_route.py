@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -13,6 +14,8 @@ def test_static_data_tree_is_served_from_the_loaded_release(
     valid_settings, tmp_path: Path
 ) -> None:
     path = create_consumer_duckdb(tmp_path / "fixture.duckdb")
+    manifest_path = path.with_name("manifest.json")
+    manifest_path.write_text('{"fixture":true}\n', encoding="utf-8")
     app = create_app(
         settings=valid_settings, dataset_loader=lambda settings: Dataset.open(path)
     )
@@ -21,6 +24,12 @@ def test_static_data_tree_is_served_from_the_loaded_release(
         meta = client.get("/data/v1/meta.json")
         assert meta.status_code == 200
         assert meta.json()["dataset_tag"] == valid_settings.dataset_tag
+        assert meta.json()["release_manifest_sha256"] == hashlib.sha256(
+            manifest_path.read_bytes()
+        ).hexdigest()
+        assert meta.json()["release_duckdb_sha256"] == hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
         records = client.get("/data/v1/records/01.json").json()
         assert [record["code"] for record in records] == [
             "01",
