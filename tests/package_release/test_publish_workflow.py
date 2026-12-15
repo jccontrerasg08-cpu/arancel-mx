@@ -132,7 +132,17 @@ def test_freshness_checks_the_public_package_even_when_versions_differ() -> None
     assert "arancel_mx data download" in smoke
     assert "arancel_mx data verify --bundle --format json" in smoke
     assert "https://arancel-mx.vercel.app/data/v1/meta.json" in smoke
-    assert 'expected != actual' in smoke
+    assert "scripts/check_pypi_vercel_parity.py" in smoke
+    assert "--attempts 4" in smoke
+    assert "--delay 5" in smoke
+    parity_checker = (ROOT / "scripts" / "check_pypi_vercel_parity.py").read_text(
+        encoding="utf-8"
+    )
+    assert "Published SDK differs from source" in workflow
+    assert "release_manifest_sha256" in parity_checker
+    assert "release_duckdb_sha256" in parity_checker
+    assert "RetryableMetadataError" in parity_checker
+    assert "raise ValueError" in parity_checker
 
 
 def test_external_certification_resolves_dependencies_from_pypi_only(
