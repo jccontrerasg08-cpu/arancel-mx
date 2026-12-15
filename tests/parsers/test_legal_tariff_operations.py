@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
@@ -31,8 +32,7 @@ def test_tarifa16_fixture_extracts_only_explicit_baseline_changes() -> None:
     result = _extract({"98030001": {"igi": "10", "ige": "Ex."}})
 
     assert result.complete
-    assert result.source_sha256
-    assert len(result.source_sha256) == 64
+    assert result.source_sha256 == "035f0b32311f44b0f64582750c146c20572e03a9498eca748509783e6468d7e7"
     assert len(result.operations) == 1
     assert result.review_operations == ()
     operation = result.operations[0]
@@ -60,6 +60,33 @@ def test_no_change_does_not_emit_an_operation() -> None:
 
     assert result.complete
     assert result.operations == ()
+
+
+@pytest.mark.parametrize("missing", ["igi", "ige"])
+def test_missing_duty_in_both_inputs_blocks_the_instrument(monkeypatch, missing: str) -> None:
+    row, = adapter.parse_decree_rows(FIXTURE)
+    monkeypatch.setattr(adapter, "parse_decree_rows", lambda _: [replace(row, **{missing: None})])
+    prior = {"igi": "10", "ige": "Ex."}
+    del prior[missing]
+
+    result = _extract({row.code: prior})
+
+    assert not result.complete
+    assert result.operations == ()
+    assert [item.reason for item in result.blocked] == [f"incomplete {missing} before/after value"]
+    assert [op.kind for op in result.review_operations] == (["UPDATE_IGI"] if missing == "ige" else [])
+
+
+def test_missing_unit_blocks_a_possible_shifted_duty(monkeypatch) -> None:
+    row, = adapter.parse_decree_rows(FIXTURE)
+    monkeypatch.setattr(adapter, "parse_decree_rows", lambda _: [replace(row, unit=None, igi="Kg")])
+
+    result = _extract({row.code: {"igi": "10", "ige": "Ex."}})
+
+    assert not result.complete
+    assert result.operations == ()
+    assert result.review_operations == ()
+    assert [item.reason for item in result.blocked] == ["missing unit in extracted tariff row"]
 
 
 def test_untrusted_https_host_is_not_accepted_as_legal_evidence() -> None:

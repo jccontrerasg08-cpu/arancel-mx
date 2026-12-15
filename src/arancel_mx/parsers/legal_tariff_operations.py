@@ -104,6 +104,9 @@ def extract_tariff_operations(
         if prior is None:
             blocked.append(BlockedTariffRow(row.code, "missing independently verified baseline", evidence))
             continue
+        if not row.unit:
+            blocked.append(BlockedTariffRow(row.code, "missing unit in extracted tariff row", evidence))
+            continue
         page = _page_for_code(pdf_path, row.code)
         if page is None:
             blocked.append(BlockedTariffRow(row.code, "PDF page identity is missing or ambiguous", evidence))
@@ -112,8 +115,7 @@ def extract_tariff_operations(
         for field, after in (("igi", row.igi), ("ige", row.ige)):
             before = prior.get(field)
             if not before or not after:
-                if before != after:
-                    blocked.append(BlockedTariffRow(row.code, f"incomplete {field} before/after value", evidence))
+                blocked.append(BlockedTariffRow(row.code, f"incomplete {field} before/after value", evidence))
                 continue
             try:
                 normalized_before = parse_rate(before)
