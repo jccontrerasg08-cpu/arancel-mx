@@ -9,9 +9,13 @@ from collections import Counter
 from datetime import date
 import hashlib
 import json
+from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
+
+from arancel_mx.sources.dof_index import heading_ids
+from arancel_mx.sources.http import decode_official_text
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _OUTCOME_STATES = frozenset({"applied", "future", "out_of_scope", "blocked"})
@@ -45,9 +49,11 @@ def _heading_receipts(value: object, checked_days: set[str]) -> list[dict[str, A
             raise ValueError("invalid DOF index heading receipt")
         day, edition = row.get("date"), row.get("edition")
         url, digest, ids = row.get("url"), row.get("sha256"), row.get("ids")
+        charset = row.get("charset")
         if (not isinstance(day, str) or day not in checked_days or edition not in ("MAT", "VES", "EXT")
                 or not isinstance(url, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest)
-                or not isinstance(ids, list) or not ids):
+                or not isinstance(ids, list) or not ids
+                or (charset is not None and (not isinstance(charset, str) or not charset))):
             raise ValueError("invalid DOF index heading receipt")
         parsed = urlsplit(url)
         year, month, day_of_month = day.split("-")
@@ -61,12 +67,34 @@ def _heading_receipts(value: object, checked_days: set[str]) -> list[dict[str, A
             raise ValueError("duplicate DOF index heading receipt")
         editions.add((day, edition))
         seen_ids.update(note_ids)
-        receipts.append({"date": day, "edition": edition, "url": url, "sha256": digest, "ids": sorted(note_ids)})
+        receipts.append({
+            "date": day, "edition": edition, "url": url, "sha256": digest, "ids": sorted(note_ids),
+            **({"charset": charset} if charset is not None else {}),
+        })
     return sorted(receipts, key=lambda receipt: (receipt["date"], receipt["edition"]))
 
 
+def _check_heading_evidence(receipt: Mapping[str, Any], evidence_dir: Path) -> str | None:
+    try:
+        content = (evidence_dir / receipt["sha256"]).read_bytes()
+    except FileNotFoundError:
+        return "missing_index"
+    except OSError:
+        return "unreadable_index"
+    if hashlib.sha256(content).hexdigest() != receipt["sha256"]:
+        return "index_sha256_mismatch"
+    try:
+        html = decode_official_text(content, charset=receipt.get("charset"))
+        observed_ids = heading_ids(html, date.fromisoformat(receipt["date"]), receipt["edition"])
+    except (ValueError, LookupError):
+        return "invalid_index_identity_or_encoding"
+    if not set(receipt["ids"]).issubset(observed_ids):
+        return "unconfirmed_heading_ids"
+    return None
+
+
 def verify_discovery_coverage(
-    report: Mapping[str, Any], operations: Iterable[Mapping[str, Any]]
+    report: Mapping[str, Any], operations: Iterable[Mapping[str, Any]], *, evidence_dir: Path,
 ) -> dict[str, Any]:
     """Compare the watcher's explicit note inventory with the shadow batch."""
     checked_days = report["days_checked"]
@@ -93,7 +121,15 @@ def verify_discovery_coverage(
     candidate_ids = _note_ids(candidate.get("cod_nota") for candidate in candidates)
     untitled_ids = _note_ids(untitled)
     heading_receipts = _heading_receipts(report.get("verified_index_headings", []), days)
-    heading_ids = {note for receipt in heading_receipts for note in receipt["ids"]}
+    reported_heading_ids = {note for receipt in heading_receipts for note in receipt["ids"]}
+    verified_headings = []
+    heading_failures = []
+    for receipt in heading_receipts:
+        reason = _check_heading_evidence(receipt, evidence_dir)
+        if reason is None:
+            verified_headings.append(receipt)
+        else:
+            heading_failures.append({**receipt, "reason": reason})
     batch = list(operations)
     operation_ids = _note_ids(operation.get("note_id") for operation in batch)
 
@@ -107,10 +143,11 @@ def verify_discovery_coverage(
     })
     missing = sorted(candidates_by_id - set(operation_ids))
     unexpected = sorted(set(operation_ids) - candidates_by_id)
-    conflicting_headings = sorted(heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
+    conflicting_headings = sorted(reported_heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
     complete = (
         report.get("status") == "ok" and bool(checked_days) and not failures and not backfill
-        and not untitled_ids and not missing and not unexpected and not date_mismatches and not conflicting_headings
+        and not untitled_ids and not missing and not unexpected and not date_mismatches
+        and not conflicting_headings and not heading_failures
     )
     return {
         "matches": complete,
@@ -119,7 +156,8 @@ def verify_discovery_coverage(
         "backfill_remaining": backfill,
         "candidate_note_ids": sorted(candidates_by_id),
         "unclassified_untitled_notes": sorted(set(untitled_ids)),
-        "verified_index_headings": heading_receipts,
+        "verified_index_headings": verified_headings,
+        "heading_evidence_failures": heading_failures,
         "conflicting_heading_note_ids": conflicting_headings,
         "candidate_notes_without_operations": missing,
         "operation_notes_outside_discovery": unexpected,

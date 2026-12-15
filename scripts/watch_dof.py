@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from itertools import islice
 import json
 import os
@@ -196,7 +197,7 @@ def watch(
             for edition in sorted({edition for edition, _ in missing_titles}):
                 try:
                     evidence = verify_index(day, edition)
-                except (RequestException, ValueError) as error:
+                except (RequestException, ValueError, OSError) as error:
                     index_failures.append({
                         "date": day.isoformat(), "edition": edition, "source": "DOF index",
                         "error": f"{type(error).__name__}: {error}"[:300],
@@ -206,7 +207,10 @@ def watch(
                 if matches:
                     source = {"url": evidence.url, "sha256": evidence.sha256}
                     index_evidence.update({(edition, code): source for code in matches})
-                    verified_headings.append({"date": day.isoformat(), "edition": edition, "ids": matches, **source})
+                    verified_headings.append({
+                        "date": day.isoformat(), "edition": edition, "ids": matches, **source,
+                        **({"charset": evidence.charset} if evidence.charset is not None else {}),
+                    })
 
         unresolved = missing_titles - index_evidence.keys()
         if ledger is not None:
@@ -289,6 +293,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--previous-result", type=Path, default=None)
     parser.add_argument("--verify-index-headings", action="store_true",
                         help="Verify untitled SIDOF headings against the public index and record the evidence")
+    parser.add_argument("--heading-evidence-dir", type=Path,
+                        help="Save the raw DOF HTML for offline verification, named by SHA-256")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -306,6 +312,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verify_index_headings and args.ledger is None:
         parser.error("--verify-index-headings requires --ledger")
 
+    if args.heading_evidence_dir is not None and not args.verify_index_headings:
+        parser.error("--heading-evidence-dir requires --verify-index-headings")
+
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
     if not args.dry_run:
@@ -318,11 +327,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.previous_result is not None:
         previous = json.loads(args.previous_result.read_text(encoding="utf-8"))
         retry_days = [date.fromisoformat(item["date"]) for item in previous["failures"]]
+    verify_index = fetch_index_headings if args.verify_index_headings else None
+    if args.heading_evidence_dir is not None:
+        verify_index = partial(fetch_index_headings, evidence_dir=args.heading_evidence_dir)
     result = watch(
         _fetch_day_from_sidof, today=today, days=args.days, client=client,
         retry_days=retry_days,
         ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
-        verify_index=fetch_index_headings if args.verify_index_headings else None,
+        verify_index=verify_index,
     )
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(

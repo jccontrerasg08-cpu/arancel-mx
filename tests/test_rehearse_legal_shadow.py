@@ -338,39 +338,76 @@ def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_b
     assert not report["publishable"]
 
 
+def _heading_receipt(tmp_path, heading_id, *, label="Fecha: 01/12/2025 - Edición Matutina", suffix=""):
+    html = (
+        f"<span>{label}</span>"
+        f'<td class="subtitle_azul"><a href="/nota_to_doc.php?codnota={heading_id}">DOC</a></td>'
+        f"{suffix}"
+    ).encode("utf-8")
+    digest = sha256(html).hexdigest()
+    (tmp_path / digest).write_bytes(html)
+    return {
+        "date": "2025-12-01", "edition": "MAT", "ids": [heading_id],
+        "url": "https://dof.gob.mx/index.php?year=2025&month=12&day=01&edicion=MAT",
+        "sha256": digest, "charset": "UTF-8",
+    }
+
+
+def _discovery_with_heading(receipt):
+    return {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+        "verified_index_headings": [receipt],
+    }
+
+
 @pytest.mark.parametrize("conflict", [False, True])
 def test_discovery_fingerprint_binds_heading_receipts(tmp_path, prepared_batch, conflict):
     baseline, operations, _ = prepared_batch
-    evidence = {
-        "date": "2025-12-01", "edition": "MAT", "ids": [1 if conflict else 2],
-        "url": "https://dof.gob.mx/index.php?year=2025&month=12&day=01&edicion=MAT",
-        "sha256": "a" * 64,
-    }
-    discovery = {
-        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
-        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
-        "verified_index_headings": [evidence],
-    }
+    heading = 1 if conflict else 2
+    evidence = _heading_receipt(tmp_path, heading)
 
-    first = rehearse(
-        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
-        discovery_report=discovery,
-    )
+    def run(receipt):
+        return rehearse(
+            baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+            discovery_report=_discovery_with_heading(receipt),
+        )
+
+    first = run(evidence)
     coverage = first["discovery_coverage"]
     assert coverage["matches"] is not conflict
     assert coverage["verified_index_headings"] == [evidence]
+    assert coverage["heading_evidence_failures"] == []
     assert coverage["conflicting_heading_note_ids"] == ([1] if conflict else [])
     assert first["publishable"] is False
 
-    second = rehearse(
-        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
-        discovery_report={**discovery, "verified_index_headings": [{**evidence, "sha256": "b" * 64}]},
-    )
-    assert first["fingerprint"] != second["fingerprint"]
-
-    discovery["verified_index_headings"] = [{**evidence, "url": evidence["url"].replace("day=01", "day=02")}]
+    updated = _heading_receipt(tmp_path, heading, suffix="<!-- Second capture -->")
+    assert first["fingerprint"] != run(updated)["fingerprint"]
     with pytest.raises(ValueError, match="receipt URL differs"):
-        rehearse(
-            baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
-            discovery_report=discovery,
-        )
+        run({**evidence, "url": evidence["url"].replace("day=01", "day=02")})
+
+
+@pytest.mark.parametrize("failure", [
+    "missing_index", "index_sha256_mismatch", "invalid_index_identity_or_encoding", "unconfirmed_heading_ids",
+])
+def test_discovery_rejects_heading_receipt_if_the_index_does_not_support_it(tmp_path, prepared_batch, failure):
+    baseline, operations, _ = prepared_batch
+    label = "Fecha: 02/12/2025 - Edición Matutina" if failure == "invalid_index_identity_or_encoding" else (
+        "Fecha: 01/12/2025 - Edición Matutina"
+    )
+    evidence = _heading_receipt(tmp_path, 2, label=label)
+    path = tmp_path / evidence["sha256"]
+    if failure == "missing_index":
+        path.unlink()
+    elif failure == "index_sha256_mismatch":
+        path.write_bytes(b"changed after capture")
+    elif failure == "unconfirmed_heading_ids":
+        evidence["ids"] = [8]
+    coverage = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report=_discovery_with_heading(evidence),
+    )["discovery_coverage"]
+
+    assert not coverage["matches"]
+    assert coverage["verified_index_headings"] == []
+    assert coverage["heading_evidence_failures"] == [{**evidence, "reason": failure}]

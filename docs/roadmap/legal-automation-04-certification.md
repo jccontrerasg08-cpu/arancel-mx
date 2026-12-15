@@ -53,11 +53,17 @@ El resultado identifica días pendientes, notas sin título, candidatos sin
 operaciones y operaciones de notas fuera del inventario o con fecha distinta.
 Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
 el inventario proporcionado. Las notas sin título conservan su estado pendiente.
-Cuando el inventario trae comprobantes de encabezados, el ensayo valida sus
-identificadores, fechas, ediciones, URL y formato SHA-256. Incorpora estos
-comprobantes a la huella del reporte y señala cualquier encabezado que
-también figure como candidato, nota sin resolver u operación. El ensayo
-comprueba la coherencia de los comprobantes entregados en modo offline.
+Para conservar los índices originales durante una vigilancia de ensayo, agrega
+`--heading-evidence-dir evidencia` a `scripts.watch_dof` junto con
+`--verify-index-headings`, `--ledger` y `--dry-run`. El monitor guarda el
+HTML con su SHA-256 como nombre.
+
+Cuando el inventario trae comprobantes de encabezados, el ensayo vuelve a
+calcular el SHA-256 del archivo en `--evidence-dir` y comprueba la fecha,
+la edición y los identificadores en ese HTML. Un archivo ausente, alterado o
+incompatible bloquea la cobertura y queda identificado en
+`heading_evidence_failures`. El ensayo también señala cualquier encabezado que
+figure como candidato, nota sin resolver u operación.
 
 Para reconciliar los NICO de las fracciones cuyo IGI o IGE cambió, agrega
 `--nico-baseline DUCKDB SHA256 --nico-reference DUCKDB SHA256`. Usa cortes

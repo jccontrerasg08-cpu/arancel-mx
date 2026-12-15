@@ -150,7 +150,8 @@ def rehearse(
     if nico_report is not None:
         fingerprint_inputs["nico_reconciliation"] = nico_report
     discovery_coverage = (
-        verify_discovery_coverage(discovery_report, ordered_operations) if discovery_report is not None else None
+        verify_discovery_coverage(discovery_report, ordered_operations, evidence_dir=evidence_dir)
+        if discovery_report is not None else None
     )
     if discovery_coverage is not None:
         fingerprint_inputs["discovery_coverage"] = discovery_coverage
