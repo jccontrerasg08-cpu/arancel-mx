@@ -10,7 +10,7 @@ that a page break splits keeps the text of both halves.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -122,10 +122,14 @@ def parse_decree_rows(path: Path) -> list[DecreeRow]:
         return parse_decree_pages(document)
 
 
-def parse_decree_pages(pages: Iterable[pymupdf.Page]) -> list[DecreeRow]:
-    """Read tariff tables within the supplied pages, in document order."""
+def parse_decree_pages(
+    pages: Iterable[pymupdf.Page], *, require_explicit_duties: bool = False
+) -> list[DecreeRow]:
+    """Read tariff tables in document order, optionally requiring physical duty columns."""
     rows: list[DecreeRow] = []
     columns: _Columns | None = None
+    duty_header: list[str] = []
+    duty_columns: ExplicitDutyColumns | None = None
     # Continuation lines belong to the last coded row, which may be a heading.
     last_was_fraction = False
     for page in pages:
@@ -135,10 +139,41 @@ def parse_decree_pages(pages: Iterable[pymupdf.Page]) -> list[DecreeRow]:
                     # A table that is not a Tarifa table (an annex) resets the
                     # columns, so its rows are skipped.
                     columns = _header_columns(raw)
+                    if require_explicit_duties:
+                        duty_header = [
+                            "" if _clean(cell).casefold().startswith("cuota") else _clean(cell)
+                            for cell in raw
+                        ]
+                        duty_columns = None
                     continue
-                if columns is None or len(raw) <= columns.unit:
+                if columns is None:
+                    continue
+                if (
+                    require_explicit_duties and duty_columns is None
+                    and not any(_clean(cell) for cell in raw[: columns.unit + 1])
+                ):
+                    # The labels can span header rows while sharing the physical columns.
+                    for index, cell in enumerate(raw[: len(duty_header)]):
+                        label = _clean(cell)
+                        if label:
+                            duty_header[index] = f"{duty_header[index]} {label}".strip()
+                    continue
+                if len(raw) <= columns.unit:
+                    if require_explicit_duties and any(
+                        _fraction_code(cell) for cell in raw[columns.code : columns.description]
+                    ):
+                        raise AmbiguousDecreeTable("Truncated tariff row")
                     continue
                 code, is_heading, description, unit, igi, ige = _row(raw, columns)
+                if require_explicit_duties and code is not None:
+                    if not description:
+                        raise AmbiguousDecreeTable(f"{code}: missing tariff description")
+                    try:
+                        if duty_columns is None:
+                            duty_columns = explicit_duty_columns(duty_header)
+                        unit, igi, ige = read_explicit_duties(raw, duty_columns)
+                    except AmbiguousDecreeTable as exc:
+                        raise AmbiguousDecreeTable(f"{code}: {exc}") from exc
                 if is_heading:
                     last_was_fraction = False
                     continue
@@ -178,7 +213,7 @@ class ExplicitDutyColumns:
             raise AmbiguousDecreeTable("Invalid or overlapping duty columns")
 
 
-def explicit_duty_columns(header: list[object]) -> ExplicitDutyColumns:
+def explicit_duty_columns(header: Sequence[object]) -> ExplicitDutyColumns:
     """Resolve a flattened header; reject missing or duplicate duty labels."""
     folded = [_clean(cell).casefold() for cell in header]
 

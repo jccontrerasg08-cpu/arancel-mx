@@ -66,7 +66,7 @@ def test_no_change_does_not_emit_an_operation() -> None:
 @pytest.mark.parametrize("missing", ["igi", "ige"])
 def test_missing_duty_in_both_inputs_blocks_the_instrument(monkeypatch, missing: str) -> None:
     row, = parse_decree_rows(FIXTURE)
-    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [replace(row, **{missing: None})])
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _, **kwargs: [replace(row, **{missing: None})])
     prior = {"igi": "10", "ige": "Ex."}
     del prior[missing]
 
@@ -80,7 +80,7 @@ def test_missing_duty_in_both_inputs_blocks_the_instrument(monkeypatch, missing:
 
 def test_missing_unit_blocks_a_possible_shifted_duty(monkeypatch) -> None:
     row, = parse_decree_rows(FIXTURE)
-    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [replace(row, unit=None, igi="Kg")])
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _, **kwargs: [replace(row, unit=None, igi="Kg")])
 
     result = _extract({row.code: {"igi": "10", "ige": "Ex."}})
 
@@ -139,7 +139,7 @@ def test_one_blocked_row_blocks_the_entire_instrument_batch(tmp_path, monkeypatc
         page.insert_text((72, 72), "9803.00.01")
         document.save(path)
 
-    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _: [
+    monkeypatch.setattr(adapter, "parse_decree_pages", lambda _, **kwargs: [
         DecreeRow("98030001", "Valid fraction", "Kg", "15", "Ex."),
         DecreeRow("99000001", "Unmatched fraction", "Kg", "5", "Ex."),
     ])
@@ -204,3 +204,29 @@ def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path, source_url: 
     assert operation.page == 3
     assert operation.after == "Ex."
     assert operation.sha256 == result.source_sha256 == digest
+
+
+def test_duty_values_outside_the_labeled_columns_block_the_instrument() -> None:
+    path = FIXTURE.with_name("LIGIE_2022_tarifa13_10nov25.pdf")
+    legacy_rows = parse_decree_rows(path)
+    assert legacy_rows[0] == DecreeRow("17011205", "De remolacha.", "Kg", "156", "Ex.")
+    baseline = {row.code: {"igi": "10", "ige": row.ige or "Ex."} for row in legacy_rows}
+
+    result = extract_tariff_operations(
+        path,
+        instrument_id="tarifa13",
+        note_id=5772497,
+        source_url=f"https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/{path.name}",
+        published_at="2025-11-10",
+        effective_from="2025-11-11",
+        effective_to=None,
+        article="Artículo Único",
+        scope="shadow test",
+        baseline=baseline,
+    )
+
+    assert not result.complete
+    assert result.operations == result.review_operations == ()
+    block, = result.blocked
+    assert block.reason == "ambiguous duty columns"
+    assert block.evidence == "17011205: Missing unit or duty in complete tariff row"

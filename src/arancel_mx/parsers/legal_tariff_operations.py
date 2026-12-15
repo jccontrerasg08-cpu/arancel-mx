@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 import pymupdf
 
-from arancel_mx.parsers.decrees import parse_decree_pages
+from arancel_mx.parsers.decrees import AmbiguousDecreeTable, parse_decree_pages
 from arancel_mx.parsers.legal_operations import LegalOperation, create_operation, parse_rate
 
 
@@ -99,7 +99,12 @@ def extract_tariff_operations(
         if not 1 <= first <= last <= len(document):
             raise ValueError("PDF page range is outside the source document")
         indices = range(first - 1, last)
-        rows = parse_decree_pages(document[index] for index in indices)
+        try:
+            rows = parse_decree_pages(
+                (document[index] for index in indices), require_explicit_duties=True
+            )
+        except AmbiguousDecreeTable as exc:
+            return TariffExtraction((), (BlockedTariffRow("*", "ambiguous duty columns", str(exc)),), digest)
         page_text = {index + 1: document[index].get_text() for index in indices}
     operations: list[LegalOperation] = []
     blocked: list[BlockedTariffRow] = []
