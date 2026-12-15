@@ -13,6 +13,7 @@
 </p>
 
 [![CI](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/ci.yml/badge.svg)](https://github.com/jccontrerasg08-cpu/arancel-mx/actions)
+[![PyPI](https://img.shields.io/pypi/v/arancel-mx?logo=pypi)](https://pypi.org/project/arancel-mx/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&style=flat-square)](https://www.python.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![DuckDB](https://img.shields.io/badge/DuckDB-embedded-FFF000?logo=duckdb&logoColor=000)](https://duckdb.org/)
@@ -41,8 +42,12 @@ La experiencia interactiva vive en **[arancel-mx.vercel.app](https://arancel-mx.
 
 La **API HTTP pública** es **GET-only**, **read-only** y funciona **sin API key**: son archivos JSON estáticos que GitHub Pages publica con cada release y que el hub sirve en `/data/v1`. El hub de rutas y límites vive en `/documentation`.
 
-El paquete Python y el dataset se versionan por separado. Una versión del paquete no fija los datos: las releases del dataset usan tags inmutables `data-YYYY.MM.DD`.
+El paquete Python y el dataset se versionan por separado. Una versión del paquete no fija los datos: las releases del dataset usan tags inmutables `data-YYYY.MM.DD[.rNNNN]`.
 
+
+**Versiones del paquete, datos y API.**
+
+La versión de PyPI identifica el SDK Python, no el dataset arancelario. `/data/v1` es el contrato HTTP estático, no la versión del paquete. La antigua API dinámica `/v1` alojada fue retirada. Descarga y verifica el dataset vigente por separado; una caché offline puede ser anterior. La interfaz web puede recibir cambios independientemente del SDK.
 
 ## Estado y cómo citar
 
@@ -51,7 +56,7 @@ El paquete Python y el dataset se versionan por separado. Una versión del paque
 | Superficie | Versión / estado |
 |---|---|
 | Paquete Python | [última versión en PyPI](https://pypi.org/project/arancel-mx/) |
-| Dataset público | [última release verificada](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest) (`data-YYYY.MM.DD`, tag inmutable) |
+| Dataset público | [última release verificada](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest) (`data-YYYY.MM.DD[.rNNNN]`, tag inmutable) |
 | Hub web | [arancel-mx.vercel.app](https://arancel-mx.vercel.app/) |
 | Cobertura NICO | El dataset no inventa NICO. Si el código no está publicado, `lookup` y `ficha` fallan cerrado. |
 

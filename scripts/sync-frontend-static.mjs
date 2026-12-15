@@ -62,6 +62,10 @@ await cp(sourceAssets, destinationAssets, {
   recursive: true,
   force: true,
 });
+await cp(
+  path.join(root, 'node_modules/@vercel/analytics/LICENSE'),
+  path.join(destinationAssets, 'vercel-analytics-license.txt'),
+);
 
 // Standalone pages (trade desk, hub scripts) import the same static data client.
 await cp(path.join(root, 'frontend/src/static-api.js'), path.join(destinationAssets, 'static-api.js'));

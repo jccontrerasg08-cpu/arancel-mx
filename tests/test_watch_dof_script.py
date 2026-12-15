@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import scripts.watch_dof as watch_dof
+from arancel_mx.sources.dof_index import IndexHeadingEvidence
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from scripts.github_api import GitHubNotFound
 
@@ -51,7 +52,10 @@ def test_watch_opens_one_issue_per_new_tariff_note() -> None:
     client = FakeClient()
     result = watch_dof.watch(_fetch, today=date(2026, 10, 16), days=7, client=client)
 
-    assert result["status"] == "ok"
+    # The fixture also contains an untitled SIDOF note; issue creation for the
+    # titled tariff candidate does not classify that separate note.
+    assert result["status"] == "degraded"
+    assert result["unclassified_untitled_notes"] == [5800976]
     assert len(result["days_checked"]) == 7
     assert [item["cod_nota"] for item in result["candidates"]] == [5800977]
     assert result["issues_created_for"] == [5800977]
@@ -98,7 +102,7 @@ def test_unreachable_days_are_recorded_without_hiding_others(tmp_path: Path) -> 
 
     assert {event.day: event.status for event in ledger.read()} == {
         "2026-10-16": "complete", "2026-10-15": "failed",
-        "2026-10-14": "complete", "2026-10-13": "complete",
+        "2026-10-14": "complete", "2026-10-13": "degraded",
     }
     assert result["status"] == "degraded"
     assert result["failures"][0]["date"] == "2026-10-15"
@@ -168,6 +172,112 @@ def test_watch_reports_untitled_notes() -> None:
     assert result["unclassified_untitled_notes"] == [5800976]
 
 
+def test_shadow_index_retries_legacy_day_and_preserves_evidence(tmp_path: Path) -> None:
+    day = date(2026, 10, 13)
+    today = date(2026, 10, 14)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    legacy = ledger.append(day=day, status="complete", notes=[{"cod_nota": 5800976, "title": ""}])
+    url = "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=MAT"
+
+    def verify_index(index_day, edition):
+        assert (index_day, edition) == (day, "MAT")
+        return IndexHeadingEvidence(frozenset({5800976, 5800977}), url, "a" * 64)
+
+    result = watch_dof.watch(_fetch, today=today, days=1, client=None, ledger=ledger, verify_index=verify_index)
+
+    assert result["status"] == "ok"
+    assert result["unclassified_untitled_notes"] == []
+    assert result["verified_index_headings"] == [
+        {"date": day.isoformat(), "edition": "MAT", "ids": [5800976], "url": url, "sha256": "a" * 64},
+    ]
+    assert [candidate["cod_nota"] for candidate in result["candidates"]] == [5800977]
+    assert ledger.confirmed_checkpoint() == today
+    assert ledger.read()[0] == legacy
+    note = next(note for note in ledger.read()[-1].notes if note["cod_nota"] == 5800976)
+    assert note["title"] == ""
+    assert note["index_heading"] == {"url": url, "sha256": "a" * 64}
+
+
+@pytest.mark.parametrize("invalid_index", [False, True])
+def test_shadow_index_keeps_unverified_notes_pending(tmp_path: Path, invalid_index: bool) -> None:
+    day = date(2026, 10, 13)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+
+    def verify_index(index_day, edition):
+        if invalid_index:
+            raise ValueError("index date or edition mismatch")
+        return IndexHeadingEvidence(frozenset({5800977}), "https://dof.gob.mx/index.php?edicion=MAT", "a" * 64)
+
+    result = watch_dof.watch(_fetch, today=day, days=1, client=None, ledger=ledger, verify_index=verify_index)
+
+    assert result["status"] == "degraded"
+    assert result["unclassified_untitled_notes"] == [5800976]
+    assert result["verified_index_headings"] == []
+    assert bool(result["failures"]) is invalid_index
+    assert ledger.confirmed_checkpoint() is None
+
+
+def test_cli_rejects_index_verification_without_ledger(tmp_path: Path, capsys) -> None:
+    with pytest.raises(SystemExit) as error:
+        watch_dof.main([
+            "--result", str(tmp_path / "watch.json"), "--verify-index-headings", "--dry-run",
+        ])
+    assert error.value.code == 2
+    assert "requires --ledger" in capsys.readouterr().err
+
+
+def test_cli_production_watch_preserves_titled_issue_with_index_enabled(tmp_path: Path, monkeypatch) -> None:
+    day = date(2026, 10, 13)
+    client = FakeClient()
+    monkeypatch.setenv("GITHUB_REPOSITORY", "example/arancel-mx")
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setattr(watch_dof, "GitHubApi", lambda *args, **kwargs: client)
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", _fetch)
+    evidence = IndexHeadingEvidence(
+        frozenset({5800976}), "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=MAT", "a" * 64,
+    )
+    monkeypatch.setattr(watch_dof, "fetch_index_headings", lambda day, edition: evidence)
+    ledger_path = tmp_path / "ledger.jsonl"
+    result_path = tmp_path / "watch.json"
+
+    assert watch_dof.main([
+        "--days", "1", "--today", day.isoformat(), "--ledger", str(ledger_path),
+        "--result", str(result_path), "--verify-index-headings",
+    ]) == 0
+    result = json.loads(result_path.read_text())
+    assert result["issues_created_for"] == [5800977]
+    assert result["verified_index_headings"][0]["ids"] == [5800976]
+    assert DiscoveryLedger(ledger_path).confirmed_checkpoint() == day
+
+
+def test_watch_retries_legacy_day_until_sidof_supplies_missing_title(tmp_path: Path) -> None:
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    old_day = date(2026, 10, 13)
+    previous_day = date(2026, 10, 12)
+    today = date(2026, 10, 15)
+    ledger.append(day=previous_day, status="complete")
+    legacy = ledger.append(day=old_day, status="complete", notes=[{"cod_nota": 5800976, "title": ""}])
+    ledger.append(day=date(2026, 10, 14), status="complete")
+    assert ledger.confirmed_checkpoint() == previous_day
+
+    first = watch_dof.watch(_fetch, today=today, days=1, client=None, ledger=ledger)
+    assert first["status"] == "degraded"
+    assert first["days_checked"] == [today.isoformat(), old_day.isoformat()]
+    assert ledger.confirmed_checkpoint() == previous_day
+
+    def corrected_source(day: date) -> dict:
+        payload = _fetch(day)
+        for item in payload["NotasMatutinas"]:
+            if item["codNota"] == 5800976:
+                item["titulo"] = "Aviso administrativo"
+        return payload
+
+    second = watch_dof.watch(corrected_source, today=today, days=1, client=None, ledger=ledger)
+    assert second["status"] == "ok"
+    assert ledger.confirmed_checkpoint() == today
+    assert ledger.read()[1] == legacy
+
+
 def test_watch_rejects_wrong_publication_date() -> None:
     result = watch_dof.watch(
         lambda day: _payload(), today=date(2026, 10, 14), days=1, client=None
@@ -218,13 +328,13 @@ def test_cli_ledger_retries_failed_dates_outside_the_recent_window(tmp_path, mon
     assert watch_dof.main([
         "--days", "1", "--today", "2026-10-21",
         "--result", str(result_path), "--ledger", str(ledger_path), "--dry-run",
-    ]) == 1  # The older failed day recovered, but other gaps remain.
+    ]) == 1  # The older date responded, but an untitled note still needs review.
 
     assert ledger_path.read_bytes().startswith(before)
     events = ledger.read()
-    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "complete"]
+    assert [event.status for event in events if event.day == old_day.isoformat()] == ["failed", "degraded"]
     assert any(note["cod_nota"] == 5800977 for note in events[-1].notes)
-    assert ledger.confirmed_checkpoint() == date(2026, 10, 14)
+    assert ledger.confirmed_checkpoint() is None
     result = json.loads(result_path.read_text())
     assert result["days_checked"] == ["2026-10-21", "2026-10-14", "2026-10-13"]
     assert result["backfill_remaining"] is True

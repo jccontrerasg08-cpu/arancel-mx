@@ -73,11 +73,10 @@ def test_package_release_doc_keeps_code_and_data_release_channels_separate() -> 
 
 def test_package_release_doc_is_the_source_of_truth_for_pypi_status() -> None:
     document = _read("docs/package-release.md")
-    lowered = document.lower()
-    assert "arancel-mx==0.2.0" in document
-    assert "publicado en pypi" in lowered
-    assert "0.3.8" in document
-    assert "no está en pypi" in lowered
+    assert "https://pypi.org/project/arancel-mx/" in document
+    assert "https://pypi.org/project/arancel-mx/0.3.8/" in document
+    assert "aprobación del entorno `pypi`" in document
+    assert "pypi-freshness.yml" in document
 
     for readme in (_read("README.md"), _read("README.en.md")):
         assert "pip install arancel-mx" in readme
