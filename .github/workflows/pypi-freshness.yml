@@ -39,7 +39,7 @@ jobs:
           published = version("arancel-mx")
           print(f"Source: {expected}; PyPI: {published}")
           if expected != published:
-              print("::warning::Published SDK differs from source. Continuing with the published installation test.")
+              raise SystemExit("Published SDK version differs from pyproject.toml; refusing a potentially stale package check.")
           PY
 
       - name: Verify current dataset using published package
