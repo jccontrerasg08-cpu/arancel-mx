@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from scripts.check_pypi_vercel_parity import _assert_parity, _expected_identity
+
+
+def test_expected_identity_uses_verified_cache_artifact_hashes(tmp_path: Path) -> None:
+    database = tmp_path / "data-2026.12.14.r0001" / "arancel_mx.duckdb"
+    database.parent.mkdir()
+    database.write_bytes(b"duckdb-fixture")
+    manifest = database.with_name("manifest.json")
+    manifest.write_bytes(b'{"dataset_version":"2026.12.14.r0001"}\n')
+
+    expected = _expected_identity(
+        {
+            "dataset_version": "2026.12.14.r0001",
+            "path": str(database),
+        }
+    )
+
+    assert expected == {
+        "dataset_tag": "data-2026.12.14.r0001",
+        "release_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        "release_duckdb_sha256": hashlib.sha256(database.read_bytes()).hexdigest(),
+    }
+
+
+def test_tag_lag_is_retryable_but_matching_tag_hash_mismatch_is_fatal() -> None:
+    expected = {
+        "dataset_tag": "data-2026.12.14.r0001",
+        "release_manifest_sha256": "a" * 64,
+        "release_duckdb_sha256": "b" * 64,
+    }
+    stale = {"dataset_tag": "data-2026.12.13.r0001"}
+    assert _assert_parity(expected, stale) is False
+
+    current_but_corrupt = {
+        "dataset_tag": expected["dataset_tag"],
+        "release_verified": True,
+        "release_manifest_sha256": "c" * 64,
+        "release_duckdb_sha256": expected["release_duckdb_sha256"],
+    }
+    with pytest.raises(ValueError, match="release_manifest_sha256 mismatch"):
+        _assert_parity(expected, current_but_corrupt)
