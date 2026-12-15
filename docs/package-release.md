@@ -4,13 +4,15 @@ Este documento es el contrato de mantenimiento para publicar `arancel-mx` en Tes
 
 ## Estado de las versiones
 
-`arancel-mx==0.3.7` está publicado en PyPI. El checkout prepara `0.3.8` para consumir las revisiones intradía. Una versión candidata no está en PyPI hasta superar las pruebas de TestPyPI y recibir la aprobación del entorno `pypi`. El tag de este candidato es `pkg-v0.3.8`. `0.3.3`, `0.3.4` y `0.3.5` existen sólo en TestPyPI y no deben promoverse ni reconstruirse con las mismas versiones:
+[PyPI](https://pypi.org/project/arancel-mx/) muestra la última versión publicada del paquete. El tag `pkg-v0.3.8` introdujo el soporte para revisiones intradía y se publicó como [`arancel-mx==0.3.8`](https://pypi.org/project/arancel-mx/0.3.8/). Para publicar cada versión se requiere superar las pruebas de TestPyPI y recibir la aprobación del entorno `pypi`.
+
+`0.3.3`, `0.3.4` y `0.3.5` existen sólo en TestPyPI y no deben promoverse ni reconstruirse con las mismas versiones:
 
 - `0.3.3` falló porque el workflow anterior interpretaba `$GITHUB_WORKSPACE` con PowerShell;
 - `0.3.4` no podía imprimir una flecha Unicode en la ayuda de la CLI con CP1252;
 - `0.3.5` se certificó antes de que se integraran en main cambios posteriores de assets del Central Hub y de la API.
 
-La certificación de `0.3.8` comprueba que el paquete instalado desde TestPyPI descarga y verifica los seis archivos de una revisión oficial inmutable.
+La [certificación de `0.3.8`](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/49172018667) comprobó que el paquete instalado desde TestPyPI descargaba y verificaba los seis archivos de una revisión oficial inmutable. El workflow [`PyPI freshness`](../.github/workflows/pypi-freshness.yml) instala el paquete público a diario y comprueba que el dataset verificado coincide con el del sitio.
 
 El dataset no se empaqueta en el wheel ni en el sdist. Los datos arancelarios publicados permanecen en GitHub Releases inmutables con nombre `data-YYYY.MM.DD` o `data-YYYY.MM.DD.rNNNN` para las revisiones del mismo día.
 

@@ -38,6 +38,28 @@ class DiscoveryEvent:
     previous_hash: str
     event_hash: str
 
+    @property
+    def is_complete(self) -> bool:
+        # Earlier watcher versions recorded an empty title on complete days.
+        return self.status == "complete" and all(
+            note.get("title") != "" or self._has_index_evidence(note)
+            for note in self.notes
+        )
+
+    @staticmethod
+    def _has_index_evidence(note: Mapping[str, Any]) -> bool:
+        evidence = note.get("index_heading")
+        if not isinstance(evidence, Mapping):
+            return False
+        url, digest = evidence.get("url"), evidence.get("sha256")
+        return (
+            isinstance(url, str)
+            and url.startswith("https://dof.gob.mx/index.php?")
+            and isinstance(digest, str)
+            and len(digest) == 64
+            and all(character in "0123456789abcdef" for character in digest)
+        )
+
     @classmethod
     def create(
         cls, *, day: date, status: str, editions: Iterable[str],
@@ -160,7 +182,7 @@ class DiscoveryLedger:
         for day_text in sorted(latest_by_day):
             current = date.fromisoformat(day_text)
             event = latest_by_day[day_text]
-            if event.status != "complete":
+            if not event.is_complete:
                 break
             if checkpoint is not None and current != checkpoint + timedelta(days=1):
                 break
