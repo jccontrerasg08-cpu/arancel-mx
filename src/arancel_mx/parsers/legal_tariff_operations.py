@@ -12,6 +12,7 @@ import hashlib
 from pathlib import Path
 import re
 from typing import Mapping
+from urllib.parse import urlsplit
 
 import pymupdf
 
@@ -65,6 +66,11 @@ def extract_tariff_operations(
     """
     if not article.strip() or not scope.strip():
         raise ValueError("article and scope must be explicitly supplied")
+    parsed_url = urlsplit(source_url)
+    if parsed_url.scheme != "https" or parsed_url.hostname not in {
+        "dof.gob.mx", "sidof.segob.gob.mx", "www.diputados.gob.mx"
+    } or parsed_url.username is not None or parsed_url.password is not None:
+        raise ValueError("source_url must identify an official DOF, SIDOF, or Diputados HTTPS host")
     digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     rows = parse_decree_rows(pdf_path)
     operations: list[LegalOperation] = []
