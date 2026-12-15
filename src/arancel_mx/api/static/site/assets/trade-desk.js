@@ -41,7 +41,9 @@ const LOCAL_FORM_FIELD_IDS = Object.freeze([
 const byId = (id) => document.getElementById(id);
 const value = (id) => byId(id)?.value ?? '';
 const checked = (id) => byId(id)?.checked === true;
-let selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+const NO_SELECTED_RECORD = Object.freeze({ code: null, datasetVersion: null, publishedIgi: null });
+let selectedRecord = NO_SELECTED_RECORD;
+let isTariffPreloadPending = false;
 let isDraftDirty = false;
 
 function numberValue(id) {
@@ -57,21 +59,30 @@ function normalizeTariffCode(value) {
 function applyTariffRecord(record, { dirty = false } = {}) {
   const code = normalizeTariffCode(record?.code);
   if (!code) return false;
-  const rate = Number(record?.igi?.value ?? record?.igi_value);
+  if (dirty) discardPendingTariffPreload();
+  const kind = record.igi?.kind;
+  const rawRate = record.igi?.value ?? record.igi_value;
+  const rate = kind === 'exento' ? 0 : (
+    (kind == null || kind === 'ad_valorem') && rawRate != null && String(rawRate).trim() !== ''
+      ? Number(rawRate) : NaN
+  );
+  const hasPercentRate = Number.isFinite(rate) && rate >= 0;
   byId('tariff-code').value = code;
   byId('tmec-code').value = code;
   byId('pedimento-code').value = code;
-  if (Number.isFinite(rate) && rate >= 0) byId('igi-rate').value = String(rate);
+  byId('igi-rate').value = hasPercentRate ? String(rate) : '';
   selectedRecord = Object.freeze({
     code,
     datasetVersion: typeof record?.dataset_version === 'string' ? record.dataset_version : null,
+    publishedIgi: hasPercentRate ? rate : null,
   });
   const context = byId('trade-context');
   if (context) {
     context.hidden = false;
-    const rateText = typeof record?.igi?.text === 'string' ? record.igi.text : Number.isFinite(rate) ? `${rate}%` : 'sin tasa numérica';
-    context.textContent = `Hipótesis cargada: ${code} · IGI publicado ${rateText}${selectedRecord.datasetVersion ? ` · release ${selectedRecord.datasetVersion}` : ''}. Verifica vigencia, clasificación y evidencia.`;
+    const rateText = typeof record?.igi?.text === 'string' ? record.igi.text : hasPercentRate ? `${rate}%` : 'sin tasa porcentual';
+    context.textContent = `Hipótesis cargada: ${code} · IGI publicado ${rateText}${selectedRecord.datasetVersion ? ` · release ${selectedRecord.datasetVersion}` : ''}. ${hasPercentRate ? 'Verifica vigencia, clasificación y evidencia.' : 'Captura una tasa porcentual sólo si cuentas con evidencia para tu escenario.'}`;
   }
+  renderTextMessage(byId('import-result'), 'Calcula el escenario con la fracción y los supuestos actuales.');
   renderTmecResult();
   renderPedimentoChecklist();
   if (dirty) markDraftDirty();
@@ -125,6 +136,13 @@ function appendSourceLink(container, source, testId) {
   container.append(link);
 }
 
+function igiRateSource() {
+  return selectedRecord.datasetVersion && selectedRecord.publishedIgi !== null &&
+    selectedRecord.code === normalizeTariffCode(value('tariff-code')) &&
+    value('igi-rate').trim() !== '' && selectedRecord.publishedIgi === numberValue('igi-rate')
+    ? 'release' : 'declared';
+}
+
 function renderEstimate(estimate, customsValue) {
   const result = byId('import-result');
   if (!result) return;
@@ -139,6 +157,7 @@ function renderEstimate(estimate, customsValue) {
     <p class="trade-result__caption">Contribuciones estimadas; costo orientativo total: <strong>${money.format(estimate.landedCost)}</strong></p>
     <p class="trade-result__caption">Base ${customsValue.method === 'direct_value' ? 'directa declarada' : `por componentes ${customsValue.incoterm}`}: <strong>${money.format(customsValue.customsValueMxn)}</strong>${customsValue.currency === 'USD' ? ` · capturada en USD a ${customsValue.exchangeRate} MXN por USD` : ''}</p>
     <div class="trade-breakdown">${rows}</div>
+    <p class="trade-result__caption">${igiRateSource() === 'release' ? 'IGI tomado de la release consultada.' : 'IGI declarado para este escenario.'}</p>
     ${estimate.dtaScenario !== 'manual' ? `<p class="trade-result__caption">DTA según supuesto declarado: <strong>${DTA_SCENARIO_LABELS[estimate.dtaScenario]}</strong> · ${sourceLink(TRADE_SOURCES.dta)}</p>` : ''}
     ${estimate.iepsBase !== null ? `<p class="trade-result__caption">Base del IEPS ad valorem: <strong>${money.format(estimate.iepsBase)}</strong> · ${sourceLink(TRADE_SOURCES.importIeps)}</p>` : ''}
     <p class="trade-result__caption">Base del IVA: <strong>${money.format(estimate.ivaBase)}</strong></p>
@@ -147,6 +166,7 @@ function renderEstimate(estimate, customsValue) {
 }
 
 function buildScenario() {
+  if (!value('igi-rate').trim()) throw new Error('Indica una tasa IGI para calcular el escenario.');
   const customsValue = calculateCustomsValue({
     currency: value('currency') || 'MXN',
     exchangeRate: numberValue('exchange-rate'),
@@ -393,9 +413,23 @@ async function searchTariff() {
   }
 }
 
+function discardPendingTariffPreload() {
+  if (!isTariffPreloadPending) return;
+  isTariffPreloadPending = false;
+  byId('trade-context').hidden = true;
+  updateStatus('Se conservaron los cambios del escenario.');
+}
+
 async function preloadTariffFromQuery() {
-  const code = normalizeTariffCode(new URLSearchParams(window.location.search).get('code'));
+  const params = new URLSearchParams(window.location.search);
+  const code = normalizeTariffCode(params.get('code'));
   if (!code) return;
+  const expectedRelease = params.get('release');
+  const normalizeRelease = (value) => String(value ?? '').trim().replace(/^data-/, '');
+  isTariffPreloadPending = true;
+  byId('tariff-code').value = code;
+  byId('igi-rate').value = '';
+  selectedRecord = NO_SELECTED_RECORD;
   const context = byId('trade-context');
   if (context) {
     context.hidden = false;
@@ -403,12 +437,31 @@ async function preloadTariffFromQuery() {
   }
   try {
     const payload = await dataApi.request(`/v1/ficha/${encodeURIComponent(code)}`);
-    if (!applyTariffRecord(payload?.record || payload)) throw new Error('El registro verificado no contiene una fracción utilizable.');
-    updateStatus(`Se cargó ${code} desde la ficha verificada. Revisa vigencia y evidencia antes de calcular.`);
-  } catch {
-    byId('tariff-code').value = code;
-    if (context) context.textContent = `La fracción ${code} se conservó como hipótesis, pero su tasa verificada no pudo cargarse. Consulta la release antes de calcular.`;
-    updateStatus('No fue posible cargar la tasa verificada desde la ficha.');
+    if (!isTariffPreloadPending) return;
+    const record = payload?.record || payload;
+    if (normalizeTariffCode(record?.code) !== code) {
+      throw new Error('El código devuelto no coincide con el solicitado.');
+    }
+    if (expectedRelease !== null && (
+      !/^\d{4}\.\d{2}\.\d{2}(?:\.r\d{4})?$/.test(normalizeRelease(expectedRelease)) ||
+      normalizeRelease(record.dataset_version) !== normalizeRelease(expectedRelease)
+    )) {
+      throw new Error('El corte solicitado no coincide con la release disponible.');
+    }
+    applyTariffRecord(record);
+    updateStatus(byId('igi-rate').value === ''
+      ? `Se cargó ${code} como hipótesis. Su IGI requiere revisión antes de capturar una tasa porcentual.`
+      : `Se cargó ${code} desde la ficha verificada. Revisa vigencia y evidencia antes de calcular.`);
+  } catch (error) {
+    if (!isTariffPreloadPending) return;
+    const reason = error instanceof Error ? error.message : 'La consulta no está disponible.';
+    applyTariffRecord({ code });
+    selectedRecord = NO_SELECTED_RECORD;
+    const message = `No se cargó la tasa de ${code}. ${reason} Revisa la evidencia antes de calcular.`;
+    if (context) context.textContent = message;
+    updateStatus(message);
+  } finally {
+    isTariffPreloadPending = false;
   }
 }
 
@@ -444,7 +497,8 @@ function bindTabs() {
 function buildLocalTraceability() {
   const { customsValue, estimate } = buildScenario();
   const currentTariffCode = value('tariff-code').trim() || null;
-  const selectedDataset = selectedRecord.code === currentTariffCode ? selectedRecord : { code: null, datasetVersion: null };
+  const selectedDataset = selectedRecord.code === normalizeTariffCode(currentTariffCode) ? selectedRecord : NO_SELECTED_RECORD;
+  const igiSource = igiRateSource();
   return Object.freeze({
     schema_version: 1,
     saved_at: new Date().toISOString(),
@@ -459,6 +513,7 @@ function buildLocalTraceability() {
       iva: numberValue('iva-rate'),
       ieps: numberValue('ieps-rate'),
     }),
+    igi_rate_source: igiSource,
     customs_value_method: customsValue.method,
     dta_scenario: estimate.dtaScenario,
     inputs: Object.freeze({
@@ -493,7 +548,9 @@ function buildLocalTraceability() {
       }),
     }),
     assumptions: Object.freeze([
-      'Los valores y tasas fueron declarados por la persona usuaria.',
+      igiSource === 'release'
+        ? 'El IGI se tomó de la release consultada. Los demás valores y tasas fueron declarados por la persona usuaria.'
+        : 'Los valores y tasas fueron declarados por la persona usuaria.',
       'El snapshot es local y orientativo; no determina contribuciones, origen, clasificación ni cumplimiento.',
     ]),
   });
@@ -576,9 +633,11 @@ function restoreDraft() {
     }
     const dataset = draft.traceability?.dataset;
     if (dataset && typeof dataset === 'object') {
+      const savedIgi = draft.traceability.rates_percent?.igi;
       selectedRecord = Object.freeze({
         code: typeof dataset.record_code === 'string' ? dataset.record_code : null,
         datasetVersion: typeof dataset.version === 'string' ? dataset.version : null,
+        publishedIgi: draft.traceability.igi_rate_source === 'release' && Number.isFinite(savedIgi) ? savedIgi : null,
       });
     }
     updateDraftStatus('Expediente local restaurado en este navegador.');
@@ -619,9 +678,18 @@ function initialize() {
     field.addEventListener(eventName, markDraftDirty);
   });
   byId('tariff-code').addEventListener('input', () => {
-    if (selectedRecord.code !== value('tariff-code').trim()) {
-      selectedRecord = Object.freeze({ code: null, datasetVersion: null });
+    discardPendingTariffPreload();
+    if (selectedRecord.code && selectedRecord.code !== normalizeTariffCode(value('tariff-code'))) {
+      selectedRecord = NO_SELECTED_RECORD;
+      byId('igi-rate').value = '';
+      byId('trade-context').hidden = true;
+      renderTextMessage(byId('import-result'), 'Revisa la tasa IGI para la nueva fracción antes de calcular.');
     }
+  });
+  byId('igi-rate').addEventListener('input', () => {
+    discardPendingTariffPreload();
+    selectedRecord = Object.freeze({ ...selectedRecord, publishedIgi: null });
+    renderTextMessage(byId('import-result'), 'Calcula de nuevo con la tasa IGI declarada.');
   });
   byId('save-draft')?.addEventListener('click', persistDraft);
   byId('clear-draft')?.addEventListener('click', clearDraft);
