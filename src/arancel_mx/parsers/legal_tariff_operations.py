@@ -75,6 +75,12 @@ def extract_tariff_operations(
     rows = parse_decree_rows(pdf_path)
     operations: list[LegalOperation] = []
     blocked: list[BlockedTariffRow] = []
+    if not rows:
+        return TariffExtraction(
+            (),
+            (BlockedTariffRow("*", "no tariff rows parsed from official PDF", str(pdf_path)),),
+            digest,
+        )
     seen: set[str] = set()
 
     for row in rows:
