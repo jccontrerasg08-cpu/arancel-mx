@@ -68,3 +68,21 @@ def test_no_change_does_not_emit_an_operation() -> None:
     )
 
     assert result.operations == ()
+
+
+def test_untrusted_https_host_is_not_accepted_as_legal_evidence() -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="official"):
+        extract_tariff_operations(
+            FIXTURE,
+            instrument_id="tarifa16",
+            note_id=5800977,
+            source_url="https://example.com/fake-decree.pdf",
+            published_at="2026-10-13",
+            effective_from="2026-10-14",
+            effective_to="2031-10-14",
+            article="Artículo Único",
+            scope="general",
+            baseline={"98030001": {"igi": "10", "ige": "Ex."}},
+        )
