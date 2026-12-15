@@ -387,6 +387,7 @@ test('distinguishes an IGI loaded from the release from one edited by the user',
   await save.click();
   expect(await savedTrace()).toMatchObject({
     igi_rate_source: 'release', dataset: { version: '2026.12.14.r0001', record_code: '85171301' },
+    assumptions: expect.arrayContaining([expect.stringMatching(/IGI se tomó de la release consultada/)]),
   });
 
   await page.goto('/trade');
@@ -569,3 +570,39 @@ test('stays light when no theme was chosen', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 252, 253)');
 });
+
+
+for (const { edit, responseStatus } of [{ edit: 'tasa', responseStatus: 200 }, { edit: 'fracción', responseStatus: 503 }]) {
+  test(`preserves the declared ${edit} when a pending record lookup completes`, async ({ page }) => {
+    let unblockRecord;
+    const gate = new Promise((resolve) => { unblockRecord = resolve; });
+    await serveStaticRecords(page, [{
+      code: '85171301',
+      igi: { kind: 'ad_valorem', value: 10, text: '10%' },
+      dataset_version: '2026.12.14.r0001',
+    }]);
+    await page.route('**/data/v1/records/85.json', async (route) => {
+      await gate;
+      if (responseStatus === 503) await route.fulfill({ status: 503, json: {} });
+      else await route.fallback();
+    });
+
+    await page.goto('/trade?code=85171301&release=data-2026.12.14.r0001', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('trade-context')).toContainText('Consultando 85171301');
+    const tariffCode = page.locator('#tariff-code');
+    const rate = page.getByTestId('igi-rate');
+    if (edit === 'fracción') await tariffCode.fill('01012101');
+    await rate.fill('17');
+    await page.getByTestId('customs-value').fill('1000');
+    const response = page.waitForResponse('**/data/v1/records/85.json');
+    unblockRecord();
+    await response;
+    await page.waitForLoadState('networkidle');
+
+    await expect(rate).toHaveValue('17');
+    await expect(tariffCode).toHaveValue(edit === 'fracción' ? '01012101' : '85171301');
+    await expect(page.getByTestId('trade-context')).toBeHidden();
+    await page.getByTestId('calculate-import').click();
+    await expect(page.getByTestId('import-result')).toContainText('IGI declarado para este escenario');
+  });
+}
