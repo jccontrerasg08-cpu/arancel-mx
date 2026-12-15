@@ -42,6 +42,8 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
     code = operation["code"]
     if not isinstance(code, str) or not code.strip():
         raise ValueError("operation code must be a non-empty string")
+    if code != code.strip():
+        raise ValueError("operation code must not contain surrounding whitespace")
     start = date.fromisoformat(str(operation["effective_from"]))
     end_raw = operation["effective_to"]
     try:
@@ -53,7 +55,7 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
     digest = str(operation["sha256"])
     if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("operation sha256 must be a lowercase 64-character digest")
-    return kind, code.strip(), start, end
+    return kind, code, start, end
 
 
 def _dependencies(operation: Mapping[str, Any]) -> tuple[str, ...]:
