@@ -159,16 +159,16 @@ Detalle en [historial certificado de fuentes](source-history.md).
 
 ## 11. Fallos, GitHub Issue y recovery
 
-**Cualquier falla bloquea la publicación.** Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y sin secretos, y luego falla explícitamente el job.
+Durante la construcción y certificación del paquete, cualquier falla bloquea la publicación en GitHub. El job `pages` comprueba después la entrega de la API pública. Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y luego falla explícitamente el job.
 
 Esa extracción es una frontera de confianza: los outputs del job `build-and-verify` deciden si `publish` puede ejecutarse. `scripts/workflow_diagnostics.py` es el único código autorizado a escribir outputs del workflow. Valida `status` contra un vocabulario cerrado (`built`, `no_change`, `failed`), acota cada token y mensaje a una sola línea, y rechaza escribir cualquier línea si un valor no es seguro. Un `status` desconocido nunca se propaga: se degrada a `failed` con categoría `invalid_diagnostics`.
 
-Después de la vigilancia del DOF, `scripts/data_alert.py` gestiona las alertas del pipeline. El job `notify` es el único con `issues: write`:
+Después de la vigilancia del DOF, `scripts/data_alert.py` gestiona las alertas del pipeline. El job `notify` es el único con `issues: write`.
 
-- build fallido o cancelado: crea o actualiza un **GitHub Issue** determinista por stage + failure category;
-- publish fallido o cancelado, incluida una falla al crear o verificar la attestation: crea o actualiza el GitHub Issue correspondiente;
-- ejecución posterior saludable: ejecuta **recovery**, comenta y cierra las alertas generadas por la automatización;
-- `no_change` + publisher `skipped` cuenta explícitamente como recovery saludable.
+- Un fallo o una cancelación en `build` crea o actualiza un issue por etapa y categoría.
+- Un fallo o una cancelación en `publish` registra un issue, incluido un error al crear o verificar la atestación.
+- Un fallo o una cancelación en `pages` registra que la entrega de la API pública sigue pendiente de verificar.
+- La recuperación comenta y cierra las alertas después de un resultado exitoso de `pages`. Esto incluye una ejecución con `no_change` y el publicador omitido.
 
 Los Issues del usuario sin el marcador oculto de automatización nunca se cierran mediante recovery.
 
