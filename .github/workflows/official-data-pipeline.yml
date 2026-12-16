@@ -365,7 +365,7 @@ jobs:
           exit 1
 
   notify:
-    needs: [build-and-verify, publish]
+    needs: [build-and-verify, publish, pages]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -388,6 +388,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install exact production runtime
+        id: install-alert-runtime
         run: |
           python -m pip install pip==26.2.2
           python -m pip install -c requirements/production-build.txt -e .
@@ -531,10 +532,31 @@ jobs:
             --message="${ALERT_MESSAGE:-publication failed or was cancelled; inspect the workflow run logs}"
           python -m scripts.data_alert failure --result out/alert-result.json
 
+      - name: Upsert public API delivery failure alert
+        if: >-
+          !cancelled() && steps.install-alert-runtime.outcome == 'success' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'schedule' || inputs.publish == true) &&
+          (needs.pages.result == 'failure' || needs.pages.result == 'cancelled')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALERT_VERSION: ${{ needs.build-and-verify.outputs.dataset_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.workflow_diagnostics write-failure \
+            --path out/alert-result.json \
+            --stage=pages \
+            --failure-category=public_api_delivery \
+            --dataset-version="${ALERT_VERSION:-}" \
+            --message="Static data API build, delivery or verification did not complete; inspect the Pages job logs."
+          python -m scripts.data_alert failure --result out/alert-result.json
+
       - name: Close recovered automation alerts
         if: >-
           github.ref == 'refs/heads/main' &&
           (github.event_name == 'schedule' || inputs.publish == true) &&
+          needs.pages.result == 'success' &&
           needs.build-and-verify.result == 'success' &&
           ((needs.build-and-verify.outputs.status == 'no_change' && needs.publish.result == 'skipped') ||
           needs.publish.result == 'success')
