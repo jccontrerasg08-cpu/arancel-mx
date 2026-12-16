@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from requests import RequestException
 
+from arancel_mx.sources.dof_edition_catalog import DOF_EDITION_CATALOG_URL, capture_edition_catalog
 from arancel_mx.sources.dof_index import IndexHeadingEvidence, fetch_index_headings
 from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import (
@@ -295,6 +296,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="Verify untitled SIDOF headings against the public index and record the evidence")
     parser.add_argument("--heading-evidence-dir", type=Path,
                         help="Save the raw DOF HTML for offline verification, named by SHA-256")
+    parser.add_argument("--edition-catalog-dir", type=Path,
+                        help="Archive the recent DOF edition catalog during a dry run")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -314,7 +317,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.heading_evidence_dir is not None and not args.verify_index_headings:
         parser.error("--heading-evidence-dir requires --verify-index-headings")
+    if args.edition_catalog_dir is not None and not args.dry_run:
+        parser.error("--edition-catalog-dir requires --dry-run")
 
+    catalog_digest = None
+    if args.edition_catalog_dir is not None:
+        try:
+            catalog_digest = capture_edition_catalog(args.edition_catalog_dir)
+        except (RequestException, ValueError, OSError) as error:
+            parser.exit(1, f"DOF edition catalog capture failed: {error}\n")
     today = args.today or datetime.now(MEXICO_CITY).date()
     client = None
     if not args.dry_run:
@@ -336,6 +347,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
         verify_index=verify_index,
     )
+    if catalog_digest is not None:
+        result["edition_catalog"] = {"url": DOF_EDITION_CATALOG_URL, "sha256": catalog_digest}
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -351,6 +364,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "unclassified_untitled_notes": result["unclassified_untitled_notes"],
                 "verified_index_heading_count": sum(len(item["ids"]) for item in result["verified_index_headings"]),
                 "issues_created_for": result["issues_created_for"],
+                **({"edition_catalog_sha256": catalog_digest} if catalog_digest is not None else {}),
             }
         )
     )

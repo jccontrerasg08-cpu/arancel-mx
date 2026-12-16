@@ -6,6 +6,7 @@ a dataset certification, or permission to publish.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import asdict
 from datetime import date
 import hashlib
 import json
@@ -14,7 +15,14 @@ import re
 from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
+from arancel_mx.sources.dof_edition_catalog import (
+    DOF_EDITION_CATALOG_URL,
+    MAX_EDITION_CATALOG_BYTES,
+    DofEdition,
+    parse_edition_catalog,
+)
 from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, heading_ids
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.http import decode_official_text
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -168,6 +176,57 @@ def _sidof_edition_checks(
             source = {"edition_id": official_id, "edition_name": official_name}
             checks.append({"note_id": note_id, "discovery": discovery, "source": source, "matches": discovery == source})
     return checks
+
+
+def verify_edition_catalog_coverage(
+    *, catalog_digest: str, evidence_dir: Path, ledger: DiscoveryLedger, window: tuple[date, date],
+) -> dict[str, Any]:
+    """Compare the latest ledger event per checked day with the official rolling catalog."""
+    if not _SHA256.fullmatch(catalog_digest):
+        raise ValueError("DOF edition catalog pin must be a lowercase SHA-256")
+    with (evidence_dir / catalog_digest).open("rb") as handle:
+        content = handle.read(MAX_EDITION_CATALOG_BYTES + 1)
+    if len(content) > MAX_EDITION_CATALOG_BYTES or hashlib.sha256(content).hexdigest() != catalog_digest:
+        raise ValueError("DOF edition catalog size or SHA-256 mismatch")
+    catalog = parse_edition_catalog(content)
+    oldest, newest = catalog[-1].day, catalog[0].day
+    start, end = (day.isoformat() for day in window)
+    within_catalog = oldest < start <= end < newest
+    events = {event.day: event for event in ledger.read() if start <= event.day <= end}
+    ledger_window = _discovery_window_coverage(Counter(events.keys()), window)
+    incomplete_days = []
+    expected = {item for item in catalog if start <= item.day <= end}
+    observed: set[DofEdition] = set()
+    for day, event in sorted(events.items()):
+        daily = set()
+        for note in event.notes:
+            if not isinstance(note, Mapping):
+                raise ValueError(f"invalid note in DOF discovery ledger on {day}")
+            note_day, code, edition = note.get("published_on"), note.get("cod_diario"), note.get("edition")
+            if (note_day != day or type(code) is not int or code <= 0
+                    or not isinstance(edition, str) or edition not in DOF_EDITION_NAMES):
+                raise ValueError(f"invalid edition identity in DOF discovery ledger on {day}")
+            daily.add(DofEdition(day, edition, code))
+        if set(event.editions) != {item.edition for item in daily}:
+            raise ValueError(f"DOF discovery ledger edition summary differs from its notes on {day}")
+        if not event.is_complete or event.failures:
+            incomplete_days.append(day)
+        observed.update(daily)
+    missing = sorted(expected - observed)
+    unexpected = sorted(observed - expected)
+    return {
+        "matches": within_catalog and ledger_window["matches"] and not incomplete_days and not missing and not unexpected,
+        "source_url": DOF_EDITION_CATALOG_URL,
+        "sha256": catalog_digest,
+        "catalog_oldest_day": oldest,
+        "catalog_newest_day": newest,
+        "within_catalog": within_catalog,
+        "ledger_window": ledger_window,
+        "incomplete_ledger_days": incomplete_days,
+        "ledger_event_hashes": {day: event.event_hash for day, event in sorted(events.items())},
+        "missing_editions": [asdict(item) for item in missing],
+        "unexpected_editions": [asdict(item) for item in unexpected],
+    }
 
 
 def verify_discovery_coverage(

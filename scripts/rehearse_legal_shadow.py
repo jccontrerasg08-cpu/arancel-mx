@@ -16,6 +16,7 @@ import duckdb
 from arancel_mx.certification.legal_shadow import (
     deterministic_fingerprint,
     verify_discovery_coverage,
+    verify_edition_catalog_coverage,
     verify_shadow_accounting,
 )
 from arancel_mx.consumer.errors import DatasetIntegrityError
@@ -23,6 +24,7 @@ from arancel_mx.parsers.legal_operations import create_operation
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
 from arancel_mx.pipeline.legal_nico_reconciliation import reconcile_inherited_nico
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.sidof_note import (
     SIDOF_NOTE_EVIDENCE_SEPARATOR,
     VerifiedSidofNote,
@@ -47,6 +49,7 @@ def rehearse(
     reference: list[dict[str, Any]] | None = None,
     discovery_report: dict[str, Any] | None = None,
     discovery_window: tuple[date, date] | None = None,
+    edition_catalog: tuple[str, Path] | None = None,
     instrument_review: list[dict[str, Any]] | None = None,
     nico_snapshots: tuple[tuple[Path, str], tuple[Path, str]] | None = None,
 ) -> dict[str, Any]:
@@ -55,6 +58,8 @@ def rehearse(
         raise ValueError("instrument review requires a DOF discovery report")
     if discovery_window is not None and discovery_report is None:
         raise ValueError("DOF discovery window requires a DOF discovery report")
+    if edition_catalog is not None and discovery_window is None:
+        raise ValueError("DOF edition comparison requires an explicit DOF discovery window")
     verified_digests: set[str] = set()
     verified_notes: dict[tuple[str, int, str, str], VerifiedSidofNote] = {}
     verified_editions: dict[int, set[tuple[int, str]]] = {}
@@ -189,6 +194,14 @@ def rehearse(
         if discovery_report is not None else None
     )
     if discovery_coverage is not None:
+        if edition_catalog is not None and discovery_window is not None:
+            catalog_digest, ledger_path = edition_catalog
+            editions = verify_edition_catalog_coverage(
+                catalog_digest=catalog_digest, evidence_dir=evidence_dir,
+                ledger=DiscoveryLedger(ledger_path), window=discovery_window,
+            )
+            discovery_coverage["edition_catalog"] = editions
+            discovery_coverage["matches"] = discovery_coverage["matches"] and editions["matches"]
         fingerprint_inputs["discovery_coverage"] = discovery_coverage
     fingerprint = deterministic_fingerprint(fingerprint_inputs)
     report = verify_shadow_accounting(operations, outcomes, fingerprint=fingerprint)
@@ -215,6 +228,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Inclusive dates required for a matching DOF discovery coverage result",
     )
     parser.add_argument("--instrument-review", type=Path, help="Reviewed exact operation IDs by DOF note")
+    parser.add_argument("--edition-catalog-sha256", help="Pinned DOF edition catalog archived in the evidence directory")
+    parser.add_argument("--discovery-ledger", type=Path, help="Ledger produced by the DOF watcher")
     parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
@@ -222,6 +237,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if bool(args.nico_baseline) != bool(args.nico_reference):
         parser.error("--nico-baseline and --nico-reference must be supplied together")
+    if bool(args.edition_catalog_sha256) != bool(args.discovery_ledger):
+        parser.error("--edition-catalog-sha256 and --discovery-ledger must be supplied together")
+    edition_catalog = (args.edition_catalog_sha256, args.discovery_ledger) if args.edition_catalog_sha256 else None
     discovery_window = (args.discovery_window[0], args.discovery_window[1]) if args.discovery_window else None
     nico_snapshots = None
     if args.nico_baseline:
@@ -241,6 +259,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             reference=_read_records(args.reference) if args.reference is not None else None,
             discovery_report=discovery,
             discovery_window=discovery_window,
+            edition_catalog=edition_catalog,
             instrument_review=_read_records(args.instrument_review) if args.instrument_review is not None else None,
             nico_snapshots=nico_snapshots,
         )

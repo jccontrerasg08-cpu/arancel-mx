@@ -59,6 +59,18 @@ si hay notas sin título, si un candidato carece de operaciones o si una
 operación corresponde a una nota ajena al inventario o con otra fecha.
 La coincidencia acredita el inventario y el periodo entregados.
 
+El watcher puede archivar el catálogo reciente del DOF durante un ensayo.
+Ejecuta `scripts.watch_dof` con `--dry-run --edition-catalog-dir evidencia` y
+`--ledger dof-ledger.jsonl`. Guarda el SHA-256 de `edition_catalog.sha256`
+que contiene el reporte del watcher. En el ensayo agrega
+`--edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl`.
+El ensayo verifica la captura y la cadena del registro, compara los números y
+tipos de edición y documenta las ediciones faltantes o inesperadas. La
+comparación exige un periodo estrictamente interior al catálogo reciente,
+porque el primer y último día del listado pueden ser parciales. Esto
+comprueba las ediciones del catálogo para ese periodo. La cobertura de cada
+nota y la certificación jurídica requieren sus propias validaciones.
+
 `--instrument-review` recibe una lista de objetos con `note_id` y
 `operation_ids`. Cada nota candidata requiere una revisión con el conjunto
 completo de operaciones esperado. El ensayo identifica las operaciones que
