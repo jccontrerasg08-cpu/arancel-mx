@@ -29,7 +29,8 @@ def catalog(tmp_path):
 
 def _record_day(ledger, day, edition_ids):
     notes = [
-        {"cod_diario": edition_id, "edition": edition, "published_on": day.isoformat(), "title": "Nota"}
+        {"cod_nota": edition_id * 100, "cod_diario": edition_id, "edition": edition,
+         "published_on": day.isoformat(), "title": "Nota"}
         for edition_id, edition in edition_ids
     ]
     return ledger.append(day=day, status="complete", notes=notes, editions=[note["edition"] for note in notes])
@@ -74,6 +75,15 @@ def test_cli_detects_missing_edition_on_a_checked_day_and_accepts_a_ledger_retry
     assert coverage["matches"] and coverage["ledger_event_hashes"][target.isoformat()] == retry.event_hash
     assert not recovered["publishable"]
 
+    notes = [dict(note) for note in retry.notes]
+    notes[0]["title"] = "Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación"
+    ledger.append(day=target, status="complete", notes=notes, editions=["MAT", "VES"])
+    assert main(args) == 1
+    omitted = json.loads(capsys.readouterr().out)["discovery_coverage"]
+    assert not omitted["matches"]
+    assert omitted["edition_catalog"]["missing_editions"] == []
+    assert omitted["edition_catalog"]["ledger_candidates"]["missing_from_report"] == [notes[0]["cod_nota"]]
+
 
 @pytest.mark.parametrize("day", [date(2026, 10, 11), date(2026, 10, 12), date(2026, 10, 15)])
 def test_catalog_edges_and_earlier_days_cannot_confirm_edition_coverage(tmp_path, catalog, day):
@@ -110,6 +120,41 @@ def test_wrong_edition_kind_is_reported_as_missing_and_unexpected(tmp_path, cata
     assert not report["matches"]
     assert report["missing_editions"] == [{"day": day.isoformat(), "edition": "VES", "cod_diario": 250}]
     assert report["unexpected_editions"] == [{"day": day.isoformat(), "edition": "EXT", "cod_diario": 250}]
+
+
+def test_ledger_candidates_report_unexpected_notes_and_exact_metadata_differences(tmp_path, catalog):
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    digest, _ = catalog
+    day = date(2026, 10, 14)
+    event = _record_day(ledger, day, [(240, "MAT"), (250, "VES")])
+    candidate, other = (dict(note) for note in event.notes)
+    candidate["title"] = "Decreto por el que se modifica la tarifa de la Ley"
+    ledger.append(day=day, status="complete", notes=[candidate, other], editions=["MAT", "VES"])
+
+    def check(report):
+        return verify_edition_catalog_coverage(
+            catalog_digest=digest, evidence_dir=tmp_path, ledger=ledger, window=(day, day),
+            discovery_candidates=report,
+        )["ledger_candidates"]
+
+    assert check([candidate])["matches"]
+    report = check([{**candidate, "title": "Alterado"}, other])
+    assert report == {
+        "matches": False, "missing_from_report": [], "unexpected_in_report": [other["cod_nota"]],
+        "different_fields": [{"note_id": candidate["cod_nota"], "fields": ["title"]}],
+    }
+
+
+def test_edition_comparison_rejects_a_duplicate_note_in_the_latest_event(tmp_path, catalog):
+    digest, _ = catalog
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    day = date(2026, 10, 14)
+    event = _record_day(ledger, day, [(240, "MAT"), (250, "VES")])
+    ledger.append(day=day, status="complete", notes=[*event.notes, event.notes[0]], editions=["MAT", "VES"])
+    with pytest.raises(ValueError, match="duplicate note ID"):
+        verify_edition_catalog_coverage(
+            catalog_digest=digest, evidence_dir=tmp_path, ledger=ledger, window=(day, day),
+        )
 
 
 def test_edition_comparison_rejects_corrupted_catalog_bytes(tmp_path, catalog):

@@ -68,8 +68,12 @@ El ensayo verifica la captura y la cadena del registro, compara los números y
 tipos de edición y documenta las ediciones faltantes o inesperadas. La
 comparación exige un periodo estrictamente interior al catálogo reciente,
 porque el primer y último día del listado pueden ser parciales. Esto
-comprueba las ediciones del catálogo para ese periodo. La cobertura de cada
-nota y la certificación jurídica requieren sus propias validaciones.
+comprueba las ediciones del catálogo para ese periodo. El ensayo vuelve a
+obtener los candidatos arancelarios del registro con las reglas del watcher
+y señala cualquier nota omitida, añadida o con metadatos distintos en el
+reporte resumido. La coincidencia se limita a las notas capturadas y a las
+reglas vigentes de selección. La cobertura independiente de todas las notas
+y la certificación jurídica aún requieren validación.
 
 `--instrument-review` recibe una lista de objetos con `note_id` y
 `operation_ids`. Cada nota candidata requiere una revisión con el conjunto

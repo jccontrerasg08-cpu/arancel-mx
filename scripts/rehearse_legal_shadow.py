@@ -193,12 +193,13 @@ def rehearse(
         )
         if discovery_report is not None else None
     )
-    if discovery_coverage is not None:
+    if discovery_coverage is not None and discovery_report is not None:
         if edition_catalog is not None and discovery_window is not None:
             catalog_digest, ledger_path = edition_catalog
             editions = verify_edition_catalog_coverage(
                 catalog_digest=catalog_digest, evidence_dir=evidence_dir,
                 ledger=DiscoveryLedger(ledger_path), window=discovery_window,
+                discovery_candidates=discovery_report["candidates"],
             )
             discovery_coverage["edition_catalog"] = editions
             discovery_coverage["matches"] = discovery_coverage["matches"] and editions["matches"]

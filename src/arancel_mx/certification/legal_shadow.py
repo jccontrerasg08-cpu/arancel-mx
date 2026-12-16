@@ -24,6 +24,7 @@ from arancel_mx.sources.dof_edition_catalog import (
 from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, heading_ids
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.http import decode_official_text
+from arancel_mx.sources.sidof import is_tariff_relevant
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _OPERATION_ID = re.compile(r"^op-[0-9a-f]{64}$")
@@ -178,8 +179,38 @@ def _sidof_edition_checks(
     return checks
 
 
+def _compare_ledger_candidates(
+    ledger_candidates: Mapping[int, Mapping[str, Any]], candidates: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    reported: dict[int, Mapping[str, Any]] = {}
+    for candidate in candidates:
+        note_id, = _note_ids([candidate.get("cod_nota")])
+        if note_id in reported:
+            raise ValueError("duplicate candidate note in DOF discovery report")
+        reported[note_id] = candidate
+    missing = sorted(ledger_candidates.keys() - reported.keys())
+    unexpected = sorted(reported.keys() - ledger_candidates.keys())
+    different_fields = []
+    for note_id in sorted(ledger_candidates.keys() & reported.keys()):
+        expected = ledger_candidates[note_id]
+        observed = reported[note_id]
+        fields = [
+            name for name in ("published_on", "cod_diario", "edition", "title")
+            if expected[name] != observed.get(name) or type(expected[name]) is not type(observed.get(name))
+        ]
+        if fields:
+            different_fields.append({"note_id": note_id, "fields": fields})
+    return {
+        "matches": not missing and not unexpected and not different_fields,
+        "missing_from_report": missing,
+        "unexpected_in_report": unexpected,
+        "different_fields": different_fields,
+    }
+
+
 def verify_edition_catalog_coverage(
     *, catalog_digest: str, evidence_dir: Path, ledger: DiscoveryLedger, window: tuple[date, date],
+    discovery_candidates: Iterable[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compare the latest ledger event per checked day with the official rolling catalog."""
     if not _SHA256.fullmatch(catalog_digest):
@@ -197,15 +228,25 @@ def verify_edition_catalog_coverage(
     incomplete_days = []
     expected = {item for item in catalog if start <= item.day <= end}
     observed: set[DofEdition] = set()
+    seen_notes: set[int] = set()
+    ledger_candidates: dict[int, Mapping[str, Any]] = {}
     for day, event in sorted(events.items()):
         daily = set()
         for note in event.notes:
             if not isinstance(note, Mapping):
                 raise ValueError(f"invalid note in DOF discovery ledger on {day}")
             note_day, code, edition = note.get("published_on"), note.get("cod_diario"), note.get("edition")
+            title = note.get("title")
             if (note_day != day or type(code) is not int or code <= 0
-                    or not isinstance(edition, str) or edition not in DOF_EDITION_NAMES):
+                    or not isinstance(edition, str) or edition not in DOF_EDITION_NAMES
+                    or not isinstance(title, str)):
                 raise ValueError(f"invalid edition identity in DOF discovery ledger on {day}")
+            note_id, = _note_ids([note.get("cod_nota")])
+            if note_id in seen_notes:
+                raise ValueError(f"duplicate note ID {note_id} in DOF discovery ledger")
+            seen_notes.add(note_id)
+            if is_tariff_relevant(title):
+                ledger_candidates[note_id] = note
             daily.add(DofEdition(day, edition, code))
         if set(event.editions) != {item.edition for item in daily}:
             raise ValueError(f"DOF discovery ledger edition summary differs from its notes on {day}")
@@ -214,8 +255,15 @@ def verify_edition_catalog_coverage(
         observed.update(daily)
     missing = sorted(expected - observed)
     unexpected = sorted(observed - expected)
+    candidates_check = (
+        _compare_ledger_candidates(ledger_candidates, discovery_candidates)
+        if discovery_candidates is not None else None
+    )
     return {
-        "matches": within_catalog and ledger_window["matches"] and not incomplete_days and not missing and not unexpected,
+        "matches": (
+            within_catalog and ledger_window["matches"] and not incomplete_days
+            and not missing and not unexpected and (candidates_check is None or candidates_check["matches"])
+        ),
         "source_url": DOF_EDITION_CATALOG_URL,
         "sha256": catalog_digest,
         "catalog_oldest_day": oldest,
@@ -226,6 +274,7 @@ def verify_edition_catalog_coverage(
         "ledger_event_hashes": {day: event.event_hash for day, event in sorted(events.items())},
         "missing_editions": [asdict(item) for item in missing],
         "unexpected_editions": [asdict(item) for item in unexpected],
+        **({"ledger_candidates": candidates_check} if candidates_check is not None else {}),
     }
 
 
