@@ -5,6 +5,7 @@ on:
   workflow_run:
     workflows: ["Official data pipeline"]
     types: [completed]
+    branches: [main]
   schedule:
     - cron: "47 12 * * *"
 
