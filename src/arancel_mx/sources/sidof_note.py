@@ -28,6 +28,13 @@ def sidof_edition(source_url: str) -> tuple[str, tuple[str, str, str] | None] | 
         or (parsed.path.startswith("/notas/getNewsletter/") and newsletter is None)
     ):
         raise ValueError("SIDOF edition URL must identify the official PDF")
+    if (edition_pdf or newsletter) and (
+        parsed.scheme != "https"
+        or parsed.hostname not in {"sidof.segob.gob.mx", "sidofqa.segob.gob.mx", "dof.gob.mx"}
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError("SIDOF edition URL must identify an official HTTPS host")
     if edition_pdf:
         return edition_pdf[1], None
     if newsletter:
