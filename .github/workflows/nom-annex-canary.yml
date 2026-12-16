@@ -5,6 +5,7 @@ on:
   workflow_run:
     workflows: ["Official data pipeline"]
     types: [completed]
+    branches: [main]
   schedule:
     # Before the daily data pipeline (11:17 UTC): a failure here means that release would have no NOM.
     - cron: "41 9 * * *"
