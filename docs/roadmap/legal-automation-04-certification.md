@@ -27,7 +27,8 @@ Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintento
 ```sh
 python -m scripts.rehearse_legal_shadow --baseline baseline.json \
   --operations operations.json --evidence-dir evidencia --as-of 2026-12-10 \
-  --reference referencia.json --discovery-report dof-watch.json
+  --reference referencia.json --discovery-report dof-watch.json \
+  --instrument-review instrumentos-revisados.json
 ```
 
 Las operaciones provienen del modelo `LegalOperation.to_dict()`. Cada archivo de evidencia se guarda
@@ -53,6 +54,15 @@ El resultado identifica días pendientes, notas sin título, candidatos sin
 operaciones y operaciones de notas fuera del inventario o con fecha distinta.
 Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
 el inventario proporcionado. Las notas sin título conservan su estado pendiente.
+
+`--instrument-review` recibe una lista de objetos con `note_id` y
+`operation_ids`. Cada nota candidata requiere una revisión con el conjunto
+completo de operaciones esperado. El ensayo identifica las operaciones que
+faltan o sobran y las revisiones que no corresponden al inventario. Los
+identificadores canónicos vinculan cada operación a sus campos y al SHA-256
+de la evidencia. La revisión del alcance y el contenido jurídico sigue el
+procedimiento de certificación.
+
 Para conservar los índices originales durante una vigilancia de ensayo, agrega
 `--heading-evidence-dir evidencia` a `scripts.watch_dof` junto con
 `--verify-index-headings`, `--ledger` y `--dry-run`. El monitor guarda el

@@ -317,7 +317,10 @@ def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_b
         "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
     }
     args = ["--evidence-dir", str(tmp_path), "--as-of", "2026-12-10"]
-    for name, value in {"baseline": baseline, "operations": operations, "discovery-report": discovery}.items():
+    review = [{"note_id": 1, "operation_ids": [operation["operation_id"] for operation in operations]}]
+    for name, value in {
+        "baseline": baseline, "operations": operations, "instrument-review": review, "discovery-report": discovery,
+    }.items():
         path = tmp_path / f"{name}.json"
         path.write_text(json.dumps(value), encoding="utf-8")
         args.extend([f"--{name}", str(path)])
@@ -371,6 +374,7 @@ def test_discovery_fingerprint_binds_heading_receipts(tmp_path, prepared_batch, 
         return rehearse(
             baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
             discovery_report=_discovery_with_heading(receipt),
+            instrument_review=[{"note_id": 1, "operation_ids": [op["operation_id"] for op in operations]}],
         )
 
     first = run(evidence)
@@ -411,3 +415,51 @@ def test_discovery_rejects_heading_receipt_if_the_index_does_not_support_it(tmp_
     assert not coverage["matches"]
     assert coverage["verified_index_headings"] == []
     assert coverage["heading_evidence_failures"] == [{**evidence, "reason": failure}]
+
+
+def test_presence_of_one_operation_does_not_establish_instrument_coverage(tmp_path, prepared_batch):
+    baseline, operations, _ = prepared_batch
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+    }
+
+    result = rehearse(
+        baseline=baseline, operations=operations[:1], evidence_dir=tmp_path,
+        effective_as_of=date(2026, 12, 10), discovery_report=discovery,
+    )
+
+    assert not result["discovery_coverage"]["matches"]
+    assert result["discovery_coverage"]["candidate_notes_without_review"] == [1]
+
+
+@pytest.mark.parametrize("case", ["exact", "missing", "extra", "unexpected_review"])
+def test_discovery_compares_the_complete_reviewed_set(tmp_path, prepared_batch, case):
+    baseline, operations, digest = prepared_batch
+    operation_ids = [op["operation_id"] for op in operations]
+    expected = [{"note_id": 1, "operation_ids": operation_ids}]
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+    }
+    missing = []
+    extra = []
+    if case == "missing":
+        missing.append(operations.pop()["operation_id"])
+    elif case == "extra":
+        operations.append(_operation(digest, effective_from="2028-01-01"))
+        extra.append(operations[-1]["operation_id"])
+    elif case == "unexpected_review":
+        expected.append({"note_id": 2, "operation_ids": ["op-" + "a" * 64]})
+    coverage = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery, instrument_review=expected,
+    )["discovery_coverage"]
+
+    assert coverage["matches"] is (case == "exact")
+    assert coverage["candidate_notes_without_review"] == []
+    assert coverage["reviewed_notes_outside_discovery"] == ([2] if case == "unexpected_review" else [])
+    assert coverage["instrument_operation_differences"] == (
+        [{"note_id": 1, "missing_operation_ids": missing, "unexpected_operation_ids": extra}]
+        if missing or extra else []
+    )

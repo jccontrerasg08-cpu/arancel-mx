@@ -18,6 +18,7 @@ from arancel_mx.sources.dof_index import heading_ids
 from arancel_mx.sources.http import decode_official_text
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_OPERATION_ID = re.compile(r"^op-[0-9a-f]{64}$")
 _OUTCOME_STATES = frozenset({"applied", "future", "out_of_scope", "blocked"})
 
 
@@ -93,8 +94,33 @@ def _check_heading_evidence(receipt: Mapping[str, Any], evidence_dir: Path) -> s
     return None
 
 
+def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[int, set[str]]:
+    reviewed: dict[int, set[str]] = {}
+    used_ids: set[str] = set()
+    for item in instruments:
+        if not isinstance(item, Mapping) or set(item) != {"note_id", "operation_ids"}:
+            raise ValueError("invalid reviewed instrument record")
+        note_id, = _note_ids([item["note_id"]])
+        ids = item["operation_ids"]
+        if (
+            not isinstance(ids, list) or not ids
+            or any(not isinstance(value, str) or _OPERATION_ID.fullmatch(value) is None for value in ids)
+        ):
+            raise ValueError(f"invalid reviewed operation IDs for DOF note {note_id}")
+        ids_set = set(ids)
+        if note_id in reviewed or len(ids_set) != len(ids) or used_ids.intersection(ids_set):
+            raise ValueError("duplicate note or operation in instrument review")
+        reviewed[note_id] = ids_set
+        used_ids.update(ids_set)
+    return reviewed
+
+
 def verify_discovery_coverage(
-    report: Mapping[str, Any], operations: Iterable[Mapping[str, Any]], *, evidence_dir: Path,
+    report: Mapping[str, Any],
+    operations: Iterable[Mapping[str, Any]],
+    *,
+    evidence_dir: Path,
+    reviewed_instruments: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Compare the watcher's explicit note inventory with the shadow batch."""
     checked_days = report["days_checked"]
@@ -144,10 +170,27 @@ def verify_discovery_coverage(
     missing = sorted(candidates_by_id - set(operation_ids))
     unexpected = sorted(set(operation_ids) - candidates_by_id)
     conflicting_headings = sorted(reported_heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
+    reviewed = _reviewed_operation_ids(reviewed_instruments)
+    missing_reviews = sorted(candidates_by_id - reviewed.keys())
+    unexpected_reviews = sorted(reviewed.keys() - candidates_by_id)
+    observed_by_note: dict[int, set[str]] = {}
+    for operation in batch:
+        observed_by_note.setdefault(operation["note_id"], set()).add(operation["operation_id"])
+    operation_differences = []
+    for note_id in sorted(candidates_by_id & reviewed.keys()):
+        expected = reviewed[note_id]
+        observed = observed_by_note.get(note_id, set())
+        if expected != observed:
+            operation_differences.append({
+                "note_id": note_id,
+                "missing_operation_ids": sorted(expected - observed),
+                "unexpected_operation_ids": sorted(observed - expected),
+            })
     complete = (
         report.get("status") == "ok" and bool(checked_days) and not failures and not backfill
         and not untitled_ids and not missing and not unexpected and not date_mismatches
         and not conflicting_headings and not heading_failures
+        and not missing_reviews and not unexpected_reviews and not operation_differences
     )
     return {
         "matches": complete,
@@ -160,6 +203,12 @@ def verify_discovery_coverage(
         "heading_evidence_failures": heading_failures,
         "conflicting_heading_note_ids": conflicting_headings,
         "candidate_notes_without_operations": missing,
+        "candidate_notes_without_review": missing_reviews,
+        "reviewed_notes_outside_discovery": unexpected_reviews,
+        "instrument_operation_differences": operation_differences,
+        "reviewed_instrument_operations": [
+            {"note_id": note_id, "operation_ids": sorted(ids)} for note_id, ids in sorted(reviewed.items())
+        ],
         "operation_notes_outside_discovery": unexpected,
         "operation_note_date_mismatches": date_mismatches,
     }

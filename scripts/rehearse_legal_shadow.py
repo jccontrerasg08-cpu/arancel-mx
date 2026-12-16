@@ -39,9 +39,12 @@ def rehearse(
     effective_as_of: date,
     reference: list[dict[str, Any]] | None = None,
     discovery_report: dict[str, Any] | None = None,
+    instrument_review: list[dict[str, Any]] | None = None,
     nico_snapshots: tuple[tuple[Path, str], tuple[Path, str]] | None = None,
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
+    if instrument_review is not None and discovery_report is None:
+        raise ValueError("instrument review requires a DOF discovery report")
     verified_digests: set[str] = set()
     verified_operations: list[dict[str, Any]] = []
     for record in operations:
@@ -150,7 +153,9 @@ def rehearse(
     if nico_report is not None:
         fingerprint_inputs["nico_reconciliation"] = nico_report
     discovery_coverage = (
-        verify_discovery_coverage(discovery_report, ordered_operations, evidence_dir=evidence_dir)
+        verify_discovery_coverage(
+            discovery_report, ordered_operations, evidence_dir=evidence_dir, reviewed_instruments=instrument_review or (),
+        )
         if discovery_report is not None else None
     )
     if discovery_coverage is not None:
@@ -175,6 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--operations", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independently prepared legal field intervals")
     parser.add_argument("--discovery-report", type=Path, help="DOF watcher results for the shadow batch")
+    parser.add_argument("--instrument-review", type=Path, help="Reviewed exact operation IDs by DOF note")
     parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
@@ -199,6 +205,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             effective_as_of=args.as_of,
             reference=_read_records(args.reference) if args.reference is not None else None,
             discovery_report=discovery,
+            instrument_review=_read_records(args.instrument_review) if args.instrument_review is not None else None,
             nico_snapshots=nico_snapshots,
         )
     except (ValueError, TypeError, KeyError, OSError, duckdb.Error, DatasetIntegrityError) as error:
