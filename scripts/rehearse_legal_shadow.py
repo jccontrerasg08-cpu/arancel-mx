@@ -8,6 +8,7 @@ from datetime import date
 from hashlib import file_digest
 import json
 from pathlib import Path
+import re
 from typing import Any, Sequence
 
 import duckdb
@@ -22,6 +23,7 @@ from arancel_mx.parsers.legal_operations import create_operation
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
 from arancel_mx.pipeline.legal_nico_reconciliation import reconcile_inherited_nico
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
+from arancel_mx.sources.sidof_note import SIDOF_NOTE_EVIDENCE_SEPARATOR, sidof_edition, verify_sidof_note
 
 
 def _read_records(path: Path) -> list[dict[str, Any]]:
@@ -46,6 +48,7 @@ def rehearse(
     if instrument_review is not None and discovery_report is None:
         raise ValueError("instrument review requires a DOF discovery report")
     verified_digests: set[str] = set()
+    verified_notes: set[tuple[str, int, str, str]] = set()
     verified_operations: list[dict[str, Any]] = []
     for record in operations:
         values = dict(record)
@@ -67,6 +70,22 @@ def rehearse(
             if actual_digest != digest:
                 raise ValueError(f"evidence SHA-256 mismatch for {operation_id}")
             verified_digests.add(digest)
+        edition = sidof_edition(operation.source_url)
+        if edition is not None:
+            edition_id, newsletter = edition
+            _, _, note_digest = operation.evidence.rpartition(SIDOF_NOTE_EVIDENCE_SEPARATOR)
+            if not re.fullmatch(r"[0-9a-f]{64}", note_digest):
+                raise ValueError(f"missing SIDOF note evidence digest for {operation_id}")
+            note_key = (operation.source_url, operation.note_id, operation.published_at, note_digest)
+            if note_key not in verified_notes:
+                try:
+                    verify_sidof_note(
+                        evidence_dir / note_digest, note_digest, note_id=operation.note_id,
+                        published_at=operation.published_at, edition_id=edition_id, newsletter=newsletter,
+                    )
+                except OSError as error:
+                    raise ValueError(f"cannot read SIDOF note evidence for {operation_id}: {note_digest}") from error
+                verified_notes.add(note_key)
         verified_operations.append(operation.to_dict())
 
     rows: list[tuple[str, str, str | None, date, date | None]] = []

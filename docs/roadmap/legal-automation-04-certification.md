@@ -63,6 +63,12 @@ identificadores canónicos vinculan cada operación a sus campos y al SHA-256
 de la evidencia. La revisión del alcance y el contenido jurídico sigue el
 procedimiento de certificación.
 
+Para una operación extraída de una edición completa de SIDOF, conserva el PDF y
+el HTML de la ficha en `--evidence-dir`, cada uno con su SHA-256 como nombre.
+Antes de ejecutar DuckDB, el ensayo verifica ambos archivos y comprueba que la
+ficha identifique la nota y la edición de la operación. Una ficha ausente,
+alterada o que corresponda a otra nota o edición detiene el ensayo.
+
 Para conservar los índices originales durante una vigilancia de ensayo, agrega
 `--heading-evidence-dir evidencia` a `scripts.watch_dof` junto con
 `--verify-index-headings`, `--ledger` y `--dry-run`. El monitor guarda el

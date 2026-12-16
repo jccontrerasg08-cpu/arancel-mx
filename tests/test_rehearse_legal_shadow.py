@@ -58,6 +58,51 @@ def test_rehearsal_is_deterministic_and_does_not_certify_publication(tmp_path, p
     assert list(tmp_path.iterdir()) == [tmp_path / digest]
 
 
+@pytest.mark.parametrize("source_url", [
+    "https://sidof.segob.gob.mx/notas/getNewsletter/01-12-2025/Matutina/123",
+    "https://sidofqa.segob.gob.mx/dof/sidof/documentos/pdf/123",
+])
+def test_rehearsal_checks_the_captured_sidof_note(tmp_path, prepared_batch, source_url):
+    baseline, operations, _ = prepared_batch
+    note_html = b'''
+    <a href="/notas/docFuente/1">PDF</a>
+    <a href="/notas/getNewsletter/01-12-2025/Matutina/123">Edition</a>
+    '''
+
+    def run(content=None, *, include_digest=True):
+        operation = operations[0].copy()
+        operation.pop("operation_id")
+        operation["dependencies"] = tuple(operation["dependencies"])
+        operation["source_url"] = source_url
+        if include_digest:
+            digest = sha256(content if content is not None else note_html).hexdigest()
+            operation["evidence"] += f" | SHA-256 ficha SIDOF={digest}"
+        op = create_operation(**operation)
+        return rehearse(
+            baseline=baseline, operations=[op.to_dict()], evidence_dir=tmp_path,
+            effective_as_of=date(2026, 12, 10),
+        )
+
+    with pytest.raises(ValueError, match="missing SIDOF note evidence digest"):
+        run(include_digest=False)
+    with pytest.raises(ValueError, match="cannot read SIDOF note evidence"):
+        run()
+    note_file = tmp_path / sha256(note_html).hexdigest()
+    note_file.write_bytes(note_html + b"changed")
+    with pytest.raises(ValueError, match="SIDOF note HTML does not match"):
+        run()
+    wrong_note = note_html.replace(b"docFuente/1", b"docFuente/2")
+    (tmp_path / sha256(wrong_note).hexdigest()).write_bytes(wrong_note)
+    with pytest.raises(ValueError, match="SIDOF note identity differs"):
+        run(wrong_note)
+    wrong_edition = note_html.replace(b"Matutina/123", b"Matutina/456")
+    (tmp_path / sha256(wrong_edition).hexdigest()).write_bytes(wrong_edition)
+    with pytest.raises(ValueError, match="SIDOF note edition differs"):
+        run(wrong_edition)
+    note_file.write_bytes(note_html)
+    assert run()["operations_accounted"] == 1
+
+
 def _nico_snapshot(path, *, day, duty, children, export_duty="0", child_export_duty="0"):
     with duckdb.connect(str(path)) as db:
         db.execute("CREATE TABLE dataset_release (dataset_version VARCHAR, effective_as_of DATE, validation_status VARCHAR)")
