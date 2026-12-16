@@ -159,7 +159,7 @@ Detalle en [historial certificado de fuentes](source-history.md).
 
 ## 11. Fallos, GitHub Issue y recovery
 
-Las fallas de construcción o verificación del paquete bloquean la publicación en GitHub. El job `pages` comprueba después la entrega de la API pública. Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y luego falla explícitamente el job.
+Durante la construcción y certificación del paquete, cualquier falla bloquea la publicación en GitHub. El job `pages` comprueba después la entrega de la API pública. Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y luego falla explícitamente el job.
 
 Esa extracción es una frontera de confianza: los outputs del job `build-and-verify` deciden si `publish` puede ejecutarse. `scripts/workflow_diagnostics.py` es el único código autorizado a escribir outputs del workflow. Valida `status` contra un vocabulario cerrado (`built`, `no_change`, `failed`), acota cada token y mensaje a una sola línea, y rechaza escribir cualquier línea si un valor no es seguro. Un `status` desconocido nunca se propaga: se degrada a `failed` con categoría `invalid_diagnostics`.
 
