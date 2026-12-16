@@ -59,11 +59,17 @@ si hay notas sin título, si un candidato carece de operaciones o si una
 operación corresponde a una nota ajena al inventario o con otra fecha.
 La coincidencia acredita el inventario y el periodo entregados.
 
-El watcher puede archivar el catálogo reciente del DOF durante un ensayo.
-Ejecuta `scripts.watch_dof` con `--dry-run --edition-catalog-dir evidencia` y
+El watcher puede archivar el catálogo reciente del DOF y los índices de las
+ediciones publicadas de cada día revisado. Ejecuta `scripts.watch_dof` con
+`--dry-run --edition-catalog-dir evidencia --verify-index-headings` y
 `--ledger dof-ledger.jsonl`. Guarda el SHA-256 de `edition_catalog.sha256`
-que contiene el reporte del watcher. En el ensayo agrega
+que contiene el reporte del watcher. Si el catálogo registra una edición
+ausente en SIDOF, el watcher conserva el índice disponible y marca la fecha
+para volver a revisarla. En el ensayo agrega
 `--edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl`.
+Agrega `--require-index-coverage` para exigir un índice verificado por cada
+edición del periodo. Si falta uno, el ensayo conserva el diagnóstico y
+devuelve una salida no exitosa.
 El ensayo verifica la captura y la cadena del registro, compara los números y
 tipos de edición y documenta las ediciones faltantes o inesperadas. La
 comparación exige un periodo estrictamente interior al catálogo reciente,

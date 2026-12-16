@@ -23,7 +23,11 @@ from zoneinfo import ZoneInfo
 
 from requests import RequestException
 
-from arancel_mx.sources.dof_edition_catalog import DOF_EDITION_CATALOG_URL, capture_edition_catalog
+from arancel_mx.sources.dof_edition_catalog import (
+    DOF_EDITION_CATALOG_URL,
+    capture_edition_catalog,
+    parse_edition_catalog,
+)
 from arancel_mx.sources.dof_index import IndexHeadingEvidence, fetch_index_headings
 from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import (
@@ -139,6 +143,7 @@ def watch(
     retry_days: Sequence[date] = (),
     ledger: DiscoveryLedger | None = None,
     verify_index: Callable[[date, str], IndexHeadingEvidence] | None = None,
+    catalog_editions: Mapping[str, set[str]] | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
@@ -193,19 +198,26 @@ def watch(
 
         missing_titles = {(note.edition, note.cod_nota) for note in notes if not note.title}
         index_evidence: dict[tuple[str, int], dict[str, str]] = {}
-        index_failures: list[dict[str, str]] = []
+        day_failures: list[dict[str, str]] = []
         if verify_index is not None:
-            for edition in sorted({edition for edition, _ in missing_titles}):
+            listed_editions = catalog_editions.get(day.isoformat(), set()) if catalog_editions else set()
+            observed_editions = {note.edition for note in notes}
+            day_failures.extend(
+                {"date": day.isoformat(), "edition": edition, "source": "SIDOF",
+                 "error": "edition listed in the DOF catalog is absent from SIDOF"}
+                for edition in sorted(listed_editions - observed_editions)
+            )
+            for edition in sorted(listed_editions | {edition for edition, _ in missing_titles}):
                 try:
                     evidence = verify_index(day, edition)
                 except (RequestException, ValueError, OSError) as error:
-                    index_failures.append({
+                    day_failures.append({
                         "date": day.isoformat(), "edition": edition, "source": "DOF index",
                         "error": f"{type(error).__name__}: {error}"[:300],
                     })
                     continue
                 matches = sorted(code for current, code in missing_titles if current == edition and code in evidence.ids)
-                if matches:
+                if matches or edition in listed_editions:
                     source = {"url": evidence.url, "sha256": evidence.sha256}
                     index_evidence.update({(edition, code): source for code in matches})
                     verified_headings.append({
@@ -223,12 +235,12 @@ def watch(
                 records.append(record)
             ledger.append(
                 day=day,
-                status="degraded" if unresolved else "complete",
+                status="degraded" if unresolved or day_failures else "complete",
                 editions=[note.edition for note in notes],
                 notes=records,
-                failures=index_failures,
+                failures=day_failures,
             )
-        failures.extend(index_failures)
+        failures.extend(day_failures)
         untitled.extend(code for _, code in unresolved)
         candidates.extend(note for note in notes if is_tariff_relevant(note.title))
         checked.append(day.isoformat())
@@ -297,7 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--heading-evidence-dir", type=Path,
                         help="Save the raw DOF HTML for offline verification, named by SHA-256")
     parser.add_argument("--edition-catalog-dir", type=Path,
-                        help="Archive the recent DOF edition catalog during a dry run")
+                        help="Archive the recent DOF edition catalog and selected indices during a dry run")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -321,9 +333,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--edition-catalog-dir requires --dry-run")
 
     catalog_digest = None
+    catalog_editions: dict[str, set[str]] = {}
     if args.edition_catalog_dir is not None:
         try:
             catalog_digest = capture_edition_catalog(args.edition_catalog_dir)
+            if args.verify_index_headings:
+                for entry in parse_edition_catalog((args.edition_catalog_dir / catalog_digest).read_bytes()):
+                    catalog_editions.setdefault(entry.day, set()).add(entry.edition)
         except (RequestException, ValueError, OSError) as error:
             parser.exit(1, f"DOF edition catalog capture failed: {error}\n")
     today = args.today or datetime.now(MEXICO_CITY).date()
@@ -339,13 +355,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         previous = json.loads(args.previous_result.read_text(encoding="utf-8"))
         retry_days = [date.fromisoformat(item["date"]) for item in previous["failures"]]
     verify_index = fetch_index_headings if args.verify_index_headings else None
-    if args.heading_evidence_dir is not None:
-        verify_index = partial(fetch_index_headings, evidence_dir=args.heading_evidence_dir)
+    index_evidence_dir = args.heading_evidence_dir or args.edition_catalog_dir
+    if verify_index is not None and index_evidence_dir is not None:
+        verify_index = partial(fetch_index_headings, evidence_dir=index_evidence_dir)
     result = watch(
         _fetch_day_from_sidof, today=today, days=args.days, client=client,
         retry_days=retry_days,
         ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
         verify_index=verify_index,
+        catalog_editions=catalog_editions,
     )
     if catalog_digest is not None:
         result["edition_catalog"] = {"url": DOF_EDITION_CATALOG_URL, "sha256": catalog_digest}

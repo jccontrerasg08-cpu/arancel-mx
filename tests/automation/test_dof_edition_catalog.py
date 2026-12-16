@@ -196,6 +196,23 @@ def test_cli_rejects_a_visible_dof_note_missing_from_the_ledger(tmp_path, catalo
         {"day": target.isoformat(), "edition": "MAT", "cod_diario": 240},
     ]
 
+    args.append("--require-index-coverage")
+    assert main(args) == 1
+    strict = json.loads(capsys.readouterr().out)["discovery_coverage"]
+    assert not strict["matches"] and not strict["edition_catalog"]["index_coverage_complete"]
+    morning = html.replace("Vespertina".encode(), "Matutina".encode()).replace(b"25001", b"24000")
+    morning_digest = sha256(morning).hexdigest()
+    (tmp_path / morning_digest).write_bytes(morning)
+    updated = json.loads(report.read_text())
+    updated["verified_index_headings"].append({
+        "date": target.isoformat(), "edition": "MAT", "ids": [],
+        "url": "https://dof.gob.mx/index.php?year=2026&month=10&day=14&edicion=MAT", "sha256": morning_digest,
+    })
+    report.write_text(json.dumps(updated))
+    assert main(args) == 0
+    complete = json.loads(capsys.readouterr().out)["discovery_coverage"]
+    assert complete["matches"] and complete["edition_catalog"]["index_coverage_complete"]
+
 
 def test_edition_comparison_rejects_a_duplicate_note_in_the_latest_event(tmp_path, catalog):
     digest, _ = catalog

@@ -62,7 +62,7 @@ def _heading_receipts(value: object, checked_days: set[str]) -> list[dict[str, A
         charset = row.get("charset")
         if (not isinstance(day, str) or day not in checked_days or edition not in ("MAT", "VES", "EXT")
                 or not isinstance(url, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest)
-                or not isinstance(ids, list) or not ids
+                or not isinstance(ids, list)
                 or (charset is not None and (not isinstance(charset, str) or not charset))):
             raise ValueError("invalid DOF index heading receipt")
         parsed = urlsplit(url)
@@ -212,6 +212,7 @@ def verify_edition_catalog_coverage(
     *, catalog_digest: str, evidence_dir: Path, ledger: DiscoveryLedger, window: tuple[date, date],
     discovery_candidates: Iterable[Mapping[str, Any]] | None = None,
     verified_indexes: Iterable[Mapping[str, Any]] = (),
+    require_index_coverage: bool = False,
 ) -> dict[str, Any]:
     """Compare the latest ledger event per checked day with the official rolling catalog."""
     if not _SHA256.fullmatch(catalog_digest):
@@ -278,11 +279,16 @@ def verify_edition_catalog_coverage(
             "catalog_edition_count": edition_count,
             "matches": edition_count == 1 and not missing_notes,
         })
+    unverified_editions = [
+        asdict(item) for item in sorted(expected) if (item.day, item.edition) not in checked_index_keys
+    ]
+    index_matches = all(check["matches"] for check in index_checks)
+    index_coverage_complete = within_catalog and index_matches and not unverified_editions
     return {
         "matches": (
             within_catalog and ledger_window["matches"] and not incomplete_days
             and not missing and not unexpected and (candidates_check is None or candidates_check["matches"])
-            and all(check["matches"] for check in index_checks)
+            and index_matches and (not require_index_coverage or index_coverage_complete)
         ),
         "source_url": DOF_EDITION_CATALOG_URL,
         "sha256": catalog_digest,
@@ -295,9 +301,9 @@ def verify_edition_catalog_coverage(
         "missing_editions": [asdict(item) for item in missing],
         "unexpected_editions": [asdict(item) for item in unexpected],
         "index_note_checks": sorted(index_checks, key=lambda check: (check["date"], check["edition"])),
-        "editions_without_verified_index": [
-            asdict(item) for item in sorted(expected) if (item.day, item.edition) not in checked_index_keys
-        ],
+        "editions_without_verified_index": unverified_editions,
+        "index_coverage_complete": index_coverage_complete,
+        "require_index_coverage": require_index_coverage,
         **({"ledger_candidates": candidates_check} if candidates_check is not None else {}),
     }
 
