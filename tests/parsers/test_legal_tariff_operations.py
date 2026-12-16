@@ -178,6 +178,13 @@ def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path, source_url: 
         edition.save(path)
 
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    note = tmp_path / "note.html"
+    note.write_text(
+        '<a href="/notas/docFuente/5800977">Nota</a>'
+        '<a href="/notas/getNewsletter/13-10-2026/Matutina/330185">Edición</a>',
+        encoding="utf-8",
+    )
+    note_digest = hashlib.sha256(note.read_bytes()).hexdigest()
     kwargs = {
         "instrument_id": "tarifa16",
         "note_id": 5800977,
@@ -192,6 +199,27 @@ def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path, source_url: 
 
     with pytest.raises(ValueError, match="explicit page range and SHA-256"):
         extract_tariff_operations(path, expected_source_sha256=digest, **kwargs)
+    with pytest.raises(ValueError, match="captured note HTML"):
+        extract_tariff_operations(path, edition_pages=(2, 3), expected_source_sha256=digest, **kwargs)
+    kwargs.update(note_html_path=note, expected_note_sha256=note_digest)
+
+    with pytest.raises(ValueError, match="SIDOF note identity"):
+        extract_tariff_operations(
+            path, edition_pages=(2, 3), expected_source_sha256=digest, **{**kwargs, "note_id": 5800976},
+        )
+    with pytest.raises(ValueError, match="differs from the requested PDF or publication date"):
+        extract_tariff_operations(
+            path, edition_pages=(2, 3), expected_source_sha256=digest, **{**kwargs, "published_at": "2026-10-12"},
+        )
+    with pytest.raises(ValueError, match="differs from the requested PDF or publication date"):
+        extract_tariff_operations(
+            path, edition_pages=(2, 3), expected_source_sha256=digest,
+            **{**kwargs, "source_url": source_url.replace("330185", "330186")},
+        )
+    with pytest.raises(ValueError, match="note HTML does not match"):
+        extract_tariff_operations(
+            path, edition_pages=(2, 3), expected_source_sha256=digest, **{**kwargs, "expected_note_sha256": "0" * 64},
+        )
     with pytest.raises(ValueError, match="expected source SHA-256"):
         extract_tariff_operations(path, edition_pages=(2, 3), expected_source_sha256="0" * 64, **kwargs)
     with pytest.raises(ValueError, match="outside the source document"):
@@ -204,6 +232,8 @@ def test_sidof_edition_extracts_only_reviewed_pages(tmp_path: Path, source_url: 
     assert operation.page == 3
     assert operation.after == "Ex."
     assert operation.sha256 == result.source_sha256 == digest
+    assert result.note_sha256 == note_digest
+    assert note_digest in operation.evidence
 
 
 def test_duty_values_outside_the_labeled_columns_block_the_instrument() -> None:

@@ -7,7 +7,9 @@ Unknown/new codes and incomplete source rows are returned as blocked items.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 import hashlib
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 from typing import Mapping
@@ -17,6 +19,56 @@ import pymupdf
 
 from arancel_mx.parsers.decrees import AmbiguousDecreeTable, parse_decree_pages
 from arancel_mx.parsers.legal_operations import LegalOperation, create_operation, parse_rate
+
+
+_SIDOF_EDITION_PDF = re.compile(r"/dof/sidof/documentos/pdf/([0-9]+)/?")
+_SIDOF_NEWSLETTER = re.compile(
+    r"/notas/getNewsletter/([0-9]{2}-[0-9]{2}-[0-9]{4})/(Matutina|Vespertina|Extraordinaria)/([0-9]+)/?"
+)
+_SIDOF_NOTE_DOCUMENT = re.compile(r"/notas/docFuente/([0-9]+)/?")
+
+
+class _SidofNoteLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.note_ids: set[int] = set()
+        self.editions: set[tuple[str, str, str]] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "a" or not (href := dict(attrs).get("href")):
+            return
+        target = urlsplit(href)
+        if target.netloc and (target.scheme, target.netloc) != ("https", "sidof.segob.gob.mx"):
+            return
+        if match := _SIDOF_NOTE_DOCUMENT.fullmatch(target.path):
+            self.note_ids.add(int(match[1]))
+        if match := _SIDOF_NEWSLETTER.fullmatch(target.path):
+            self.editions.add((match[1], match[2], match[3]))
+
+
+def _verify_sidof_note(
+    path: Path, expected_sha256: str, *, note_id: int, published_at: str, edition_id: str,
+    newsletter: re.Match[str] | None,
+) -> str:
+    content = path.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    if digest != expected_sha256:
+        raise ValueError("SIDOF note HTML does not match the expected SHA-256")
+    links = _SidofNoteLinks()
+    links.feed(content.decode("utf-8"))
+    links.close()
+    if links.note_ids != {note_id}:
+        raise ValueError("SIDOF note identity differs from the requested note")
+    if len(links.editions) != 1:
+        raise ValueError("SIDOF note does not identify one official edition")
+    edition, = links.editions
+    if (
+        edition[0] != date.fromisoformat(published_at).strftime("%d-%m-%Y")
+        or edition[2] != edition_id
+        or (newsletter is not None and edition != newsletter.groups())
+    ):
+        raise ValueError("SIDOF note edition differs from the requested PDF or publication date")
+    return digest
 
 
 @dataclass(frozen=True)
@@ -34,6 +86,7 @@ class TariffExtraction:
     blocked: tuple[BlockedTariffRow, ...]
     source_sha256: str
     review_operations: tuple[LegalOperation, ...] = ()
+    note_sha256: str | None = None
 
     @property
     def complete(self) -> bool:
@@ -60,6 +113,8 @@ def extract_tariff_operations(
     baseline: Mapping[str, Mapping[str, str]],
     edition_pages: tuple[int, int] | None = None,
     expected_source_sha256: str | None = None,
+    note_html_path: Path | None = None,
+    expected_note_sha256: str | None = None,
 ) -> TariffExtraction:
     """Compare parsed official tariff rows with a caller-supplied baseline.
 
@@ -68,8 +123,9 @@ def extract_tariff_operations(
     No baseline or legal date is synthesized here.
 
     Full SIDOF editions require an independently reviewed, inclusive page range
-    (one-based) and an expected digest. The digest binds extraction to those
-    bytes but does not validate the signature or the legal scope.
+    (one-based) and expected hashes for the edition PDF and captured note HTML.
+    The note must identify its own document and link the requested edition.
+    Reviewed pages and signature authorization remain inputs to legal review.
 
     Application is instrument-atomic: if any row is blocked, no operation is
     returned in `operations`. Extracted candidates remain available only in
@@ -83,12 +139,24 @@ def extract_tariff_operations(
         "dof.gob.mx", "sidof.segob.gob.mx", "sidofqa.segob.gob.mx", "www.diputados.gob.mx"
     } or parsed_url.username is not None or parsed_url.password is not None:
         raise ValueError("source_url must identify an official DOF, SIDOF, or Diputados HTTPS host")
-    is_edition_pdf = bool(re.fullmatch(r"/dof/sidof/documentos/pdf/[0-9]+/?", parsed_url.path))
-    is_newsletter = bool(re.fullmatch(r"/notas/getNewsletter/[^/]+/[^/]+/[0-9]+/?", parsed_url.path))
-    if parsed_url.hostname == "sidofqa.segob.gob.mx" and not is_edition_pdf:
+    edition_pdf = _SIDOF_EDITION_PDF.fullmatch(parsed_url.path)
+    newsletter = _SIDOF_NEWSLETTER.fullmatch(parsed_url.path)
+    if (
+        (parsed_url.hostname == "sidofqa.segob.gob.mx" and edition_pdf is None)
+        or (parsed_url.path.startswith("/notas/getNewsletter/") and newsletter is None)
+    ):
         raise ValueError("SIDOF edition URL must identify the official PDF")
-    if (is_edition_pdf or is_newsletter) and (edition_pages is None or expected_source_sha256 is None):
-        raise ValueError("SIDOF editions require an explicit page range and SHA-256")
+    edition_id = edition_pdf[1] if edition_pdf else (newsletter[3] if newsletter else None)
+    note_digest = None
+    if edition_id is not None:
+        if edition_pages is None or expected_source_sha256 is None:
+            raise ValueError("SIDOF editions require an explicit page range and SHA-256")
+        if note_html_path is None or expected_note_sha256 is None:
+            raise ValueError("SIDOF editions require captured note HTML and its SHA-256")
+        note_digest = _verify_sidof_note(
+            note_html_path, expected_note_sha256, note_id=note_id, published_at=published_at,
+            edition_id=edition_id, newsletter=newsletter,
+        )
 
     pdf = pdf_path.read_bytes()
     digest = hashlib.sha256(pdf).hexdigest()
@@ -104,13 +172,16 @@ def extract_tariff_operations(
                 (document[index] for index in indices), require_explicit_duties=True
             )
         except AmbiguousDecreeTable as exc:
-            return TariffExtraction((), (BlockedTariffRow("*", "ambiguous duty columns", str(exc)),), digest)
+            return TariffExtraction(
+                (), (BlockedTariffRow("*", "ambiguous duty columns", str(exc)),), digest, note_sha256=note_digest
+            )
         page_text = {index + 1: document[index].get_text() for index in indices}
     operations: list[LegalOperation] = []
     blocked: list[BlockedTariffRow] = []
     if not rows:
         return TariffExtraction(
-            (), (BlockedTariffRow("*", "no tariff rows parsed from official PDF", str(pdf_path)),), digest
+            (), (BlockedTariffRow("*", "no tariff rows parsed from official PDF", str(pdf_path)),), digest,
+            note_sha256=note_digest,
         )
     seen: set[str] = set()
 
@@ -124,6 +195,8 @@ def extract_tariff_operations(
             f"{row.code} | {row.description} | unidad={row.unit or ''} "
             f"| IGI={row.igi or ''} | IGE={row.ige or ''}"
         )
+        if note_digest is not None:
+            evidence += f" | SHA-256 ficha SIDOF={note_digest}"
         if prior is None:
             blocked.append(BlockedTariffRow(row.code, "missing independently verified baseline", evidence))
             continue
@@ -173,4 +246,5 @@ def extract_tariff_operations(
         blocked=tuple(blocked),
         source_sha256=digest,
         review_operations=candidates if blocked else (),
+        note_sha256=note_digest,
     )
