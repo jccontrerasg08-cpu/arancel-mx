@@ -22,9 +22,9 @@ from arancel_mx.sources.dof_edition_catalog import (
     parse_edition_catalog,
 )
 from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, parse_edition_index
-from arancel_mx.sources.dof_ledger import DiscoveryLedger
+from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
 from arancel_mx.sources.http import decode_official_text
-from arancel_mx.sources.sidof import is_tariff_relevant
+from arancel_mx.sources.sidof import SIDOF_DAY_MAX_BYTES, is_tariff_relevant, notes_by_date_url, parse_notes
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _OPERATION_ID = re.compile(r"^op-[0-9a-f]{64}$")
@@ -208,11 +208,71 @@ def _compare_ledger_candidates(
     }
 
 
+def _compare_sidof_captures(
+    captures: object, events: Mapping[str, DiscoveryEvent], *, evidence_dir: Path, window: tuple[date, date],
+) -> dict[str, Any]:
+    if not isinstance(captures, list):
+        raise ValueError("invalid daily SIDOF capture receipts")
+    checks: dict[str, dict[str, Any]] = {}
+    for receipt in captures:
+        if not isinstance(receipt, Mapping):
+            raise ValueError("invalid daily SIDOF capture receipt")
+        day, url, digest, charset = (receipt.get(key) for key in ("date", "url", "sha256", "charset"))
+        if (
+            not isinstance(day, str) or date.fromisoformat(day).isoformat() != day or day in checks
+            or url != notes_by_date_url(date.fromisoformat(day))
+            or not isinstance(digest, str) or not _SHA256.fullmatch(digest)
+            or (charset is not None and (not isinstance(charset, str) or not charset))
+        ):
+            raise ValueError("invalid or duplicate daily SIDOF capture receipt")
+        with (evidence_dir / digest).open("rb") as handle:
+            content = handle.read(SIDOF_DAY_MAX_BYTES + 1)
+        if len(content) > SIDOF_DAY_MAX_BYTES or hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError(f"daily SIDOF capture size or SHA-256 mismatch for {day}")
+        try:
+            payload = json.loads(decode_official_text(content, charset=charset))
+            if not isinstance(payload, Mapping):
+                raise ValueError("SIDOF response must be a JSON object")
+            source_notes = parse_notes(payload)
+        except (TypeError, ValueError, LookupError, OverflowError) as error:
+            raise ValueError(f"invalid archived SIDOF payload for {day}") from error
+        captured = {
+            note.cod_nota: {**asdict(note), "published_on": note.published_on.isoformat()}
+            for note in source_notes
+        }
+        if len(captured) != len(source_notes) or any(note.published_on.isoformat() != day for note in source_notes):
+            raise ValueError(f"duplicate or wrong-date SIDOF note in capture for {day}")
+        recorded = {note["cod_nota"]: note for note in events[day].notes} if day in events else {}
+        missing = sorted(captured.keys() - recorded.keys())
+        unexpected = sorted(recorded.keys() - captured.keys())
+        changed = []
+        for note_id in sorted(captured.keys() & recorded.keys()):
+            fields = sorted(
+                key for key, expected in captured[note_id].items()
+                if type(expected) is not type(recorded[note_id].get(key)) or expected != recorded[note_id].get(key)
+            )
+            if fields:
+                changed.append({"note_id": note_id, "fields": fields})
+        checks[day] = {
+            "date": day, "url": url, "sha256": digest, "note_count": len(captured),
+            "missing_from_ledger": missing, "unexpected_in_ledger": unexpected, "different_fields": changed,
+            "matches": day in events and not missing and not unexpected and not changed,
+        }
+    scope = _discovery_window_coverage(Counter(checks.keys()), window)
+    return {
+        "matches": scope["matches"] and all(check["matches"] for check in checks.values()),
+        "window": scope,
+        "days": [checks[day] for day in sorted(checks)],
+    }
+
+
 def verify_edition_catalog_coverage(
     *, catalog_digest: str, evidence_dir: Path, ledger: DiscoveryLedger, window: tuple[date, date],
     discovery_candidates: Iterable[Mapping[str, Any]] | None = None,
     verified_indexes: Iterable[Mapping[str, Any]] = (),
     require_index_coverage: bool = False,
+    sidof_captures: object = None,
+    require_sidof_captures: bool = False,
 ) -> dict[str, Any]:
     """Compare the latest ledger event per checked day with the official rolling catalog."""
     if not _SHA256.fullmatch(catalog_digest):
@@ -284,11 +344,18 @@ def verify_edition_catalog_coverage(
     ]
     index_matches = all(check["matches"] for check in index_checks)
     index_coverage_complete = within_catalog and index_matches and not unverified_editions
+    captures_check = (
+        _compare_sidof_captures(
+            [] if sidof_captures is None else sidof_captures, events, evidence_dir=evidence_dir, window=window,
+        )
+        if sidof_captures is not None or require_sidof_captures else None
+    )
     return {
         "matches": (
             within_catalog and ledger_window["matches"] and not incomplete_days
             and not missing and not unexpected and (candidates_check is None or candidates_check["matches"])
             and index_matches and (not require_index_coverage or index_coverage_complete)
+            and (captures_check is None or captures_check["matches"])
         ),
         "source_url": DOF_EDITION_CATALOG_URL,
         "sha256": catalog_digest,
@@ -305,6 +372,7 @@ def verify_edition_catalog_coverage(
         "index_coverage_complete": index_coverage_complete,
         "require_index_coverage": require_index_coverage,
         **({"ledger_candidates": candidates_check} if candidates_check is not None else {}),
+        **({"sidof_captures": captures_check} if captures_check is not None else {}),
     }
 
 

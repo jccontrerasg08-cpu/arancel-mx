@@ -70,6 +70,14 @@ para volver a revisarla. En el ensayo agrega
 Agrega `--require-index-coverage` para exigir un índice verificado por cada
 edición del periodo. Si falta uno, el ensayo conserva el diagnóstico y
 devuelve una salida no exitosa.
+
+Usa también `--sidof-evidence-dir evidencia` en el watcher y
+`--require-sidof-captures` en el ensayo para comprobar los JSON originales de
+SIDOF de todo el periodo. Las capturas conservan la URL y el SHA-256 por
+fecha. El ensayo vuelve a leer las notas y compara sus identificadores y
+campos con el último evento de cada día en el registro. Así detecta omisiones
+en el registro, incluso para notas fuera del índice público. El control
+abarca las respuestas recibidas del servicio oficial.
 El ensayo verifica la captura y la cadena del registro, compara los números y
 tipos de edición y documenta las ediciones faltantes o inesperadas. La
 comparación exige un periodo estrictamente interior al catálogo reciente,

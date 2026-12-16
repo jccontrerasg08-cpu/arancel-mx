@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from datetime import date
 from hashlib import sha256
 import json
@@ -7,6 +8,7 @@ import pytest
 from arancel_mx.certification.legal_shadow import verify_edition_catalog_coverage
 from arancel_mx.sources.dof_edition_catalog import parse_edition_catalog
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
+from arancel_mx.sources.sidof import notes_by_date_url, parse_notes
 from scripts.rehearse_legal_shadow import main
 
 
@@ -257,6 +259,52 @@ def test_edition_comparison_rejects_corrupted_catalog_bytes(tmp_path, catalog):
             catalog_digest=digest, evidence_dir=tmp_path, ledger=DiscoveryLedger(tmp_path / "absent"),
             window=(day, day),
         )
+
+
+def test_sidof_capture_detects_missing_notes_outside_the_public_index(tmp_path, catalog):
+    digest, _ = catalog
+    day = date(2026, 10, 14)
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    payload = {
+        "messageCode": 200, "response": "OK",
+        "NotasMatutinas": [
+            {"codNota": 24000, "codDiario": 240, "fecha": "14-10-2026", "titulo": "Aviso"},
+            {"codNota": 24001, "codDiario": 240, "fecha": "14-10-2026", "titulo": "Otro aviso"},
+        ],
+        "NotasVespertinas": [{"codNota": 25000, "codDiario": 250, "fecha": "14-10-2026", "titulo": "Aviso"}],
+    }
+    raw = json.dumps(payload).encode()
+    raw_digest = sha256(raw).hexdigest()
+    (tmp_path / raw_digest).write_bytes(raw)
+    receipt = {"date": day.isoformat(), "url": notes_by_date_url(day), "sha256": raw_digest}
+    notes = [{**asdict(note), "published_on": day.isoformat()} for note in parse_notes(payload)]
+    ledger.append(day=day, status="complete", notes=[notes[0], notes[2]], editions=["MAT", "VES"])
+
+    def verify(captures):
+        return verify_edition_catalog_coverage(
+            catalog_digest=digest, evidence_dir=tmp_path, ledger=ledger, window=(day, day),
+            sidof_captures=captures, require_sidof_captures=True,
+        )
+
+    report = verify([receipt])
+    assert not report["matches"] and report["missing_editions"] == []
+    check, = report["sidof_captures"]["days"]
+    assert check["missing_from_ledger"] == [24001]
+    assert check["note_count"] == 3
+    assert not verify([])["matches"]
+
+    ledger.append(
+        day=day, status="complete", notes=[notes[0], {**notes[1], "title": "Cambiado"}, notes[2]],
+        editions=["MAT", "VES"],
+    )
+    check, = verify([receipt])["sidof_captures"]["days"]
+    assert check["different_fields"] == [{"note_id": 24001, "fields": ["title"]}]
+
+    ledger.append(day=day, status="complete", notes=notes, editions=["MAT", "VES"])
+    assert verify([receipt])["matches"]
+    (tmp_path / raw_digest).write_bytes(raw + b" ")
+    with pytest.raises(ValueError, match="daily SIDOF capture size or SHA-256 mismatch"):
+        verify([receipt])
 
 
 @pytest.mark.parametrize("change", ["truncated", "duplicate", "wrong_order"])

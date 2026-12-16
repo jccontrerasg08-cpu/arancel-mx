@@ -51,6 +51,7 @@ def rehearse(
     discovery_window: tuple[date, date] | None = None,
     edition_catalog: tuple[str, Path] | None = None,
     require_index_coverage: bool = False,
+    require_sidof_captures: bool = False,
     instrument_review: list[dict[str, Any]] | None = None,
     nico_snapshots: tuple[tuple[Path, str], tuple[Path, str]] | None = None,
 ) -> dict[str, Any]:
@@ -63,6 +64,8 @@ def rehearse(
         raise ValueError("DOF edition comparison requires an explicit DOF discovery window")
     if require_index_coverage and edition_catalog is None:
         raise ValueError("complete DOF index coverage requires a pinned edition catalog and discovery ledger")
+    if require_sidof_captures and edition_catalog is None:
+        raise ValueError("daily SIDOF capture verification requires a pinned edition catalog and discovery ledger")
     verified_digests: set[str] = set()
     verified_notes: dict[tuple[str, int, str, str], VerifiedSidofNote] = {}
     verified_editions: dict[int, set[tuple[int, str]]] = {}
@@ -205,6 +208,8 @@ def rehearse(
                 discovery_candidates=discovery_report["candidates"],
                 verified_indexes=discovery_coverage["verified_index_headings"],
                 require_index_coverage=require_index_coverage,
+                sidof_captures=discovery_report.get("sidof_day_captures"),
+                require_sidof_captures=require_sidof_captures,
             )
             discovery_coverage["edition_catalog"] = editions
             discovery_coverage["matches"] = discovery_coverage["matches"] and editions["matches"]
@@ -237,6 +242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--edition-catalog-sha256", help="Pinned DOF edition catalog archived in the evidence directory")
     parser.add_argument("--discovery-ledger", type=Path, help="Ledger produced by the DOF watcher")
     parser.add_argument("--require-index-coverage", action="store_true", help="Require a verified index for each edition")
+    parser.add_argument("--require-sidof-captures", action="store_true", help="Require archived SIDOF JSON for each day")
     parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
@@ -268,6 +274,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             discovery_window=discovery_window,
             edition_catalog=edition_catalog,
             require_index_coverage=args.require_index_coverage,
+            require_sidof_captures=args.require_sidof_captures,
             instrument_review=_read_records(args.instrument_review) if args.instrument_review is not None else None,
             nico_snapshots=nico_snapshots,
         )
