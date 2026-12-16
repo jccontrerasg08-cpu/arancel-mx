@@ -197,3 +197,17 @@ def test_production_publish_requires_the_os_python_matrix(workflow_text: str) ->
         job = jobs[name]
         assert "actions/download-artifact@" in job
         assert "python -m build" not in job
+
+
+def test_verify_production_installs_the_wheel_verified_against_the_build_artifact(
+    workflow_text: str,
+) -> None:
+    job = _job_blocks(workflow_text)["verify-production"]
+
+    assert "needs: [validate-tag, build-once, publish-pypi]" in job
+    assert "name: python-package-distributions" in job
+    assert "verify_pypi_distributions.py" in job
+    verify_step, install_step = job.split("python -m pip --isolated install", 1)
+    assert "--build arancel-mx-build-reference --destination arancel-mx-verified-pypi" in verify_step
+    assert "arancel-mx-verified-pypi/arancel_mx-${EXPECTED_VERSION}-py3-none-any.whl" in install_step
+    assert "id-token:" not in job
