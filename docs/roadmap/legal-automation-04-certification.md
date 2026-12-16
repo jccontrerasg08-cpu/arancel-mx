@@ -28,6 +28,7 @@ Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintento
 python -m scripts.rehearse_legal_shadow --baseline baseline.json \
   --operations operations.json --evidence-dir evidencia --as-of 2026-12-10 \
   --reference referencia.json --discovery-report dof-watch.json \
+  --discovery-window 2026-12-08 2026-12-10 \
   --instrument-review instrumentos-revisados.json
 ```
 
@@ -50,10 +51,13 @@ produce salida no exitosa. La coincidencia solo acredita el alcance de la
 referencia entregada.
 
 `--discovery-report` enlaza el inventario del watcher con el lote del ensayo.
-El resultado identifica días pendientes, notas sin título, candidatos sin
-operaciones y operaciones de notas fuera del inventario o con fecha distinta.
-Estos casos dejan un diagnóstico y una salida no exitosa. El resultado evalúa
-el inventario proporcionado. Las notas sin título conservan su estado pendiente.
+Selecciona el periodo esperado con `--discovery-window INICIO FIN`. Las fechas
+son inclusivas y deben elegirse a partir del alcance del ensayo. Sin esa ventana,
+el resultado conserva el diagnóstico y marca la cobertura como incompleta.
+También falla si faltan fechas, si hay fechas repetidas o fuera del periodo,
+si hay notas sin título, si un candidato carece de operaciones o si una
+operación corresponde a una nota ajena al inventario o con otra fecha.
+La coincidencia acredita el inventario y el periodo entregados.
 
 `--instrument-review` recibe una lista de objetos con `note_id` y
 `operation_ids`. Cada nota candidata requiere una revisión con el conjunto

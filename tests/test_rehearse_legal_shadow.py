@@ -411,6 +411,12 @@ def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_b
         path = tmp_path / f"{name}.json"
         path.write_text(json.dumps(value), encoding="utf-8")
         args.extend([f"--{name}", str(path)])
+    assert main(args) == 1
+    unbounded = json.loads(capsys.readouterr().out)["discovery_coverage"]
+    assert not unbounded["matches"]
+    assert unbounded["window"]["expected"] is None
+
+    args.extend(["--discovery-window", "2025-12-01", "2025-12-01"])
     assert main(args) == 0
     ok = json.loads(capsys.readouterr().out)
     assert ok["discovery_coverage"]["matches"]
@@ -426,6 +432,29 @@ def test_discovery_has_a_separate_fail_closed_shadow_result(tmp_path, prepared_b
     assert coverage["unclassified_untitled_notes"] == [2]
     assert coverage["candidate_notes_without_operations"] == [3]
     assert not report["publishable"]
+
+
+def test_discovery_window_reports_missing_ranges_unexpected_and_duplicate_days(tmp_path, prepared_batch):
+    baseline, operations, _ = prepared_batch
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-07", "2025-12-04", "2025-12-04", "2025-12-01"],
+        "failures": [], "backfill_remaining": False, "unclassified_untitled_notes": [],
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}],
+    }
+    coverage = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery, discovery_window=(date(2025, 12, 1), date(2025, 12, 6)),
+        instrument_review=[{"note_id": 1, "operation_ids": [op["operation_id"] for op in operations]}],
+    )["discovery_coverage"]
+
+    assert not coverage["matches"]
+    assert coverage["window"] == {
+        "matches": False,
+        "expected": {"start": "2025-12-01", "end": "2025-12-06"},
+        "missing_ranges": [{"start": "2025-12-02", "end": "2025-12-03"}, {"start": "2025-12-05", "end": "2025-12-06"}],
+        "unexpected_days": ["2025-12-07"],
+        "duplicate_days": ["2025-12-04"],
+    }
 
 
 def _heading_receipt(tmp_path, heading_id, *, label="Fecha: 01/12/2025 - Edición Matutina", suffix=""):
@@ -461,6 +490,7 @@ def test_discovery_fingerprint_binds_heading_receipts(tmp_path, prepared_batch, 
         return rehearse(
             baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
             discovery_report=_discovery_with_heading(receipt),
+            discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
             instrument_review=[{"note_id": 1, "operation_ids": [op["operation_id"] for op in operations]}],
         )
 
@@ -497,6 +527,7 @@ def test_discovery_rejects_heading_receipt_if_the_index_does_not_support_it(tmp_
     coverage = rehearse(
         baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
         discovery_report=_discovery_with_heading(evidence),
+        discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
     )["discovery_coverage"]
 
     assert not coverage["matches"]
@@ -514,6 +545,7 @@ def test_presence_of_one_operation_does_not_establish_instrument_coverage(tmp_pa
     result = rehearse(
         baseline=baseline, operations=operations[:1], evidence_dir=tmp_path,
         effective_as_of=date(2026, 12, 10), discovery_report=discovery,
+        discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
     )
 
     assert not result["discovery_coverage"]["matches"]
@@ -541,6 +573,7 @@ def test_discovery_compares_the_complete_reviewed_set(tmp_path, prepared_batch, 
     coverage = rehearse(
         baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
         discovery_report=discovery, instrument_review=expected,
+        discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
     )["discovery_coverage"]
 
     assert coverage["matches"] is (case == "exact")

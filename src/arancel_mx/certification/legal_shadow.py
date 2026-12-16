@@ -115,11 +115,49 @@ def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[in
     return reviewed
 
 
+def _discovery_window_coverage(
+    checked_days: Counter[str], expected_window: tuple[date, date] | None,
+) -> dict[str, Any]:
+    duplicate_days = sorted(day for day, count in checked_days.items() if count > 1)
+    missing: list[tuple[int, int]] = []
+    unexpected: list[str] = []
+    expected = None
+    if expected_window is not None:
+        start, end = expected_window
+        if start > end:
+            raise ValueError("DOF discovery window starts after it ends")
+        expected = {"start": start.isoformat(), "end": end.isoformat()}
+        first_expected = start.toordinal()
+        last_expected = end.toordinal()
+        next_expected = first_expected
+        for day in sorted(checked_days):
+            ordinal = date.fromisoformat(day).toordinal()
+            if ordinal < first_expected or ordinal > last_expected:
+                unexpected.append(day)
+                continue
+            if ordinal > next_expected:
+                missing.append((next_expected, ordinal - 1))
+            next_expected = ordinal + 1
+        if next_expected <= last_expected:
+            missing.append((next_expected, last_expected))
+    return {
+        "matches": expected is not None and not duplicate_days and not missing and not unexpected,
+        "expected": expected,
+        "missing_ranges": [
+            {"start": date.fromordinal(first).isoformat(), "end": date.fromordinal(last).isoformat()}
+            for first, last in missing
+        ],
+        "unexpected_days": unexpected,
+        "duplicate_days": duplicate_days,
+    }
+
+
 def verify_discovery_coverage(
     report: Mapping[str, Any],
     operations: Iterable[Mapping[str, Any]],
     *,
     evidence_dir: Path,
+    expected_window: tuple[date, date] | None = None,
     reviewed_instruments: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Compare the watcher's explicit note inventory with the shadow batch."""
@@ -142,6 +180,7 @@ def verify_discovery_coverage(
     days = set(checked_days)
     if any(date.fromisoformat(day).isoformat() != day for day in days):
         raise ValueError("invalid date in DOF discovery report")
+    window = _discovery_window_coverage(Counter(checked_days), expected_window)
     if any(candidate.get("published_on") not in days for candidate in candidates):
         raise ValueError("candidate note is outside checked DOF dates")
     candidate_ids = _note_ids(candidate.get("cod_nota") for candidate in candidates)
@@ -187,13 +226,14 @@ def verify_discovery_coverage(
                 "unexpected_operation_ids": sorted(observed - expected),
             })
     complete = (
-        report.get("status") == "ok" and bool(checked_days) and not failures and not backfill
+        report.get("status") == "ok" and window["matches"] and not failures and not backfill
         and not untitled_ids and not missing and not unexpected and not date_mismatches
         and not conflicting_headings and not heading_failures
         and not missing_reviews and not unexpected_reviews and not operation_differences
     )
     return {
         "matches": complete,
+        "window": window,
         "days_checked": sorted(days),
         "failures": len(failures),
         "backfill_remaining": backfill,

@@ -41,12 +41,15 @@ def rehearse(
     effective_as_of: date,
     reference: list[dict[str, Any]] | None = None,
     discovery_report: dict[str, Any] | None = None,
+    discovery_window: tuple[date, date] | None = None,
     instrument_review: list[dict[str, Any]] | None = None,
     nico_snapshots: tuple[tuple[Path, str], tuple[Path, str]] | None = None,
 ) -> dict[str, Any]:
     """Validate evidence bytes and account for every operation without publishing."""
     if instrument_review is not None and discovery_report is None:
         raise ValueError("instrument review requires a DOF discovery report")
+    if discovery_window is not None and discovery_report is None:
+        raise ValueError("DOF discovery window requires a DOF discovery report")
     verified_digests: set[str] = set()
     verified_notes: set[tuple[str, int, str, str]] = set()
     verified_operations: list[dict[str, Any]] = []
@@ -173,7 +176,8 @@ def rehearse(
         fingerprint_inputs["nico_reconciliation"] = nico_report
     discovery_coverage = (
         verify_discovery_coverage(
-            discovery_report, ordered_operations, evidence_dir=evidence_dir, reviewed_instruments=instrument_review or (),
+            discovery_report, ordered_operations, evidence_dir=evidence_dir, expected_window=discovery_window,
+            reviewed_instruments=instrument_review or (),
         )
         if discovery_report is not None else None
     )
@@ -199,6 +203,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--operations", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="Independently prepared legal field intervals")
     parser.add_argument("--discovery-report", type=Path, help="DOF watcher results for the shadow batch")
+    parser.add_argument(
+        "--discovery-window", nargs=2, type=date.fromisoformat, metavar=("START", "END"),
+        help="Inclusive dates required for a matching DOF discovery coverage result",
+    )
     parser.add_argument("--instrument-review", type=Path, help="Reviewed exact operation IDs by DOF note")
     parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
@@ -207,6 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if bool(args.nico_baseline) != bool(args.nico_reference):
         parser.error("--nico-baseline and --nico-reference must be supplied together")
+    discovery_window = (args.discovery_window[0], args.discovery_window[1]) if args.discovery_window else None
     nico_snapshots = None
     if args.nico_baseline:
         nico_snapshots = (
@@ -224,6 +233,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             effective_as_of=args.as_of,
             reference=_read_records(args.reference) if args.reference is not None else None,
             discovery_report=discovery,
+            discovery_window=discovery_window,
             instrument_review=_read_records(args.instrument_review) if args.instrument_review is not None else None,
             nico_snapshots=nico_snapshots,
         )
