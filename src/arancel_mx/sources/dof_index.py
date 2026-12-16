@@ -57,16 +57,24 @@ class EditionIndex(HTMLParser):
         if label.startswith("Fecha:") and " - Edición " in label:
             self.edition_labels.add(label)
 
+    def confirmed_heading_ids(self) -> set[int]:
+        return {code for code, count in self.heading_links.items() if count == 1} - self.note_links
 
-def heading_ids(html: str, day: date, edition: str) -> set[int]:
-    """Accept IDs only from unambiguous heading cells on the requested index."""
+
+def parse_edition_index(html: str, day: date, edition: str) -> EditionIndex:
+    """Read headings and visible note links for the requested index."""
     parser = EditionIndex()
     parser.feed(html)
     parser.close()
     expected = f"Fecha: {day:%d/%m/%Y} - Edición {DOF_EDITION_NAMES[edition]}"
     if parser.edition_labels != {expected}:
         raise ValueError(f"DOF index date or edition mismatch: expected {expected}")
-    return {code for code, count in parser.heading_links.items() if count == 1} - parser.note_links
+    return parser
+
+
+def heading_ids(html: str, day: date, edition: str) -> set[int]:
+    """Accept IDs only from unambiguous heading cells on the requested index."""
+    return parse_edition_index(html, day, edition).confirmed_heading_ids()
 
 
 @dataclass(frozen=True)

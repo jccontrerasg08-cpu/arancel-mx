@@ -200,6 +200,7 @@ def rehearse(
                 catalog_digest=catalog_digest, evidence_dir=evidence_dir,
                 ledger=DiscoveryLedger(ledger_path), window=discovery_window,
                 discovery_candidates=discovery_report["candidates"],
+                verified_indexes=discovery_coverage["verified_index_headings"],
             )
             discovery_coverage["edition_catalog"] = editions
             discovery_coverage["matches"] = discovery_coverage["matches"] and editions["matches"]

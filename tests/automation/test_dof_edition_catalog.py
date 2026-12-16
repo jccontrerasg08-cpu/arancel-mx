@@ -145,6 +145,58 @@ def test_ledger_candidates_report_unexpected_notes_and_exact_metadata_difference
     }
 
 
+def test_cli_rejects_a_visible_dof_note_missing_from_the_ledger(tmp_path, catalog, capsys):
+    digest, _ = catalog
+    target = date(2026, 10, 14)
+    ledger_path = tmp_path / "ledger.jsonl"
+    ledger = DiscoveryLedger(ledger_path)
+    event = _record_day(ledger, target, [(240, "MAT"), (250, "VES")])
+    html = (
+        '<span>Fecha: 14/10/2026 - Edición Vespertina</span>'
+        '<td class="subtitle_azul"><a href="/nota_to_doc.php?codnota=900">PDF</a></td>'
+        '<a href="/nota_detalle.php?codigo=25001">Nota publicada</a>'
+    ).encode()
+    index_digest = sha256(html).hexdigest()
+    (tmp_path / index_digest).write_bytes(html)
+    empty = tmp_path / "empty.json"
+    empty.write_text("[]")
+    report = tmp_path / "discovery.json"
+    report.write_text(json.dumps({
+        "status": "ok", "days_checked": [target.isoformat()], "failures": [],
+        "backfill_remaining": False, "candidates": [], "unclassified_untitled_notes": [],
+        "verified_index_headings": [{
+            "date": target.isoformat(), "edition": "VES", "ids": [900],
+            "url": "https://dof.gob.mx/index.php?year=2026&month=10&day=14&edicion=VES", "sha256": index_digest,
+        }],
+    }))
+    args = [
+        "--baseline", str(empty), "--operations", str(empty), "--evidence-dir", str(tmp_path),
+        "--as-of", target.isoformat(), "--discovery-report", str(report),
+        "--discovery-window", target.isoformat(), target.isoformat(), "--edition-catalog-sha256", digest,
+        "--discovery-ledger", str(ledger_path),
+    ]
+
+    assert main(args) == 1
+    comparison = json.loads(capsys.readouterr().out)["discovery_coverage"]["edition_catalog"]
+    assert comparison["missing_editions"] == []
+    assert comparison["ledger_candidates"]["matches"]
+    check, = comparison["index_note_checks"]
+    assert check["missing_note_ids"] == [25001]
+    assert not check["matches"]
+
+    ledger.append(
+        day=target, status="complete", editions=["MAT", "VES"],
+        notes=[*event.notes, {"cod_nota": 25001, "cod_diario": 250, "edition": "VES",
+                            "published_on": target.isoformat(), "title": "Nota publicada"}],
+    )
+    assert main(args) == 0
+    comparison = json.loads(capsys.readouterr().out)["discovery_coverage"]["edition_catalog"]
+    assert comparison["index_note_checks"][0]["matches"]
+    assert comparison["editions_without_verified_index"] == [
+        {"day": target.isoformat(), "edition": "MAT", "cod_diario": 240},
+    ]
+
+
 def test_edition_comparison_rejects_a_duplicate_note_in_the_latest_event(tmp_path, catalog):
     digest, _ = catalog
     ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
@@ -155,6 +207,28 @@ def test_edition_comparison_rejects_a_duplicate_note_in_the_latest_event(tmp_pat
         verify_edition_catalog_coverage(
             catalog_digest=digest, evidence_dir=tmp_path, ledger=ledger, window=(day, day),
         )
+
+
+def test_index_receipt_cannot_cover_two_editions_of_the_same_kind(tmp_path, catalog):
+    _, payload = catalog
+    payload["list"].insert(2, {"cod_diario": "245", "fecha": "14-Oct-2026", "edicion": "MAT"})
+    payload["total_object"] += 1
+    body = json.dumps(payload).encode()
+    digest = sha256(body).hexdigest()
+    (tmp_path / digest).write_bytes(body)
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    target = date(2026, 10, 14)
+    _record_day(ledger, target, [(240, "MAT"), (245, "MAT"), (250, "VES")])
+    report = verify_edition_catalog_coverage(
+        catalog_digest=digest, evidence_dir=tmp_path, ledger=ledger, window=(target, target),
+        verified_indexes=[{
+            "date": target.isoformat(), "edition": "MAT", "sha256": "a" * 64, "visible_note_ids": [24000],
+        }],
+    )
+    assert not report["matches"] and report["missing_editions"] == []
+    check, = report["index_note_checks"]
+    assert not check["matches"] and check["catalog_edition_count"] == 2
+    assert [entry["cod_diario"] for entry in report["editions_without_verified_index"]] == [240, 245, 250]
 
 
 def test_edition_comparison_rejects_corrupted_catalog_bytes(tmp_path, catalog):

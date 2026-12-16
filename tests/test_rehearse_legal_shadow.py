@@ -544,7 +544,7 @@ def test_discovery_fingerprint_binds_heading_receipts(tmp_path, prepared_batch, 
     first = run(evidence)
     coverage = first["discovery_coverage"]
     assert coverage["matches"] is not conflict
-    assert coverage["verified_index_headings"] == [evidence]
+    assert coverage["verified_index_headings"] == [{**evidence, "visible_note_ids": []}]
     assert coverage["heading_evidence_failures"] == []
     assert coverage["conflicting_heading_note_ids"] == ([1] if conflict else [])
     assert first["publishable"] is False

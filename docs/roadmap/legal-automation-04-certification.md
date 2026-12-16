@@ -72,8 +72,14 @@ comprueba las ediciones del catálogo para ese periodo. El ensayo vuelve a
 obtener los candidatos arancelarios del registro con las reglas del watcher
 y señala cualquier nota omitida, añadida o con metadatos distintos en el
 reporte resumido. La coincidencia se limita a las notas capturadas y a las
-reglas vigentes de selección. La cobertura independiente de todas las notas
-y la certificación jurídica aún requieren validación.
+reglas vigentes de selección. Para cada índice de encabezados archivado,
+el ensayo también compara los enlaces visibles de notas con el registro de
+esa fecha y edición. Las omisiones aparecen en `index_note_checks` y las
+ediciones sin un índice verificado aparecen en `editions_without_verified_index`.
+Si el catálogo lista dos ediciones del mismo tipo en un día, se requiere un
+identificador de edición para asignar sus notas.
+La cobertura de las notas fuera de los índices visibles y la certificación
+jurídica aún requieren validación.
 
 `--instrument-review` recibe una lista de objetos con `note_id` y
 `operation_ids`. Cada nota candidata requiere una revisión con el conjunto

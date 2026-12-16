@@ -21,7 +21,7 @@ from arancel_mx.sources.dof_edition_catalog import (
     DofEdition,
     parse_edition_catalog,
 )
-from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, heading_ids
+from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, parse_edition_index
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.http import decode_official_text
 from arancel_mx.sources.sidof import is_tariff_relevant
@@ -84,23 +84,23 @@ def _heading_receipts(value: object, checked_days: set[str]) -> list[dict[str, A
     return sorted(receipts, key=lambda receipt: (receipt["date"], receipt["edition"]))
 
 
-def _check_heading_evidence(receipt: Mapping[str, Any], evidence_dir: Path) -> str | None:
+def _check_heading_evidence(receipt: Mapping[str, Any], evidence_dir: Path) -> tuple[list[int], str | None]:
     try:
         content = (evidence_dir / receipt["sha256"]).read_bytes()
     except FileNotFoundError:
-        return "missing_index"
+        return [], "missing_index"
     except OSError:
-        return "unreadable_index"
+        return [], "unreadable_index"
     if hashlib.sha256(content).hexdigest() != receipt["sha256"]:
-        return "index_sha256_mismatch"
+        return [], "index_sha256_mismatch"
     try:
         html = decode_official_text(content, charset=receipt.get("charset"))
-        observed_ids = heading_ids(html, date.fromisoformat(receipt["date"]), receipt["edition"])
+        index = parse_edition_index(html, date.fromisoformat(receipt["date"]), receipt["edition"])
     except (ValueError, LookupError):
-        return "invalid_index_identity_or_encoding"
-    if not set(receipt["ids"]).issubset(observed_ids):
-        return "unconfirmed_heading_ids"
-    return None
+        return [], "invalid_index_identity_or_encoding"
+    if not set(receipt["ids"]).issubset(index.confirmed_heading_ids()):
+        return [], "unconfirmed_heading_ids"
+    return sorted(index.note_links), None
 
 
 def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[int, set[str]]:
@@ -211,6 +211,7 @@ def _compare_ledger_candidates(
 def verify_edition_catalog_coverage(
     *, catalog_digest: str, evidence_dir: Path, ledger: DiscoveryLedger, window: tuple[date, date],
     discovery_candidates: Iterable[Mapping[str, Any]] | None = None,
+    verified_indexes: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Compare the latest ledger event per checked day with the official rolling catalog."""
     if not _SHA256.fullmatch(catalog_digest):
@@ -229,6 +230,7 @@ def verify_edition_catalog_coverage(
     expected = {item for item in catalog if start <= item.day <= end}
     observed: set[DofEdition] = set()
     seen_notes: set[int] = set()
+    notes_by_edition: dict[tuple[str, str], set[int]] = {}
     ledger_candidates: dict[int, Mapping[str, Any]] = {}
     for day, event in sorted(events.items()):
         daily = set()
@@ -245,6 +247,7 @@ def verify_edition_catalog_coverage(
             if note_id in seen_notes:
                 raise ValueError(f"duplicate note ID {note_id} in DOF discovery ledger")
             seen_notes.add(note_id)
+            notes_by_edition.setdefault((day, edition), set()).add(note_id)
             if is_tariff_relevant(title):
                 ledger_candidates[note_id] = note
             daily.add(DofEdition(day, edition, code))
@@ -259,10 +262,27 @@ def verify_edition_catalog_coverage(
         _compare_ledger_candidates(ledger_candidates, discovery_candidates)
         if discovery_candidates is not None else None
     )
+    expected_index_counts = Counter((item.day, item.edition) for item in expected)
+    checked_index_keys = set()
+    index_checks = []
+    for index in verified_indexes:
+        key = (index["date"], index["edition"])
+        visible = set(index["visible_note_ids"])
+        missing_notes = sorted(visible - notes_by_edition.get(key, set()))
+        edition_count = expected_index_counts[key]
+        if edition_count == 1:
+            checked_index_keys.add(key)
+        index_checks.append({
+            "date": key[0], "edition": key[1], "sha256": index["sha256"],
+            "visible_note_count": len(visible), "missing_note_ids": missing_notes,
+            "catalog_edition_count": edition_count,
+            "matches": edition_count == 1 and not missing_notes,
+        })
     return {
         "matches": (
             within_catalog and ledger_window["matches"] and not incomplete_days
             and not missing and not unexpected and (candidates_check is None or candidates_check["matches"])
+            and all(check["matches"] for check in index_checks)
         ),
         "source_url": DOF_EDITION_CATALOG_URL,
         "sha256": catalog_digest,
@@ -274,6 +294,10 @@ def verify_edition_catalog_coverage(
         "ledger_event_hashes": {day: event.event_hash for day, event in sorted(events.items())},
         "missing_editions": [asdict(item) for item in missing],
         "unexpected_editions": [asdict(item) for item in unexpected],
+        "index_note_checks": sorted(index_checks, key=lambda check: (check["date"], check["edition"])),
+        "editions_without_verified_index": [
+            asdict(item) for item in sorted(expected) if (item.day, item.edition) not in checked_index_keys
+        ],
         **({"ledger_candidates": candidates_check} if candidates_check is not None else {}),
     }
 
@@ -317,9 +341,9 @@ def verify_discovery_coverage(
     verified_headings = []
     heading_failures = []
     for receipt in heading_receipts:
-        reason = _check_heading_evidence(receipt, evidence_dir)
+        note_ids, reason = _check_heading_evidence(receipt, evidence_dir)
         if reason is None:
-            verified_headings.append(receipt)
+            verified_headings.append({**receipt, "visible_note_ids": note_ids})
         else:
             heading_failures.append({**receipt, "reason": reason})
     batch = list(operations)
