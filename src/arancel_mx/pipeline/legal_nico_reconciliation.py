@@ -56,6 +56,15 @@ def _ordered_duty_changes(operations: Sequence[Mapping[str, Any]]) -> list[Mappi
     )
 
 
+def _duty_at(
+    history: Sequence[tuple[date, date | None, str | None]], day: date, *, fraction: str, field: str,
+) -> str | None:
+    active = [value for start, end, value in history if start <= day and (end is None or day < end)]
+    if len(active) != 1:
+        raise ValueError(f"No unique replayed duty at {day} for {fraction}.{field}")
+    return active[0]
+
+
 def reconcile_inherited_nico(
     connection: duckdb.DuckDBPyConnection,
     operations: Sequence[Mapping[str, Any]],
@@ -84,21 +93,30 @@ def reconcile_inherited_nico(
         if parent is None or parent[1] != "fraccion8":
             raise ValueError(f"NICO baseline lacks a fraction parent for {fraction}")
         applied_change = first_change.get((fraction, field))
-        value = parent[index]
+        baseline_duty = parent[index]
         if applied_change is not None:
-            if before_date >= date.fromisoformat(applied_change["effective_from"]) or value != applied_change["before"]:
+            if (
+                before_date >= date.fromisoformat(applied_change["effective_from"])
+                or baseline_duty != applied_change["before"]
+            ):
                 raise ValueError(f"NICO baseline does not support the first change for {fraction}.{field}")
-            active = connection.execute(
-                """
-                SELECT value FROM legal_shadow_state
-                WHERE code = ? AND field = ? AND effective_from <= ?
-                  AND (effective_to IS NULL OR ? < effective_to)
-                """,
-                [fraction, field, effective_as_of, effective_as_of],
-            ).fetchall()
-            if len(active) != 1:
-                raise ValueError(f"No unique replayed duty at the NICO reference date for {fraction}.{field}")
-            value = active[0][0]
+        history = connection.execute(
+            """
+            SELECT effective_from, effective_to, value FROM legal_shadow_state
+            WHERE code = ? AND field = ? AND effective_from <= ?
+              AND (effective_to IS NULL OR ? < effective_to)
+            ORDER BY effective_from
+            """,
+            [fraction, field, after_date, before_date],
+        ).fetchall()
+        if _duty_at(history, before_date, fraction=fraction, field=field) != baseline_duty:
+            raise ValueError(f"NICO baseline duty differs from replay for {fraction}.{field}")
+        value = _duty_at(history, after_date, fraction=fraction, field=field)
+        if applied_change is None and (
+            any(rate != baseline_duty for _, _, rate in history)
+            or any(previous[1] != current[0] for previous, current in zip(history, history[1:], strict=False))
+        ):
+            raise ValueError(f"NICO replay changed duty or coverage without an operation: {fraction}.{field}")
         reference_parent = after.get(fraction)
         if reference_parent is None or reference_parent[1] != "fraccion8" or reference_parent[index] != value:
             parent_differences.append({

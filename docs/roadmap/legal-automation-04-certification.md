@@ -89,8 +89,10 @@ ambos en modo de solo lectura y usa la relación explícita
 `values_from_level = 'fraccion8'` del corte inicial para proyectar la tarifa
 vigente de la fracción a sus NICO. Para cada fracción seleccionada, el ensayo
 compara ambos impuestos, también cuando el lote sólo modifica uno. El valor sin
-operación debe coincidir con el corte inicial tanto en la fracción como en sus
-NICO. Un NICO añadido, ausente o con un valor distinto queda visible en el
+operación debe mantenerse en el estado reproducido durante todo el periodo
+entre cortes y coincidir con el corte inicial tanto en la fracción como en sus
+NICO. La comprobación detecta cambios temporales y huecos en esa vigencia. Un
+NICO añadido, ausente o con un valor distinto queda visible en el
 reporte. Los cambios de clasificación y sus intervalos requieren evidencia y
 reconciliación propias.
 

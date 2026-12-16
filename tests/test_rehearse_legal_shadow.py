@@ -194,6 +194,48 @@ def test_nico_rehearsal_rejects_unexplained_changes_to_the_other_duty(tmp_path, 
         ("7209160100", "ige", "0", "5"),
     ]
 
+
+@pytest.mark.parametrize(("export_intervals", "error"), [
+    ([], "No unique replayed duty at 2025-12-31 for 72091601.ige"),
+    ([("2025-01-01", None, "5")], "NICO baseline duty differs from replay for 72091601.ige"),
+    ([("2025-01-01", "2026-01-02", "0"), ("2026-01-02", None, "5")],
+     "NICO replay changed duty or coverage without an operation: 72091601.ige"),
+    ([("2025-01-01", "2026-01-02", "0"), ("2026-01-02", "2026-01-03", "5"), ("2026-01-03", None, "0")],
+     "NICO replay changed duty or coverage without an operation: 72091601.ige"),
+    ([("2025-01-01", "2026-01-02", "0"), ("2026-01-03", None, "0")],
+     "NICO replay changed duty or coverage without an operation: 72091601.ige"),
+])
+def test_nico_rehearsal_checks_unchanged_replayed_duties_against_snapshots(
+    tmp_path, prepared_batch, export_intervals, error,
+):
+    baseline, operations, _ = prepared_batch
+    deployed_baseline = _nico_snapshot(
+        tmp_path / "before.duckdb", day="2025-12-31", duty="10",
+        children=[("7209160100", "10")],
+    )
+    deployed_reference = _nico_snapshot(
+        tmp_path / "reference.duckdb", day="2026-12-10", duty="15",
+        children=[("7209160100", "15")],
+    )
+    import_duty = baseline[0]
+    export_duties = [
+        {"code": "72091601", "field": "ige", "value": value, "effective_from": start, "effective_to": end}
+        for start, end, value in export_intervals
+    ]
+    reference = [
+        {**import_duty, "effective_to": "2026-01-01"},
+        {**import_duty, "value": "15", "effective_from": "2026-01-01", "effective_to": None},
+        *export_duties,
+    ]
+
+    with pytest.raises(ValueError, match=error):
+        rehearse(
+            baseline=[import_duty, *export_duties], operations=operations[:1], reference=reference,
+            evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+            nico_snapshots=(deployed_baseline, deployed_reference),
+        )
+
+
 def test_rehearsal_with_tarifa16_official_evidence(tmp_path):
     tests_dir = Path(__file__).resolve().parent
     fixtures = tests_dir / "fixtures"
