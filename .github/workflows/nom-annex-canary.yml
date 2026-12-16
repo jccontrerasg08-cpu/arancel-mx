@@ -2,6 +2,9 @@ name: NOM and IMMEX annex canary
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Official data pipeline"]
+    types: [completed]
   schedule:
     # Before the daily data pipeline (11:17 UTC): a failure here means that release would have no NOM.
     - cron: "41 9 * * *"
@@ -15,7 +18,7 @@ concurrency:
 
 jobs:
   check-annex:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
