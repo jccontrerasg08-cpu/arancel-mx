@@ -428,6 +428,7 @@ jobs:
 
       # Daily DOF watch (decision 0002): opens one issue per new tariff-relevant
       # note for human review; outside production runs it only reports.
+      # Verify untitled headings by exact ID before confirming each ledger day.
       - name: Watch the DOF for tariff instruments
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -435,11 +436,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$PRODUCTION_RUN" = "true" ]; then
-            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json
-          else
-            python -m scripts.watch_dof --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json --dry-run
+          watch_args=(--verify-index-headings --days 7 --ledger out/dof-ledger.jsonl --result out/dof-watch.json)
+          if [ "$PRODUCTION_RUN" != "true" ]; then
+            watch_args+=(--dry-run)
           fi
+          python -m scripts.watch_dof "${watch_args[@]}"
 
       # Keep the bounded DOF result available even when the watcher exits non-zero.
       - name: Upload DOF watch diagnostics
