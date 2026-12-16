@@ -23,7 +23,12 @@ from arancel_mx.parsers.legal_operations import create_operation
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
 from arancel_mx.pipeline.legal_nico_reconciliation import reconcile_inherited_nico
 from arancel_mx.pipeline.legal_replay import apply_shadow_operations, initialize_shadow_schema, shadow_state_sha256
-from arancel_mx.sources.sidof_note import SIDOF_NOTE_EVIDENCE_SEPARATOR, sidof_edition, verify_sidof_note
+from arancel_mx.sources.sidof_note import (
+    SIDOF_NOTE_EVIDENCE_SEPARATOR,
+    VerifiedSidofNote,
+    read_verified_sidof_note,
+    sidof_edition,
+)
 
 
 def _read_records(path: Path) -> list[dict[str, Any]]:
@@ -51,7 +56,8 @@ def rehearse(
     if discovery_window is not None and discovery_report is None:
         raise ValueError("DOF discovery window requires a DOF discovery report")
     verified_digests: set[str] = set()
-    verified_notes: set[tuple[str, int, str, str]] = set()
+    verified_notes: dict[tuple[str, int, str, str], VerifiedSidofNote] = {}
+    verified_editions: dict[int, set[tuple[int, str]]] = {}
     verified_operations: list[dict[str, Any]] = []
     for record in operations:
         values = dict(record)
@@ -82,13 +88,14 @@ def rehearse(
             note_key = (operation.source_url, operation.note_id, operation.published_at, note_digest)
             if note_key not in verified_notes:
                 try:
-                    verify_sidof_note(
+                    verified_notes[note_key] = read_verified_sidof_note(
                         evidence_dir / note_digest, note_digest, note_id=operation.note_id,
                         published_at=operation.published_at, edition_id=edition_id, newsletter=newsletter,
                     )
                 except OSError as error:
                     raise ValueError(f"cannot read SIDOF note evidence for {operation_id}: {note_digest}") from error
-                verified_notes.add(note_key)
+            note = verified_notes[note_key]
+            verified_editions.setdefault(operation.note_id, set()).add((note.edition_id, note.edition_name))
         verified_operations.append(operation.to_dict())
 
     rows: list[tuple[str, str, str | None, date, date | None]] = []
@@ -177,7 +184,7 @@ def rehearse(
     discovery_coverage = (
         verify_discovery_coverage(
             discovery_report, ordered_operations, evidence_dir=evidence_dir, expected_window=discovery_window,
-            reviewed_instruments=instrument_review or (),
+            reviewed_instruments=instrument_review or (), verified_editions=verified_editions,
         )
         if discovery_report is not None else None
     )

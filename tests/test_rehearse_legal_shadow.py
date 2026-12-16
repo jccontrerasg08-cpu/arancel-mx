@@ -103,6 +103,53 @@ def test_rehearsal_checks_the_captured_sidof_note(tmp_path, prepared_batch, sour
     assert run()["operations_accounted"] == 1
 
 
+@pytest.mark.parametrize("source_url", [
+    "https://sidof.segob.gob.mx/notas/getNewsletter/01-12-2025/Matutina/123",
+    "https://sidofqa.segob.gob.mx/dof/sidof/documentos/pdf/123",
+])
+def test_discovery_requires_the_edition_verified_in_the_sidof_note(tmp_path, prepared_batch, source_url):
+    baseline, operations, _ = prepared_batch
+    note_html = (
+        b'<a href="/notas/docFuente/1">PDF</a>'
+        b'<a href="/notas/getNewsletter/01-12-2025/Matutina/123">Edition</a>'
+    )
+    note_digest = sha256(note_html).hexdigest()
+    (tmp_path / note_digest).write_bytes(note_html)
+    values = operations[0].copy()
+    values.pop("operation_id")
+    values["dependencies"] = tuple(values["dependencies"])
+    values["source_url"] = source_url
+    values["evidence"] += f" | SHA-256 ficha SIDOF={note_digest}"
+    operation = create_operation(**values)
+    candidate = {"cod_nota": 1, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123}
+
+    def check(watcher_candidate):
+        report = rehearse(
+            baseline=baseline, operations=[operation.to_dict()], evidence_dir=tmp_path,
+            effective_as_of=date(2026, 12, 10), discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+            discovery_report={
+                "status": "ok", "days_checked": ["2025-12-01"], "failures": [],
+                "backfill_remaining": False, "candidates": [watcher_candidate], "unclassified_untitled_notes": [],
+            },
+            instrument_review=[{"note_id": 1, "operation_ids": [operation.operation_id]}],
+        )
+        return report["discovery_coverage"]
+
+    for mismatch in ({"cod_diario": 456}, {"edition": "VES"}, {"cod_diario": "123"}, {"edition": None}):
+        result = check({**candidate, **mismatch})
+        assert not result["matches"]
+        receipt, = result["sidof_edition_checks"]
+        assert not receipt["matches"]
+        assert receipt["note_id"] == 1
+        assert receipt["source"] == {"edition_id": 123, "edition_name": "Matutina"}
+
+    result = check(candidate)
+    assert result["matches"]
+    receipt, = result["sidof_edition_checks"]
+    assert receipt["matches"]
+    assert receipt["source"] == receipt["discovery"]
+
+
 def _nico_snapshot(path, *, day, duty, children, export_duty="0", child_export_duty="0"):
     with duckdb.connect(str(path)) as db:
         db.execute("CREATE TABLE dataset_release (dataset_version VARCHAR, effective_as_of DATE, validation_status VARCHAR)")

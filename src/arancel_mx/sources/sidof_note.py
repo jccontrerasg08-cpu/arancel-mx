@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 import hashlib
 from html.parser import HTMLParser
@@ -60,10 +61,17 @@ class _SidofNoteLinks(HTMLParser):
             self.editions.add((match[1], match[2], match[3]))
 
 
-def verify_sidof_note(
+@dataclass(frozen=True)
+class VerifiedSidofNote:
+    sha256: str
+    edition_id: int
+    edition_name: str
+
+
+def read_verified_sidof_note(
     path: Path, expected_sha256: str, *, note_id: int, published_at: str, edition_id: str,
     newsletter: tuple[str, str, str] | None,
-) -> str:
+) -> VerifiedSidofNote:
     """Verify the captured note bytes, document identity, and edition link."""
     content = path.read_bytes()
     digest = hashlib.sha256(content).hexdigest()
@@ -83,4 +91,15 @@ def verify_sidof_note(
         or (newsletter is not None and edition != newsletter)
     ):
         raise ValueError("SIDOF note edition differs from the requested PDF or publication date")
-    return digest
+    return VerifiedSidofNote(digest, int(edition[2]), edition[1])
+
+
+def verify_sidof_note(
+    path: Path, expected_sha256: str, *, note_id: int, published_at: str, edition_id: str,
+    newsletter: tuple[str, str, str] | None,
+) -> str:
+    """Return the digest of the verified SIDOF note capture."""
+    return read_verified_sidof_note(
+        path, expected_sha256, note_id=note_id, published_at=published_at, edition_id=edition_id,
+        newsletter=newsletter,
+    ).sha256

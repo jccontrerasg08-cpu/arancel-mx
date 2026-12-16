@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from arancel_mx.sources.capture import atomic_write_bytes
 from arancel_mx.sources.http import build_official_session, decode_fetched_text, fetch_official_document
 
-_EDITION_NAMES = {"MAT": "Matutina", "VES": "Vespertina", "EXT": "Extraordinaria"}
+DOF_EDITION_NAMES = {"MAT": "Matutina", "VES": "Vespertina", "EXT": "Extraordinaria"}
 _DOF_HOST = "dof.gob.mx"
 
 
@@ -63,7 +63,7 @@ def heading_ids(html: str, day: date, edition: str) -> set[int]:
     parser = EditionIndex()
     parser.feed(html)
     parser.close()
-    expected = f"Fecha: {day:%d/%m/%Y} - Edición {_EDITION_NAMES[edition]}"
+    expected = f"Fecha: {day:%d/%m/%Y} - Edición {DOF_EDITION_NAMES[edition]}"
     if parser.edition_labels != {expected}:
         raise ValueError(f"DOF index date or edition mismatch: expected {expected}")
     return {code for code, count in parser.heading_links.items() if count == 1} - parser.note_links

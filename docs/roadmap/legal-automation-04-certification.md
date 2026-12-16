@@ -72,6 +72,10 @@ el HTML de la ficha en `--evidence-dir`, cada uno con su SHA-256 como nombre.
 Antes de ejecutar DuckDB, el ensayo verifica ambos archivos y comprueba que la
 ficha identifique la nota y la edición de la operación. Una ficha ausente,
 alterada o que corresponda a otra nota o edición detiene el ensayo.
+Cuando el lote incluye un inventario del watcher, el ensayo compara también
+el número y el tipo de edición del inventario con la ficha verificada.
+`sidof_edition_checks` registra ambos valores. Una edición ausente o distinta
+en el inventario impide declarar la cobertura completa.
 
 Para conservar los índices originales durante una vigilancia de ensayo, agrega
 `--heading-evidence-dir evidencia` a `scripts.watch_dof` junto con

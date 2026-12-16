@@ -14,7 +14,7 @@ import re
 from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
-from arancel_mx.sources.dof_index import heading_ids
+from arancel_mx.sources.dof_index import DOF_EDITION_NAMES, heading_ids
 from arancel_mx.sources.http import decode_official_text
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -152,11 +152,30 @@ def _discovery_window_coverage(
     }
 
 
+def _sidof_edition_checks(
+    candidates: Mapping[int, Mapping[str, Any]], verified_editions: Mapping[int, set[tuple[int, str]]],
+) -> list[dict[str, Any]]:
+    checks = []
+    for note_id in sorted(candidates.keys() & verified_editions.keys()):
+        candidate = candidates[note_id]
+        edition_code = candidate.get("edition")
+        edition_id = candidate.get("cod_diario")
+        discovery = {
+            "edition_id": edition_id if type(edition_id) is int and edition_id > 0 else None,
+            "edition_name": DOF_EDITION_NAMES.get(edition_code) if isinstance(edition_code, str) else None,
+        }
+        for official_id, official_name in sorted(verified_editions[note_id]):
+            source = {"edition_id": official_id, "edition_name": official_name}
+            checks.append({"note_id": note_id, "discovery": discovery, "source": source, "matches": discovery == source})
+    return checks
+
+
 def verify_discovery_coverage(
     report: Mapping[str, Any],
     operations: Iterable[Mapping[str, Any]],
     *,
     evidence_dir: Path,
+    verified_editions: Mapping[int, set[tuple[int, str]]],
     expected_window: tuple[date, date] | None = None,
     reviewed_instruments: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
@@ -202,6 +221,9 @@ def verify_discovery_coverage(
     if len(candidates_by_id) != len(candidate_ids):
         raise ValueError("duplicate candidate note in DOF discovery report")
     note_dates = {candidate["cod_nota"]: candidate["published_on"] for candidate in candidates}
+    edition_checks = _sidof_edition_checks(
+        {candidate["cod_nota"]: candidate for candidate in candidates}, verified_editions,
+    )
     date_mismatches = sorted({
         operation["note_id"] for operation in batch
         if operation["note_id"] in note_dates and operation["published_at"] != note_dates[operation["note_id"]]
@@ -230,6 +252,7 @@ def verify_discovery_coverage(
         and not untitled_ids and not missing and not unexpected and not date_mismatches
         and not conflicting_headings and not heading_failures
         and not missing_reviews and not unexpected_reviews and not operation_differences
+        and all(check["matches"] for check in edition_checks)
     )
     return {
         "matches": complete,
@@ -251,6 +274,7 @@ def verify_discovery_coverage(
         ],
         "operation_notes_outside_discovery": unexpected,
         "operation_note_date_mismatches": date_mismatches,
+        "sidof_edition_checks": edition_checks,
     }
 
 
