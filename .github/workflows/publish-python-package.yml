@@ -127,7 +127,7 @@ jobs:
           print-hash: true
 
   external-certification-matrix:
-    needs: [validate-tag, publish-testpypi]
+    needs: [validate-tag, build-once, publish-testpypi]
     strategy:
       fail-fast: false
       matrix:
@@ -148,19 +148,26 @@ jobs:
           persist-credentials: false
           path: certification-helper
           sparse-checkout: |
-            scripts/certify_testpypi_candidate.py
+            scripts/verify_pypi_distributions.py
           sparse-checkout-cone-mode: false
-      - name: Install the TestPyPI package without a source checkout
+      - name: Download build-once reference
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-package-distributions
+          path: ${{ runner.temp }}/arancel-mx-build-reference
+      - name: Verify and install the TestPyPI candidate without a source checkout
         shell: bash
+        working-directory: ${{ runner.temp }}
         env:
           EXPECTED_VERSION: ${{ needs.validate-tag.outputs.version }}
         run: |
-          python -m pip install pip==26.2.2
-          # TestPyPI is trusted only for the candidate. Runtime dependencies must
-          # resolve from PyPI so an unrelated TestPyPI project cannot shadow them.
-          # Retry on each independent runner until its package-index route can
-          # resolve the exact candidate; the helper raises on any final failure.
-          python "$GITHUB_WORKSPACE/certification-helper/scripts/certify_testpypi_candidate.py" "$EXPECTED_VERSION" --attempts 40 --delay-seconds 15
+          python -m pip --isolated install --index-url https://pypi.org/simple pip==26.2.2
+          python "$GITHUB_WORKSPACE/certification-helper/scripts/verify_pypi_distributions.py" "$EXPECTED_VERSION" \
+            --index testpypi --build arancel-mx-build-reference --destination arancel-mx-verified-testpypi \
+            --attempts 40 --delay-seconds 15
+          python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir \
+            "arancel-mx-verified-testpypi/arancel_mx-${EXPECTED_VERSION}-py3-none-any.whl"
+          python -m pip check
       - name: Import the installed version
         env:
           EXPECTED_VERSION: ${{ needs.validate-tag.outputs.version }}
