@@ -259,9 +259,22 @@ def _compare_sidof_captures(
             "matches": day in events and not missing and not unexpected and not changed,
         }
     scope = _discovery_window_coverage(Counter(checks.keys()), window)
+    expected_days = {
+        day.isoformat()
+        for ordinal in range(window[0].toordinal(), window[1].toordinal() + 1)
+        for day in (date.fromordinal(ordinal),)
+    }
+    captured_days = set(checks)
+    missing_capture_days = sorted(expected_days - captured_days)
+    unexpected_capture_days = sorted(captured_days - expected_days)
     return {
-        "matches": scope["matches"] and all(check["matches"] for check in checks.values()),
+        "matches": (
+            scope["matches"] and not missing_capture_days and not unexpected_capture_days
+            and all(check["matches"] for check in checks.values())
+        ),
         "window": scope,
+        "missing_capture_days": missing_capture_days,
+        "unexpected_capture_days": unexpected_capture_days,
         "days": [checks[day] for day in sorted(checks)],
     }
 
