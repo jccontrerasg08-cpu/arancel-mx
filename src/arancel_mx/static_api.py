@@ -130,6 +130,14 @@ def _regulations(connection: Any, chapter: str, annex: dict[str, Any]) -> dict[s
     }
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def build_static_api(
     dataset_path: Path,
     out_dir: Path,
@@ -147,6 +155,14 @@ def build_static_api(
 
     dataset = Dataset.open(dataset_path)
     info = dataset.info
+    database_path = Path(dataset_path)
+    release_manifest_path = database_path.with_name("manifest.json")
+    release_manifest_sha256 = (
+        _sha256_file(release_manifest_path)
+        if release_manifest_path.is_file()
+        else None
+    )
+    release_duckdb_sha256 = _sha256_file(database_path)
     files: dict[str, bytes] = {}
 
     with dataset.connect() as connection:
@@ -237,6 +253,8 @@ def build_static_api(
             "read_only": True,
             "release_verified": release_verified,
             "structural_valid": info.structural_valid,
+            "release_manifest_sha256": release_manifest_sha256,
+            "release_duckdb_sha256": release_duckdb_sha256,
             "level_counts": {
                 "fraccion8": sum(len(record.code) == 8 for record in records),
                 "nico10": sum(len(record.code) == 10 for record in records),

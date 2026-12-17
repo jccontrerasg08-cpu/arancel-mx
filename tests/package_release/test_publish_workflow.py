@@ -62,6 +62,21 @@ def test_trigger_is_package_tags_only(workflow_text: str) -> None:
     assert "pull_request_target:" not in triggers
 
 
+
+def test_freshness_runs_after_successful_official_pipeline_only() -> None:
+    workflow = (ROOT / ".github/workflows/pypi-freshness.yml").read_text(encoding="utf-8")
+    triggers = _block_after(workflow, "on:")
+
+    assert 'workflows: ["Official data pipeline"]' in triggers
+    assert "types: [completed]" in triggers
+    assert "branches: [main]" in triggers
+    job = _job_blocks(workflow)["published-package"]
+    assert (
+        "if: github.event_name != 'workflow_run' || "
+        "github.event.workflow_run.conclusion == 'success'"
+    ) in job
+
+
 def test_default_permissions_are_read_only(workflow_text: str) -> None:
     assert re.search(r"^permissions:\n  contents: read\s*$", workflow_text, re.MULTILINE)
 
@@ -125,14 +140,27 @@ def test_workflow_never_creates_a_github_release(workflow_text: str) -> None:
 
 def test_freshness_checks_the_public_package_even_when_versions_differ() -> None:
     workflow = (ROOT / ".github/workflows/pypi-freshness.yml").read_text(encoding="utf-8")
-    smoke = workflow.split("      - name: Verify current dataset using published package\n", 1)[1]
+    installation, after_installation = workflow.split("      - name: Verify current dataset using published package\n", 1)
+    smoke, version_check = after_installation.split("      - name: Compare source and installed package versions\n", 1)
 
     assert "continue-on-error:" not in workflow
+    assert "id: install_published_package" in installation
     assert "        if:" not in smoke
+    assert "!cancelled() && steps.install_published_package.outcome == 'success'" in version_check
     assert "arancel_mx data download" in smoke
     assert "arancel_mx data verify --bundle --format json" in smoke
     assert "https://arancel-mx.vercel.app/data/v1/meta.json" in smoke
-    assert 'expected != actual' in smoke
+    assert "scripts/check_pypi_vercel_parity.py" in smoke
+    assert "--attempts 4" in smoke
+    assert "--delay 5" in smoke
+    parity_checker = (ROOT / "scripts" / "check_pypi_vercel_parity.py").read_text(
+        encoding="utf-8"
+    )
+    assert "raise SystemExit(f\"Published SDK differs from source" in version_check
+    assert "release_manifest_sha256" in parity_checker
+    assert "release_duckdb_sha256" in parity_checker
+    assert "RetryableMetadataError" in parity_checker
+    assert "raise ValueError" in parity_checker
 
 
 def test_external_certification_resolves_dependencies_from_pypi_only(
