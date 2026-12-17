@@ -53,6 +53,17 @@ def scan(previous: dict, now: datetime, full: bool) -> dict:
     return report
 
 
+def format_summary(report: dict, now: datetime) -> str:
+    unresolved = report.get("unclassified_untitled_notes", [])
+    status = report.get("status", "unknown")
+    return (
+        f"DOF · {now.isoformat()} · descubrimiento {status} · "
+        f"{len(unresolved)} notas sin título sin evidencia de índice · "
+        f"{len(report['candidates'])} candidatos · cambios {report['changed']} · "
+        f"sin respuesta {report['unavailable']} · fechas pendientes {report['retry']}"
+    )
+
+
 def main() -> int:
     path = Path("out/monitor.json")
     path.parent.mkdir(exist_ok=True)
@@ -64,10 +75,13 @@ def main() -> int:
     report.update(investigate(report["candidates"], previous, now.date()))
     report["full_scan"] = now.isoformat() if full else last
     path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
-    summary = (f"DOF · {now.isoformat()} · {len(report['candidates'])} candidatos · "
-               f"cambios {report['changed']} · sin respuesta {report['unavailable']} · "
-               f"fechas pendientes {report['retry']}")
+    summary = format_summary(report, now)
     print(summary)
+    if report.get("status") != "ok":
+        print(
+            "::warning::DOF discovery is degraded; unresolved untitled notes remain "
+            "outside the verified index-heading inventory."
+        )
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(summary + "\n\n" + dashboard(report) + "\n")
