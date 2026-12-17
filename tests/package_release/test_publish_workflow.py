@@ -62,6 +62,21 @@ def test_trigger_is_package_tags_only(workflow_text: str) -> None:
     assert "pull_request_target:" not in triggers
 
 
+
+def test_freshness_runs_after_successful_official_pipeline_only() -> None:
+    workflow = (ROOT / ".github/workflows/pypi-freshness.yml").read_text(encoding="utf-8")
+    triggers = _block_after(workflow, "on:")
+
+    assert 'workflows: ["Official data pipeline"]' in triggers
+    assert "types: [completed]" in triggers
+    assert "branches: [main]" in triggers
+    job = _job_blocks(workflow)["published-package"]
+    assert (
+        "if: github.event_name != 'workflow_run' || "
+        "github.event.workflow_run.conclusion == 'success'"
+    ) in job
+
+
 def test_default_permissions_are_read_only(workflow_text: str) -> None:
     assert re.search(r"^permissions:\n  contents: read\s*$", workflow_text, re.MULTILINE)
 
