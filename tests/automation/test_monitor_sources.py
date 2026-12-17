@@ -25,3 +25,21 @@ def test_changed_page_and_outage_keep_last_known_hash(monkeypatch):
     assert report["changed"] == ["nico"]
     assert report["sources"]["sat"] == prior
     assert report["unavailable"] == ["sat"]
+
+
+def test_summary_surfaces_degraded_discovery_and_unresolved_notes():
+    now = datetime(2026, 12, 17, 3, 30, tzinfo=monitor.MEXICO_CITY)
+    report = {
+        "status": "degraded",
+        "unclassified_untitled_notes": [5807516, 5807610],
+        "candidates": [{"cod_nota": 5807611}],
+        "changed": [],
+        "unavailable": [],
+        "retry": [],
+    }
+
+    summary = monitor.format_summary(report, now)
+
+    assert "descubrimiento degraded" in summary
+    assert "2 notas sin título sin evidencia de índice" in summary
+    assert "1 candidatos" in summary
