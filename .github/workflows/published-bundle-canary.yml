@@ -43,6 +43,8 @@ jobs:
           python -m pip install -c requirements/production-build.txt -e .
 
       - name: Download and verify the published six-asset bundle
+        env:
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
         run: |
           arancel-mx data download
           arancel-mx data verify --bundle
