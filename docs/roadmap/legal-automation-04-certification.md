@@ -1,5 +1,18 @@
 # P0/P1: Certificación y operación autónoma
 Estado: propuesta, no implementado. Depende de 01-03.
+
+## Dependencias y estado de integración
+
+| Etapa | Entrega a la siguiente etapa | Estado |
+| --- | --- | --- |
+| Descubrimiento DOF | Notas, fechas y resultado por edición | `watch_dof` conserva cobertura de consulta |
+| Registro durable | Checkpoint verificado e identificadores de origen | El ensayo restaura el registro desde Actions. La captura documental es una etapa aparte |
+| Operaciones | Operaciones canónicas con SHA-256, fuente y vigencia | Modelo y extracción parcial. Faltan tipos y cobertura histórica |
+| Reconciliación | Diferencias por campo e intervalo con denominador explícito | El ensayo puede comparar una referencia suministrada con el estado de DuckDB |
+| Aplicación | Estado candidato y resultado por operación | Transacciones en el ensayo. El orden por dependencias se prueba en el borrador #392 |
+| Certificación | Evidencia de cobertura, hashes y resultado bloqueante | La certificación del bundle oficial sigue operativa. Falta unirla con la validación legal independiente |
+| Publicación | Release inmutable autorizada | El pipeline oficial sigue su ruta vigente. El ensayo legal permanece aislado |
+| Verificación y restauración | Identidad pública comprobada y evidencia de recuperación | El canario verifica SHA-256 del sitio. Falta ensayar la restauración del flujo legal completo |
 ## Cambios
 Reutilizar .github/workflows/official-data-pipeline.yml, certification/bundle.py, release/package.py, static_api.py y scripts/fetch_previous_release.py. Integrar primero en shadow mode sin publicación; luego gate obligatorio antes de no_change, materialización y publicación. Verificar independientemente el reporte semántico y evidencia, no confiar en un booleano generado por el builder.
 Fingerprint determinista de fuentes, parsers, registros, configuración, esquema, dependencias bloqueadas y transiciones de vigencia; reconstruir al cambiar lógica o cruzar fecha efectiva aunque bytes oficiales no cambien. Distinguir cambio de código irrelevante. Mantener releases inmutables y resolver colisiones de versión intradía sin sobrescribir.
@@ -13,7 +26,10 @@ Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintento
 
 ```sh
 python -m scripts.rehearse_legal_shadow --baseline baseline.json \
-  --operations operations.json --evidence-dir evidencia --as-of 2026-12-10
+  --operations operations.json --evidence-dir evidencia --as-of 2026-12-10 \
+  --reference referencia.json --discovery-report dof-watch.json \
+  --discovery-window 2026-12-08 2026-12-10 \
+  --instrument-review instrumentos-revisados.json
 ```
 
 Las operaciones provienen del modelo `LegalOperation.to_dict()`. Cada archivo de evidencia se guarda
@@ -25,6 +41,104 @@ Usa DuckDB en memoria e informa un resultado por operación. En caso de fallo
 termina con código distinto de cero y no emite una certificación parcial.
 El informe tiene `publishable: false`. La captura de fuentes, el baseline
 oficial y la ejecución dentro de Actions todavía se integran por separado.
+
+`--reference` compara las filas de DuckDB después de aplicar el lote con una
+proyección preparada por separado. La referencia incluye todos los intervalos
+esperados del alcance ensayado y declara `effective_to: null` para intervalos
+abiertos. El reporte incluye las huellas de ambas proyecciones, los conteos y
+las diferencias. Una referencia vacía o un desacuerdo conserva el informe y
+produce salida no exitosa. La coincidencia solo acredita el alcance de la
+referencia entregada.
+
+`--discovery-report` enlaza el inventario del watcher con el lote del ensayo.
+Selecciona el periodo esperado con `--discovery-window INICIO FIN`. Las fechas
+son inclusivas y deben elegirse a partir del alcance del ensayo. Sin esa ventana,
+el resultado conserva el diagnóstico y marca la cobertura como incompleta.
+También falla si faltan fechas, si hay fechas repetidas o fuera del periodo,
+si hay notas sin título, si un candidato carece de operaciones o si una
+operación corresponde a una nota ajena al inventario o con otra fecha.
+La coincidencia acredita el inventario y el periodo entregados.
+
+El watcher puede archivar el catálogo reciente del DOF y los índices de las
+ediciones publicadas de cada día revisado. Ejecuta `scripts.watch_dof` con
+`--dry-run --edition-catalog-dir evidencia --verify-index-headings` y
+`--ledger dof-ledger.jsonl`. Guarda el SHA-256 de `edition_catalog.sha256`
+que contiene el reporte del watcher. Si el catálogo registra una edición
+ausente en SIDOF, el watcher conserva el índice disponible y marca la fecha
+para volver a revisarla. En el ensayo agrega
+`--edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl`.
+Agrega `--require-index-coverage` para exigir un índice verificado por cada
+edición del periodo. Si falta uno, el ensayo conserva el diagnóstico y
+devuelve una salida no exitosa.
+
+Usa también `--sidof-evidence-dir evidencia` en el watcher y
+`--require-sidof-captures` en el ensayo para comprobar los JSON originales de
+SIDOF de todo el periodo. Las capturas conservan la URL y el SHA-256 por
+fecha. El ensayo vuelve a leer las notas y compara sus identificadores y
+campos con el último evento de cada día en el registro. Así detecta omisiones
+en el registro, incluso para notas fuera del índice público. El control
+abarca las respuestas recibidas del servicio oficial.
+El ensayo verifica la captura y la cadena del registro, compara los números y
+tipos de edición y documenta las ediciones faltantes o inesperadas. La
+comparación exige un periodo estrictamente interior al catálogo reciente,
+porque el primer y último día del listado pueden ser parciales. Esto
+comprueba las ediciones del catálogo para ese periodo. El ensayo vuelve a
+obtener los candidatos arancelarios del registro con las reglas del watcher
+y señala cualquier nota omitida, añadida o con metadatos distintos en el
+reporte resumido. La coincidencia se limita a las notas capturadas y a las
+reglas vigentes de selección. Para cada índice de encabezados archivado,
+el ensayo también compara los enlaces visibles de notas con el registro de
+esa fecha y edición. Las omisiones aparecen en `index_note_checks` y las
+ediciones sin un índice verificado aparecen en `editions_without_verified_index`.
+Si el catálogo lista dos ediciones del mismo tipo en un día, se requiere un
+identificador de edición para asignar sus notas.
+La cobertura de las notas fuera de los índices visibles y la certificación
+jurídica aún requieren validación.
+
+`--instrument-review` recibe una lista de objetos con `note_id` y
+`operation_ids`. Cada nota candidata requiere una revisión con el conjunto
+completo de operaciones esperado. El ensayo identifica las operaciones que
+faltan o sobran y las revisiones que no corresponden al inventario. Los
+identificadores canónicos vinculan cada operación a sus campos y al SHA-256
+de la evidencia. La revisión del alcance y el contenido jurídico sigue el
+procedimiento de certificación.
+
+Para una operación extraída de una edición completa de SIDOF, conserva el PDF y
+el HTML de la ficha en `--evidence-dir`, cada uno con su SHA-256 como nombre.
+Antes de ejecutar DuckDB, el ensayo verifica ambos archivos y comprueba que la
+ficha identifique la nota y la edición de la operación. Una ficha ausente,
+alterada o que corresponda a otra nota o edición detiene el ensayo.
+Cuando el lote incluye un inventario del watcher, el ensayo compara también
+el número y el tipo de edición del inventario con la ficha verificada.
+`sidof_edition_checks` registra ambos valores. Una edición ausente o distinta
+en el inventario impide declarar la cobertura completa.
+
+Para conservar los índices originales durante una vigilancia de ensayo, agrega
+`--heading-evidence-dir evidencia` a `scripts.watch_dof` junto con
+`--verify-index-headings`, `--ledger` y `--dry-run`. El monitor guarda el
+HTML con su SHA-256 como nombre.
+
+Cuando el inventario trae comprobantes de encabezados, el ensayo vuelve a
+calcular el SHA-256 del archivo en `--evidence-dir` y comprueba la fecha,
+la edición y los identificadores en ese HTML. Un archivo ausente, alterado o
+incompatible bloquea la cobertura y queda identificado en
+`heading_evidence_failures`. El ensayo también señala cualquier encabezado que
+figure como candidato, nota sin resolver u operación.
+
+Para reconciliar los NICO de las fracciones cuyo IGI o IGE cambió, agrega
+`--nico-baseline DUCKDB SHA256 --nico-reference DUCKDB SHA256`. Usa cortes
+publicados que se hayan verificado antes. El corte inicial debe preceder al
+primer cambio y el de referencia debe coincidir con `--as-of`. El ensayo lee
+ambos en modo de solo lectura y usa la relación explícita
+`values_from_level = 'fraccion8'` del corte inicial para proyectar la tarifa
+vigente de la fracción a sus NICO. Para cada fracción seleccionada, el ensayo
+compara ambos impuestos, también cuando el lote sólo modifica uno. El valor sin
+operación debe mantenerse en el estado reproducido durante todo el periodo
+entre cortes y coincidir con el corte inicial tanto en la fracción como en sus
+NICO. La comprobación detecta cambios temporales y huecos en esa vigencia. Un
+NICO añadido, ausente o con un valor distinto queda visible en el
+reporte. Los cambios de clasificación y sus intervalos requieren evidencia y
+reconciliación propias.
 
 La prueba `test_rehearsal_with_tarifa16_official_evidence` enlaza la nota SIDOF
 5800977 con el PDF oficial de `tarifa16` que conserva el repositorio. Verifica
