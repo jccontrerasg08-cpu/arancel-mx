@@ -2,6 +2,10 @@ name: Published bundle canary
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Official data pipeline"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: "47 12 * * *"
 
@@ -14,7 +18,7 @@ concurrency:
 
 jobs:
   verify-published-bundle:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -39,6 +43,8 @@ jobs:
           python -m pip install -c requirements/production-build.txt -e .
 
       - name: Download and verify the published six-asset bundle
+        env:
+          ARANCEL_MX_GITHUB_TOKEN: ${{ github.token }}
         run: |
           arancel-mx data download
           arancel-mx data verify --bundle
