@@ -74,6 +74,38 @@ def test_operation_id_payload_collision_is_rejected():
         apply_shadow_operations(db, [op(after="16")], effective_as_of=date(2026, 12, 10))
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("operation_id", "   "), ("instrument_id", ""), ("operation_id", " op-1"), ("instrument_id", "official-fixture-2026-001 ")],
+)
+def test_replay_rejects_blank_identity_fields_before_mutation(field, value):
+    db = connection()
+    operation = {**op(), field: value}
+
+    with pytest.raises(ValueError, match=f"operation {field} must be a non-empty canonical string"):
+        apply_shadow_operations(db, [operation], effective_as_of=date(2026, 12, 10))
+
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_state WHERE effective_to IS NOT NULL"
+    ).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("code", None), ("code", 72091601), ("code", " 72091601 "),
+    ("effective_to", ""), ("effective_to", False),
+])
+def test_invalid_code_or_end_date_cannot_write_shadow_state(field, value):
+    with connection() as db:
+        invalid = {**op("invalid", before=None if field == "code" else "10"), field: value}
+        expected_message = "operation code must not contain surrounding whitespace" if field == "code" and value == " 72091601 " else field
+        with pytest.raises(ValueError, match=expected_message):
+            apply_shadow_operations(db, [invalid], effective_as_of=date(2026, 12, 10))
+
+        assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone() == (0,)
+        assert db.execute("SELECT code, effective_to FROM legal_shadow_state").fetchall() == [("72091601", None)]
+
+
 def test_unsupported_kind_and_duplicate_ids_fail_before_transaction():
     db = connection()
     with pytest.raises(ValueError, match="unsupported operation kind"):
@@ -129,3 +161,124 @@ def test_replay_rejects_backdated_write_without_changing_existing_intervals():
         )
 
     assert db.execute("SELECT * FROM legal_shadow_state ORDER BY effective_from").fetchall() == before
+
+
+def test_dependency_chain_replay_is_idempotent_when_batch_order_changes():
+    db = duckdb.connect(":memory:")
+    initialize_shadow_schema(db)
+    db.executemany(
+        "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            ["72091601", "igi", "10", date(2020, 1, 1), None, "baseline-igi"],
+            ["72091601", "ige", "0", date(2020, 1, 1), None, "baseline-ige"],
+        ],
+    )
+    first = op("op-igi")
+    second = {
+        **op("op-ige", before="0", after="5", start="2026-12-11"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["op-igi"],
+    }
+
+    initial = apply_shadow_operations(
+        db, [second, first], effective_as_of=date(2026, 12, 12)
+    )
+    replay = apply_shadow_operations(
+        db, [first, second], effective_as_of=date(2026, 12, 12)
+    )
+
+    assert initial["applied"] == ["op-igi", "op-ige"]
+    assert replay["skipped"] == ["op-igi", "op-ige"]
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_operations"
+    ).fetchone()[0] == 2
+    assert db.execute(
+        "SELECT COUNT(*) FROM legal_shadow_state"
+    ).fetchone()[0] == 4
+    db.close()
+
+def test_dependency_can_reference_operation_committed_in_an_earlier_batch():
+    db = duckdb.connect(":memory:")
+    initialize_shadow_schema(db)
+    db.executemany(
+        "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            ["72091601", "igi", "10", date(2020, 1, 1), None, "baseline-igi"],
+            ["72091601", "ige", "0", date(2020, 1, 1), None, "baseline-ige"],
+        ],
+    )
+
+    prerequisite = op("prerequisite", start="2026-12-10")
+    dependent = {
+        **op("dependent", before="0", after="5", start="2026-12-11"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["prerequisite"],
+    }
+
+    first = apply_shadow_operations(
+        db, [prerequisite], effective_as_of=date(2026, 12, 12)
+    )
+    second = apply_shadow_operations(
+        db, [dependent], effective_as_of=date(2026, 12, 12)
+    )
+
+    assert first["applied"] == ["prerequisite"]
+    assert second["applied"] == ["dependent"]
+    assert db.execute(
+        "SELECT operation_id, effective_from FROM legal_shadow_state "
+        "WHERE operation_id IN ('prerequisite', 'dependent') ORDER BY effective_from"
+    ).fetchall() == [
+        ("prerequisite", date(2026, 12, 10)),
+        ("dependent", date(2026, 12, 11)),
+    ]
+    db.close()
+
+
+
+def test_missing_dependency_fails_closed_before_any_shadow_write():
+    db = connection()
+    operation = {**op("dependent"), "dependencies": ["not-present"]}
+    with pytest.raises(ValueError, match="missing legal operation dependency"):
+        apply_shadow_operations(db, [operation], effective_as_of=date(2026, 12, 12))
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
+
+
+def test_cyclic_dependencies_fail_closed_before_any_shadow_write():
+    db = connection()
+    first = {**op("cycle-a"), "dependencies": ["cycle-b"]}
+    second = {
+        **op("cycle-b", before="10", after="15", start="2026-12-10"),
+        "dependencies": ["cycle-a"],
+    }
+    with pytest.raises(ValueError, match="cyclic legal operation dependencies"):
+        apply_shadow_operations(
+            db, [first, second], effective_as_of=date(2026, 12, 12)
+        )
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
+
+
+def test_dependency_with_later_effective_date_is_rejected_before_mutation():
+    db = connection()
+    prerequisite = op("later-prerequisite", start="2026-12-11")
+    dependent = {
+        **op("earlier-dependent", before="0", after="5", start="2026-12-10"),
+        "kind": "UPDATE_IGE",
+        "dependencies": ["later-prerequisite"],
+    }
+    with pytest.raises(ValueError, match="precedes dependency"):
+        apply_shadow_operations(
+            db, [dependent, prerequisite], effective_as_of=date(2026, 12, 12)
+        )
+    assert db.execute("SELECT COUNT(*) FROM legal_shadow_operations").fetchone()[0] == 0
+    assert db.execute(
+        "SELECT value, effective_to FROM legal_shadow_state WHERE operation_id = 'baseline'"
+    ).fetchall() == [("10", None)]
+    db.close()
