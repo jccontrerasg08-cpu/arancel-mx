@@ -1,6 +1,8 @@
 # P0/P1: Certificación y operación autónoma
 Estado: propuesta, no implementado. Depende de 01-03.
 
+Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gate, observabilidad y matriz de recuperación: [Arquitectura de referencia de automatización jurídica](../architecture/legal-automation-reference-architecture.md).
+
 ## Dependencias y estado de integración
 
 | Etapa | Entrega a la siguiente etapa | Estado |
