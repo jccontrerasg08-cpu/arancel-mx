@@ -78,21 +78,12 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 
 **[Hub](https://arancel-mx.vercel.app/)** · **[Documentación](https://arancel-mx.vercel.app/documentation)** · **[Español](../README.md)** · **[English](../README.en.md)** · **[Última release](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)**
 
+
+
 ## Plataforma nacional y estado de implementación
 
 - [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites legales y cola actual.
 - [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario de 83 archivos, hallazgos, documentos históricos y correcciones.
-- [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
-- [Brechas de implementación](platform/implementation-gap-analysis.md): diferencias entre diseño y capacidades demostradas.
-- [Contrato Source Registry v2](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433): propuesta aislada en revisión, todavía no conectada al runtime.
-
-El producto operativo sigue centrado en LIGIE/NICO. La plataforma nacional es el objetivo de evolución, no una afirmación de cobertura ya implementada.
-
-
-## Plataforma nacional y estado de implementación
-
-- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites legales y cola actual.
-- [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario y hallazgos de la revisión documental.
 - [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
 - [Brechas de implementación](platform/implementation-gap-analysis.md): diferencias entre diseño y capacidades demostradas.
 - [Contrato Source Registry v2](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433): propuesta aislada en revisión, todavía no conectada al runtime.
