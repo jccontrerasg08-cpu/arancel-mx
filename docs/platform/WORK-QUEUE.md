@@ -115,3 +115,12 @@ Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR st
 - [ ] Complete browser E2E, responsive, accessibility, console, offline and download checks when a browser runtime is available; do not spend or recharge TinyFish automatically.
 
 Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1d251f14c6c174c574df`. CI run #50536936803 was queued at first lookup; jobs then appeared in progress/queued. Refresh exact SHA and jobs before declaring CI complete.
+
+
+### Latest product audit and documentation CI state (2026-12-19)
+
+- Product audit report: PR #431, `docs/platform/PRODUCT-AUDIT-2026-12-19.md`.
+- PR #431 latest observed head: `e37dc946bee02d96d2918f2205d425982e27ac6e`.
+- Prior CI run #50536936803: `api-runtime` failed because a test still expected the obsolete hosted-`/v1` retirement date `2027-01-31` and mismatched case for `Deprecation`; 91 passed, 1 failed.
+- Corrected the test to require `2026-11-20` and lowercase `deprecation`. This correction is committed, but no new GitHub Actions run had appeared for the exact latest SHA at the latest lookup. Vercel check is failing with build-rate-limit, not an application build log.
+- Do not call PR #431 green. Wait for CI on the latest SHA or diagnose why the workflow did not trigger.
