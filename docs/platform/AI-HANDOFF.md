@@ -28,7 +28,7 @@ Repository metadata checked on 2026-12-19:
 - Main SHA observed: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
 - PR #431 is open, draft, mergeable, base `main`, head `codex/mexico-trade-law-platform-clean`, SHA `968befee6a2822683d75573afcc69d9099573078`. It adds 12 platform design documents (1,694 additions, no deletions); documentation only. Vercel was reported pending at that head. Do not claim CI passed.
 - PR #429 is open, draft, mergeable, base `main`, head `codex/legal-certification-integration-rebased`, SHA `66a515096e17e1702bd059051c52763ec79c2ef5`. It is shadow-only legal replay/reconciliation/extraction work; no legal publication or production dataset promotion.
-- PR #432 (portable handoff) is open, draft, base `main`, current observed head `f9c57c1e985ff82336bc8f4a2831a5de3c7e`? Refresh live metadata before relying on this value. It adds four documentation/instruction files.
+- PR #432 (portable handoff) is open, draft, base `main`, current observed head `f9c57c1e985ff82336bc5a9b434536acccbf6ded`? Refresh live metadata before relying on this value. It adds four documentation/instruction files.
 - PR #433 (Source Registry v2 contract) is open, draft, base `main`, current observed head `4e184da857936425ae0848c4f48a2831a5de3c7e`. It adds schema, stdlib validator, synthetic tests and docs only; no local test execution or CI pass is claimed.
 - Main remains `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`; all PRs remain unmerged at this snapshot.
 - These values are a dated snapshot, not permanent truth. Refresh before every action.
