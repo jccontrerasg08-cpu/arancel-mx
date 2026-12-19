@@ -138,32 +138,29 @@ class DiscoveryLedger:
         self, *, day: date, status: str, editions: Iterable[str] = (),
         notes: Iterable[Mapping[str, Any]] = (), failures: Iterable[Mapping[str, str]] = (),
     ) -> DiscoveryEvent:
-        events = self.read()
-        # Rechecks and late discoveries are new immutable events, not edits to
-        # earlier evidence. Event order is the append order; day order is resolved
-        # separately when calculating the checkpoint.
-        event = DiscoveryEvent.create(
-            day=day, status=status, editions=editions, notes=notes, failures=failures,
-            previous_hash=events[-1].event_hash if events else GENESIS,
-        )
-        records = [item.to_record() for item in events] + [event.to_record()]
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                for record in records:
-                    stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        # Serialize read/chain-head/write across processes. This prevents two
+        # scheduled/manual workers from forking the hash chain from one head.
+        with FileLock(str(self.lock_path)):
+            events = self._read_unlocked()
+            event = DiscoveryEvent.create(
+                day=day, status=status, editions=editions, notes=notes, failures=failures,
+                previous_hash=events[-1].event_hash if events else GENESIS,
+            )
+            encoded = (
+                json.dumps(event.to_record(), ensure_ascii=False, sort_keys=True) + "\n"
+            ).encode("utf-8")
+            # Append only the new event; do not rewrite the entire history on
+            # every poll. fsync makes the append durable on the local filesystem.
+            with self.path.open("ab") as stream:
+                stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
             directory_fd = os.open(self.path.parent, os.O_RDONLY)
             try:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
         return event
 
     def confirmed_checkpoint(self) -> date | None:
