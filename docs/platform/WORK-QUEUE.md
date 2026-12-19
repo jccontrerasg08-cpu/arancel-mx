@@ -8,7 +8,7 @@
 | Item | Current state | Next action |
 |---|---|---|
 | PR #433 Source Registry v2 | Open, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b`; schema, stdlib validator, synthetic tests and contract docs | Verify CI and schema/validator parity; no runtime activation. |
-| PR #432 portable handoff | Open, draft; head `f9c57c1e985ff82336bc5a9b434536acccbf6ded` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
+| PR #432 portable handoff | Open, draft; head `2308457520aaa8635d53372009a1a68f886811c3` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
 | PR #431 platform architecture | Open, draft, documentation-only; head `968befee6a2822683d75573afcc69d9099573078` | Recheck CI and review; keep draft until documentation is reviewed. |
 | PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
