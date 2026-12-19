@@ -204,7 +204,6 @@ def test_report_only_csp_allows_every_inline_script_and_handler_the_site_ships()
 
     import base64
     import hashlib
-    import re
 
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
     document_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/(.*)")
@@ -216,14 +215,44 @@ def test_report_only_csp_allows_every_inline_script_and_handler_the_site_ships()
         digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
         return f"'sha256-{digest}'" in script_src
 
+    from html.parser import HTMLParser
+
+    class InlineCode(HTMLParser):
+        """Collects inline <script> bodies (any case, any attributes, no src) and on* handler attributes."""
+
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self.scripts: list[str] = []
+            self.handlers: list[str] = []
+            self._inline = False
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            names = {name for name, _ in attrs}
+            self.handlers.extend(value or "" for name, value in attrs if name.startswith("on"))
+            if tag == "script" and "src" not in names:
+                self._inline = True
+                self.scripts.append("")
+
+        def handle_endtag(self, tag: str) -> None:
+            if tag == "script":
+                self._inline = False
+
+        def handle_data(self, data: str) -> None:
+            if self._inline:
+                self.scripts[-1] += data
+
     pages = sorted(SITE.glob("*.html"))
     assert pages
+    found = 0
     for page in pages:
-        html = page.read_text(encoding="utf-8")
-        for code in re.findall(r"<script>(.*?)</script>", html, re.S):
+        parser = InlineCode()
+        parser.feed(page.read_text(encoding="utf-8"))
+        for code in parser.scripts:
+            found += 1
             assert allowed(code), f"inline script in {page.name} is not hashed in the CSP"
-        for code in re.findall(r' on[a-z]+="([^"]*)"', html):
+        for code in parser.handlers:
             assert "'unsafe-hashes'" in script_src and allowed(code), f"handler {code!r} in {page.name} is not hashed"
+    assert found, "no inline scripts found: the parser or the build changed"
     assert "'unsafe-inline'" not in script_src
     assert directives["object-src"] == "'none'"
     assert directives["frame-ancestors"] == "'none'"
