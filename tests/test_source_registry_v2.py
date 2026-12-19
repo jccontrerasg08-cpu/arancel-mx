@@ -62,3 +62,18 @@ def test_unknown_fallback_is_rejected():
     data = fixture()
     data["sources"][0]["fallback_source_ids"] = ["src.missing"]
     assert any("unknown source" in e for e in validate_registry(data))
+
+def test_malformed_nested_values_return_errors_without_crashing():
+    data = fixture()
+    source = data["sources"][0]
+    source["retention"] = []
+    source["discovery"]["method"] = []
+    source["cadence"]["mode"] = []
+    source["terms"]["status"] = []
+    source["coverage"]["status"] = []
+    errors = validate_registry(data)
+    assert any("retention" in e for e in errors)
+    assert any("discovery.method" in e for e in errors)
+    assert any("cadence.mode" in e for e in errors)
+    assert any("terms.status" in e for e in errors)
+    assert any("coverage.status" in e for e in errors)
