@@ -69,6 +69,9 @@ h3 { font-family:var(--display); font-size:1.05rem; font-weight:600; }
 .card-grid article,.result-card,.example-note,.empty-state,.source-strip { border:1px solid var(--line); border-radius:.8rem; background:var(--panel); padding:1.3rem; }
 .card-grid article { display:flex; flex-direction:column; align-items:flex-start; min-height:12rem; }
 .card-grid article p { flex:1; color:var(--muted); }
+/* Example commands in cards and notes wrap inside their box: a grid item's min-width:auto would otherwise let one long command widen the whole page. */
+.card-grid article,.example-note { min-width:0; max-width:100%; }
+.card-grid article pre,.example-note pre { box-sizing:border-box; max-width:100%; margin:.25rem 0 .75rem; overflow-x:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 .workspace { display:grid; gap:1.25rem; max-width:72rem; margin-bottom:2.5rem; }
 .search-form,.workspace>form { padding:1.25rem; border:1px solid var(--line); border-radius:.8rem; background:var(--panel); }
 label { display:block; margin-bottom:.45rem; font-size:.86rem; font-weight:700; }

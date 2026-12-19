@@ -99,3 +99,14 @@ test('the trust page never presents a verified release as legally certified', as
   await expect(page.getByTestId('legal-certification')).toHaveText('No certificada');
   await expect(page.getByText(/no una certificación jurídica/)).toBeVisible();
 });
+
+test('example commands wrap instead of widening the page on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await serve(page, tree());
+  for (const route of ['/documentation', '/release-analytics']) {
+    await page.goto(route);
+    await expect(page.locator('pre').first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, route).toBeLessThanOrEqual(1);
+  }
+});
