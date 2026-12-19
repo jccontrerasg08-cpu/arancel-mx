@@ -82,3 +82,16 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Combined Vercel status remained pending. No overall CI pass claimed.
 - Posted the same status and the malformed nested-type regression test update in PR #433 conversation.
 - Next: poll this exact run to completion; inspect any failing job/logs; do not modify the head while this run is active unless a verified defect requires a new run.
+
+
+## 2026-12-19: repository-wide Markdown audit and documentation corrections
+
+- Enumerated 83 Markdown files on main SHA `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`: 70 under `docs/`, 8 at repository root, 4 `.cursor/skills/` files and one PR template.
+- Inspected all 83 documents for product scope, implementation claims, sources/authority, workflow semantics, publication, legal certification, dated research and internal navigation.
+- Created `docs/platform/MARKDOWN-AUDIT.md` on draft PR #431.
+- Corrected README.md/README.en.md, docs/README.md, architecture, release-process, sources, source-history, official-source-roles, GitHub settings, project overview, legal automation phase 04, external-trade coverage map and trade hub on PR #431.
+- Repaired literal `\\n` table separators and duplicate platform index sections in `docs/README.md`; clarified that `no_change` skips a new Release but Pages may still materialize the previous release; separated technical bundle certification/attestation from independent legal certification.
+- Updated PR #431 description to reflect 27 changed files (2,060 additions, 37 deletions) and the audit. Latest observed head `a9fd2f89846c25dcdae138491a292560694c3ccf`; CI was queued at the last poll. Do not claim success until all checks finish.
+- PR #429 and #432/#433 had all observed checks green on their recorded SHAs; #429 remains shadow-only, #433 remains an isolated contract proposal.
+- No merge, runtime change, data change, release, deployment, source activation, secret/permission change or legal publication was performed.
+- Remaining: automated relative-link/heading checks, Markdown lint, inspect final CI, and refresh the audit after any new changes.
