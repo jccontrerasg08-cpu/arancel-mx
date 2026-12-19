@@ -109,3 +109,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Added A-01/A-02/A-03 remediation and acceptance criteria to this queue.
 - No runtime code, dataset, legal content, release, deployment, secrets, permissions, infrastructure or production state changed. PRs remain drafts; no merge or publication.
 - Next: implement A-02 and A-01 in a bounded frontend change, then perform official-source comparison for A-03 with preserved snapshots and human semantic review.
+
+
+## 2026-12-19: documentation CI failure classified and test expectation corrected
+
+- PR #431 prior head CI run #50536936803: `api-runtime` failed in `tests/api/test_public_api_docs_contract.py::test_external_consumption_guide_documents_static_api_and_deprecated_v1`; 91 passed, 1 failed.
+- Failure cause: the test expected `2027-01-31`, while the current external-consumption guide correctly records hosted Vercel `/v1` retirement on `2026-11-20`; the test also searched capitalized `Deprecation` in a lowercased string.
+- Corrected only the test expectations to lowercase `deprecation` and `2026-11-20`. No runtime API code or production behavior changed.
+- The correction and audit report update produced latest PR #431 head `e37dc946bee02d96d2918f2205d425982e27ac6e`. No new Actions run was visible for that exact SHA at the last lookup; Vercel check reported build-rate-limit. Therefore the test correction is not yet verified by CI.
+- Product audit A-01/A-02/A-03 and acceptance criteria are recorded in PR #431. No browser session, Lighthouse, dynamic security scan, release asset download or dataset reconciliation was performed.
+- Next: refresh PR #431 workflow runs; if no run is created, inspect Actions trigger/branch behavior. Do not rerun or alter workflow settings without evidence.
