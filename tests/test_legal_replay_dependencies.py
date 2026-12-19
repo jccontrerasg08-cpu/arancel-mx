@@ -458,3 +458,33 @@ def test_retry_accepts_interval_shortened_by_a_recorded_later_operation():
         )
         assert retry["skipped"] == [first["operation_id"], second["operation_id"]]
         assert retry["result_sha256"] == checkpoint
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("effective_from", "20260301"), ("effective_to", "20260401")],
+)
+def test_replay_rejects_noncanonical_effective_dates_before_mutation(field, value):
+    operation = _operation(sha256(b"official date fixture").hexdigest())
+    operation[field] = value
+
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.execute(
+            "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, ?)",
+            ["72091601", "igi", "10", date(2025, 1, 1), None, "baseline"],
+        )
+        checkpoint = shadow_state_sha256(connection)
+
+        with pytest.raises(ValueError, match=f"operation {field} must"):
+            apply_shadow_operations(
+                connection,
+                [operation],
+                effective_as_of=date(2026, 3, 1),
+                expected_baseline_sha256=checkpoint,
+            )
+
+        assert shadow_state_sha256(connection) == checkpoint
+        assert connection.execute(
+            "SELECT COUNT(*) FROM legal_shadow_operations"
+        ).fetchone() == (0,)
