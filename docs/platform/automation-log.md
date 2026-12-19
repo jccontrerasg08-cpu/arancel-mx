@@ -34,3 +34,20 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #432 remains open, draft and mergeable; 6 commits ahead of main, 0 behind; 4 files changed, 268 additions, 0 deletions.
 - GitHub Actions CI run #50534151148 is pending. At the check-runs snapshot, CodeQL JavaScript/TypeScript was in progress and CodeQL Actions was queued. Vercel status remained pending. No CI pass is claimed.
 - Next verification: refresh all checks after completion and inspect any failures before considering review readiness.
+
+
+## 2026-12-19: Source Registry v2 contract slice opened
+
+- Refreshed main: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- Inspected operational registry, loader, existing registry tests, source documentation, external-trade coverage test, package dependencies and workflow inventory.
+- Confirmed current runtime registry remains tariff-pipeline-specific; no existing JSON Schema dependency is declared, so the new validator uses only Python standard library.
+- Opened draft PR #433: https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433
+- Branch: `codex/source-registry-v2-contract`; head SHA: `4e184da857936425ae0848c4f48a2831a5de3c7e`.
+- Files: `schemas/source-registry-v2.schema.json`, `scripts/validate_source_registry_v2.py`, `tests/test_source_registry_v2.py`, `docs/source-registry-v2-contract.md`.
+- The contract records authority/source/collection/channel IDs, source roles, HTTPS allowlists, MIME, discovery method, cadence, terms/redistribution, retention, fallbacks and coverage. Fixtures use `example.test` only.
+- Compatibility: did not modify the existing LIGIE/NICO registry, loader, pipeline, datasets, API, workflows or release process.
+- Verification: inspected committed files and compare result (4 files, 289 additions, 0 deletions). No local checkout/runtime available; pytest, Ruff, schema meta-validation and CLI were not executed. PR workflow lookup returned no runs at check time; do not claim CI pass.
+- Review hardening: corrected stable-ID regex escaping and guarded enum checks against malformed non-string JSON values before opening PR.
+- Scheduling: hourly task prompt still not updated; no new coding loop claimed.
+- Safety: no merge, deploy, source activation, data publication or production changes.
+- Next: inspect CI for PR #433; add malformed nested-type tests and schema/validator parity; continue P0 producer/consumer inventory; then design compatibility adapter. Keep PR draft.
