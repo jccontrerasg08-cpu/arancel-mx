@@ -1,0 +1,18 @@
+# Automation and engineering log
+
+This file is append-only. Add a new dated entry for each meaningful autonomous or manual engineering iteration. Do not rewrite previous entries. Use UTC and record evidence rather than narrative claims.
+
+## 2026-12-19: portable handoff initialized
+
+- Repository: `jccontrerasg08-cpu/arancel-mx`.
+- Main SHA observed: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- PR #431 observed open/draft at `968befee6a2822683d75573afcc69d9099573078`; docs-only platform architecture package.
+- PR #429 observed open/draft at `66a515096e17e1702bd059051c52763ec79c2ef5`; legal shadow work.
+- Runtime registry inspected: `src/arancel_mx/sources/source_registry.json`, loader `src/arancel_mx/sources/registry.py`, tests `tests/sources/test_registry.py`. Confirmed it is a tariff-pipeline registry, not a national catalogue.
+- Official pipeline workflow inspected at `.github/workflows/official-data-pipeline.yml`; no changes made to runtime or publication controls in this iteration.
+- Created portable agent instructions, project handoff, prioritized work queue and this log.
+- Tests: not run. This iteration used GitHub repository APIs only; no local checkout or executable test environment was available.
+- CI: not yet available for the new branch at log creation.
+- Scheduling: the existing ChatGPT task named “Operación de arancel-mx” is configured hourly, but its prompt update was rejected by the current plan's scheduling constraint. A new hourly task could not be created. Do not claim the new protocol is active in that task until the automation is successfully updated. Existing automation prompt/schedule was not modified.
+- Safety: no merge, release, deployment, source activation, dataset change, legal publication, secret, permission or infrastructure change.
+- Next: P0 inventory of producers/consumers and workflow publication gates, then P1 schema/validator/fixtures in a separate reviewed slice.
