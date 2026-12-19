@@ -44,12 +44,25 @@ def _validate(operation: Mapping[str, Any]) -> tuple[str, str, date, date | None
         raise ValueError("operation code must be a non-empty string")
     if code != code.strip():
         raise ValueError("operation code must not contain surrounding whitespace")
-    start = date.fromisoformat(str(operation["effective_from"]))
-    end_raw = operation["effective_to"]
+    start_raw = operation["effective_from"]
+    if not isinstance(start_raw, str):
+        raise ValueError("operation effective_from must be an ISO calendar date")
     try:
-        end = date.fromisoformat(str(end_raw)) if end_raw is not None else None
+        start = date.fromisoformat(start_raw)
+    except ValueError as error:
+        raise ValueError("operation effective_from must be an ISO calendar date") from error
+    if start.isoformat() != start_raw:
+        raise ValueError("operation effective_from must use canonical YYYY-MM-DD form")
+
+    end_raw = operation["effective_to"]
+    if end_raw is not None and not isinstance(end_raw, str):
+        raise ValueError("operation effective_to must be an ISO calendar date or null")
+    try:
+        end = date.fromisoformat(end_raw) if end_raw is not None else None
     except ValueError as error:
         raise ValueError("operation effective_to must be an ISO calendar date or null") from error
+    if end is not None and end.isoformat() != end_raw:
+        raise ValueError("operation effective_to must use canonical YYYY-MM-DD form or null")
     if end is not None and end <= start:
         raise ValueError("effective_to is exclusive and must be after effective_from")
     digest = str(operation["sha256"])
