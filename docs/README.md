@@ -41,7 +41,9 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 | Priorizar una posible reforma detectada en DOF Intelligence Lab | [Triage entre proyectos](research/dof-triage-consumer-contract.md) | Señal de investigación sin efectos jurídicos; el watcher SIDOF y el pipeline oficial de arancel-mx siguen independientes. |
 | Auditar las fuentes de Gemini Notebook y sus fechas de vigencia | [Auditoría de fuentes](research/notebooklm-source-audit-2026-11-21.md) · [Inventario JSON](research/notebooklm-source-inventory-2026-11-21.json) | 42 entradas visibles, referencias oficiales, discrepancias de reformas y límites de verificación. |
 | Planificar las mejoras de Gemini Notebook por PR independientes | [Roadmap NotebookLM y matriz de requisitos](rfcs/notebooklm-2026/README.md) · [Cobertura de fuentes JSON](rfcs/notebooklm-2026/feature-coverage-2026-11-21.json) | Relaciona 12 especificaciones, 28 grupos de requisitos, 42 entradas de fuentes y materiales educativos sujetos a verificación. |
-| Ubicar la fuente oficial para una categoría de comercio exterior | [Mapa de cobertura de comercio exterior](research/external-trade-coverage-map.md) | Cobertura LIGIE/NICO y referencias oficiales para leyes, RGCE, tratados, RRNA, VUCEM, padrones y programas. |\n| Navegar el hub como estudiante, operador o analista | [Mapa del hub de comercio exterior](research/trade-hub.md) | Ruta de aprendizaje, cobertura por fuente y contrato de datos para INEGI. |\n| Diseñar gráficas y análisis multidimensionales de BCMM | [Contrato analítico de INEGI](research/inegi-analytics-contract.md) · [Catálogo de datos](research/inegi-analytics-catalog.json) | Distingue la API agregada BIE-BISE del Cubo/archivos BCMM por país, mercancía y NICO. |
+| Ubicar la fuente oficial para una categoría de comercio exterior | [Mapa de cobertura de comercio exterior](research/external-trade-coverage-map.md) | Cobertura LIGIE/NICO y referencias oficiales para leyes, RGCE, tratados, RRNA, VUCEM, padrones y programas. |
+| Navegar el hub como estudiante, operador o analista | [Mapa del hub de comercio exterior](research/trade-hub.md) | Ruta de aprendizaje, cobertura por fuente y contrato de datos para INEGI. |
+| Diseñar gráficas y análisis multidimensionales de BCMM | [Contrato analítico de INEGI](research/inegi-analytics-contract.md) · [Catálogo de datos](research/inegi-analytics-catalog.json) | Distingue la API agregada BIE-BISE del Cubo/archivos BCMM por país, mercancía y NICO. |
 | Ver el límite de un arancel preferencial futuro | [Spike de preferencias](research/treaty-preferences-spike.md) | Esquema lateral propuesto. No está implementado y no entra en `igi_text`. |
 | Auditar variables, fórmulas y límites de la mesa | [Plan de fuentes de la mesa](research/trade-assistant-source-plan.md) | Fuentes primarias confirmadas y separación entre datos declarados, resultados orientativos y determinaciones de autoridad. |
 
@@ -77,19 +79,14 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 **[Hub](https://arancel-mx.vercel.app/)** · **[Documentación](https://arancel-mx.vercel.app/documentation)** · **[Español](../README.md)** · **[English](../README.en.md)** · **[Última release](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)**
 
 
+
+
 ## Plataforma nacional y estado de implementación
 
-- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites, bloqueos y protocolo para futuras IAs.
+- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites legales y cola actual.
+- [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario de 83 archivos, hallazgos, documentos históricos y correcciones.
 - [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
 - [Brechas de implementación](platform/implementation-gap-analysis.md): diferencias entre diseño y capacidades demostradas.
-- [Contrato Source Registry v2](../docs/source-registry-v2-contract.md): propuesta aislada, todavía no conectada al runtime.
-
-
-## Plataforma nacional y estado de implementación
-
-- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia, límites legales y cola actual.
-- [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario de 83 archivos, hallazgos, documentos históricos y correcciones.
-- [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API y roadmap.
-- [Contrato Source Registry v2](../docs/source-registry-v2-contract.md): propuesta aislada en PR, no conectada al runtime.
+- [Contrato Source Registry v2](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433): propuesta aislada en revisión, todavía no conectada al runtime.
 
 El producto operativo sigue centrado en LIGIE/NICO. La plataforma nacional es el objetivo de evolución, no una afirmación de cobertura ya implementada.
