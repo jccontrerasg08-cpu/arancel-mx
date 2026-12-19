@@ -30,86 +30,64 @@ flowchart TD
       S1 --> D["Watcher multi-ventana"]
       S2 --> D
       S3 --> D
-      D --> DQ{"¿Cobertura completa,
-fuentes disponibles y verificadas?"}
-      DQ -- "No" --> GAP["Registrar gap / degradación
-reintento acotado + alerta"]
-      DQ -- "Sí" --> CAP["Capturar HTML, PDF, metadatos
-y respuestas originales"]
+      D --> DQ{"¿Cobertura completa,<br/>fuentes disponibles y verificadas?"}
+      DQ -- "No" --> GAP["Registrar gap / degradación<br/>reintento acotado + alerta"]
+      DQ -- "Sí" --> CAP["Capturar HTML, PDF, metadatos<br/>y respuestas originales"]
     end
 
     subgraph P["2. Persistencia y evidencia"]
-      CAP --> HASH["Calcular hashes, identidad,
-URL, fecha, edición y tamaño"]
+      CAP --> HASH["Calcular hashes, identidad,<br/>URL, fecha, edición y tamaño"]
       HASH --> EV["Evidence store inmutable
 por content hash"]
-      EV --> LED["Ledger append-only hash-chained
-+ checkpoint contiguo"]
+      EV --> LED["Ledger append-only hash-chained<br/>checkpoint contiguo"]
       LED --> OUT["Outbox de trabajo
 (clave idempotente por instrumento)"]
       GAP --> LED
     end
 
     subgraph X["3. Interpretación y control de instrumentos"]
-      OUT --> FETCH["Resolver y verificar ficha,
-PDF, edición y firma disponible"]
-      FETCH --> IQ{"¿Identidad y bytes
-coinciden?"}
+      OUT --> FETCH["Resolver y verificar ficha,<br/>PDF, edición y firma disponible"]
+      FETCH --> IQ{"¿Identidad y bytes<br/>coinciden?"}
       IQ -- "No" --> HOLD["Quarantine: evidencia inválida"]
-      IQ -- "Sí" --> EX["Extracción estructurada
-artículos, tablas y transitorios"]
-      EX --> ALT["Segunda extracción independiente
-+ conteos / códigos / secciones"]
+      IQ -- "Sí" --> EX["Extracción estructurada<br/>artículos, tablas y transitorios"]
+      EX --> ALT["Segunda extracción independiente<br/>conteos / códigos / secciones"]
       ALT --> INV["Inventario completo de operaciones
 incluye UNKNOWN y fuera de alcance"]
       INV --> RV["Revisión jurídica independiente
 por instrumento y operación"]
-      RV --> RQ{"¿Todas las operaciones
-resueltas y aprobadas?"}
+      RV --> RQ{"¿Todas las operaciones<br/>resueltas y aprobadas?"}
       RQ -- "No" --> HOLD
     end
 
     subgraph C["4. Replay y certificación"]
-      RQ -- "Sí" --> BASE["Fijar baseline oficial
-+ snapshot SHA-256"]
+      RQ -- "Sí" --> BASE["Fijar baseline oficial<br/>snapshot SHA-256"]
       BASE --> PLAN["Ordenar dependencias y vigencias
 (intervalos semiabiertos)"]
       PLAN --> REPLAY["Replay transaccional en DuckDB aislado"]
-      REPLAY --> REC["Reconciliar campos, NICO,
-conteos y proyección independiente"]
-      REC --> CQ{"¿Cero diferencias
-no explicadas y 100% contabilizado?"}
+      REPLAY --> REC["Reconciliar campos, NICO,<br/>conteos y proyección independiente"]
+      REC --> CQ{"¿Cero diferencias<br/>no explicadas y 100% contabilizado?"}
       CQ -- "No" --> HOLD
-      CQ -- "Sí" --> CERT["Certificado firmado / attested
-con fingerprints y matriz de evidencia"]
+      CQ -- "Sí" --> CERT["Certificado firmado / attested<br/>con fingerprints y matriz de evidencia"]
     end
 
     subgraph PUB["5. Publicación y operación"]
       CERT --> GATE["Policy gate independiente
 sobre BUILT y NO_CHANGE"]
-      GATE --> PG{"¿Gate, autorización,
-protecciones y frescura OK?"}
+      GATE --> PG{"¿Gate, autorización,<br/>protecciones y frescura OK?"}
       PG -- "No" --> HOLD
       PG -- "Sí" --> REL["Crear release inmutable
 sin sobrescribir tags/assets"]
-      REL --> VERIFY["Verificar attestation, hashes,
-DuckDB = CSV = JSON = API"]
-      VERIFY --> CANARY["Canary público + smoke tests
-+ verificación de frescura"]
-      CANARY --> OK{"¿Identidad y servicio
-público correctos?"}
-      OK -- "No" --> ROLLBACK["Detener promoción / restaurar
-última release válida"]
-      OK -- "Sí" --> DONE["Marcar publicación verificada
-+ checkpoint de publicación"]
+      REL --> VERIFY["Verificar attestation, hashes,<br/>DuckDB = CSV = JSON = API"]
+      VERIFY --> CANARY["Canary público + smoke tests<br/>verificación de frescura"]
+      CANARY --> OK{"¿Identidad y servicio<br/>público correctos?"}
+      OK -- "No" --> ROLLBACK["Detener promoción / restaurar<br/>última release válida"]
+      OK -- "Sí" --> DONE["Marcar publicación verificada<br/>checkpoint de publicación"]
     end
 
-    HOLD --> CASE["Caso de revisión con evidencia,
-causa, responsable y SLA"]
+    HOLD --> CASE["Caso de revisión con evidencia,<br/>causa, responsable y SLA"]
     CASE --> RV
     ROLLBACK --> CASE
-    DONE --> MON["Monitor continuo de fuentes,
-API, release y vigencias"]
+    DONE --> MON["Monitor continuo de fuentes,<br/>API, release y vigencias"]
     MON --> D
 ```
 
