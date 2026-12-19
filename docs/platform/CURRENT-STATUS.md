@@ -19,11 +19,11 @@ El segundo punto es una dirección de producto, no una afirmación de que ya exi
 | PR | Estado al corte | Alcance y límite |
 |---|---|---|
 | [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) | Abierto, draft; head `3ef63176cd09eb6268c4af8379f5d5320546740e` | Replay/reconciliación legal en shadow mode. No habilita publicación legal. |
-| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | Abierto, draft; head `f3c9b5ef9815fef81488a0464dc422e2276b1df9` | Diseño de plataforma nacional, documentación solamente. |
+| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | Abierto, draft; SHA dinámico, refrescar en GitHub | Diseño de plataforma nacional y correcciones documentales, sin cambios de runtime. |
 | [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432) | Abierto, draft; head observado `2172d164c9a49ade7f0ba6cc7a914bff18771d86` | Handoff portable, cola y bitácora. Refrescar SHA antes de usar. |
 | [#433](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433) | Abierto, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b` | Contrato aislado Source Registry v2, validador stdlib, pruebas sintéticas y documentación. No está conectado al runtime. |
 
-Los checks no son intercambiables entre ramas ni SHA. En la última consulta de este corte, PR #429 tenía todos los checks observados completados en verde; PR #432 y PR #433 también tenían sus checks de CI y CodeQL completados en verde en sus SHA indicados. Para PR #431, el SHA anterior `6a94d77111f86d9dfe4ac632e61a0eb6b0503ae3` tuvo `test` cancelado al entrar nuevos commits; el SHA actual `f3c9b5ef9815fef81488a0464dc422e2276b1df9` ya tenía los jobs `test`, `official-sources`, `api-runtime`, `cross-browser`, `browser-smoke` y CodeQL en ejecución. No declarar PR #431 verde hasta que ese SHA termine.
+Los checks no son intercambiables entre ramas ni SHA. En la última consulta de este corte, PR #429 tenía todos los checks observados completados en verde; PR #432 y PR #433 también tenían sus checks de CI y CodeQL completados en verde en sus SHA indicados. Para PR #431, los commits documentales sucesivos cancelaron ejecuciones previas y dispararon una nueva matriz de CI. La última edición de este documento vuelve a disparar CI; comprobar el SHA más reciente y esperar a que `test`, `official-sources`, `api-runtime`, `cross-browser`, `browser-smoke` y CodeQL terminen antes de declarar el PR verde.
 
 ## 3. Source Registry v2: separación obligatoria
 
