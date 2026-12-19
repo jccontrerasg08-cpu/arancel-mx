@@ -88,3 +88,15 @@
 - [ ] Record exact commands, exit codes and CI links.
 - [ ] Update handoff and append log.
 - [ ] Draft PR only; no merge/deploy/publication.
+
+
+## Documentation audit completed (2026-12-19)
+
+- [x] Inventory all 83 Markdown files on main SHA `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- [x] Review claims about product scope, source authority, workflow jobs, `no_change`, Pages, technical attestation and legal certification.
+- [x] Correct the primary documentation on draft PR [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431).
+- [ ] Wait for PR #431 CI to complete on its latest SHA.
+- [ ] Run automated relative-link/heading validation and Markdown lint; the content audit did not claim these tools were run.
+- [ ] Keep dated ADRs, RFCs, inventories and plans historical; do not rewrite them as current runtime facts.
+
+Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR state and SHA before continuing.
