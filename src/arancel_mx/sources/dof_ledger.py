@@ -1,9 +1,8 @@
 """Versioned, tamper-evident ledger primitives for daily SIDOF discovery.
 
-The ledger is an append-only JSONL stream. Each event is hash chained and written
-through an atomic replace, so an interrupted write cannot advance the checkpoint.
-Persistence across CI runners is deliberately delegated to the workflow artifact
-store; this module never treats a runner-local file as durable storage by itself.
+The ledger is an append-only JSONL stream. Events are hash chained and appended
+under an inter-process lock with fsync on the file and parent directory. This
+protects local writes; persistence across CI runners requires external storage.
 """
 from __future__ import annotations
 
@@ -16,7 +15,6 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, cast
 
 from filelock import FileLock
-from typing import Any, Iterable, Mapping, cast
 
 GENESIS = "0" * 64
 VALID_STATUSES = {"complete", "degraded", "failed"}
