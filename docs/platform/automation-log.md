@@ -131,3 +131,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not done: official ANAM glossary capture (host not reachable), CSP, bundle split, axe audit, Firefox/WebKit locally, production deploy checks (`arancel-mx.vercel.app` not reachable from this environment).
 - Safety: no merge, release, deploy, source activation, legal publication, secret, permission or infrastructure change. Pushed only to `j/intelligent-gates-zzooj5`, #431 and #433 branches, and this branch, without force.
 - Next: open a draft PR for `j/intelligent-gates-zzooj5` (or fold it into an existing one) so CI covers it; then obtain an archived ANAM glossary capture and run `scripts/audit_glossary.py --official`.
+
+## 2026-12-19 22:10 UTC: production evidence after network access was granted
+
+- The session moved to a personal environment that allows `arancel-mx.vercel.app`, `jccontrerasg08-cpu.github.io`, `www.snice.gob.mx` and `www.anam.gob.mx` (approved by the owner).
+- Production `/data/v1/meta.json` serves `data-2026.12.19.r0001` (8,183 fractions, 11,514 NICO, `release_verified: true`, `nom_status: available`, no `legal_certification` field yet: that field exists only on branch `j/intelligent-gates-zzooj5`).
+- The A-01 loader on that branch, run in Node against the production `/data/v1`, passed all 27 checks, including SHA-256 of `diffs/index.json` and of the report against `manifest.json`. The published pair is `2026.12.19` -> `2026.12.19.r0001` with 0 changes in tariff rows (26,648 each side), NOM and National Notes, so the live analytics page would show "no differences" for that pair.
+- Production in Chromium still shows the generic `/release-analytics` page, eight identical documentation cards and the old glossary eyebrow: the fixes are not deployed (not merged; no deploy performed).
+- `www.anam.gob.mx/glosario-anam/` answers 403 from its CDN (Akamai "Access Denied") to this environment. No evasion was attempted; an official capture must be saved by a person from a browser in the JSON format documented in `scripts/audit_glossary.py`.
+- With SNICE reachable, `tests/test_ligie_html_pages.py` passed (19). `tests/package/test_sdist_rebuild.py` fails here only because the uv-created venv has no `pip`; CI installs pip.
+- Next: draft PR for `j/intelligent-gates-zzooj5` so CI runs on it; consider publishing the comparison against the last release whose content differs, since revision pairs can be identical.
