@@ -91,10 +91,10 @@ export const EDITORIAL_PAGES = {
     disclaimer: 'Verifica vigencia, aplicación y texto íntegro directamente con el publicador oficial.',
   },
   '/glossary': {
-    eyebrow: 'FUENTE ANAM · CONSULTA 2026-08-19',
+    eyebrow: 'FUENTE ANAM · CONSULTADO EL 19 DE AGOSTO DE 2026',
     title: 'Definiciones, con atribución visible.',
-    description: 'Consulta local de términos y siglas documentadas por ANAM.',
-    disclaimer: 'Las definiciones se muestran como referencia documental y no determinan requisitos o resultados.',
+    description: 'Copia local de 189 términos y siglas documentados por ANAM. El glosario no forma parte de la release arancelaria: su fecha es la de la última consulta a ANAM, no la de los datos de tarifas.',
+    disclaimer: 'Desde esa consulta no se ha vuelto a comparar con el glosario oficial; antes de apoyarte en una definición, confírmala en ANAM. Las definiciones son referencia documental y no determinan requisitos o resultados.',
   },
   '/trade-context': {
     eyebrow: 'INEGI · CONTEXTO HISTÓRICO',
@@ -192,13 +192,65 @@ export const WIKI_REFERENCES = [
   ['Consulta', 'Leyes federales', 'Biblioteca legislativa de la Cámara de Diputados.', 'https://www.diputados.gob.mx/LeyesBiblio/index.htm'],
 ];
 
+// The eight public documents of the documentation hub. Each summary was written from the document itself
+// (see tests/e2e/frontend-documentation-hub.test.mjs, which checks the path exists, the summaries are distinct and
+// every example command is one the CLI really accepts). Fields: title [es, en], path, audience [es, en],
+// summary [es, en], example (a command or code line taken from the document, or null).
 export const DOCUMENTATION_LINKS = [
-  ['Consumer quickstart', 'docs/consumer-quickstart.md'],
-  ['External consumption', 'docs/external-consumption.md'],
-  ['NICO/LIGIE guide', 'docs/nico-ligie-guide.md'],
-  ['Official source roles', 'docs/official-source-roles.md'],
-  ['Data model', 'docs/data-model.md'],
-  ['CLI reference', 'docs/consumer-cli.md'],
-  ['Production certification', 'docs/production-certification.md'],
-  ['Public service observability', 'docs/operations/public-service-observability.md'],
+  {
+    title: ['Inicio rápido para consumidores', 'Consumer quickstart'],
+    path: 'docs/consumer-quickstart.md',
+    audience: ['Quien integra los datos por primera vez', 'First-time integrators'],
+    summary: ['Elige el punto de entrada más pequeño (hub web, CLI, Python o API estática /data/v1) e instala, descarga y verifica una release fijada antes de consultar.', 'Pick the smallest entry point (web hub, CLI, Python or the /data/v1 static API), then install, download and verify a pinned release before querying.'],
+    example: 'arancel-mx data verify --dataset data-YYYY.MM.DD',
+  },
+  {
+    title: ['Contrato de consumo externo', 'External consumption contract'],
+    path: 'docs/external-consumption.md',
+    audience: ['Equipos que construyen sobre arancel-mx', 'Teams building on arancel-mx'],
+    summary: ['La guía canónica: qué es y qué no es el proyecto, cómo fijar versiones, verificar, consultar por CLI, Python o HTTP, autoingesta, mapeo de procedencia, fuera de alcance y licencia.', 'The canonical guide: what the project is and is not, how to pin versions, verify, query through the CLI, Python or HTTP, self-ingestion, provenance mapping, out-of-scope items and licensing.'],
+    example: null,
+  },
+  {
+    title: ['Guía NICO y LIGIE', 'NICO and LIGIE guide'],
+    path: 'docs/nico-ligie-guide.md',
+    audience: ['Quien necesita leer la jerarquía de códigos', 'Anyone reading the code hierarchy'],
+    summary: ['Explica la jerarquía capítulo → partida → subpartida → fracción → NICO, cómo recuperar la evidencia de un código con una release fijada y qué hacer cuando no hay coincidencia. No clasifica mercancías.', 'Explains the chapter → heading → subheading → fraction → NICO hierarchy, how to retrieve a code’s evidence with a pinned release and what to do when nothing matches. It does not classify goods.'],
+    example: 'arancel-mx provenance 8517130100 --dataset data-2026.08.15',
+  },
+  {
+    title: ['Fuentes oficiales y qué herramienta usar', 'Official sources and which tool to use'],
+    path: 'docs/official-source-roles.md',
+    audience: ['Usuarios que deben decidir entre la fuente oficial y una release', 'Users choosing between an official source and a release'],
+    summary: ['Tabla de decisión que separa el rol del DOF, SNICE/VUCEM y la autoridad del rol técnico de una release verificable, y qué significa (y qué no) una respuesta del proyecto.', 'A decision table separating the role of the DOF, SNICE/VUCEM and the authority from the technical role of a verifiable release, and what a project answer does and does not mean.'],
+    example: null,
+  },
+  {
+    title: ['Modelo de datos', 'Data model'],
+    path: 'docs/data-model.md',
+    audience: ['Ingenieros de datos y quien lee el DuckDB', 'Data engineers and DuckDB readers'],
+    summary: ['Identificadores deterministas, niveles hs2…nico10, representación de tasas, vigencia y erratas, procedencia documental, manifiesto público schema v2 y compatibilidad mínima de DuckDB.', 'Deterministic identifiers, the hs2…nico10 levels, rate representation, validity and errata, documentary provenance, the public schema v2 manifest and the minimum DuckDB compatibility.'],
+    example: null,
+  },
+  {
+    title: ['Referencia de la CLI', 'CLI reference'],
+    path: 'docs/consumer-cli.md',
+    audience: ['Quien automatiza consultas desde la terminal', 'Anyone scripting lookups from a terminal'],
+    summary: ['Todos los comandos de consulta y del ciclo de vida del dataset: uso sin conexión, salida JSON/CSV, comparar dos releases, exportar a Parquet, fichas en Markdown, doctor, variables de entorno y NOM del Anexo 2.4.1.', 'Every lookup and dataset-lifecycle command: offline use, JSON/CSV output, comparing two releases, Parquet export, Markdown cards, doctor, environment variables and Annex 2.4.1 NOM.'],
+    example: 'arancel-mx data diff --from data-2026.08.15 --to data-2026.11.20 --format json',
+  },
+  {
+    title: ['Certificación de producción', 'Production certification'],
+    path: 'docs/production-certification.md',
+    audience: ['Mantenedores del repositorio', 'Repository maintainers'],
+    summary: ['Runbook del workflow manual que ejercita las fronteras de escritura de releases e issues en GitHub, con la evidencia exigida y la recuperación ante fallas. Certifica solo esas fronteras, no el contenido jurídico.', 'Runbook for the manual workflow that exercises the GitHub release and issue write boundaries, with the evidence required and failure recovery. It certifies only those boundaries, not legal content.'],
+    example: null,
+  },
+  {
+    title: ['Observabilidad del servicio público', 'Public service observability'],
+    path: 'docs/operations/public-service-observability.md',
+    audience: ['Mantenedores que revisan una release o un incidente', 'Maintainers reviewing a release or an incident'],
+    summary: ['Qué comprueba la sonda de contrato sobre meta.json, manifest.json, records/85.json y search-index.json, cómo medir latencia, cómo interpretarla y el Lighthouse semanal.', 'What the contract probe checks on meta.json, manifest.json, records/85.json and search-index.json, how to sample latency, how to read it, and the weekly Lighthouse run.'],
+    example: 'python scripts/check_public_service.py',
+  },
 ];

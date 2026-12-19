@@ -649,8 +649,10 @@ export function DocumentationPage() {
   const { language } = useLocale();
   const t = (spanish, english) => localize(language, spanish, english);
   const [query, setQuery] = useState('');
-  const links = DOCUMENTATION_LINKS.filter(([title]) => title.toLowerCase().includes(query.toLowerCase()));
-  return <><PageHero page={editorialPage('/documentation', language)}><External href={OFFICIAL_LINKS.pypi}>{t('Instalar desde PyPI', 'Install from PyPI')}</External></PageHero><section className="workspace"><label htmlFor="docs-query">{t('Buscar en la documentación', 'Search documentation')}</label><input id="docs-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Buscar en la documentación', 'Search documentation')}/>{links.length ? <section className="card-grid">{links.map(([title, path]) => <article key={path}><h2>{title}</h2><p>{t('Lee el contrato público mantenido en el repositorio.', 'Read the maintained public contract in the repository.')}</p><External href={`${REPOSITORY}/blob/main/${path}`}>{t('Abrir documento', 'Open document')}</External></article>)}</section> : <aside className="empty-state" role="status"><h2>{t('Ninguna documentación coincide con', 'No documentation matches')} “{query}”.</h2><button className="button" onClick={() => setQuery('')}>{t('Borrar búsqueda', 'Clear search')}</button></aside>}</section></>;
+  const needle = query.trim().toLocaleLowerCase(language === 'en' ? 'en' : 'es');
+  const pick = ([spanish, english]) => localize(language, spanish, english);
+  const links = DOCUMENTATION_LINKS.filter((doc) => !needle || [doc.title, doc.audience, doc.summary].flatMap((pair) => pair).concat(doc.path).some((text) => text.toLocaleLowerCase().includes(needle)));
+  return <><PageHero page={editorialPage('/documentation', language)}><External href={OFFICIAL_LINKS.pypi}>{t('Instalar desde PyPI', 'Install from PyPI')}</External></PageHero><section className="workspace"><label htmlFor="docs-query">{t('Buscar en la documentación', 'Search documentation')}</label><input id="docs-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Título, público o tema (p. ej. Parquet, NICO)', 'Title, audience or topic (e.g. Parquet, NICO)')}/><p className="sr-only" role="status">{links.length} {t('documentos', 'documents')}</p>{links.length ? <section className="card-grid">{links.map((doc) => <article key={doc.path} data-doc={doc.path}><h2>{pick(doc.title)}</h2><p><strong>{t('Para', 'For')}:</strong> {pick(doc.audience)}</p><p>{pick(doc.summary)}</p>{doc.example && <pre><code>{doc.example}</code></pre>}<p><External href={`${REPOSITORY}/blob/main/${doc.path}`}>{t('Abrir documento', 'Open document')}</External> · <External href={`${REPOSITORY}/commits/main/${doc.path}`}>{t('Historial de cambios', 'Change history')}</External></p></article>)}</section> : <aside className="empty-state" role="status"><h2>{t('Ninguna documentación coincide con', 'No documentation matches')} “{query}”.</h2><button className="button" type="button" onClick={() => setQuery('')}>{t('Borrar búsqueda', 'Clear search')}</button></aside>}<p><Link to="/">{t('Volver al inicio', 'Back to home')}</Link> · <External href={`${REPOSITORY}/blob/main/docs/README.md`}>{t('Índice completo de la documentación', 'Full documentation index')}</External></p></section></>;
 }
 
 export function TrustPage() {
@@ -711,6 +713,5 @@ export const PAGE_COMPONENTS = {
   '/trade': TradeDeskPage,
   '/features': () => <MarketingPage path="/features" />,
   '/releases': () => <MarketingPage path="/releases" />,
-  '/release-analytics': () => <MarketingPage path="/release-analytics" />,
   '/community': () => <MarketingPage path="/community" />,
 };
