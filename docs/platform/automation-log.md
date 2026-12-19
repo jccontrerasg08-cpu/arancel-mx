@@ -73,3 +73,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - A daily schedule is supported, but was not substituted because the user requested hourly and no consent was given to reduce the cadence.
 - Latest observed PR #432 head after handoff updates: `2308457520aaa8635d53372009a1a68f886811c3`. Latest PR #433 head remains `ccd73e78e1341c122c4763add63016795f1bb92b`; CI run #50534954171 was queued/pending, Vercel pending.
 - No schedule, task prompt, code, runtime, workflow, data, secrets, permissions, deployment or production state was changed by the rejected operation.
+
+
+## 2026-12-19: PR #433 CI partial status
+
+- Latest PR #433 head verified: `ccd73e78e1341c122c4763add63016795f1bb92b`.
+- Workflow run #50534954171: `api-runtime` success; `official-sources` success; `cross-browser`, `test` and `browser-smoke` still in progress at the last poll.
+- Combined Vercel status remained pending. No overall CI pass claimed.
+- Posted the same status and the malformed nested-type regression test update in PR #433 conversation.
+- Next: poll this exact run to completion; inspect any failing job/logs; do not modify the head while this run is active unless a verified defect requires a new run.
