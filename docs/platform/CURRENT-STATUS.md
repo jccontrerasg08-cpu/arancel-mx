@@ -8,7 +8,7 @@ Este documento es la fuente de verdad documental para distinguir el producto ope
 
 ## 1. Producto operativo frente al objetivo
 
-**Operativo hoy:** paquete y dataset técnico centrados en LIGIE/NICO, pipeline de datos, DuckDB/CSV/JSON, CLI/SDK, API estática y hub web. La cobertura, frescura y release servida deben comprobarse por separado en la metadata y los artefactos publicados.
+**Operativo hoy:** paquete y dataset técnico centrados en LIGIE/NICO, pipeline de datos, DuckDB/CSV/JSON, CLI/SDK, API estática y hub web. Vercel conserva además una función separada y acotada `/api/trade_balance` para las series agregadas BIE de INEGI; no es la API arancelaria ni modifica releases. La cobertura, frescura y release servida deben comprobarse por separado en la metadata y los artefactos publicados.
 
 **Objetivo de evolución:** plataforma nacional, versionada, temporal, trazable y reproducible para legislación y comercio exterior mexicano, con corpus de instrumentos DOF, TIGIE/NICO, RRNA/NOM, tratados/origen, programas, procedimientos públicos, aduanas y estadísticas oficiales.
 
@@ -102,4 +102,4 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 
 Se inspeccionaron los 83 archivos Markdown presentes en `main` al SHA base indicado: 70 en `docs/`, 8 en la raíz, 4 skills bajo `.cursor/skills/` y la plantilla de PR. La revisión detectó y corrigió en esta rama errores de índice, duplicaciones, permisos mal descritos, el reparto real de jobs `publish/pages`, el significado de `no_change`, la frontera entre certificación técnica y jurídica, y la diferencia entre fuentes citadas e integraciones reales. El informe completo está en [MARKDOWN-AUDIT.md](MARKDOWN-AUDIT.md). Los RFCs, ADRs, inventarios y planes con fecha se conservaron como registros históricos; no se reescribieron como si fueran estado operativo.
 
-La corrección documental está en PR #431 y no está todavía en `main`. Al corte de esta actualización, el SHA `0cb96986d0bc40effdd59e40eb1a44ae5620c8f6` todavía no tenía todos los checks completados. La validación automatizada exhaustiva de enlaces relativos y lint Markdown sigue pendiente.
+La corrección documental está en PR #431 y no está todavía en `main`. Al corte de esta actualización, el SHA `0cb96986d0bc40effdd59e40eb1a44ae5620c8f6` todavía no tenía todos los checks completados. Se añadió `tests/test_markdown_documentation.py` para comprobar enlaces relativos a archivos Markdown y filas de tabla con escapes literales; su ejecución CI sobre el SHA final está pendiente. La comprobación de anchors y enlaces externos aún requiere una pasada adicional.
