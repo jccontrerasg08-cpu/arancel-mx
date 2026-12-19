@@ -59,7 +59,7 @@ La línea base debe entenderse como una fotografía del código y documentación
 - Las ambigüedades y formatos no soportados deben quedar en cuarentena, no resolverse por heurística silenciosa.
 - Mantener la última release válida durante fallos de fuente o de pipeline.
 - No procesar datos transaccionales, expedientes, credenciales, pedimentos ni información personal de VUCEM/SAT.
-- Mantener la arquitectura GitHub-first y estática mientras los datos y volúmenes la soporten.
+- Mantener la arquitectura GitHub-first y estática para los datos arancelarios y jurídicos. La función Vercel `/api/trade_balance` para series agregadas BIE de INEGI es una excepción acotada; no se debe convertir en backend de publicación ni fuente de verdad.
 
 ## Definición de éxito
 
