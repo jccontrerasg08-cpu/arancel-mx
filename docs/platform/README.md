@@ -28,6 +28,7 @@ La regla central es que **ninguna salida derivada puede aparentar mayor certeza 
 | [05. API, búsqueda y experiencia](05-api-search-and-ux.md) | Cómo se presentan y distribuyen los datos sin ocultar incertidumbre. |
 | [06. Automatización, seguridad y operación](06-automation-security-sre.md) | Cómo mantenerlo durable, seguro y barato. |
 | [07. Roadmap, aceptación y gobierno](07-roadmap-acceptance-governance.md) | Qué se construye primero, cómo se acepta y quién puede promover cambios. |
+| [08. Referencias y comparables](08-reference-register-and-benchmarks.md) | Fuentes oficiales mexicanas, estándares internacionales y patrones reutilizables. |
 | [Análisis inicial de brechas](implementation-gap-analysis.md) | Qué existe hoy en el repositorio y qué falta. |
 | [Arquitectura nacional inicial](mexico-foreign-trade-legislation-platform.md) | Visión, comparables internacionales y alcance por dominio. |
 
