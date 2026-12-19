@@ -66,3 +66,7 @@ La línea base debe entenderse como una fotografía del código y documentación
 El producto será exitoso cuando una persona pueda navegar desde una fracción o un instrumento hasta la publicación oficial que lo respalda, entender qué versión estaba vigente en una fecha, ver qué está confirmado y qué no, descargar los datos y reproducir el resultado con artefactos verificables.
 
 La meta no es “tener todos los enlaces”. La meta es cobertura medible, trazable, temporal y revisable por dominio.
+
+## Estado de implementación y límites de confianza
+
+Este capítulo describe el diseño y/o el área técnica correspondiente; no debe interpretarse como evidencia de que la cobertura nacional o la automatización jurídica estén completas. Para el estado verificable, los PRs y sus SHA, la separación entre el runtime LIGIE/NICO y el catálogo nacional propuesto, la cola de trabajo y los gates de publicación, consulta [CURRENT-STATUS.md](CURRENT-STATUS.md). Mantén la publicación jurídica deshabilitada hasta cumplir todos los criterios de certificación independiente. No activar fuentes, migrar el registro operativo ni promover datos a producción por inferencia.
