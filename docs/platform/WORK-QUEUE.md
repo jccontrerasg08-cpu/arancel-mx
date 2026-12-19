@@ -100,3 +100,18 @@
 - [ ] Keep dated ADRs, RFCs, inventories and plans historical; do not rewrite them as current runtime facts.
 
 Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR state and SHA before continuing.
+
+
+## Product/frontend audit added (2026-12-19)
+
+- [x] Cross-check the supplied site audit against maintained frontend source.
+- [x] Confirm A-01: `/release-analytics` maps to generic `MarketingPage`, not an independent analytics surface.
+- [x] Confirm A-02: all eight documentation cards share one generic description in `DocumentationPage`.
+- [x] Confirm A-03: glossary heading declares ANAM consultation date 2026-08-19; count 189 source entries. Currency of individual definitions remains unverified.
+- [x] Record evidence, confidence, severity, acceptance tests and browser limitations in `docs/platform/PRODUCT-AUDIT-2026-12-19.md` on PR #431.
+- [ ] Implement A-02 descriptions and route-level regression tests in a focused frontend change.
+- [ ] Implement A-01 analytics from verified published diff reports only; add positive, empty, unavailable and malformed-data tests.
+- [ ] Compare all 189 glossary entries against an archived official ANAM snapshot; preserve per-entry provenance and human-review semantic differences.
+- [ ] Complete browser E2E, responsive, accessibility, console, offline and download checks when a browser runtime is available; do not spend or recharge TinyFish automatically.
+
+Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1d251f14c6c174c574df`. CI run #50536936803 was queued at first lookup; jobs then appeared in progress/queued. Refresh exact SHA and jobs before declaring CI complete.
