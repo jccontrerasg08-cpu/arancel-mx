@@ -1,6 +1,6 @@
 # Arquitectura
 
-Este documento describe cómo está construido `arancel-mx` hoy: primero la vista general (qué piezas existen y por dónde fluyen los datos) y después cada módulo, script y workflow. La decisión que fija esta forma es la [decisión 0002](decisions/0002-arquitectura-github-primero.md).
+Este documento describe la arquitectura operativa actual de `arancel-mx`, centrada en LIGIE/NICO. No describe una plataforma nacional ya completada: la expansión a legislación y comercio exterior mexicano está documentada como objetivo por fases en [la arquitectura nacional](platform/README.md) y [el estado de implementación](platform/CURRENT-STATUS.md). Primero se presenta el flujo actual y después cada módulo, script y workflow. La decisión que fija esta forma es la [decisión 0002](decisions/0002-arquitectura-github-primero.md).
 
 **Regla central:** GitHub guarda y sirve los datos, GitHub Actions hace todo el cómputo y Vercel sólo sirve el frontend estático. La GitHub Release verificada es la única fuente de verdad. Cualquier otra superficie es una proyección de esa release.
 
@@ -36,15 +36,11 @@ DOF / SIDOF               ┘            → publicación                       
 2. **`build-and-verify`** (sólo lectura).
    - Ejecuta las pruebas.
    - Obtiene la release anterior (`scripts/fetch_previous_release.py`).
-   - Construye el candidato con `scripts/run_official_pipeline.py`. Si las fuentes no cambiaron, termina como `no_change` y no publica nada.
-   - Certifica el bundle (`arancel_mx.certification`) y emite la atestación SLSA.
-3. **`publish`** (`contents: write`, `pages: write`, `attestations: write`, `id-token: write`).
-   - `scripts/publish_release.py` crea la release inmutable.
-   - Después, `scripts/build_static_pages.py` descarga esa misma release mediante el cliente público, que verifica manifest y checksums.
-   - Genera `v1/` y verifica cada archivo contra su manifest.
-   - Publica el árbol en la rama `gh-pages` y pide a Pages que lo despliegue.
-   - Si este paso falla, la release ya publicada no se toca y el workflow deja una advertencia.
-4. **`notify`** (`issues: write`).
+   - Construye el candidato con `scripts/run_official_pipeline.py`. Si las fuentes no cambian, el resultado es `no_change` y el job `publish` se omite.
+   - Para `built`, la certificación actual valida el bundle técnico, sus hashes, manifest y fuentes capturadas; no es una certificación jurídica independiente y exhaustiva por instrumento.
+3. **`publish`** (`contents: write`, `attestations: write`, `id-token: write`), sólo para `built` y bajo las condiciones del workflow. Crea la release inmutable y su attestation.
+4. **`pages`** (`contents: write`, `pages: write`), para `built` publicado correctamente y también para `no_change`. Construye la API estática desde la release verificada más reciente y actualiza `gh-pages` si cambia el contenido.
+5. **`notify`** (`issues: write`).
    - `scripts/watch_dof.py` revisa los últimos siete días del DOF en SIDOF y abre un issue `dof-candidate` por cada nota arancelaria nueva.
    - `scripts/data_alert.py` abre o cierra el issue de falla del pipeline.
 
@@ -168,3 +164,10 @@ Si un cambio rompe uno de estos puntos, el cambio está mal aunque las pruebas l
 - [Proceso de release](release-process.md): el pipeline paso a paso.
 - [Fuentes y reconciliación](sources.md): qué se captura y cómo se valida.
 - [Programa de profundidad](depth-program.md): hacia dónde va el modelo de datos.
+
+
+## Límite de certificación jurídica
+
+La certificación del bundle (`certify_bundle`) comprueba integridad, estructura, manifest, checksums y los requisitos técnicos configurados. La attestation SLSA identifica el workflow que produjo los bytes. Ninguna de las dos demuestra por sí sola que se haya descubierto y extraído el universo completo de instrumentos jurídicos, que cada transitorio o anexo esté interpretado correctamente o que exista revisión jurídica independiente.
+
+En el workflow actual, `publish` se omite para `no_change`, pero el job `pages` sí puede ejecutarse y materializar la última release en `gh-pages`. Por tanto, `no_change` significa que no se crea una release nueva; no significa que no haya escritura o publicación de la proyección estática. La ruta `pages` debe quedar sujeta al gate de certificación jurídica aplicable antes de habilitar publicación legal automática. Consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md) y [la auditoría Markdown](platform/MARKDOWN-AUDIT.md).
