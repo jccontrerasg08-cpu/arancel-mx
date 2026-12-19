@@ -1,6 +1,6 @@
 # Estado operativo y de implementación
 
-**Corte de evidencia:** 2026-12-19 UTC  
+**Corte de evidencia:** 2026-12-19 UTC, revisión documental ampliada  
 **Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)  
 **Baseline observado:** `main` = `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`
 
@@ -19,11 +19,11 @@ El segundo punto es una dirección de producto, no una afirmación de que ya exi
 | PR | Estado al corte | Alcance y límite |
 |---|---|---|
 | [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) | Abierto, draft; head `3ef63176cd09eb6268c4af8379f5d5320546740e` | Replay/reconciliación legal en shadow mode. No habilita publicación legal. |
-| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | Abierto, draft; head `968befee6a2822683d75573afcc69d9099573078` | Diseño de plataforma nacional, documentación solamente. |
+| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | Abierto, draft; head `f3c9b5ef9815fef81488a0464dc422e2276b1df9` | Diseño de plataforma nacional, documentación solamente. |
 | [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432) | Abierto, draft; head observado `2172d164c9a49ade7f0ba6cc7a914bff18771d86` | Handoff portable, cola y bitácora. Refrescar SHA antes de usar. |
 | [#433](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433) | Abierto, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b` | Contrato aislado Source Registry v2, validador stdlib, pruebas sintéticas y documentación. No está conectado al runtime. |
 
-Los checks no son intercambiables entre ramas ni SHA. Al corte, PR #433 tenía `api-runtime`, `official-sources`, `cross-browser` y `browser-smoke` en verde, mientras el job `test` seguía ejecutándose. No existe un resultado global verde confirmado en este corte. PR #432 también tenía el job `test` en ejecución. PR #431 tenía checks `test`, CodeQL y feedback de Vercel completados correctamente en su SHA observado; verificar el run completo antes de declarar todos los checks aprobados.
+Los checks no son intercambiables entre ramas ni SHA. En la última consulta de este corte, PR #429 tenía todos los checks observados completados en verde; PR #432 y PR #433 también tenían sus checks de CI y CodeQL completados en verde en sus SHA indicados. Para PR #431, el SHA anterior `6a94d77111f86d9dfe4ac632e61a0eb6b0503ae3` tuvo `test` cancelado al entrar nuevos commits; el SHA actual `f3c9b5ef9815fef81488a0464dc422e2276b1df9` ya tenía los jobs `test`, `official-sources`, `api-runtime`, `cross-browser`, `browser-smoke` y CodeQL en ejecución. No declarar PR #431 verde hasta que ese SHA termine.
 
 ## 3. Source Registry v2: separación obligatoria
 
@@ -96,3 +96,10 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 8. Mantener draft y detenerse antes de cualquier operación de producción.
 
 **Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 en PR, no integrado; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.
+
+
+## 9. Auditoría documental Markdown
+
+Se inspeccionaron los 83 archivos Markdown presentes en `main` al SHA base indicado: 70 en `docs/`, 8 en la raíz, 4 skills bajo `.cursor/skills/` y la plantilla de PR. La revisión detectó y corrigió en esta rama errores de índice, duplicaciones, permisos mal descritos, el reparto real de jobs `publish/pages`, el significado de `no_change`, la frontera entre certificación técnica y jurídica, y la diferencia entre fuentes citadas e integraciones reales. El informe completo está en [MARKDOWN-AUDIT.md](MARKDOWN-AUDIT.md). Los RFCs, ADRs, inventarios y planes con fecha se conservaron como registros históricos; no se reescribieron como si fueran estado operativo.
+
+La corrección documental está en PR #431 y no está todavía en `main`. Las pruebas CI del nuevo SHA deben terminar antes de declarar la revisión lista. La validación automatizada exhaustiva de enlaces relativos y lint Markdown sigue pendiente.
