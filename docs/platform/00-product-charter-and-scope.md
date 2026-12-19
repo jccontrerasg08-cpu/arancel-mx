@@ -103,3 +103,7 @@ Cada ficha debe responder:
 - La estadística no es norma.
 - Los portales transaccionales no son repositorios de expedientes.
 - Las advertencias deben estar junto al resultado, no escondidas en términos legales.
+
+## Estado de implementación y límites de confianza
+
+Este capítulo describe el diseño y/o el área técnica correspondiente; no debe interpretarse como evidencia de que la cobertura nacional o la automatización jurídica estén completas. Para el estado verificable, los PRs y sus SHA, la separación entre el runtime LIGIE/NICO y el catálogo nacional propuesto, la cola de trabajo y los gates de publicación, consulta [CURRENT-STATUS.md](CURRENT-STATUS.md). Mantén la publicación jurídica deshabilitada hasta cumplir todos los criterios de certificación independiente. No activar fuentes, migrar el registro operativo ni promover datos a producción por inferencia.
