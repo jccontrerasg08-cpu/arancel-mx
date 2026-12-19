@@ -3,6 +3,8 @@
 
 **Estado:** arquitectura objetivo y plan de producto. No implica que la cobertura actual sea completa ni habilita publicación jurídica automática.
 
+**Plan de implementación y brechas verificables:** [implementation-gap-analysis.md](implementation-gap-analysis.md).
+
 ## 1. Visión
 
 Convertir arancel-mx en una plataforma pública, abierta, versionada, navegable y programable que reúna el marco jurídico y los datos oficiales relevantes para importar, exportar, clasificar mercancías y cumplir obligaciones de comercio exterior en México.
