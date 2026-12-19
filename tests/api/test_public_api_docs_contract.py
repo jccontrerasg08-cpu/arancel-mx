@@ -71,7 +71,7 @@ def test_external_consumption_guide_documents_static_api_and_deprecated_v1() -> 
         "/readyz",
         "/documentation",
         "GitHub Pages",
-        "deprecation",
+        "redirigen permanentemente",
         "2026-11-20",
         "data-YYYY.MM.DD",
     )
@@ -82,7 +82,7 @@ def test_external_consumption_guide_documents_static_api_and_deprecated_v1() -> 
     assert "get-only" in lowered
     assert "fuente canónica" in lowered
     assert "api.example.com" not in lowered
-    assert "el sitio no actúa como proxy" in lowered
+    assert "/api/trade_balance" in lowered
     assert "fastapicloud.dev" not in lowered
 
 

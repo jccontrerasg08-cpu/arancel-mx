@@ -144,7 +144,7 @@ The code is distributed under [Apache-2.0](LICENSE). To contribute, see [CONTRIB
 
 
 
-## National platform: target and current status
+### National platform: target and current status
 
 The operational product remains focused on LIGIE/NICO. Evolution into a nationwide Mexican legislation and foreign-trade platform is a phased objective, not a claim of completed national coverage. The verifiable implementation status, PRs, legal safety boundary and work queue are documented in the [implementation status](docs/platform/CURRENT-STATUS.md), alongside the [platform design](docs/platform/README.md) and [documentation audit](docs/platform/MARKDOWN-AUDIT.md).
 
