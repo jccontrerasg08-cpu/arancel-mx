@@ -77,3 +77,16 @@ def test_malformed_nested_values_return_errors_without_crashing():
     assert any("cadence.mode" in e for e in errors)
     assert any("terms.status" in e for e in errors)
     assert any("coverage.status" in e for e in errors)
+
+
+def test_hosts_follow_the_schema_lowercase_pattern():
+    # The JSON Schema pattern is ^[a-z0-9.-]+$; the validator used to accept "Example.test".
+    data = fixture()
+    data["sources"][0]["allowed_hosts"] = ["Example.test"]
+    assert any("allowed_hosts" in e for e in validate_registry(data))
+
+
+def test_a_source_cannot_be_its_own_fallback():
+    data = fixture()
+    data["sources"][0]["fallback_source_ids"] = [data["sources"][0]["source_id"]]
+    assert any("own fallback" in e for e in validate_registry(data))

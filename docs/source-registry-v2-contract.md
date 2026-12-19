@@ -38,3 +38,16 @@ python -m pytest tests/test_source_registry_v2.py -q
 ```
 
 Código de salida: 0 válido, 1 errores del contrato, 2 archivo o JSON ilegible.
+
+## Schema and validator parity
+
+The stdlib validator is the enforcement point; the JSON Schema documents the same shape for other tools. On
+2026-12-19, 24 mutations of the synthetic fixture were checked with `jsonschema` (Draft 2020-12) and the validator.
+They agree on every case except three where the validator is deliberately stricter:
+
+- `generated_at`, `terms.reviewed_at` and `coverage.last_verified_at`: JSON Schema treats `format` as an annotation
+  unless format assertion is enabled, so the schema accepts malformed dates; the validator rejects them.
+- A source listed in its own `fallback_source_ids`: not expressible in JSON Schema; the validator rejects it.
+
+The same run found that the validator accepted uppercase hosts that the schema pattern `^[a-z0-9.-]+$` rejects; the
+validator now applies the schema pattern.

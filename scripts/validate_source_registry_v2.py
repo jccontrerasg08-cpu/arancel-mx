@@ -77,7 +77,9 @@ def validate_registry(payload: object) -> list[str]:
             errors.append(f"{p}.roles: expected non-empty unique string array")
         elif set(roles) - ENUMS["roles"]: errors.append(f"{p}.roles: unknown role")
         hosts = s.get("allowed_hosts")
-        if not isinstance(hosts, list) or not hosts or any(not isinstance(x, str) or not x for x in hosts):
+        # Same rule as the schema pattern ^[a-z0-9.-]+$: hosts are written in lowercase, so the catalogue is the
+        # single canonical spelling compared against URLs.
+        if not isinstance(hosts, list) or not hosts or any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9.-]+", x) for x in hosts):
             errors.append(f"{p}.allowed_hosts: expected non-empty string array")
             hostset: set[str] = set()
         else:
@@ -114,7 +116,9 @@ def validate_registry(payload: object) -> list[str]:
         fb = s.get("fallback_source_ids")
         if not isinstance(fb, list) or any(not isinstance(x, str) for x in fb) or len(fb) != len(set(fb)):
             errors.append(f"{p}.fallback_source_ids: expected unique string array")
-        else: fallback_refs.extend((i, x) for x in fb)
+        else:
+            if s.get("source_id") in fb: errors.append(f"{p}.fallback_source_ids: a source cannot be its own fallback")
+            fallback_refs.extend((i, x) for x in fb)
         cov = s.get("coverage")
         required = {"universe", "status", "last_verified_at", "limitations"}
         if not isinstance(cov, dict) or not required <= set(cov) or set(cov) - required:
