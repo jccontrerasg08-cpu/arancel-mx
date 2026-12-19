@@ -7,7 +7,7 @@
 
 | Item | Current state | Next action |
 |---|---|---|
-| PR #433 Source Registry v2 | Open, draft; head `4e184da857936425ae0848c4f48a2831a5de3c7e`; schema, stdlib validator, synthetic tests and contract docs | Verify CI and schema/validator parity; no runtime activation. |
+| PR #433 Source Registry v2 | Open, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b`; schema, stdlib validator, synthetic tests and contract docs | Verify CI and schema/validator parity; no runtime activation. |
 | PR #432 portable handoff | Open, draft; head `f9c57c1e985ff82336bc5a9b434536acccbf6ded` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
 | PR #431 platform architecture | Open, draft, documentation-only; head `968befee6a2822683d75573afcc69d9099573078` | Recheck CI and review; keep draft until documentation is reviewed. |
 | PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
@@ -17,9 +17,9 @@
 
 ## P0: baseline and characterization
 
-**Status:** in progress / partially documented.  
+**Status:** in progress / partially documented. First tree inventory observed 20 source-module files, 10 source-test files, 10 GitHub Actions workflows, and separate legal/data/API/site surfaces; this is not yet a complete producer-consumer map.  
 **Acceptance:**
-- [ ] Inventory every producer and consumer of the operational source registry.
+- [ ] Inventory every producer and consumer of the operational source registry (initial file-tree scan done; code-level call-site map pending).
 - [ ] Inventory legal instrument ledgers, manifests, DuckDB, public API, static pages, workflows and release consumers.
 - [ ] Map test coverage to each critical boundary.
 - [ ] Characterize registry behavior and preserve existing runtime contract.
