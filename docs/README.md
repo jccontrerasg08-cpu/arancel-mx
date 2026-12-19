@@ -80,6 +80,9 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 
 
 
+
+| Auditar el sitio y sus superficies públicas | [Auditoría de producto y frontend](platform/PRODUCT-AUDIT-2026-12-19.md) | Hallazgos A-01 a A-03, evidencia, severidad y pruebas de aceptación. |
+
 ## Plataforma nacional y estado de implementación
 
 - [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites legales y cola actual.
