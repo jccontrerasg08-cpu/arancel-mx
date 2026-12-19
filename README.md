@@ -152,3 +152,12 @@ El código se distribuye bajo [Apache-2.0](LICENSE). Para colaborar consulta [CO
 ## Evolución hacia la plataforma nacional
 
 El producto operativo actual sigue centrado en LIGIE/NICO. La plataforma nacional de legislación y comercio exterior es el objetivo de evolución, no una afirmación de cobertura ya alcanzada. Consulta el [estado operativo, PRs, límites legales y protocolo de continuidad](docs/platform/CURRENT-STATUS.md) y el [diseño de la plataforma](docs/platform/README.md). La publicación jurídica automática permanece bloqueada hasta completar certificación independiente y gates fail-closed.
+
+
+## Plataforma nacional: objetivo y estado
+
+El producto operativo de este repositorio sigue siendo una capa técnica de datos centrada en LIGIE/NICO. La evolución hacia una plataforma nacional de legislación y comercio exterior mexicano es un objetivo arquitectónico por fases, no una afirmación de que ya se haya integrado o cubierto todo el marco jurídico, las RRNA, los tratados, los programas, los trámites o las estadísticas.
+
+La publicación de releases actuales cuenta con controles técnicos de captura, validación, hashes, procedencia y atestación. Eso no equivale a una certificación jurídica independiente y exhaustiva de cada instrumento. La automatización de publicación jurídica nacional permanece bloqueada hasta cumplir los gates de inventario por instrumento, revisión independiente, replay, reconciliación y certificación descritos en el [estado de implementación](docs/platform/CURRENT-STATUS.md).
+
+Consulta también la [auditoría de los 83 archivos Markdown](docs/platform/MARKDOWN-AUDIT.md) y el [diseño de plataforma nacional](docs/platform/README.md).
