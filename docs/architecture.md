@@ -156,7 +156,7 @@ Si un cambio rompe uno de estos puntos, el cambio está mal aunque las pruebas l
 |---|---|
 | Protección de `main`, inmutabilidad de releases, permisos de Actions | [Configuración de GitHub](operations/github-settings.md) |
 | GitHub Pages desde la rama `gh-pages` | Settings → Pages (se crea con la primera publicación) |
-| Variables de Neon y `CRON_SECRET` | Vercel; sin uso desde el retiro de `/v1`, se pueden borrar (ver [retiro](operations/v1-sunset.md)) |
+| Variables heredadas de la API dinámica `/v1` | La API fue retirada el 2026-11-20. El runtime actual no requiere Neon; verificar la configuración activa antes de retirar variables antiguas. |
 
 ## Relacionado
 
