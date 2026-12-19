@@ -141,3 +141,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - `www.anam.gob.mx/glosario-anam/` answers 403 from its CDN (Akamai "Access Denied") to this environment. No evasion was attempted; an official capture must be saved by a person from a browser in the JSON format documented in `scripts/audit_glossary.py`.
 - With SNICE reachable, `tests/test_ligie_html_pages.py` passed (19). `tests/package/test_sdist_rebuild.py` fails here only because the uv-created venv has no `pip`; CI installs pip.
 - Next: draft PR for `j/intelligent-gates-zzooj5` so CI runs on it; consider publishing the comparison against the last release whose content differs, since revision pairs can be identical.
+
+## 2026-12-19 23:30 UTC: draft PR #434, CSP Report-Only, bundle split, CodeQL fix
+
+- Draft PR #434 opened for `j/intelligent-gates-zzooj5` (not merged). Commits since the last entry: `b3f2367` adds a `Content-Security-Policy-Report-Only` header in `vercel.json` (hashes for the two inline scripts and the one inline handler; no `unsafe-inline` for scripts) and lazy-loads the trade-context charts (main chunk 534 kB -> 463 kB, gzip 173 kB -> 147 kB). `d4b2bcd` replaces a regex in the CSP hash test with `html.parser` after CodeQL reported "bad HTML filtering regexp" (high) on `tests/test_public_site.py`.
+- CI on `d4b2bcd`: test, api-runtime, browser-smoke, cross-browser, official-sources, CodeQL (python, actions, javascript-typescript) all success.
+- Local evidence: CSP enforced in Chromium over 21 routes gave 0 violations; the same run without the hashes gave 62 (negative control).
+- Vercel preview of `7f9148d` (viewed through a share link): new `/release-analytics` h1, verdict verified (27/27 checks), 8 distinct documentation cards, corrected glossary eyebrow, `/trust` shows "No certificada", no horizontal overflow, no page errors. Later previews are blocked by the Vercel free-tier build rate limit, so `b3f2367`/`d4b2bcd` have no preview yet.
+- The CSP stays Report-Only until a preview of `b3f2367` or later shows no violations from Vercel's own scripts.
+- Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
+- Next: preview check of the CSP once the rate limit resets; official ANAM glossary capture by a person; axe/contrast audit; Firefox/WebKit locally.
