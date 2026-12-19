@@ -63,3 +63,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #432 handoff snapshot corrected to the observed current head SHA. Its queue now tracks PR #433 and the first P1 slice.
 - No production/runtime/data/workflow changes, no source activation, no merge, no deployment or legal publication.
 - Next: inspect CI result; validate schema meta-structure and validator parity; map all registry references and publication gates; keep work on the existing PRs rather than opening more concurrent PRs.
+
+
+## 2026-12-19: hourly automation update rejected by plan
+
+- Looked up existing task “Operación de arancel-mx”: enabled, active, saved schedule `FREQ=HOURLY`; prompt still references obsolete PRs #362-365.
+- Attempted to replace only its prompt, without changing its schedule. The Automations service rejected the update with `automation_schedule_not_available`, constraint `frequency`, requested `hourly`, allowed `once,daily,weekly,monthly,yearly`.
+- Existing task was not changed. Do not treat the new AI handoff protocol as active in the hourly task. The account has a grandfathered/previously saved hourly task, but current plan rules prevent updating it or creating a new hourly task.
+- A daily schedule is supported, but was not substituted because the user requested hourly and no consent was given to reduce the cadence.
+- Latest observed PR #432 head after handoff updates: `2308457520aaa8635d53372009a1a68f886811c3`. Latest PR #433 head remains `ccd73e78e1341c122c4763add63016795f1bb92b`; CI run #50534954171 was queued/pending, Vercel pending.
+- No schedule, task prompt, code, runtime, workflow, data, secrets, permissions, deployment or production state was changed by the rejected operation.
