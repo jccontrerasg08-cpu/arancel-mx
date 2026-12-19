@@ -86,13 +86,13 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 
 ## 8. Protocolo obligatorio para la siguiente IA
 
-1. Leer `AGENTS.md`, este documento, `docs/platform/WORK-QUEUE.md`, `docs/platform/AI-HANDOFF.md` y el capítulo de arquitectura pertinente.
+1. Leer este documento, `docs/platform/README.md` y el capítulo de arquitectura pertinente. Si existe un `AGENTS.md` en la rama de trabajo, leerlo también. La cola y el handoff portable están en PR [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432): [WORK-QUEUE.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/codex/ai-handoff-operating-system/docs/platform/WORK-QUEUE.md) y [AI-HANDOFF.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/codex/ai-handoff-operating-system/docs/platform/AI-HANDOFF.md).
 2. Consultar estado actual de `main`, PRs, SHA, checks, reviews y workflows; esta tabla es histórica al corte.
 3. Elegir un solo ítem desbloqueado con criterios de aceptación observables.
 4. Inspeccionar archivos, llamadas, consumidores y tests antes de editar.
 5. Cambiar el mínimo necesario y mantener compatibilidad.
 6. Ejecutar pruebas focalizadas y las verificaciones relevantes; registrar comando, entorno, exit code y SHA.
-7. Revisar el diff completo y actualizar cola y handoff; la bitácora es append-only.
+7. Revisar el diff completo y actualizar la cola y el handoff en la rama de PR #432 cuando corresponda; su bitácora es append-only.
 8. Mantener draft y detenerse antes de cualquier operación de producción.
 
 **Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 en PR, no integrado; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.
