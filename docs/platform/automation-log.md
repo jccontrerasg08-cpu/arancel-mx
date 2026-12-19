@@ -95,3 +95,17 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #429 and #432/#433 had all observed checks green on their recorded SHAs; #429 remains shadow-only, #433 remains an isolated contract proposal.
 - No merge, runtime change, data change, release, deployment, source activation, secret/permission change or legal publication was performed.
 - Remaining: automated relative-link/heading checks, Markdown lint, inspect final CI, and refresh the audit after any new changes.
+
+
+## 2026-12-19: public frontend audit cross-check
+
+- Cross-checked the supplied read-only site audit against GitHub `main` source at `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- Confirmed A-01 in `frontend/src/pages.jsx`: `/release-analytics` and `/releases` both route to generic `MarketingPage`. Existing `ReleaseDiffPanel` validates a published verified diff and is currently mounted on `/data`, not the analytics route.
+- Confirmed A-02 in `frontend/src/pages.jsx`: all eight documentation cards display the same generic description. Inspected the eight target Markdown files to identify their distinct purposes.
+- Confirmed A-03 date in `frontend/src/content.js`: ANAM glossary consultation date is 2026-08-19. Counted 189 `term` entries in `frontend/src/glossary-data.js`; individual legal/documentary currency not verified.
+- Verified GitHub release `data-2026.12.19` exists, is immutable and exposes six assets in release metadata. Asset bytes and the 8,183/11,514 counts were not independently reconciled in this iteration.
+- Public SPA fetch returned only the app wrapper in the available web reader. No TinyFish session was started due the negative balance reported by the supplied audit; no charge or top-up made.
+- Added `docs/platform/PRODUCT-AUDIT-2026-12-19.md` and linked it from `docs/platform/CURRENT-STATUS.md` and `docs/README.md` on PR #431. Latest observed PR #431 head: `09c88c5e38a44432fe9d1d251f14c6c174c574df`; CI run #50536936803 had jobs in progress/queued when inspected. No green CI claim.
+- Added A-01/A-02/A-03 remediation and acceptance criteria to this queue.
+- No runtime code, dataset, legal content, release, deployment, secrets, permissions, infrastructure or production state changed. PRs remain drafts; no merge or publication.
+- Next: implement A-02 and A-01 in a bounded frontend change, then perform official-source comparison for A-03 with preserved snapshots and human semantic review.
