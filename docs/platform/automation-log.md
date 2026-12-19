@@ -51,3 +51,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Scheduling: hourly task prompt still not updated; no new coding loop claimed.
 - Safety: no merge, deploy, source activation, data publication or production changes.
 - Next: inspect CI for PR #433; add malformed nested-type tests and schema/validator parity; continue P0 producer/consumer inventory; then design compatibility adapter. Keep PR draft.
+
+
+## 2026-12-19: Source Registry v2 validator hardening and CI queued
+
+- PR #433 latest observed head: `ccd73e78e1341c122c4763add63016795f1bb92b`; PR remains open, draft and mergeable.
+- Added regression test for malformed nested values (enum-like fields supplied as arrays) to ensure validation returns diagnostics rather than raising TypeError.
+- Corrected stable-ID regex escaping in the validator after inspecting the committed source.
+- CI workflow run #50534954171 was created for this exact head; at the latest check it was pending with zero jobs reported yet. Combined status: Vercel pending. No green CI or local pytest result is claimed.
+- Initial P0 tree inventory: 20 files under source modules, 10 source-focused test files, 10 GitHub Actions workflows; external trade catalogue and map tests exist separately. Producer/consumer call-site inventory remains incomplete.
+- PR #432 handoff snapshot corrected to the observed current head SHA. Its queue now tracks PR #433 and the first P1 slice.
+- No production/runtime/data/workflow changes, no source activation, no merge, no deployment or legal publication.
+- Next: inspect CI result; validate schema meta-structure and validator parity; map all registry references and publication gates; keep work on the existing PRs rather than opening more concurrent PRs.
