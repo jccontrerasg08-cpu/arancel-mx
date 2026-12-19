@@ -71,8 +71,8 @@ def test_external_consumption_guide_documents_static_api_and_deprecated_v1() -> 
         "/readyz",
         "/documentation",
         "GitHub Pages",
-        "Deprecation",
-        "2027-01-31",
+        "deprecation",
+        "2026-11-20",
         "data-YYYY.MM.DD",
     )
     for token in required:
