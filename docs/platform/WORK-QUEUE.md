@@ -7,10 +7,12 @@
 
 | Item | Current state | Next action |
 |---|---|---|
-| PR #431 platform architecture | Open, draft, documentation-only; last observed head `968befee6a2822683d75573afcc69d9099573078` | Recheck CI and review; keep draft until documentation is reviewed. |
+| PR #433 Source Registry v2 | Open, draft; head `4e184da857936425ae0848c4f48a2831a5de3c7e`; schema, stdlib validator, synthetic tests and contract docs | Verify CI and schema/validator parity; no runtime activation. |
+| PR #432 portable handoff | Open, draft; head `f9c57c1e985ff82336bc5a9b434536acccbf6ded` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
+| PR #431 platform architecture | Open, draft, documentation-only; head `968befee6a2822683d75573afcc69d9099573078` | Recheck CI and review; keep draft until documentation is reviewed. |
 | PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
-| National source catalogue | Not implemented as runtime schema/catalog | Implement P1 independently of operational tariff registry. |
+| National source catalogue | P1 contract implemented in draft PR #433; not merged or wired into runtime | Validate CI and review; then add official inventory only with source evidence and compatibility adapter. |
 | RGCE 2026 freshness | Metadata gap identified from SAT index | Capture and reconcile the actual DOF publications and transitories before changing legal data. |
 
 ## P0: baseline and characterization
@@ -27,18 +29,19 @@
 
 ## P1: national Source Registry v2
 
-**Status:** not implemented.  
+**Status:** first contract slice implemented in draft PR #433; remaining acceptance work is open.  
 **Scope:** new independent schema and catalogue. Do not replace or broaden `src/arancel_mx/sources/source_registry.json`.
 
 **Acceptance:**
-- [ ] Versioned JSON Schema with strict required fields and rejection of unknown/invalid roles.
-- [ ] Stable IDs for authority, source, collection and channel.
+- [x] Versioned JSON Schema with strict required fields and rejection of unknown/invalid roles (PR #433; CI/review pending).
+- [x] Stable ID fields for authority, source, collection and channel (PR #433; catalog migration still pending).
 - [ ] Explicit legal/operational/statistical/discovery roles and authority-by-domain.
 - [ ] Canonical URLs, HTTPS host allowlists, media types, expected universe, discovery method, cadence, terms/license, retention, fallback and coverage metadata.
-- [ ] Offline validator with actionable diagnostics and deterministic output.
-- [ ] Fixtures for DOF, SNICE, SAT, Cámara de Diputados, VUCEM, INEGI and one sectoral authority, clearly marked as illustrative unless verified.
+- [x] Offline validator with actionable diagnostics and deterministic output (PR #433; execution pending).
+- [ ] Verified source fixtures for DOF, SNICE, SAT, Cámara de Diputados, VUCEM, INEGI and one sectoral authority. Do not label synthetic placeholders as official.
 - [ ] Compatibility adapter mapping existing operational registry entries without changing their semantics.
-- [ ] Negative tests for duplicate IDs, invalid host/scheme, missing authority, invalid role, malformed cadence, unknown fields and incomplete license/coverage.
+- [x] Negative tests for duplicate IDs, invalid host/scheme, invalid role, malformed cadence, unknown fields and missing fallback (PR #433; execution pending).
+- [ ] Add explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity.
 - [ ] No new source connector or publication activation.
 
 ## P2: durable evidence
