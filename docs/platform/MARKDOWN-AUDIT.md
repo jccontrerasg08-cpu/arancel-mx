@@ -17,7 +17,7 @@ Se recorrió el árbol completo de GitHub y se inspeccionó el contenido Markdow
 | `.github/pull_request_template.md` | 1 |
 | **Total** | **83** |
 
-La revisión buscó coherencia entre producto actual y objetivo nacional, afirmaciones de cobertura, autoridad de fuentes, estado de propuestas, flujo real de Actions, permisos, publicación `built/no_change`, Pages, certificación jurídica, enlaces internos visibles, fechas y documentos históricos.
+La revisión buscó coherencia entre producto actual y objetivo nacional, afirmaciones de cobertura, autoridad de fuentes, estado de propuestas, flujo real de Actions, permisos, publicación `built/no_change`, Pages, certificación jurídica, enlaces internos visibles, fechas y documentos históricos. Se hizo una segunda pasada de coherencia sobre las guías de consumo, compatibilidad, quickstart, retiro de `/v1`, ADRs y roadmap.
 
 Este documento registra el resultado de la revisión documental. No sustituye una auditoría automatizada de cada enlace externo, una revisión jurídica ni la ejecución de pruebas de software.
 
@@ -67,7 +67,14 @@ La documentación de arquitectura atribuía a `publish` permisos y pasos que per
 | `README.md` | Explica producto actual LIGIE/NICO frente al objetivo nacional y el límite de certificación. |
 | `README.en.md` | Equivalente en inglés. |
 | `docs/README.md` | Reparación de tabla, eliminación de duplicados y navegación al estado/auditoría/plataforma. |
-| `docs/architecture.md` | Jobs reales, permisos, Pages y límite de certificación jurídica. |
+| `docs/architecture.md` | Jobs reales, permisos, Pages, límite de certificación jurídica y excepción Vercel `/api/trade_balance`. |
+| `docs/external-consumption.md` | Retiro real de `/v1` en Vercel y distinción con FastAPI local y `/api/trade_balance`. |
+| `docs/compatibility.md` | Retiro de `/v1` alojado en Vercel completado; API FastAPI local preservada. |
+| `docs/consumer-quickstart.md` | Instrucciones de migración actualizadas al retiro ya completado. |
+| `docs/operations/v1-sunset.md` | Checklist externo marcado como no verificado; se advierte sobre borrado irreversible de Neon. |
+| `docs/decisions/0001-vigilancia-dof-sidof.md` y `0002-arquitectura-github-primero.md` | Contexto histórico preservado con notas de vigencia y excepciones actuales. |
+| `docs/depth-program.md` | Línea histórica de arquitectura actualizada sin borrar su fecha original. |
+| `docs/platform/README.md` | Excepción acotada de INEGI BIE en Vercel documentada.
 | `docs/release-process.md` | Jobs reales, `no_change`, Pages y alcance técnico de `certify_bundle()`. |
 | `docs/sources.md` | Alcance del registro LIGIE/NICO y límites de reconciliación. |
 | `docs/source-history.md` | Distingue historial de releases de certificación jurídica independiente. |
