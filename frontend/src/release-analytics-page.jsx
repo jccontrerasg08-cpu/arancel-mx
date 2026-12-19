@@ -61,6 +61,7 @@ export default function ReleaseAnalyticsPage({ base = DATA_BASE }) {
         <dl className="home-stats">
           <div><dt>{t('Versión', 'Version')}</dt><dd>{meta.dataset_tag ? tag(meta.dataset_version) : <code>{meta.dataset_version}</code>}</dd></div>
           <div><dt>{t('Verificación', 'Verification')}</dt><dd>{meta.release_verified === true ? t('Verificada', 'Verified') : t('Sin verificar', 'Not verified')}</dd></div>
+          <div><dt>{t('Certificación jurídica', 'Legal certification')}</dt><dd>{meta.legal_certification?.status === 'certified' ? t('Certificada', 'Certified') : t('No certificada', 'Not certified')}</dd></div>
           <div><dt>{t('Validación estructural', 'Structural validation')}</dt><dd>{meta.structural_valid === true ? t('Válida', 'Valid') : t('No válida', 'Not valid')}</dd></div>
           <div><dt>{t('Esquema', 'Schema')}</dt><dd><code>{meta.schema_version ?? '—'}</code></dd></div>
           <div><dt>{t('Archivos en el manifiesto', 'Files in the manifest')}</dt><dd>{manifest?.files ? number(Object.keys(manifest.files).length) : t('Manifiesto no disponible', 'Manifest unavailable')}</dd></div>

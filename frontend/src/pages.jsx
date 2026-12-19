@@ -667,8 +667,10 @@ export function TrustPage() {
       <dl className="home-stats">
         <div><dt>{t('Fracciones', 'Tariff items')}</dt><dd>{countLabel(release, 'fraccion8')}</dd></div>
         <div><dt>NICO</dt><dd>{countLabel(release, 'nico10')}</dd></div>
+        <div><dt>{t('Certificación jurídica', 'Legal certification')}</dt><dd data-testid="legal-certification">{release?.legal_certification?.status === 'certified' ? t('Certificada', 'Certified') : t('No certificada', 'Not certified')}</dd></div>
         <div><dt>{t('Anexo 2.4.1', 'Annex 2.4.1')}</dt><dd>{release?.nom_status === 'available' ? t('Disponible', 'Available') : release?.nom_status === 'carried_forward' ? t('Anterior', 'Previous') : '—'}</dd></div>
       </dl>
+      <p>{t('“Verificado” significa integridad técnica (manifiesto, SHA-256 y estructura), no una certificación jurídica: ninguna release ha sido revisada jurídicamente como completa o vigente. La publicación con autoridad es el DOF.', '“Verified” means technical integrity (manifest, SHA-256 and structure), not a legal certification: no release has been legally reviewed as complete or in force. The DOF is the authoritative publication.')}</p>
       <p>{t('La verificación corresponde al corte publicado. Consulta las corridas para conocer fallos o cambios en revisión.', 'Verification applies to the published release. Check the runs for failures and changes under review.')}</p>
       <p><External href={`${REPOSITORY}/actions/workflows/source-monitor.yml`}>{t('Monitor de fuentes', 'Source monitor')}</External> · <External href={`${REPOSITORY}/actions/workflows/official-data-pipeline.yml`}>{t('Publicaciones', 'Publication runs')}</External> · <External href={`${REPOSITORY}/issues?q=is%3Aopen+label%3Adof-candidate`}>{t('Revisión del DOF', 'DOF review')}</External></p>
     </section>

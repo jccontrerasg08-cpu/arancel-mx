@@ -93,3 +93,9 @@ test('the documentation hub describes each document and filters by topic', async
   await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
   await expect(cards).toHaveCount(8);
 });
+
+test('the trust page never presents a verified release as legally certified', async ({ page }) => {
+  await page.goto('/trust');
+  await expect(page.getByTestId('legal-certification')).toHaveText('No certificada');
+  await expect(page.getByText(/no una certificación jurídica/)).toBeVisible();
+});
