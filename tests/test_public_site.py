@@ -197,6 +197,38 @@ def test_vercel_applies_safe_defensive_headers_to_public_documents() -> None:
     assert values["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains; preload"
 
 
+def test_report_only_csp_allows_every_inline_script_and_handler_the_site_ships() -> None:
+    """Changing an inline script or handler without updating its hash in vercel.json must fail here, not in
+    browsers. The policy stays Report-Only until a preview deployment shows no violations from Vercel's own
+    scripts; then the header can be renamed to Content-Security-Policy."""
+
+    import base64
+    import hashlib
+    import re
+
+    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    document_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/(.*)")
+    policy = {header["key"]: header["value"] for header in document_headers}["Content-Security-Policy-Report-Only"]
+    directives = dict(part.strip().split(" ", 1) for part in policy.split(";") if part.strip())
+    script_src = directives["script-src"]
+
+    def allowed(code: str) -> bool:
+        digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
+        return f"'sha256-{digest}'" in script_src
+
+    pages = sorted(SITE.glob("*.html"))
+    assert pages
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        for code in re.findall(r"<script>(.*?)</script>", html, re.S):
+            assert allowed(code), f"inline script in {page.name} is not hashed in the CSP"
+        for code in re.findall(r' on[a-z]+="([^"]*)"', html):
+            assert "'unsafe-hashes'" in script_src and allowed(code), f"handler {code!r} in {page.name} is not hashed"
+    assert "'unsafe-inline'" not in script_src
+    assert directives["object-src"] == "'none'"
+    assert directives["frame-ancestors"] == "'none'"
+
+
 def test_maintained_architecture_docs_describe_the_local_public_surface() -> None:
     for relative_path in (
         "docs/project-overview.md",

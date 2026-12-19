@@ -17,14 +17,11 @@ import {
 import { MARKETING_COPY } from './marketing-copy.js';
 import { useLocale } from './locale.jsx';
 import { applyPageMeta, describeRecord, setRecordMeta } from './page-meta.js';
-import { StateExports } from './state-exports.jsx';
 import { fichaMarkdown, safeUrl } from './ficha-markdown.js';
 import { recordCitation } from './citation.js';
 import { highlightSegments } from './highlight.js';
 import { nomAnnexState } from './nom-state.js';
 import { NationalNotesSection } from './national-notes-section.jsx';
-import { TradeBalance } from './trade-balance.jsx';
-import { TradeStructure } from './trade-structure.jsx';
 import { asExampleFicha, exampleRecordFor, formatCode, searchExampleRecords, VERIFIED_EXAMPLES } from './verified-examples.js';
 import { displayRate, parentFraction, selectPrimarySearchResults } from './tariff.js';
 import { createStaticApi } from './static-api.js';
@@ -32,6 +29,10 @@ import { createStaticApi } from './static-api.js';
 const REPOSITORY = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 const RECORDS_KEY = 'arancel-mx-research-records';
 const ImmexAnnexSection = lazy(() => import('./immex-annex-section.jsx'));
+// INEGI statistics (and the 47 kB state map) are only used on /trade-context, so they load with that page.
+const TradeBalance = lazy(() => import('./trade-balance.jsx').then((module) => ({ default: module.TradeBalance })));
+const TradeStructure = lazy(() => import('./trade-structure.jsx').then((module) => ({ default: module.TradeStructure })));
+const StateExports = lazy(() => import('./state-exports.jsx').then((module) => ({ default: module.StateExports })));
 
 // Same-origin static data tree: GitHub Pages behind a Vercel rewrite in
 // production, the FastAPI app's /data/v1 route locally (decision 0002).
@@ -634,9 +635,11 @@ export function TradeContextPage() {
       <p>{t('Cada fuente tiene un papel distinto. Consulta el documento o servicio original y verifica su fecha y ámbito antes de aplicarlo.', 'Each source has a different role. Check the original document or service and verify its date and scope before applying it.')}</p>
       <div className="card-grid">{sources.map(([title, description, href]) => <article key={href}><h3>{title}</h3><p>{description}</p><External href={href}>{t('Consultar fuente oficial', 'Open official source')}</External></article>)}</div>
     </section>
-    <TradeBalance />
-    <TradeStructure />
-    <StateExports />
+    <Suspense fallback={<p className="status" role="status">{t('Cargando estadísticas de INEGI…', 'Loading INEGI statistics…')}</p>}>
+      <TradeBalance />
+      <TradeStructure />
+      <StateExports />
+    </Suspense>
     <aside className="example-note">
       <h2>{t('Qué muestran estas cifras', 'What these figures show')}</h2>
       <p>{t('La balanza de INEGI resume flujos agregados de mercancías. No identifica el arancel de una operación, no sustituye una consulta por fracción y no demuestra que una preferencia comercial aplique a un producto.', 'INEGI’s balance summarizes aggregate merchandise flows. It does not identify the tariff for a transaction, replace a tariff-fraction lookup, or establish that a trade preference applies to a product.')}</p>
