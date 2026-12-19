@@ -130,3 +130,7 @@ Cuando una fuente falla, el producto conserva la última release válida, muestr
 ## 8. Escalamiento de arquitectura
 
 Mover una colección a almacenamiento externo sólo cuando el historial, tamaño o límites de GitHub lo requieran. Mover consultas a un servicio dinámico sólo cuando el índice estático no alcance latencia/volumen aceptables. Mantener exportaciones reproducibles aunque se incorpore una base de datos.
+
+## Estado de implementación y límites de confianza
+
+Este capítulo describe el diseño y/o el área técnica correspondiente; no debe interpretarse como evidencia de que la cobertura nacional o la automatización jurídica estén completas. Para el estado verificable, los PRs y sus SHA, la separación entre el runtime LIGIE/NICO y el catálogo nacional propuesto, la cola de trabajo y los gates de publicación, consulta [CURRENT-STATUS.md](CURRENT-STATUS.md). Mantén la publicación jurídica deshabilitada hasta cumplir todos los criterios de certificación independiente. No activar fuentes, migrar el registro operativo ni promover datos a producción por inferencia.
