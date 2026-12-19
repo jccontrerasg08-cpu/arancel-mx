@@ -28,6 +28,7 @@ Repository metadata checked on 2026-12-19:
 - Main SHA observed: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
 - PR #431 is open, draft, mergeable, base `main`, head `codex/mexico-trade-law-platform-clean`, SHA `968befee6a2822683d75573afcc69d9099573078`. It adds 12 platform design documents (1,694 additions, no deletions); documentation only. Vercel was reported pending at that head. Do not claim CI passed.
 - PR #429 is open, draft, mergeable, base `main`, head `codex/legal-certification-integration-rebased`, SHA `66a515096e17e1702bd059051c52763ec79c2ef5`. It is shadow-only legal replay/reconciliation/extraction work; no legal publication or production dataset promotion.
+- PR #432 (this handoff package) is open, draft, base `main`, head `codex/ai-handoff-operating-system`, SHA `2f81ea866277bf6f79a6f8ee1a959b7134d1db0c` at creation. It adds only four documentation/instruction files. Vercel status was pending and no GitHub Actions pull-request run was returned at the first check.
 - These values are a dated snapshot, not permanent truth. Refresh before every action.
 
 ### Existing operational source registry
