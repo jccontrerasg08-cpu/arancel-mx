@@ -83,3 +83,13 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 - [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
 - [Brechas de implementación](platform/implementation-gap-analysis.md): diferencias entre diseño y capacidades demostradas.
 - [Contrato Source Registry v2](../docs/source-registry-v2-contract.md): propuesta aislada, todavía no conectada al runtime.
+
+
+## Plataforma nacional y estado de implementación
+
+- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia, límites legales y cola actual.
+- [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario de 83 archivos, hallazgos, documentos históricos y correcciones.
+- [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API y roadmap.
+- [Contrato Source Registry v2](../docs/source-registry-v2-contract.md): propuesta aislada en PR, no conectada al runtime.
+
+El producto operativo sigue centrado en LIGIE/NICO. La plataforma nacional es el objetivo de evolución, no una afirmación de cobertura ya implementada.
