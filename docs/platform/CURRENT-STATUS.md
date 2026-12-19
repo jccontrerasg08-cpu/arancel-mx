@@ -103,3 +103,8 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 Se inspeccionaron los 83 archivos Markdown presentes en `main` al SHA base indicado: 70 en `docs/`, 8 en la raíz, 4 skills bajo `.cursor/skills/` y la plantilla de PR. La revisión detectó y corrigió en esta rama errores de índice, duplicaciones, permisos mal descritos, el reparto real de jobs `publish/pages`, el significado de `no_change`, la frontera entre certificación técnica y jurídica, y la diferencia entre fuentes citadas e integraciones reales. El informe completo está en [MARKDOWN-AUDIT.md](MARKDOWN-AUDIT.md). Los RFCs, ADRs, inventarios y planes con fecha se conservaron como registros históricos; no se reescribieron como si fueran estado operativo.
 
 La corrección documental está en PR #431 y no está todavía en `main`. Al corte de esta actualización, el SHA `0cb96986d0bc40effdd59e40eb1a44ae5620c8f6` todavía no tenía todos los checks completados. Se añadió `tests/test_markdown_documentation.py` para comprobar enlaces relativos a archivos Markdown y filas de tabla con escapes literales; su ejecución CI sobre el SHA final está pendiente. La comprobación de anchors y enlaces externos aún requiere una pasada adicional.
+
+
+## Auditoría de producto y frontend
+
+La auditoría estática del 2026-12-19 registra los hallazgos A-01 (analítica de releases), A-02 (descripciones genéricas en documentación) y A-03 (fecha de revisión del glosario). Consultar [PRODUCT-AUDIT-2026-12-19.md](PRODUCT-AUDIT-2026-12-19.md). Los hallazgos no implican que las pruebas interactivas, el dataset completo ni la vigencia jurídica hayan sido validados. La remediación debe seguir el orden y los criterios de aceptación del informe.
