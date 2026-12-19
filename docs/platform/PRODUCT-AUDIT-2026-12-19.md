@@ -108,3 +108,10 @@ La apertura pública del dominio desde el lector disponible devolvió sólo la e
 6. Repetir auditoría de API, descargas, hashes, SEO, seguridad y rendimiento con herramientas apropiadas.
 
 Este informe es una línea base reproducible de hallazgos, no una certificación de la aplicación completa ni una autorización de publicación.
+
+
+## 6. CI finding from the documentation branch
+
+The CI run `50536936803` on the prior PR #431 head exposed one stale documentation contract assertion in `tests/api/test_public_api_docs_contract.py`: it expected the retired hosted API date `2027-01-31` and used a capitalized `Deprecation` token against lowercased text. The maintained guide correctly records retirement on `2026-11-20`.
+
+The test was corrected to assert lowercase `deprecation` and the completed retirement date `2026-11-20`. This is a test expectation correction, not a production API behavior change. The correction is committed at `1e68489f96440a7eea091fbbbdcdbea921795007`. A new CI run for that exact SHA had not yet appeared at the time of this update; the fix is therefore **not yet verified green**.
