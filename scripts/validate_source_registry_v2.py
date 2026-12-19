@@ -20,7 +20,7 @@ ENUMS = {
  "retention": {"content_addressed", "release_artifact", "metadata_only", "ephemeral"},
  "coverage": {"unknown", "discovery_only", "partially_captured", "captured", "extracted", "reconciled", "certified"},
 }
-ID_PATTERNS = {"source_id": r"src\\.[a-z0-9][a-z0-9.-]*", "authority_id": r"auth\\.[a-z0-9][a-z0-9.-]*", "collection_id": r"col\\.[a-z0-9][a-z0-9.-]*", "channel_id": r"chn\\.[a-z0-9][a-z0-9.-]*"}
+ID_PATTERNS = {"source_id": r"src\.[a-z0-9][a-z0-9.-]*", "authority_id": r"auth\.[a-z0-9][a-z0-9.-]*", "collection_id": r"col\.[a-z0-9][a-z0-9.-]*", "channel_id": r"chn\.[a-z0-9][a-z0-9.-]*"}
 
 def _iso(value: object, label: str, errors: list[str], date_time: bool = False) -> None:
     if not isinstance(value, str):
@@ -71,7 +71,7 @@ def validate_registry(payload: object) -> list[str]:
             ids.add(sid)
         if not isinstance(s.get("name"), str) or not s["name"].strip(): errors.append(f"{p}.name: empty")
         for field, enum in (("jurisdiction", ENUMS["jurisdiction"]), ("retention", ENUMS["retention"])):
-            if s.get(field) not in enum: errors.append(f"{p}.{field}: invalid value")
+            if not isinstance(s.get(field), str) or s.get(field) not in enum: errors.append(f"{p}.{field}: invalid value")
         roles = s.get("roles")
         if not isinstance(roles, list) or not roles or any(not isinstance(x, str) for x in roles) or len(roles) != len(set(roles)):
             errors.append(f"{p}.roles: expected non-empty unique string array")
@@ -91,7 +91,7 @@ def validate_registry(payload: object) -> list[str]:
         if not isinstance(d, dict) or set(d) != {"method", "entrypoints"}:
             errors.append(f"{p}.discovery: expected method and entrypoints")
         else:
-            if d.get("method") not in ENUMS["discovery"]: errors.append(f"{p}.discovery.method: invalid")
+            if not isinstance(d.get("method"), str) or d.get("method") not in ENUMS["discovery"]: errors.append(f"{p}.discovery.method: invalid")
             eps = d.get("entrypoints")
             if not isinstance(eps, list) or not eps: errors.append(f"{p}.discovery.entrypoints: expected non-empty array")
             else:
@@ -100,15 +100,15 @@ def validate_registry(payload: object) -> list[str]:
         if not isinstance(c, dict) or not {"mode"} <= set(c) or set(c) - {"mode", "max_age_days"}:
             errors.append(f"{p}.cadence: invalid object")
         else:
-            if c.get("mode") not in ENUMS["cadence"]: errors.append(f"{p}.cadence.mode: invalid")
+            if not isinstance(c.get("mode"), str) or c.get("mode") not in ENUMS["cadence"]: errors.append(f"{p}.cadence.mode: invalid")
             age = c.get("max_age_days")
             if age is not None and (not isinstance(age, int) or isinstance(age, bool) or age < 1): errors.append(f"{p}.cadence.max_age_days: expected positive integer")
         t = s.get("terms")
         if not isinstance(t, dict) or not {"status", "redistribution", "reviewed_at"} <= set(t) or set(t) - {"status", "url", "redistribution", "reviewed_at"}:
             errors.append(f"{p}.terms: invalid object")
         else:
-            if t.get("status") not in ENUMS["terms_status"]: errors.append(f"{p}.terms.status: invalid")
-            if t.get("redistribution") not in ENUMS["redistribution"]: errors.append(f"{p}.terms.redistribution: invalid")
+            if not isinstance(t.get("status"), str) or t.get("status") not in ENUMS["terms_status"]: errors.append(f"{p}.terms.status: invalid")
+            if not isinstance(t.get("redistribution"), str) or t.get("redistribution") not in ENUMS["redistribution"]: errors.append(f"{p}.terms.redistribution: invalid")
             if t.get("reviewed_at") is not None: _iso(t["reviewed_at"], f"{p}.terms.reviewed_at", errors)
             if "url" in t: _url(t["url"], set(), f"{p}.terms.url", errors)
         fb = s.get("fallback_source_ids")
@@ -121,7 +121,7 @@ def validate_registry(payload: object) -> list[str]:
             errors.append(f"{p}.coverage: invalid object")
         else:
             if not isinstance(cov.get("universe"), str) or not cov["universe"].strip(): errors.append(f"{p}.coverage.universe: empty")
-            if cov.get("status") not in ENUMS["coverage"]: errors.append(f"{p}.coverage.status: invalid")
+            if not isinstance(cov.get("status"), str) or cov.get("status") not in ENUMS["coverage"]: errors.append(f"{p}.coverage.status: invalid")
             if cov.get("last_verified_at") is not None: _iso(cov["last_verified_at"], f"{p}.coverage.last_verified_at", errors)
             if not isinstance(cov.get("limitations"), list) or any(not isinstance(x, str) for x in cov["limitations"]): errors.append(f"{p}.coverage.limitations: expected string array")
     for i, ref in fallback_refs:
