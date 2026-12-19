@@ -42,7 +42,7 @@ def test_markdown_tables_do_not_contain_literal_escaped_newline_rows() -> None:
     malformed: list[str] = []
     for source in _markdown_files():
         text = source.read_text(encoding="utf-8")
-        if re.search(r"\\\\n\\|", text):
+        if re.search(r"\\n\|", text):
             malformed.append(str(source.relative_to(ROOT)))
 
     assert not malformed, "Literal \\n before a Markdown table row: " + ", ".join(malformed)
