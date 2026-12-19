@@ -2,7 +2,7 @@
 
 Este documento describe la arquitectura operativa actual de `arancel-mx`, centrada en LIGIE/NICO. No describe una plataforma nacional ya completada: la expansión a legislación y comercio exterior mexicano está documentada como objetivo por fases en [la arquitectura nacional](platform/README.md) y [el estado de implementación](platform/CURRENT-STATUS.md). Primero se presenta el flujo actual y después cada módulo, script y workflow. La decisión que fija esta forma es la [decisión 0002](decisions/0002-arquitectura-github-primero.md).
 
-**Regla central:** GitHub guarda y sirve los datos, GitHub Actions hace todo el cómputo y Vercel sólo sirve el frontend estático. La GitHub Release verificada es la única fuente de verdad. Cualquier otra superficie es una proyección de esa release.
+**Regla central:** GitHub guarda las releases de datos y GitHub Actions ejecuta el pipeline. GitHub Pages sirve la API estática; Vercel sirve el frontend y una función independiente, acotada y de sólo lectura para las series agregadas de INEGI BIE (`/api/trade_balance`). Esa función no es la API arancelaria ni modifica releases. La GitHub Release verificada sigue siendo la fuente canónica de los datos LIGIE/NICO.
 
 ## 1. Vista general
 
