@@ -113,3 +113,12 @@ GitHub Actions schedules currently serve repository data/build/monitoring workfl
 - Akoma Ntoso OASIS: https://docs.oasis-open.org/legaldocml/akn-core/v1.0/os/part1-vocabulary/akn-core-v1.0-os-part1-vocabulary.html
 
 Reference links are discovery aids. Verify each legal instrument against the legally authoritative publication and its transitories before modeling or publishing an effect.
+
+
+## 9. Markdown audit and current documentation branch (2026-12-19)
+
+A complete inventory of 83 Markdown files on `main` at `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b` was inspected. The audit and corrections are being carried in draft PR [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431), branch `codex/mexico-trade-law-platform-clean`. See `docs/platform/MARKDOWN-AUDIT.md` and `docs/platform/CURRENT-STATUS.md` on that PR branch. The branch corrects the real `publish`/`pages` job split, `no_change` semantics, technical versus legal certification, source integration claims, duplicate GitHub permissions text, and the malformed documentation index. It also labels national platform coverage as a target, not current implementation.
+
+Latest observed PR #431 head at the time of this handoff: `a9fd2f89846c25dcdae138491a292560694c3ccf`. Its CI had just been queued (`test`, `official-sources`, `api-runtime`, `cross-browser`, `browser-smoke`, CodeQL); do not call it green until those checks complete. Refresh the live PR before acting. PR #432 remains draft and this handoff branch does not include PR #431's files unless separately merged or cherry-picked.
+
+PR #433 latest observed head `ccd73e78e1341c122c4763add63016795f1bb92b` had all observed CI checks completed successfully, but it remains a proposal and is not integrated into the runtime. PR #429 remains shadow-only and does not enable legal publication.
