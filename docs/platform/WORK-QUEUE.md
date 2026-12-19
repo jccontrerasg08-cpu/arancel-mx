@@ -7,9 +7,9 @@
 
 | Item | Current state | Next action |
 |---|---|---|
-| PR #433 Source Registry v2 | Open, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b`; schema, stdlib validator, synthetic tests and contract docs | Verify CI and schema/validator parity; no runtime activation. |
+| PR #433 Source Registry v2 | Open, draft; head `77ed4173`; CI green (2026-12-19 21:40 UTC). Tests run locally (9 passed). Schema/validator parity measured on 24 mutations: host-case gap fixed, three deliberate validator-stricter differences documented | Official fixtures and compatibility adapter; no runtime activation. |
 | PR #432 portable handoff | Open, draft; head `2308457520aaa8635d53372009a1a68f886811c3` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
-| PR #431 platform architecture | Open, draft, documentation-only; head `968befee6a2822683d75573afcc69d9099573078` | Recheck CI and review; keep draft until documentation is reviewed. |
+| PR #431 platform architecture | Open, draft, documentation-only; head `f69179ae`; CI green after five stale keyword contracts were aligned with the corrected guides | Human review; keep draft until documentation is reviewed. |
 | PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
 | National source catalogue | P1 contract implemented in draft PR #433; not merged or wired into runtime | Validate CI and review; then add official inventory only with source evidence and compatibility adapter. |
@@ -109,10 +109,13 @@ Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR st
 - [x] Confirm A-02: all eight documentation cards share one generic description in `DocumentationPage`.
 - [x] Confirm A-03: glossary heading declares ANAM consultation date 2026-08-19; count 189 source entries. Currency of individual definitions remains unverified.
 - [x] Record evidence, confidence, severity, acceptance tests and browser limitations in `docs/platform/PRODUCT-AUDIT-2026-12-19.md` on PR #431.
-- [ ] Implement A-02 descriptions and route-level regression tests in a focused frontend change.
-- [ ] Implement A-01 analytics from verified published diff reports only; add positive, empty, unavailable and malformed-data tests.
-- [ ] Compare all 189 glossary entries against an archived official ANAM snapshot; preserve per-entry provenance and human-review semantic differences.
-- [ ] Complete browser E2E, responsive, accessibility, console, offline and download checks when a browser runtime is available; do not spend or recharge TinyFish automatically.
+- [x] Implement A-02 descriptions and route-level regression tests (branch `j/intelligent-gates-zzooj5`, commit `78ffe42`; not merged; no PR yet, so no CI run).
+- [x] Implement A-01 analytics from verified published diff reports only, with positive, empty, unavailable, tampered (SHA-256), count-mismatch, missing-manifest and external-path tests (same branch, `78ffe42`).
+- [ ] Compare all 189 glossary entries against an archived official ANAM snapshot. Tooling done (`scripts/audit_glossary.py`, same branch): inventory shows 189 entries, 0 duplicates, 0 empty, no per-entry source, 15 definitions citing an instrument or date (e.g. PITEX, ECEX). Blocked: `www.anam.gob.mx` is not reachable from the agent environment, so no dated official capture exists yet.
+- [~] Browser checks: Chromium route sweep (21 routes x desktop/phone) run locally; it found and fixed horizontal overflow on `/documentation` and `/release-analytics` (`7f9148d`). Not run: axe/contrast audit, Firefox/WebKit locally, offline and download checks.
+- [ ] Two Ctrl+K palette E2E tests (`explorer.spec.mjs:777`, `:791`) and two in `nom-palette.spec.mjs` fail locally on `main` too with Chromium 1243 (pinned Playwright wants 1255); they pass in CI. Environmental until reproduced in CI.
+- [ ] No Content-Security-Policy header in `vercel.json`. Pages carry one inline script each and load fonts from fonts.googleapis.com/fonts.gstatic.com; stage a hashed CSP as Report-Only first and verify on a preview before enforcing.
+- [ ] Main JS bundle is 534 kB minified (173 kB gzip); split routes before adding more page code.
 
 Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1d251f14c6c174c574df`. CI run #50536936803 was queued at first lookup; jobs then appeared in progress/queued. Refresh exact SHA and jobs before declaring CI complete.
 
