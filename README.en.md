@@ -146,3 +146,12 @@ The code is distributed under [Apache-2.0](LICENSE). To contribute, see [CONTRIB
 ## Evolution toward the national platform
 
 The operational product remains focused on LIGIE/NICO. The nationwide Mexican legislation and foreign-trade platform is the evolution target, not a claim of completed national coverage. See the [dated implementation status, PRs, legal safety boundary and handoff protocol](docs/platform/CURRENT-STATUS.md) and the [platform design](docs/platform/README.md). Automated legal publication remains blocked until independent certification and universal fail-closed gates are demonstrated.
+
+
+## National platform: target and current status
+
+The operational product in this repository remains a technical data layer focused on LIGIE/NICO. Evolution into a nationwide Mexican legislation and foreign-trade platform is a phased architecture target, not a claim that the full legal framework, non-tariff measures, treaties, programs, procedures, or statistics have already been integrated or covered.
+
+Current data releases have technical controls for capture, validation, hashes, provenance, and attestations. Those controls are not equivalent to independent, exhaustive legal certification of every instrument. Nationwide automated legal publication remains blocked until instrument-level inventory, independent review, replay, reconciliation, and certification gates are demonstrated in the [implementation status](docs/platform/CURRENT-STATUS.md).
+
+See the [audit of all 83 Markdown files](docs/platform/MARKDOWN-AUDIT.md) and the [national platform design](docs/platform/README.md).
