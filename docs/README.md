@@ -75,3 +75,11 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 > `arancel-mx` es una herramienta técnica de datos. No clasifica mercancías ni constituye asesoría legal. Para decisiones regulatorias o aduaneras deben consultarse las publicaciones oficiales aplicables y, cuando corresponda, profesionales especializados.
 
 **[Hub](https://arancel-mx.vercel.app/)** · **[Documentación](https://arancel-mx.vercel.app/documentation)** · **[Español](../README.md)** · **[English](../README.en.md)** · **[Última release](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)**
+
+
+## Plataforma nacional y estado de implementación
+
+- [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites, bloqueos y protocolo para futuras IAs.
+- [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
+- [Brechas de implementación](platform/implementation-gap-analysis.md): diferencias entre diseño y capacidades demostradas.
+- [Contrato Source Registry v2](../docs/source-registry-v2-contract.md): propuesta aislada, todavía no conectada al runtime.
