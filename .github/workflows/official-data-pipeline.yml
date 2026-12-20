@@ -534,7 +534,7 @@ jobs:
 
       - name: Upsert public API delivery failure alert
         if: >-
-          !cancelled() && steps.install-alert-runtime.outcome == 'success' &&
+          steps.install-alert-runtime.outcome == 'success' &&
           github.ref == 'refs/heads/main' &&
           (github.event_name == 'schedule' || inputs.publish == true) &&
           (needs.pages.result == 'failure' || needs.pages.result == 'cancelled')

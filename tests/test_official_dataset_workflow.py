@@ -167,6 +167,8 @@ def test_static_delivery_failures_alert_and_prevent_recovery():
     assert "needs: [build-and-verify, publish, pages]" in notify
     assert "needs.pages.result == 'failure'" in delivery
     assert "needs.pages.result == 'cancelled'" in delivery
+    # A cancelled workflow makes cancelled() true; the alert must still run then.
+    assert "cancelled()" not in delivery.split("env:", 1)[0].replace("'cancelled'", "")
     assert "--stage=pages" in delivery
     assert "python -m scripts.data_alert failure" in delivery
     for step in (delivery, recovery):
