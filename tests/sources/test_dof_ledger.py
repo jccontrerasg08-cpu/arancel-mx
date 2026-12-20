@@ -118,6 +118,31 @@ def test_append_does_not_rewrite_existing_event_bytes(tmp_path: Path) -> None:
 
     assert path.read_bytes().splitlines(keepends=True)[0] == first_line
 
+def test_failed_atomic_replace_preserves_previous_ledger_and_allows_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "sidof.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    original = path.read_bytes()
+
+    def fail_replace(source: str, destination: Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr("arancel_mx.sources.dof_ledger.os.replace", fail_replace)
+    with pytest.raises(OSError, match="simulated replace failure"):
+        ledger.append(day=date(2026, 12, 2), status="complete")
+
+    assert path.read_bytes() == original
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 1)
+    assert not list(tmp_path.glob(".sidof.jsonl.*.tmp"))
+
+    monkeypatch.undo()
+    ledger.append(day=date(2026, 12, 2), status="complete")
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 2)
+    assert len(ledger.read()) == 2
+
+
 @pytest.mark.parametrize(
     "note",
     [
