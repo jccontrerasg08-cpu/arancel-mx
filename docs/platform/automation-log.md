@@ -159,3 +159,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Preview of `51aaa9b` serves the enforced header: 21 routes render (expected h1, React root mounted, `/release-analytics` verdict verified) with 0 CSP blocks.
 - The CodeQL review thread on `tests/test_public_site.py` is resolved (outdated after `d4b2bcd`).
 - Safety: nothing merged or deployed to production; the policy reaches production only through a merge of #434.
+
+## 2026-12-20 02:00 UTC: accessibility audit and fixes on PR #434
+
+- axe-core 4.14.1 (installed in a scratch directory, not in the repo) on 20 routes, light and dark theme (`data-theme`, which the first pass had missed), reduced motion and settled pages. Transient findings from fade-in animations were separated from real ones by re-running with `reducedMotion: 'reduce'`.
+- Real findings, fixed in `0f4c17a`: brand green `#00855a` and muted `#61707c` below 4.5:1 on their tints (now `#006f4a`, `#5a6874`); dark-theme primary button white on `#67c6df` (1.95:1, now dark text); dark home badges (`#2a8f6c`, `#b8681a` darkened); trade-structure soft/mute labels in dark; quick-search button name did not contain its visible text (name now from content plus a visually hidden verb; label visually hidden, not removed, on small screens; `aria-keyshortcuts`).
+- `tests/test_frontend_contrast.py` pins the pairs; negative control with the old colours fails.
+- `c80c8e5` moves an S310 `noqa` in `api/trade_balance.py` to the flagged line (fixed https INEGI host, token escaped; path outside CI's ruff scope).
+- CI on `c80c8e5`: all checks success. Preview of `c80c8e5`: axe 0 violations on 21 routes (including the real 404) in both themes; the enforced CSP blocked the injected axe script until `bypassCSP` was used, confirming enforcement.
+- Also checked: 83 Markdown files have no broken relative links or anchors; outside ADRs no document presents hosted `/v1` or Neon as active; every public HTML page has a unique title, description, canonical and OG tags.
+- Playwright Chromium locally: 123 passed, same 4 Ctrl+K failures as on `main` in this environment (pass in CI).
+- Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
