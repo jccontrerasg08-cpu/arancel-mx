@@ -1,8 +1,8 @@
 """The OpenAPI document of ``/data/v1`` describes exactly what ``build_static_api`` writes.
 
-A small validator covers the JSON Schema subset the document uses. It is strict on objects: a key a
-file carries but the schema does not document fails, so the contract cannot silently fall behind the
-export.
+A small validator covers the JSON Schema subset the document uses, with standard semantics: an object
+without ``additionalProperties`` is open. The document closes every object it describes, so a key a
+file carries but the schema does not document fails and the contract cannot fall behind the export.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from arancel_mx.consumer.dataset import Dataset
+from arancel_mx.consumer.release_diff import release_diff_report
 from arancel_mx.diff_pages import release_diff_files
 from arancel_mx.static_api import build_static_api, verify_static_api
 from arancel_mx.static_openapi import OPENAPI_FILE, build_static_openapi
@@ -64,7 +65,7 @@ def validate(value: Any, schema: dict[str, Any], document: dict[str, Any], where
                 problems += validate(item, properties[key], document, f"{where}.{key}")
             elif isinstance(extra, dict):
                 problems += validate(item, extra, document, f"{where}.{key}")
-            elif properties and extra is not True:
+            elif extra is False:
                 problems.append(f"{where}: undocumented key {key}")
     if isinstance(value, list):
         if "minItems" in schema and len(value) < schema["minItems"]:
@@ -174,6 +175,47 @@ def test_the_schemas_reject_what_the_contract_forbids() -> None:
     assert validate({**good, "legal_certification": {"status": "certified", "note": "x"}}, meta, document)
     assert validate({**good, "read_only": False}, meta, document)
     assert validate({**good, "surprise": 1}, meta, document) == ["$: undocumented key surprise"]
+    assert validate({**good, "surprise": 1}, {**meta, "additionalProperties": True}, document) == []
     without = dict(good)
     del without["release_verified"]
     assert validate(without, meta, document) == ["$: missing release_verified"]
+
+
+def _object_schemas(schema: Any, where: str = "$"):
+    if isinstance(schema, dict):
+        if "properties" in schema:
+            yield where, schema
+        for key, item in schema.items():
+            yield from _object_schemas(item, f"{where}.{key}")
+    elif isinstance(schema, list):
+        for index, item in enumerate(schema):
+            yield from _object_schemas(item, f"{where}[{index}]")
+
+
+def test_every_described_object_is_closed() -> None:
+    schemas = build_static_openapi()["components"]["schemas"]
+    open_objects = [where for where, schema in _object_schemas(schemas) if schema.get("additionalProperties") is not False]
+    assert open_objects == []
+
+
+def test_the_diff_report_schema_describes_real_changes() -> None:
+    document = build_static_openapi()
+    schema = document["components"]["schemas"]["DiffReport"]
+    row = {"level": "fraccion8", "description": "Caballos", "igi_text": "10", "ige_text": "Ex.", "unit_code": "1", "parent": "010121"}
+    report = release_diff_report(
+        {"01012101": row, "01012199": row},
+        {"01012101": {**row, "igi_text": "15"}, "01012102": row},
+        from_info={"dataset_version": "2026.08.10", "release_verified": True, "github_digest_state": "verified"},
+        to_info={"dataset_version": "2026.08.11", "release_verified": True, "github_digest_state": "verified"},
+        auxiliary_from={"nom": {("01012101", "1", "NOM-001"): "Todo"}, "national_notes": "view not present"},
+        auxiliary_to={"nom": {("01012101", "1", "NOM-001"): "Parcial"}, "national_notes": {}},
+    )
+    report = json.loads(json.dumps(report))
+    assert {change["event"] for change in report["changes"]} == {"igi_changed", "row_added", "row_removed"}
+    assert validate(report, schema, document) == []
+    broken = json.loads(json.dumps(report))
+    broken["changes"][0]["event"] = "decree_applied"
+    assert validate(broken, schema, document)
+    broken = json.loads(json.dumps(report))
+    broken["auxiliary"]["nom"]["changes"][0]["surprise"] = 1
+    assert validate(broken, schema, document)

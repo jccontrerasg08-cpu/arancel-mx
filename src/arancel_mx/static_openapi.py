@@ -231,25 +231,181 @@ def _hand_written_schemas(models: dict[str, Any]) -> dict[str, Any]:
             },
             "required": ["annex", "sources", "requirements"],
         },
+        **_diff_schemas(),
+    }
+
+
+def _diff_schemas() -> dict[str, Any]:
+    """Schemas of the `diffs/` files, built from the constants that produce them."""
+
+    from arancel_mx.consumer.release_diff import (
+        _AUXILIARY_COLUMNS,
+        _AUXILIARY_EVENTS,
+        DIFF_POLICY_VERSION,
+        EVENTS,
+        LEVELS,
+    )
+    from arancel_mx.diff_pages import DIFF_INDEX_POLICY
+
+    value = {"type": ["string", "null"]}
+    statuses = ["verified_snapshots", "unverified_local_files"]
+
+    def counts(events: tuple[str, ...]) -> dict[str, Any]:
+        return {"type": "object", "properties": {event: {"type": "integer"} for event in events}, "required": list(events)}
+
+    def auxiliary(table: str, name: str) -> dict[str, Any]:
+        identity, _ = _AUXILIARY_COLUMNS[table]
+        events = _AUXILIARY_EVENTS[table]
+        change = {
+            "type": "object",
+            "properties": {
+                **{column: {"type": "string"} for column in identity},
+                "event": {"type": "string", "enum": list(events)},
+                "old_value": value,
+                "new_value": value,
+            },
+            "required": [*identity, "event", "old_value", "new_value"],
+        }
+        return {
+            "description": f"{name}: compared, or the reason it could not be (an older release without the view).",
+            "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {"const": "compared"},
+                        "rows_from": {"type": "integer"},
+                        "rows_to": {"type": "integer"},
+                        "by_event": counts(events),
+                        "changes": {"type": "array", "items": change},
+                    },
+                    "required": ["status", "rows_from", "rows_to", "by_event", "changes"],
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {"const": "not_compared"},
+                        "reason": {"type": "string"},
+                        "changes": {"type": "array", "maxItems": 0},
+                    },
+                    "required": ["status", "reason", "changes"],
+                },
+            ],
+        }
+
+    tables = {"nom": "NOM requirements of Annex 2.4.1", "national_notes": "National Notes"}
+    side = {
+        "type": "object",
+        "properties": {
+            "dataset_version": value,
+            "release_verified": {"type": "boolean"},
+            "github_digest_state": value,
+        },
+        "required": ["dataset_version", "release_verified", "github_digest_state"],
+    }
+    index_entry = {
+        "type": "object",
+        "properties": {
+            "from": {"type": "string"},
+            "to": {"type": "string"},
+            "path": {"type": "string", "pattern": r"^diffs/.+--.+\.json$"},
+            "comparison_status": {"type": "string", "enum": statuses},
+            "changes": {"type": "integer"},
+            "by_event": counts(EVENTS),
+            "auxiliary": {
+                "type": "object",
+                "properties": {
+                    table: {
+                        "type": "object",
+                        "properties": {
+                            "status": {"type": "string", "enum": ["compared", "not_compared"]},
+                            "changes": {"type": "integer"},
+                        },
+                        "required": ["status", "changes"],
+                    }
+                    for table in tables
+                },
+                "required": list(tables),
+            },
+        },
+        "required": ["from", "to", "path", "comparison_status", "changes", "by_event", "auxiliary"],
+    }
+    return {
         "DiffIndex": {
             "type": "object",
-            "description": "Contract `release-diff-pages-v1`: the published comparison of this release with the previous one.",
+            "description": f"Contract `{DIFF_INDEX_POLICY}`: the published comparison of this release with the previous "
+            "one. Without a previous release, `diffs` is empty and `reason` says why.",
             "properties": {
-                "policy_version": {"const": "release-diff-pages-v1"},
+                "policy_version": {"const": DIFF_INDEX_POLICY},
                 "to": {"type": "string"},
-                "latest": {"type": ["string", "null"]},
-                "diffs": {"type": "array", "items": {"type": "object"}},
+                "latest": value,
+                "diffs": {"type": "array", "items": index_entry},
                 "reason": {"type": "string"},
                 "note": {"type": "string"},
             },
             "required": ["policy_version", "to", "latest", "diffs"],
         },
+        "DiffSide": side,
+        "DiffChange": {
+            "type": "object",
+            "description": "One literal difference of one record. Not a legal event.",
+            "properties": {
+                "code": {"type": "string"},
+                "level": {"type": "string", "enum": list(LEVELS)},
+                "event": {"type": "string", "enum": list(EVENTS)},
+                "old_value": value,
+                "new_value": value,
+            },
+            "required": ["code", "level", "event", "old_value", "new_value"],
+        },
         "DiffReport": {
             "type": "object",
-            "description": "Contract `release-diff-v1`: record-level changes between two verified releases. "
+            "description": f"Contract `{DIFF_POLICY_VERSION}`: record-level changes between two verified releases. "
             "Its SHA-256 is listed in `manifest.json`.",
+            "properties": {
+                "policy_version": {"const": DIFF_POLICY_VERSION},
+                "from": _ref("DiffSide"),
+                "to": _ref("DiffSide"),
+                "comparison_status": {"type": "string", "enum": statuses},
+                "levels": {"type": "array", "items": {"type": "string", "enum": list(LEVELS)}},
+                "counts": {
+                    "type": "object",
+                    "properties": {
+                        "rows_from": {"type": "integer"},
+                        "rows_to": {"type": "integer"},
+                        "changes": {"type": "integer"},
+                        "by_event": counts(EVENTS),
+                        "by_level": counts(LEVELS),
+                    },
+                    "required": ["rows_from", "rows_to", "changes", "by_event", "by_level"],
+                },
+                "note": {"type": "string"},
+                "changes": {"type": "array", "items": _ref("DiffChange")},
+                "auxiliary": {
+                    "type": "object",
+                    "properties": {table: auxiliary(table, name) for table, name in tables.items()},
+                    "required": list(tables),
+                },
+            },
+            "required": ["policy_version", "from", "to", "comparison_status", "levels", "counts", "note", "changes", "auxiliary"],
         },
     }
+
+
+def _closed(schema: Any) -> Any:
+    """Mark every object schema with declared properties as closed.
+
+    The document ships inside the release tree it describes, so each file carries exactly the keys listed. JSON
+    Schema treats an omitted `additionalProperties` as open; closing it lets consumers reject undocumented keys.
+    """
+
+    if isinstance(schema, dict):
+        closed = {key: _closed(item) for key, item in schema.items()}
+        if "properties" in closed and "additionalProperties" not in closed:
+            closed["additionalProperties"] = False
+        return closed
+    if isinstance(schema, list):
+        return [_closed(item) for item in schema]
+    return schema
 
 
 def _get(summary: str, schema: dict[str, Any], *, parameters: list[dict[str, Any]] | None = None, description: str = "") -> dict[str, Any]:
@@ -303,5 +459,5 @@ def build_static_openapi() -> dict[str, Any]:
             "/diffs/index.json": _get("Published release comparison", _ref("DiffIndex")),
             "/diffs/{pair}.json": _get("Release comparison report", _ref("DiffReport"), parameters=[_DIFF_PAIR]),
         },
-        "components": {"schemas": {**models, **_hand_written_schemas(models)}},
+        "components": {"schemas": _closed({**models, **_hand_written_schemas(models)})},
     }
