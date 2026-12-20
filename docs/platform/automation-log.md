@@ -170,3 +170,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Also checked: 83 Markdown files have no broken relative links or anchors; outside ADRs no document presents hosted `/v1` or Neon as active; every public HTML page has a unique title, description, canonical and OG tags.
 - Playwright Chromium locally: 123 passed, same 4 Ctrl+K failures as on `main` in this environment (pass in CI).
 - Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 04:20 UTC: PR #434 merged; production verified
+
+- The owner asked to merge. PR #434 was marked ready and squash-merged as `f61c148` (repository rules: squash only, `test` required, branch up to date; head `c80c8e5` had all checks green and main was still `a8904e8`).
+- Vercel deployed main. Production check in Chromium: header `Content-Security-Policy` (enforced), 21 routes with expected h1 and 0 CSP violations, `/release-analytics` verdict verified.
+- `legal_certification` in `/data/v1/meta.json` appears only after the next static API build on gh-pages; the frontend shows "No certificada" while the field is absent.
+- Next: update and merge #432, #433, #431 and #429 one at a time after verification; #429 needs a fail-closed review of its legal shadow boundary.

@@ -1,14 +1,15 @@
 # Active work queue
 
-**Updated:** 2026-12-19 UTC  
+**Updated:** 2026-12-20 UTC  
 **Rule:** one active integration slice at a time. Refresh repository state and this queue before each run. Do not treat planned work as implemented.
 
 ## Current blockers and PRs
 
 | Item | Current state | Next action |
 |---|---|---|
+| PR #434 frontend audit fixes | **Merged** 2026-12-20 as `f61c148` (squash) at the owner's explicit request; CI green; production verified (enforced CSP, 0 violations on 21 routes, `/release-analytics` verdict verified) | None; follow-ups below. |
 | PR #433 Source Registry v2 | Open, draft; head `77ed4173`; CI green (2026-12-19 21:40 UTC). Tests run locally (9 passed). Schema/validator parity measured on 24 mutations: host-case gap fixed, three deliberate validator-stricter differences documented | Official fixtures and compatibility adapter; no runtime activation. |
-| PR #432 portable handoff | Open, draft; head `2308457520aaa8635d53372009a1a68f886811c3` | Recheck CI/review; keep docs as portable instructions, not merged baseline. |
+| PR #432 portable handoff | Open; updated with main after #434 | Merge after CI (owner asked on 2026-12-20 to merge the mission PRs once verified). |
 | PR #431 platform architecture | Open, draft, documentation-only; head `f69179ae`; CI green after five stale keyword contracts were aligned with the corrected guides | Human review; keep draft until documentation is reviewed. |
 | PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
@@ -87,7 +88,7 @@
 - [ ] Inspect complete diff and compatibility/security impact.
 - [ ] Record exact commands, exit codes and CI links.
 - [ ] Update handoff and append log.
-- [ ] Draft PR only; no merge/deploy/publication.
+- [ ] Draft PR only; no merge/deploy/publication unless the owner explicitly asks for that merge.
 
 
 ## Documentation audit completed (2026-12-19)
@@ -96,7 +97,7 @@
 - [x] Review claims about product scope, source authority, workflow jobs, `no_change`, Pages, technical attestation and legal certification.
 - [x] Correct the primary documentation on draft PR [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431).
 - [ ] Wait for PR #431 CI to complete on its latest SHA.
-- [ ] Run automated relative-link/heading validation and Markdown lint; the content audit did not claim these tools were run.
+- [x] Run automated relative-link/anchor validation: 83 files, 0 broken links or anchors (2026-12-20, scratch script; Markdown lint not run).
 - [ ] Keep dated ADRs, RFCs, inventories and plans historical; do not rewrite them as current runtime facts.
 
 Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR state and SHA before continuing.
@@ -109,13 +110,13 @@ Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR st
 - [x] Confirm A-02: all eight documentation cards share one generic description in `DocumentationPage`.
 - [x] Confirm A-03: glossary heading declares ANAM consultation date 2026-08-19; count 189 source entries. Currency of individual definitions remains unverified.
 - [x] Record evidence, confidence, severity, acceptance tests and browser limitations in `docs/platform/PRODUCT-AUDIT-2026-12-19.md` on PR #431.
-- [x] Implement A-02 descriptions and route-level regression tests (branch `j/intelligent-gates-zzooj5`, commit `78ffe42`; not merged; no PR yet, so no CI run).
-- [x] Implement A-01 analytics from verified published diff reports only, with positive, empty, unavailable, tampered (SHA-256), count-mismatch, missing-manifest and external-path tests (same branch, `78ffe42`).
+- [x] Implement A-02 descriptions and route-level regression tests (merged in #434, `f61c148`).
+- [x] Implement A-01 analytics from verified published diff reports only, with positive, empty, unavailable, tampered (SHA-256), count-mismatch, missing-manifest and external-path tests (merged in #434).
 - [ ] Compare all 189 glossary entries against an archived official ANAM snapshot. Tooling done (`scripts/audit_glossary.py`, same branch): inventory shows 189 entries, 0 duplicates, 0 empty, no per-entry source, 15 definitions citing an instrument or date (e.g. PITEX, ECEX). Blocked: `www.anam.gob.mx` is not reachable from the agent environment, so no dated official capture exists yet.
-- [~] Browser checks: Chromium route sweep (21 routes x desktop/phone) run locally; it found and fixed horizontal overflow on `/documentation` and `/release-analytics` (`7f9148d`). Not run: axe/contrast audit, Firefox/WebKit locally, offline and download checks.
+- [x] Browser checks: Chromium route sweep (21 routes x desktop/phone) fixed overflow; axe-core 4.14.1 on 21 routes x light/dark found and fixed WCAG AA contrast and a label-in-name issue (0 violations on preview and production); Firefox/WebKit covered by CI `cross-browser`. Not run: offline and download checks.
 - [ ] Two Ctrl+K palette E2E tests (`explorer.spec.mjs:777`, `:791`) and two in `nom-palette.spec.mjs` fail locally on `main` too with Chromium 1243 (pinned Playwright wants 1255); they pass in CI. Environmental until reproduced in CI.
-- [ ] No Content-Security-Policy header in `vercel.json`. Pages carry one inline script each and load fonts from fonts.googleapis.com/fonts.gstatic.com; stage a hashed CSP as Report-Only first and verify on a preview before enforcing.
-- [ ] Main JS bundle is 534 kB minified (173 kB gzip); split routes before adding more page code.
+- [x] Content-Security-Policy: staged Report-Only, verified on a preview (0 violations, control reported), then enforced; live in production since `f61c148`.
+- [x] Main JS bundle reduced from 534 kB to 463 kB (173 to 147 kB gzip) by lazy-loading trade-context charts.
 
 Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1d251f14c6c174c574df`. CI run #50536936803 was queued at first lookup; jobs then appeared in progress/queued. Refresh exact SHA and jobs before declaring CI complete.
 
