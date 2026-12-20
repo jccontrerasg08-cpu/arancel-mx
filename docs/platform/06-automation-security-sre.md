@@ -102,6 +102,7 @@ Alertas:
 - Gate omitido o fallo de certificado.
 - Diferencia entre digest publicado y servido.
 - Crecimiento de tiempo/coste por encima de umbral.
+- Tarea programada fallida o sin corridas recientes: lo cubre el [vigilante de la automatización](../operations/public-service-observability.md#vigilante-de-la-automatización) (un issue `automation-alert` por tarea, cerrado al recuperarse).
 
 ## 7. Objetivos de servicio propuestos
 
