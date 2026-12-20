@@ -1,5 +1,6 @@
 // Style: la ficha conserva la evidencia como contenido principal y ofrece el estimador como una salida contextual, no como navegación adicional.
 import { LegalHistory } from './legal-history.jsx';
+import { AutomationStatus } from './automation-panels.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -677,6 +678,7 @@ export function TrustPage() {
       <p>{t('La verificación corresponde al corte publicado. Consulta las corridas para conocer fallos o cambios en revisión.', 'Verification applies to the published release. Check the runs for failures and changes under review.')}</p>
       <p><External href={`${REPOSITORY}/actions/workflows/source-monitor.yml`}>{t('Monitor de fuentes', 'Source monitor')}</External> · <External href={`${REPOSITORY}/actions/workflows/official-data-pipeline.yml`}>{t('Publicaciones', 'Publication runs')}</External> · <External href={`${REPOSITORY}/issues?q=is%3Aopen+label%3Adof-candidate`}>{t('Revisión del DOF', 'DOF review')}</External></p>
     </section>
+    <AutomationStatus language={language} />
     <section className="card-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><External href={OFFICIAL_LINKS.releases}>{t('Consultar releases públicas', 'Inspect public releases')}</External></>;
 }
 

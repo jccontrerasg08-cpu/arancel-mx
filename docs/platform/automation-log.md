@@ -195,3 +195,35 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Environmental failure: `tests/test_documented_urls.py` fails here only because the proxy blocks `dof.gob.mx` and `contributor-covenant.org`.
 - Safety: no release, source activation, legal publication, secret or permission change. Merges to main deploy the site through Vercel, as the owner asked.
 - Still blocked: the official ANAM glossary capture (Akamai 403) needs a person. The effects API and bulk downloads are pending.
+
+## 2026-12-20 05:45 UTC: automation review against comparable projects
+
+- Comparable projects reviewed:
+  - Federal Register public inspection
+  - UK Trade Tariff backend sync
+  - git scraping and Flat Data
+- The scheduled jobs were already healthy on main:
+  - data pipeline 4 times a day, with alert issues that close on recovery
+  - DOF watch, which opened 6 `dof-candidate` issues
+  - source monitor every 30 minutes
+  - daily canaries for the published bundle, the NOM/IMMEX annexes and PyPI
+  - weekly Lighthouse audit
+  - Dependabot for pip, npm and Actions
+- Gaps found:
+  - DOF detections waiting for review were visible only in GitHub issues.
+  - Canary failures were visible only as red runs in Actions. None of the five canaries opens an alert issue.
+- Implemented:
+  - `/changes` lists open `dof-candidate` issues opened by `github-actions[bot]`, apart from the timeline. Links are rebuilt from the issue and DOF note numbers.
+  - `/trust` shows the newest scheduled run on main of the pipeline and the five canaries; manual runs do not count, so they cannot hide a failed or stopped schedule.
+  - Both read the public GitHub API from the browser, which the CSP already allowed, and fail soft.
+- Verified:
+  - 5 node tests and 3 Playwright tests, including a forged issue with markup that is not shown
+  - full Chromium suite: 126 passed, plus the same 4 Ctrl+K failures this environment has on main
+  - axe 0 violations on `/changes` and `/trust` in both themes
+  - parsers run on the real API data: 6 candidates, 6 jobs passing
+- Production after #435:
+  - `/data/v1/openapi.json` is live since the 05:31 UTC pipeline run.
+  - `meta.json` carries `legal_certification: not_certified`.
+  - `meta`, `manifest`, `chapters`, `sections`, `nom-index`, records, provenance, national notes, regulations, the diff index and the latest diff all validate against the published contract with `jsonschema` 2020-12.
+- Not done; needs the owner: deduplicated alert issues for the canaries. They need `issues: write` on those workflows, a permission change the mission brief reserves for the owner.
+- Safety: no release, source activation, legal publication, secret or permission change.
