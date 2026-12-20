@@ -1,0 +1,126 @@
+# arancel-mx: portable AI handoff
+
+**Last refreshed:** 2026-12-19 UTC  
+**Repository:** https://github.com/jccontrerasg08-cpu/arancel-mx  
+**Default branch:** `main`  
+**Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
+
+## 1. Mission and product boundary
+
+Build a public, open, versioned, traceable, temporal, reproducible platform for Mexican foreign-trade legislation and data, using the functional breadth of legislation.gov.uk as inspiration while respecting Mexican legal sources and institutions.
+
+The current product is a working LIGIE/NICO tariff-data package and static/API distribution surface. It is not yet a nationwide legal corpus or a complete customs-compliance decision engine. The national platform is an incremental target, not a current coverage claim.
+
+Target domains include:
+- DOF publications, laws, decrees, regulations, agreements, resolutions, amendments, corrections, transitories and repeal/abrogation events.
+- LIGIE/TIGIE, tariff fractions, NICO, national notes, correlations, rates, quotas and tariff-rate quotas.
+- RRNA, NOMs, permits, notices, quotas, trade remedies and sector-specific measures.
+- Treaties, origin rules, preferences and origin evidence metadata.
+- Customs law, RGCE and annexes, customs procedures and public VUCEM procedure metadata.
+- IMMEX, PROSEC, Drawback and other trade programs.
+- INEGI/Banxico trade statistics, kept separate from normative/legal data.
+- Stable identifiers, historical and as-of queries, feeds, bulk exports, APIs and public instrument pages.
+
+## 2. Repository baseline snapshot (2026-12-19)
+
+This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the end of `automation-log.md`, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`.
+
+Repository metadata checked on 2026-12-19:
+- Public repository; default branch `main`.
+- Main SHA observed: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- PR #431 is open, draft, mergeable, base `main`, head `codex/mexico-trade-law-platform-clean`, SHA `968befee6a2822683d75573afcc69d9099573078`. It adds 12 platform design documents (1,694 additions, no deletions); documentation only. Vercel was reported pending at that head. Do not claim CI passed.
+- PR #429 is open, draft, mergeable, base `main`, head `codex/legal-certification-integration-rebased`, SHA `66a515096e17e1702bd059051c52763ec79c2ef5`. It is shadow-only legal replay/reconciliation/extraction work; no legal publication or production dataset promotion.
+- PR #432 (portable handoff) is open, draft, base `main`, current observed head `2308457520aaa8635d53372009a1a68f886811c3`. It adds four documentation/instruction files.
+- PR #433 (Source Registry v2 contract) is open, draft, base `main`, current observed head `ccd73e78e1341c122c4763add63016795f1bb92b`. It adds schema, stdlib validator, synthetic tests and docs only; no local test execution or CI pass is claimed.
+- Main remains `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`; all PRs remain unmerged at this snapshot.
+- These values are a dated snapshot, not permanent truth. Refresh before every action.
+
+### Existing operational source registry
+- Runtime registry: `src/arancel_mx/sources/source_registry.json`.
+- Loader/classifier: `src/arancel_mx/sources/registry.py`.
+- Characterization tests: `tests/sources/test_registry.py`.
+- The current registry is versioned and specialized for the existing tariff pipeline (LIGIE, NICO, notes, NOM annex and analytical indicators). It is not a national source registry. Do not widen its meaning or activate new connectors as part of a schema-only change.
+- Current loader validates HTTPS and allowlisted hosts, media types, family patterns, source roles, and explicit direct documents. Preserve behavior unless a separately tested migration is approved.
+
+## 3. Architecture principles
+
+1. Official source and role first: DOF is the legal publication authority; complementary sources may provide discovery, structured operational datasets, statistics or consolidated editorial text, each with an explicit role.
+2. Capture original bytes and metadata before parsing. Preserve URL, retrieval/final URL, timestamps, HTTP status, MIME, size, hash and source locator.
+3. Immutable, content-addressed evidence and append-only event ledger.
+4. Separate instrument, publication, version, provision, legal operation, tariff line, measure, procedure, program and statistical series.
+5. Bitemporal model: legal valid time and system observation/knowledge time are distinct. Use half-open effective intervals `[from, to)`; unknown dates remain unknown.
+6. Legal effects are typed and evidence-bound. Unsupported or ambiguous operations are quarantined and block affected projections.
+7. Every derived record traces to source, capture, original hash, locator, parser/schema version, review and coverage state.
+8. API and UI are projections of verified versioned artifacts, not independent sources of truth.
+9. Preserve last known-good release during source outage.
+10. Keep infrastructure static-first and low-cost until volume or reliability measurements justify more.
+
+## 4. Legal publication safety boundary
+
+Legal publication automation remains disabled until every requirement is met:
+- defined and approved baseline and collection universe;
+- durable source discovery and capture evidence;
+- instrument-atomic inventory and complete extraction, including tables, annexes, NICO, transitories, corrigenda, temporary rates and all relevant operation classes;
+- independent authenticated legal review with reviewer attribution;
+- independent replay from pinned inputs in a clean environment;
+- semantic reconciliation against independently supplied projections;
+- cryptographically/provenance-bound certificate for inputs, code, rules, review and outputs;
+- universal fail-closed gates for `built`, `no_change`, Pages, API, release and promotion;
+- negative/failure-injection tests, canary, rollback and recovery;
+- explicit production authorization.
+
+A checksum proves byte integrity, not legal completeness or correctness. An index listing proves discovery metadata, not full-text extraction or legal effect. Never change the live legal dataset based only on an index or a secondary source.
+
+## 5. How to resume work
+
+1. Read root `AGENTS.md`.
+2. Read `docs/platform/README.md`, `WORK-QUEUE.md`, `implementation-gap-analysis.md`, and the relevant design chapter.
+3. Query live repository state and open PRs. Refresh base SHA and check for concurrent changes.
+4. Review the most recent entries in `automation-log.md`.
+5. Select one unblocked queue item and record acceptance criteria before editing.
+6. Use a dedicated branch from current `main`. Keep the change small and draft.
+7. Run repository tests following `CONTRIBUTING.md` and CI. Record commands, exit status and exact scope.
+8. Update this handoff and the queue with current evidence. Append, never rewrite, the automation log.
+9. Open/update a draft PR; do not merge or deploy.
+
+## 6. Prioritized delivery plan
+
+- P0: inventory producers/consumers, workflows, endpoints, datasets and tests; characterize current LIGIE/NICO behavior.
+- P1: separate national Source Registry v2 schema/catalog from operational tariff registry; initial schema, offline validator, synthetic tests and contract docs are in draft PR #433. Remaining: schema/validator parity tests, verified source inventory, migration adapter and no connector activation.
+- P2: durable original-source capture, append-only ledger, hashes and offline replay.
+- P3: bounded DOF corpus: instrument, publication, version, provisions, transitories and locators.
+- P4: typed legal effects and bitemporal graph.
+- P5: one RRNA/NOM collection vertical slice with measurable universe and evidence.
+- P6: treaty/origin and quota vertical slices.
+- P7: programs and public procedure metadata.
+- P8: API, search, feeds, bulk and instrument/provision pages.
+- P9: INEGI/Banxico statistics with methodology and revision metadata.
+- P10: complete certification and universal publication gate.
+- P11: collection-by-collection national expansion.
+
+See `WORK-QUEUE.md` for the active next task and acceptance criteria.
+
+## 7. Scheduling and autonomy
+
+GitHub Actions schedules currently serve repository data/build/monitoring workflows. They do not automatically provide an autonomous coding agent. ChatGPT/Dot scheduled tasks are an external orchestrator and may be constrained by account plan, environment attachment and available tools. The existing task “Operación de arancel-mx” is enabled with an hourly schedule and still has its older prompt; an attempt to update its prompt was rejected with `automation_schedule_not_available` because this plan allows only once/daily/weekly/monthly/yearly frequencies. Do not claim the new protocol is active in that task. Never claim an hourly coding loop is active unless its task configuration and run history are verified. If hourly scheduling is unavailable, document the limitation and use the closest supported cadence; do not silently claim equivalence.
+
+## 8. Official and technical reference starting points
+
+- DOF: https://www.dof.gob.mx/
+- SAT RGCE 2026 index: https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce2026.html
+- SNICE LIGIE: https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html
+- SNICE NICO: https://www.snice.gob.mx/cs/avi/snice/ligie.nico2022.html
+- INEGI: https://www.inegi.org.mx/
+- legislation.gov.uk API: https://www.legislation.gov.uk/openapi
+- Akoma Ntoso OASIS: https://docs.oasis-open.org/legaldocml/akn-core/v1.0/os/part1-vocabulary/akn-core-v1.0-os-part1-vocabulary.html
+
+Reference links are discovery aids. Verify each legal instrument against the legally authoritative publication and its transitories before modeling or publishing an effect.
+
+
+## 9. Markdown audit and current documentation branch (2026-12-19)
+
+A complete inventory of 83 Markdown files on `main` at `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b` was inspected. The audit and corrections are being carried in draft PR [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431), branch `codex/mexico-trade-law-platform-clean`. See `docs/platform/MARKDOWN-AUDIT.md` and `docs/platform/CURRENT-STATUS.md` on that PR branch. The branch corrects the real `publish`/`pages` job split, `no_change` semantics, technical versus legal certification, source integration claims, duplicate GitHub permissions text, and the malformed documentation index. It also labels national platform coverage as a target, not current implementation.
+
+PR #431 received a subsequent cross-PR link correction after the earlier observed head `a9fd2f89846c25dcdae138491a292560694c3ccf`; that SHA is historical, not current. Refresh the live PR head and its checks before acting. The latest documentation commit requires its own CI result; do not call the PR green based on earlier runs. PR #432 remains draft and this handoff branch does not include PR #431's files unless separately merged or cherry-picked.
+
+PR #433 latest observed head `ccd73e78e1341c122c4763add63016795f1bb92b` had all observed CI checks completed successfully, but it remains a proposal and is not integrated into the runtime. PR #429 remains shadow-only and does not enable legal publication.
