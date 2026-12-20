@@ -43,3 +43,16 @@ def test_summary_surfaces_degraded_discovery_and_unresolved_notes():
     assert "descubrimiento degraded" in summary
     assert "2 notas sin título sin evidencia de índice" in summary
     assert "1 candidatos" in summary
+
+
+def test_warning_names_the_actual_cause_of_incomplete_discovery():
+    assert monitor.discovery_warning({"status": "ok", "failures": []}) is None
+    outage = monitor.discovery_warning(
+        {"status": "failed", "failures": [{"date": "2026-12-17"}], "unclassified_untitled_notes": []}
+    )
+    assert outage == "DOF discovery is failed: 1 SIDOF dates could not be read."
+    assert "untitled" not in outage
+    untitled = monitor.discovery_warning(
+        {"status": "degraded", "failures": [], "unclassified_untitled_notes": [5807516]}
+    )
+    assert untitled == "DOF discovery is degraded: 1 untitled notes lack index-heading evidence."

@@ -64,6 +64,24 @@ def format_summary(report: dict, now: datetime) -> str:
     )
 
 
+def discovery_warning(report: dict) -> str | None:
+    """Name the actual reasons discovery is incomplete; None when it is complete."""
+    status = report.get("status", "unknown")
+    if status == "ok":
+        return None
+    reasons = []
+    if report.get("failures"):
+        reasons.append(f"{len(report['failures'])} SIDOF dates could not be read")
+    if report.get("unclassified_untitled_notes"):
+        reasons.append(
+            f"{len(report['unclassified_untitled_notes'])} untitled notes lack index-heading evidence"
+        )
+    if report.get("backfill_remaining"):
+        reasons.append("backfill is still pending")
+    detail = "; ".join(reasons) or "see the monitor artifact"
+    return f"DOF discovery is {status}: {detail}."
+
+
 def main() -> int:
     path = Path("out/monitor.json")
     path.parent.mkdir(exist_ok=True)
@@ -77,11 +95,9 @@ def main() -> int:
     path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
     summary = format_summary(report, now)
     print(summary)
-    if report.get("status") != "ok":
-        print(
-            "::warning::DOF discovery is degraded; unresolved untitled notes remain "
-            "outside the verified index-heading inventory."
-        )
+    warning = discovery_warning(report)
+    if warning:
+        print(f"::warning::{warning}")
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(summary + "\n\n" + dashboard(report) + "\n")
