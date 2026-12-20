@@ -26,6 +26,10 @@ test('the world map keeps its view in the address and switches lens, measure and
   await expect(world.locator('.map-flow')).toHaveCount(0);
   await world.getByRole('button', { name: 'Comercio de cada país' }).click();
   await expect(page.getByTestId('country-card')).toContainText('Lugar 1 del mundo');
+  // The card's world share follows the selected flow, not always exports.
+  await world.getByRole('button', { name: 'Importaciones', exact: true }).click();
+  await expect(page.getByTestId('country-card')).toContainText('Parte de las importaciones mundiales');
+  await expect(page.getByTestId('country-card')).not.toContainText('Parte de las exportaciones mundiales');
 });
 
 test('the tabs move with the arrow keys and the sources stay in view', async ({ page }) => {
