@@ -56,7 +56,7 @@ PyPI
 
 ## Regla de construir una sola vez
 
-El wheel y el sdist que se promueven a PyPI deben ser exactamente los mismos bytes certificados a través de TestPyPI. Una publicación de producción no puede reconstruir el paquete después de la certificación en staging. Los valores SHA256 se generan justo después de la única construcción y se vuelven a comprobar antes de cada paso de publicación.
+El wheel y el sdist que se promueven a PyPI deben ser exactamente los mismos bytes certificados a través de TestPyPI. Una publicación de producción no puede reconstruir el paquete después de la certificación en staging. Los valores SHA-256 se generan justo después de la única construcción. Se comprueban antes de cada publicación y contra los bytes descargados de TestPyPI y PyPI.
 
 ## Compuertas de release
 
@@ -66,7 +66,7 @@ Una versión del paquete no se considera lista sólo porque `python -m build` te
 2. revisión de dependencias;
 3. instalaciones limpias fuera del checkout del código fuente;
 4. matrices de compatibilidad de Python y sistema operativo;
-5. instalación desde TestPyPI por versión exacta;
+5. verificación del wheel y del sdist de la versión exacta en TestPyPI e instalación del wheel verificado con dependencias de PyPI;
 6. descarga real del dataset con verificaciones de integridad y consulta;
 7. nueva prueba en modo estricto sin conexión;
 8. aprobación manual del environment `pypi`;
