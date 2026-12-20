@@ -1,5 +1,5 @@
 # P0/P1: Certificación y operación autónoma
-Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) se integró en `main` mediante el merge commit `74692d6` el 2026-12-20. Integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
+Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) se integró en `main` mediante el commit squash `74692d6` el 2026-12-20. Integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
 
 Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gate, observabilidad y matriz de recuperación: [Arquitectura de referencia de automatización jurídica](../architecture/legal-automation-reference-architecture.md).
 
