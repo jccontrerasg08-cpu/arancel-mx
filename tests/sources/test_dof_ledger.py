@@ -186,3 +186,12 @@ def test_complete_event_accepts_missing_title_with_verified_index_evidence() -> 
     )
 
     assert event.is_complete is True
+
+
+def test_append_keeps_the_ledger_permissions(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o644
+    (tmp_path / "ledger.jsonl").chmod(0o640)
+    ledger.append(day=date(2026, 12, 2), status="complete")
+    assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o640

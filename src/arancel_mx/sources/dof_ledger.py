@@ -171,6 +171,9 @@ class DiscoveryLedger:
                 prefix=f".{self.path.name}.", suffix=".tmp", dir=self.path.parent,
             )
             try:
+                # mkstemp creates 0600; keep the ledger's existing permissions.
+                mode = self.path.stat().st_mode & 0o777 if self.path.exists() else 0o644
+                os.fchmod(descriptor, mode)
                 with os.fdopen(descriptor, "wb") as stream:
                     stream.write(existing)
                     stream.write(encoded)
