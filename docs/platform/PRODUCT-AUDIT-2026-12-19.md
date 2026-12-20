@@ -24,6 +24,16 @@ En el contraste directo con el código de `main` se confirmaron tres problemas d
 | A-02 | Media | Alta | Confirmado por código | `frontend/src/pages.jsx:648-654`, `frontend/src/content.js:195-204` |
 | A-03 | Media | Alta para fecha; no evaluado para vigencia | Fecha declarada confirmada | `frontend/src/content.js:92-97`, `frontend/src/glossary-data.js` |
 
+### Resolución posterior (2026-12-20)
+
+Los hallazgos se conservan como se registraron. Su seguimiento:
+
+| ID | Estado al 2026-12-20 | Evidencia |
+|---|---|---|
+| A-01 | Resuelto | PR #434 (`f61c148`): `/release-analytics` audita `meta.json`, `manifest.json`, `diffs/index.json` y el reporte (SHA-256 contra el manifiesto, conteos declarados contra cambios) y no muestra cifras si un control falla. En producción, el veredicto es `verified` con 27 de 27 controles. |
+| A-02 | Resuelto | PR #434: ocho resúmenes propios con público, ejemplo literal del documento y enlace al historial; `tests/test_documentation_hub_examples.py` analiza los ejemplos de CLI. |
+| A-03 | Parcial | PR #434: `scripts/audit_glossary.py` inventaria las 189 entradas y compara contra una captura oficial fechada sin editar el glosario; la página aclara que 2026-08-19 es la fecha de consulta. Falta la captura oficial: `www.anam.gob.mx` responde 403 a accesos automatizados y debe guardarla una persona desde un navegador. |
+
 ### A-01. Analítica de releases no diferenciada
 
 **Evidencia:** `PAGE_COMPONENTS['/release-analytics']` retorna `<MarketingPage path="/release-analytics" />`. La ruta `/releases` usa el mismo componente genérico. La página de marketing muestra tres tarjetas estáticas de evidencia, contrato y participación, no indicadores de evolución, cobertura, procedencia ni resultados de validación.
