@@ -102,3 +102,8 @@ La consulta empieza con la release verificable de `arancel-mx` para ubicar el c�
 [10]: https://www.ventanillaunica.gob.mx/vucem/index.html "VUCEM — Ventanilla Única de Comercio Exterior"
 [11]: https://www.sat.gob.mx/minisitio/PadronImportadoresExportadores/index.html "SAT — Padrón de Importadores y Exportadores"
 [12]: https://www.snice.gob.mx/cs/avi/snice/programasdefom.immex.html "SNICE — IMMEX"
+
+
+## Cómo interpretar este mapa
+
+Este documento es un mapa de fuentes y cobertura funcional declarada, no un inventario probado de instrumentos ni evidencia de que exista una integración automática para cada categoría. El dataset operativo publicado sigue centrado en LIGIE/NICO y las colecciones efectivamente incluidas en cada release. Las filas marcadas como referencia oficial o servicio externo son rutas de consulta para personas, no conectores del proyecto. La expansión nacional requiere evidencia de universo, captura, cobertura, fixtures y procedencia por colección. Ver [estado de implementación](../platform/CURRENT-STATUS.md).
