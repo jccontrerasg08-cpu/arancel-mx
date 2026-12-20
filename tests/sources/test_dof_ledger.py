@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from datetime import date
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from arancel_mx.sources.dof_ledger import DiscoveryLedger, GENESIS
+from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger, GENESIS
 
 
 def test_ledger_appends_hash_chained_events_and_recovers_checkpoint(tmp_path: Path) -> None:
@@ -82,3 +83,120 @@ def test_recovery_rejects_broken_hash_chain(tmp_path: Path) -> None:
     path.write_text(json.dumps(record) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="broken hash-chain"):
         ledger.read()
+
+
+def test_concurrent_appends_preserve_one_valid_hash_chain(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    ledger = DiscoveryLedger(tmp_path / "sidof.jsonl")
+    days = [date(2026, 12, day) for day in range(1, 9)]
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        events = list(executor.map(
+            lambda day: ledger.append(day=day, status="complete"),
+            days,
+        ))
+
+    stored = ledger.read()
+    assert len(stored) == len(days)
+    assert len({event.event_hash for event in stored}) == len(days)
+    assert all(
+        current.previous_hash == previous.event_hash
+        for previous, current in zip(stored, stored[1:])
+    )
+    assert {event.event_hash for event in events} == {
+        event.event_hash for event in stored
+    }
+
+
+def test_append_does_not_rewrite_existing_event_bytes(tmp_path: Path) -> None:
+    path = tmp_path / "sidof.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    first_line = path.read_bytes().splitlines(keepends=True)[0]
+
+    ledger.append(day=date(2026, 12, 2), status="complete")
+
+    assert path.read_bytes().splitlines(keepends=True)[0] == first_line
+
+
+def test_failed_atomic_replace_preserves_previous_ledger_and_allows_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "sidof.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    original = path.read_bytes()
+
+    def fail_replace(source: str, destination: Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr("arancel_mx.sources.dof_ledger.os.replace", fail_replace)
+    with pytest.raises(OSError, match="simulated replace failure"):
+        ledger.append(day=date(2026, 12, 2), status="complete")
+
+    assert path.read_bytes() == original
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 1)
+    assert not list(tmp_path.glob(".sidof.jsonl.*.tmp"))
+
+    monkeypatch.undo()
+    ledger.append(day=date(2026, 12, 2), status="complete")
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 2)
+    assert len(ledger.read()) == 2
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        {"cod_nota": 5808256},
+        {"cod_nota": 5808256, "title": None},
+        {"cod_nota": 5808256, "title": ""},
+        {"cod_nota": 5808256, "title": "   "},
+    ],
+)
+def test_complete_event_rejects_missing_or_blank_title_without_index_evidence(note: dict) -> None:
+    event = DiscoveryEvent.create(
+        day=date(2026, 12, 19),
+        status="complete",
+        editions=["MAT"],
+        notes=[note],
+        failures=[],
+        previous_hash=GENESIS,
+    )
+
+    assert event.is_complete is False
+
+
+def test_complete_event_accepts_missing_title_with_verified_index_evidence() -> None:
+    event = DiscoveryEvent.create(
+        day=date(2026, 12, 19),
+        status="complete",
+        editions=["MAT"],
+        notes=[
+            {
+                "cod_nota": 5808256,
+                "title": None,
+                "index_heading": {
+                    "url": "https://dof.gob.mx/index.php?year=2026&month=12&day=19&edicion=MAT",
+                    "sha256": "a" * 64,
+                },
+            }
+        ],
+        failures=[],
+        previous_hash=GENESIS,
+    )
+
+    assert event.is_complete is True
+
+
+def test_append_keeps_the_ledger_permissions(tmp_path):
+    ledger = DiscoveryLedger(tmp_path / "ledger.jsonl")
+    previous = os.umask(0o027)
+    try:
+        ledger.append(day=date(2026, 12, 1), status="complete")
+    finally:
+        os.umask(previous)
+    assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o640
+    (tmp_path / "ledger.jsonl").chmod(0o644)
+    ledger.append(day=date(2026, 12, 2), status="complete")
+    assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o644

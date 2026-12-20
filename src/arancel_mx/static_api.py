@@ -32,6 +32,7 @@ from arancel_mx.api.models import (
 from arancel_mx.consumer.dataset import Dataset
 from arancel_mx.consumer.errors import QueryError, RecordNotFoundError
 from arancel_mx.consumer.hs_sections import hs_sections, section_for_chapter
+from arancel_mx.static_openapi import OPENAPI_FILE, build_static_openapi
 from arancel_mx.consumer.query import (
     _CHILD_LEVEL,
     _ROW_SELECT,
@@ -48,6 +49,19 @@ from arancel_mx.consumer.query import (
 )
 
 STATIC_FORMAT = "1"
+
+# What ``release_verified`` does NOT mean, stated in the public contract so no consumer reads technical integrity
+# (manifest, SHA-256, remote digest, structural validation) as a legal certification. No release is legally
+# certified until the controls in docs/roadmap/legal-automation-04-certification.md exist; there is deliberately no
+# parameter that changes this value, so a future certification has to add one together with its evidence.
+LEGAL_CERTIFICATION = {
+    "status": "not_certified",
+    "note": (
+        "release_verified covers technical integrity only (manifest, SHA-256, structure). "
+        "No legal review has certified that this release is complete or in force; "
+        "the DOF is the authoritative publication."
+    ),
+}
 
 _PROVENANCE_SELECT = """
     SELECT c.code, d.source_document_id, p.role, p.is_primary,
@@ -260,9 +274,12 @@ def build_static_api(
                 "nico10": sum(len(record.code) == 10 for record in records),
             },
             "nom_status": annex["status"],
+            "legal_certification": LEGAL_CERTIFICATION,
             "static_format": STATIC_FORMAT,
         }
     )
+
+    files[OPENAPI_FILE] = _dump(build_static_openapi())
 
     for name, content in (extra_files or {}).items():
         if name in files:
