@@ -206,3 +206,25 @@ def test_runs_are_read_newest_first_without_an_event_filter():
     client = Client()
     assert watchdog.latest_automatic_run(client, watchdog.JOBS[2])["id"] == 9
     assert "event=" not in client.paths[0] and "branch=main" in client.paths[0]
+
+
+def test_a_window_of_manual_runs_falls_back_to_each_automatic_event():
+    class Client:
+        def __init__(self):
+            self.paths = []
+
+        def request_json(self, method, path, **kwargs):
+            self.paths.append(path)
+            if "event=schedule" in path:
+                return {"workflow_runs": [{"id": 1, "event": "schedule", "conclusion": "success",
+                                           "created_at": "2026-12-19T10:00:00Z"}]}
+            if "event=workflow_run" in path:
+                return {"workflow_runs": [
+                    {"id": 2, "event": "workflow_run", "conclusion": "skipped", "created_at": "2026-12-20T09:00:00Z"},
+                    {"id": 3, "event": "workflow_run", "conclusion": "failure", "created_at": "2026-12-20T08:00:00Z"},
+                ]}
+            return {"workflow_runs": [{"id": n, "event": "workflow_dispatch"} for n in range(10, 30)]}
+
+    client = Client()
+    assert watchdog.latest_automatic_run(client, watchdog.JOBS[2])["id"] == 3
+    assert len(client.paths) == 3

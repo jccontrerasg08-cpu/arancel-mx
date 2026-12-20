@@ -91,16 +91,24 @@ export function newestAutomaticRun(runs) {
   return runs.find((run) => run && (run.event === 'schedule' || (run.event === 'workflow_run' && run.conclusion !== 'skipped')));
 }
 
+const runsOf = async (fetchImpl, file, query, signal) =>
+  (await getJson(fetchImpl, `${API}/actions/workflows/${file}/runs?branch=main&${query}&exclude_pull_requests=true`, signal))?.workflow_runs;
+
+// Usually one request. Only when the newest 20 runs are all manual does it ask for each automatic event.
+async function latestAutomaticRun(fetchImpl, file, signal) {
+  const run = newestAutomaticRun(await runsOf(fetchImpl, file, 'per_page=20', signal));
+  if (run) return run;
+  const found = await Promise.all(['schedule', 'workflow_run'].map(
+    async (event) => newestAutomaticRun(await runsOf(fetchImpl, file, `event=${event}&per_page=20`, signal)),
+  ));
+  return found.filter(Boolean).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+}
+
 export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now() } = {}) {
-  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => getJson(
-    fetchImpl,
-    `${API}/actions/workflows/${workflow.file}/runs?branch=main&per_page=20&exclude_pull_requests=true`,
-    signal,
-  )));
+  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => latestAutomaticRun(fetchImpl, workflow.file, signal)));
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
   return WATCHED_WORKFLOWS.map((workflow, index) => {
     const result = results[index];
-    const run = result.status === 'fulfilled' ? newestAutomaticRun(result.value?.workflow_runs) : undefined;
-    return workflowState(workflow, run, now);
+    return workflowState(workflow, result.status === 'fulfilled' ? result.value : undefined, now);
   });
 }

@@ -130,13 +130,25 @@ def newest_automatic_run(runs: object) -> Mapping[str, object] | None:
     return None
 
 
-def latest_automatic_run(client: GitHubApi, job: Job) -> Mapping[str, object] | None:
-    # One request per job, newest first; the event is filtered here because the API takes only one.
+def _runs(client: GitHubApi, job: Job, query: str) -> object:
     response = client.request_json(
-        "GET",
-        f"/actions/workflows/{quote(job.file, safe='')}/runs?branch=main&per_page={RUN_WINDOW}&exclude_pull_requests=true",
+        "GET", f"/actions/workflows/{quote(job.file, safe='')}/runs?branch=main&{query}&exclude_pull_requests=true",
     )
-    return newest_automatic_run(response.get("workflow_runs") if isinstance(response, Mapping) else None)
+    return response.get("workflow_runs") if isinstance(response, Mapping) else None
+
+
+def latest_automatic_run(client: GitHubApi, job: Job) -> Mapping[str, object] | None:
+    # Usually one request: the newest runs of any event, filtered here because the API takes one event.
+    run = newest_automatic_run(_runs(client, job, f"per_page={RUN_WINDOW}"))
+    if run is not None:
+        return run
+    # The window held only manual runs: ask for each automatic event, and keep the newest result.
+    found = [
+        newest_automatic_run(_runs(client, job, f"event={event}&per_page={RUN_WINDOW}"))
+        for event in sorted(AUTOMATIC_EVENTS)
+    ]
+    candidates = [item for item in found if item is not None]
+    return max(candidates, key=lambda item: str(item.get("created_at") or ""), default=None)
 
 
 def _state_line(status: Status) -> str:

@@ -81,6 +81,7 @@ test('loads candidates and job status from the public API, failing soft per job'
   assert.equal(status.length, WATCHED_WORKFLOWS.length);
   // One request per job, newest first; the event is filtered client-side.
   assert.ok(runUrls.every((url) => url.includes('branch=main&per_page=20&') && !url.includes('event=')), runUrls.join('\n'));
+  assert.equal(runUrls.length, WATCHED_WORKFLOWS.length);
   assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unknown');
   assert.equal(status.find((item) => item.file === 'official-data-pipeline.yml').state, 'ok');
 
@@ -99,4 +100,19 @@ test('only automatic runs count: a manual success cannot hide a failed canary', 
   assert.equal(newestAutomaticRun([run('workflow_dispatch'), run('schedule', 'failure', 5)]).id, 5);
   assert.equal(newestAutomaticRun([run('workflow_dispatch')]), undefined);
   assert.equal(newestAutomaticRun(null), undefined);
+});
+
+test('a window of manual runs falls back to each automatic event and keeps the newest', async () => {
+  const urls = [];
+  const [first] = await loadWorkflowStatus({
+    now,
+    fetchImpl: (url) => {
+      urls.push(url);
+      if (url.includes('event=schedule')) return respond({ workflow_runs: [{ event: 'schedule', status: 'completed', conclusion: 'success', created_at: '2026-12-20T09:00:00Z' }] });
+      if (url.includes('event=workflow_run')) return respond({ workflow_runs: [{ event: 'workflow_run', status: 'completed', conclusion: 'failure', created_at: '2026-12-20T10:00:00Z' }] });
+      return respond({ workflow_runs: Array.from({ length: 20 }, () => ({ event: 'workflow_dispatch', status: 'completed', conclusion: 'success' })) });
+    },
+  });
+  assert.equal(first.state, 'failed');
+  assert.equal(urls.filter((url) => url.includes('official-data-pipeline')).length, 3);
 });
