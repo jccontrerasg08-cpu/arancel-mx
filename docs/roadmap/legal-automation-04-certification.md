@@ -1,5 +1,5 @@
 # P0/P1: Certificación y operación autónoma
-Estado: propuesta, no implementado. Depende de 01-03.
+Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
 
 Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gate, observabilidad y matriz de recuperación: [Arquitectura de referencia de automatización jurídica](../architecture/legal-automation-reference-architecture.md).
 
@@ -15,6 +15,7 @@ Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gat
 | Certificación | Evidencia de cobertura, hashes y resultado bloqueante | La certificación del bundle oficial sigue operativa. Falta unirla con la validación legal independiente |
 | Publicación | Release inmutable autorizada | El pipeline oficial sigue su ruta vigente. El ensayo legal permanece aislado |
 | Verificación y restauración | Identidad pública comprobada y evidencia de recuperación | El canario verifica SHA-256 del sitio. Falta ensayar la restauración del flujo legal completo |
+
 ## Cambios
 Reutilizar .github/workflows/official-data-pipeline.yml, certification/bundle.py, release/package.py, static_api.py y scripts/fetch_previous_release.py. Integrar primero en shadow mode sin publicación; luego gate obligatorio antes de no_change, materialización y publicación. Verificar independientemente el reporte semántico y evidencia, no confiar en un booleano generado por el builder.
 Fingerprint determinista de fuentes, parsers, registros, configuración, esquema, dependencias bloqueadas y transiciones de vigencia; reconstruir al cambiar lógica o cruzar fecha efectiva aunque bytes oficiales no cambien. Distinguir cambio de código irrelevante. Mantener releases inmutables y resolver colisiones de versión intradía sin sobrescribir.
@@ -148,3 +149,8 @@ el SHA-256, extrae la fila `9803.00.01` y reproduce el cambio de IGI de `10` a
 `Ex.` en su fecha de inicio. La prueba toma la vigencia y la tasa de referencia
 del registro de instrumentos revisado. La tasa posterior al vencimiento exige
 evidencia y una operación explícita en el replay.
+
+
+## Estado de integración actual
+
+El trabajo shadow de PR #429 no está fusionado a `main` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).

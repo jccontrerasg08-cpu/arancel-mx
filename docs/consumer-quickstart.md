@@ -64,7 +64,7 @@ Si necesitas rutas dinámicas como `/v1/meta`, `/v1/lookup/{code}` o `/readyz`, 
 ARANCEL_MX_API_DATASET=data-YYYY.MM.DD uvicorn arancel_mx.api.app:app
 ```
 
-Las rutas `/v1` alojadas en `arancel-mx.vercel.app` están deprecadas y se retiran el 2027-01-31 ([guía de retiro](operations/v1-sunset.md)). La release verificable sigue siendo la fuente de verdad; cualquier API es una vista de ella.
+Las rutas dinámicas `/v1` alojadas en `arancel-mx.vercel.app` se retiraron el 2026-11-20 y redirigen permanentemente ([guía de retiro](operations/v1-sunset.md)). Usa `/data/v1` para el servicio público estático. El servidor `arancel_mx.api` bajo tu propia infraestructura conserva `/v1`. La release verificable sigue siendo la fuente de verdad; cualquier API es una vista de ella.
 
 ## Continuar
 
