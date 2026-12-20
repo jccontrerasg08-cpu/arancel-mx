@@ -21,7 +21,9 @@ Target domains include:
 - INEGI/Banxico trade statistics, kept separate from normative/legal data.
 - Stable identifiers, historical and as-of queries, feeds, bulk exports, APIs and public instrument pages.
 
-## 2. Current verified repository baseline
+## 2. Repository baseline snapshot (2026-12-19)
+
+This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the end of `automation-log.md`, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`.
 
 Repository metadata checked on 2026-12-19:
 - Public repository; default branch `main`.
