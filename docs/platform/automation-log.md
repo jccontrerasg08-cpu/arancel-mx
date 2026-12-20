@@ -151,3 +151,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - The CSP stays Report-Only until a preview of `b3f2367` or later shows no violations from Vercel's own scripts.
 - Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
 - Next: preview check of the CSP once the rate limit resets; official ANAM glossary capture by a person; axe/contrast audit; Firefox/WebKit locally.
+
+## 2026-12-20 00:30 UTC: CSP enforced on PR #434 after preview verification
+
+- Vercel preview of `d4b2bcd` (Report-Only policy), viewed through a share link: 21 routes plus search, Ctrl+K palette, a record page, trade charts and releases gave 0 violations, Vercel insights scripts included; the only third-party hosts contacted were Google Fonts. Control: an injected inline script and an external image were both reported.
+- `51aaa9b` renames the header to `Content-Security-Policy` (enforced); the test now rejects a Report-Only header. CI on `51aaa9b`: all checks success.
+- Preview of `51aaa9b` serves the enforced header: 21 routes render (expected h1, React root mounted, `/release-analytics` verdict verified) with 0 CSP blocks.
+- The CodeQL review thread on `tests/test_public_site.py` is resolved (outdated after `d4b2bcd`).
+- Safety: nothing merged or deployed to production; the policy reaches production only through a merge of #434.
