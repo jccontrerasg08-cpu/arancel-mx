@@ -167,18 +167,13 @@ def test_external_certification_resolves_dependencies_from_pypi_only(
     workflow_text: str,
 ) -> None:
     matrix_job = _job_blocks(workflow_text)["external-certification-matrix"]
-    helper = (ROOT / "scripts" / "certify_testpypi_candidate.py").read_text(
-        encoding="utf-8"
-    )
-
-    assert 'python "$GITHUB_WORKSPACE/certification-helper/scripts/certify_testpypi_candidate.py"' in matrix_job
-    assert "--no-deps" in helper
-    assert "--no-cache-dir" in helper
-    assert "https://test.pypi.org/simple/" in helper
-    assert "https://pypi.org/simple/" in helper
-    assert "--extra-index-url" not in helper
-    assert "metadata.requires(\"arancel-mx\")" in helper
-    assert '"pip", "check"' in helper
+    assert "name: python-package-distributions" in matrix_job
+    assert 'python "$GITHUB_WORKSPACE/certification-helper/scripts/verify_pypi_distributions.py"' in matrix_job
+    assert "--index testpypi" in matrix_job
+    assert "python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir" in matrix_job
+    assert "arancel-mx-verified-testpypi/arancel_mx-${EXPECTED_VERSION}-py3-none-any.whl" in matrix_job
+    assert "--extra-index-url" not in matrix_job
+    assert "python -m pip check" in matrix_job
 
 
 def test_external_certification_retries_from_each_runner_instead_of_a_global_wait(
@@ -188,7 +183,7 @@ def test_external_certification_retries_from_each_runner_instead_of_a_global_wai
     matrix_job = jobs["external-certification-matrix"]
 
     assert "wait-for-testpypi-index" not in jobs
-    assert "needs: [validate-tag, publish-testpypi]" in matrix_job
+    assert "needs: [validate-tag, build-once, publish-testpypi]" in matrix_job
     assert "--attempts 40" in matrix_job
     assert "--delay-seconds 15" in matrix_job
 
@@ -196,7 +191,7 @@ def test_external_certification_retries_from_each_runner_instead_of_a_global_wai
 def test_production_publish_requires_the_os_python_matrix(workflow_text: str) -> None:
     jobs = _job_blocks(workflow_text)
     matrix_job = jobs["external-certification-matrix"]
-    assert "needs: [validate-tag, publish-testpypi]" in matrix_job
+    assert "needs: [validate-tag, build-once, publish-testpypi]" in matrix_job
     assert "runs-on: ${{ matrix.os }}" in matrix_job
     assert "os: [ubuntu-latest, windows-latest, macos-latest]" in matrix_job
     assert 'python-version: ["3.11", "3.12", "3.13"]' in matrix_job
@@ -209,9 +204,9 @@ def test_production_publish_requires_the_os_python_matrix(workflow_text: str) ->
     assert "persist-credentials: false" in matrix_job
     assert "path: certification-helper" in matrix_job
     assert "sparse-checkout: |" in matrix_job
-    assert "scripts/certify_testpypi_candidate.py" in matrix_job
+    assert "scripts/verify_pypi_distributions.py" in matrix_job
     assert "arancel-mx doctor" not in matrix_job
-    assert "${EXPECTED_VERSION}" not in matrix_job
+    assert "working-directory: ${{ runner.temp }}" in matrix_job
     assert "os.environ['EXPECTED_VERSION']" in matrix_job
     assert "Verify a revised official dataset with the installed package" in matrix_job
     assert "ARANCEL_MX_DATASET: data-2026.12.13.r0001" in matrix_job
@@ -225,3 +220,17 @@ def test_production_publish_requires_the_os_python_matrix(workflow_text: str) ->
         job = jobs[name]
         assert "actions/download-artifact@" in job
         assert "python -m build" not in job
+
+
+def test_verify_production_installs_the_wheel_verified_against_the_build_artifact(
+    workflow_text: str,
+) -> None:
+    job = _job_blocks(workflow_text)["verify-production"]
+
+    assert "needs: [validate-tag, build-once, publish-pypi]" in job
+    assert "name: python-package-distributions" in job
+    assert "verify_pypi_distributions.py" in job
+    verify_step, install_step = job.split("python -m pip --isolated install", 1)
+    assert "--build arancel-mx-build-reference --destination arancel-mx-verified-pypi" in verify_step
+    assert "arancel-mx-verified-pypi/arancel_mx-${EXPECTED_VERSION}-py3-none-any.whl" in install_step
+    assert "id-token:" not in job
