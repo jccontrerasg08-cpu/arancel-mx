@@ -1,14 +1,16 @@
 """Watch the scheduled automation and keep one alert issue per job in step with it.
 
 Every scheduled job is a promise that something is checked regularly. This watchdog reads the newest
-*scheduled* run on main of each job and keeps one issue per job:
+*automatic* run on main of each job (from its schedule, or chained after another workflow) and keeps
+one issue per job:
 
 - opened when the job failed or stopped running on schedule (GitHub delays, drops and, after long
   repository inactivity, disables scheduled workflows; a stalled schedule fails silently otherwise);
 - commented only when the state changes, so a job failing every 30 minutes does not flood the issue;
 - closed, with the recovering run, when the job passes again.
 
-Manual runs never count, so a dispatched success cannot hide a failed schedule. The data pipeline keeps its
+Manual runs never count, so a dispatched success cannot hide a failed schedule. A chained run that was
+skipped (its upstream workflow failed) is not a result either. The data pipeline keeps its
 own failure alerts (``scripts.data_alert``); here it is watched for stalls only. The same job list and
 thresholds feed the status panel on ``/trust`` (``frontend/src/automation-feed.js``); a test keeps them equal.
 """
@@ -35,6 +37,9 @@ LABELS = {
 MARKER = "<!-- arancel-mx-automation-alert:{file} -->"
 STATE_MARKER = re.compile(r"<!-- arancel-mx-automation-state:([a-z]+):([0-9]*) -->")
 FAILED_CONCLUSIONS = {"failure", "timed_out", "startup_failure"}
+# Runs that GitHub started on its own. The canaries also run after each successful data pipeline.
+AUTOMATIC_EVENTS = {"schedule", "workflow_run"}
+RUN_WINDOW = 20
 
 
 @dataclass(frozen=True)
@@ -81,7 +86,7 @@ def _parse_time(value: object) -> datetime | None:
 
 
 def classify(job: Job, run: Mapping[str, object] | None, now: datetime) -> Status:
-    """Classify the newest scheduled run of one job, with the same rules as the /trust panel."""
+    """Classify the newest automatic run of one job, with the same rules as the /trust panel."""
 
     if not run:
         return Status(job, "unknown", "", "", "", "")
@@ -111,15 +116,39 @@ def classify(job: Job, run: Mapping[str, object] | None, now: datetime) -> Statu
     )
 
 
-def latest_scheduled_run(client: GitHubApi, job: Job) -> Mapping[str, object] | None:
-    response = client.request_json(
-        "GET",
-        f"/actions/workflows/{quote(job.file, safe='')}/runs?branch=main&event=schedule&per_page=1&exclude_pull_requests=true",
-    )
-    runs = response.get("workflow_runs") if isinstance(response, Mapping) else None
-    if not isinstance(runs, list) or not runs or not isinstance(runs[0], Mapping):
+def newest_automatic_run(runs: object) -> Mapping[str, object] | None:
+    """The newest run GitHub started on its own, skipping manual runs and skipped chained runs."""
+
+    if not isinstance(runs, list):
         return None
-    return runs[0]
+    for run in runs:
+        if not isinstance(run, Mapping) or run.get("event") not in AUTOMATIC_EVENTS:
+            continue
+        if run.get("event") == "workflow_run" and run.get("conclusion") == "skipped":
+            continue
+        return run
+    return None
+
+
+def _runs(client: GitHubApi, job: Job, query: str) -> object:
+    response = client.request_json(
+        "GET", f"/actions/workflows/{quote(job.file, safe='')}/runs?branch=main&{query}&exclude_pull_requests=true",
+    )
+    return response.get("workflow_runs") if isinstance(response, Mapping) else None
+
+
+def latest_automatic_run(client: GitHubApi, job: Job) -> Mapping[str, object] | None:
+    # Usually one request: the newest runs of any event, filtered here because the API takes one event.
+    run = newest_automatic_run(_runs(client, job, f"per_page={RUN_WINDOW}"))
+    if run is not None:
+        return run
+    # The window held only manual runs: ask for each automatic event, and keep the newest result.
+    found = [
+        newest_automatic_run(_runs(client, job, f"event={event}&per_page={RUN_WINDOW}"))
+        for event in sorted(AUTOMATIC_EVENTS)
+    ]
+    candidates = [item for item in found if item is not None]
+    return max(candidates, key=lambda item: str(item.get("created_at") or ""), default=None)
 
 
 def _state_line(status: Status) -> str:
@@ -135,11 +164,11 @@ def issue_body(status: Status, checked_at: datetime, repository: str) -> str:
     job = status.job
     if status.state == "stale":
         summary = (
-            f"No scheduled run on main in the last {job.stale_after_hours} hours. GitHub may have delayed, "
+            f"No automatic run on main in the last {job.stale_after_hours} hours. GitHub may have delayed, "
             "dropped or disabled the schedule (it disables schedules after long repository inactivity)."
         )
     else:
-        summary = f"The newest scheduled run on main ended as `{status.conclusion}`."
+        summary = f"The newest automatic run on main ended as `{status.conclusion}`."
     run = f"[{status.run_id}]({status.run_url})" if status.run_url else "none found"
     return "\n".join(
         [
@@ -150,12 +179,12 @@ def issue_body(status: Status, checked_at: datetime, repository: str) -> str:
             summary,
             "",
             f"- Workflow: [`{job.file}`](https://github.com/{repository}/actions/workflows/{job.file})",
-            f"- Newest scheduled run: {run}",
+            f"- Newest automatic run: {run}",
             f"- Run started: `{status.created_at or 'unknown'}`",
             f"- Checked: `{checked_at.isoformat(timespec='minutes')}`",
             "",
             "This issue is maintained by `.github/workflows/automation-watchdog.yml`. It closes itself when a later "
-            "scheduled run passes. Manual runs do not count.",
+            "automatic run passes. Manual runs do not count.",
             "",
         ]
     )
@@ -231,12 +260,12 @@ def reconcile(client: GitHubApi, statuses: Sequence[Status], now: datetime, *, d
             ), number)
             if not previous or previous.group(1) != status.state:
                 act("comment", status, lambda s=status, n=number: client.request_json(
-                    "POST", f"/issues/{n}/comments", json={"body": f"State changed to **{s.state}**. Newest scheduled run: {s.run_url or 'none'}"}
+                    "POST", f"/issues/{n}/comments", json={"body": f"State changed to **{s.state}**. Newest automatic run: {s.run_url or 'none'}"}
                 ), number)
         elif status.state == "ok" and issue is not None:
             number = _number(issue)
             act("comment", status, lambda s=status, n=number: client.request_json(
-                "POST", f"/issues/{n}/comments", json={"body": f"Recovered: scheduled run {s.run_url} passed."}
+                "POST", f"/issues/{n}/comments", json={"body": f"Recovered: automatic run {s.run_url} passed."}
             ), number)
             act("close", status, lambda n=number: client.request_json("PATCH", f"/issues/{n}", json={"state": "closed"}), number)
         # running or unknown: leave any open alert as it is until a run settles.
@@ -256,7 +285,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     now = datetime.now(timezone.utc)
     try:
         client = _client_from_environment()
-        statuses = [classify(job, latest_scheduled_run(client, job), now) for job in JOBS]
+        statuses = [classify(job, latest_automatic_run(client, job), now) for job in JOBS]
         actions = reconcile(client, statuses, now, dry_run=args.dry_run)
     except (ValueError, GitHubApiError) as error:
         print(f"error: {error}")

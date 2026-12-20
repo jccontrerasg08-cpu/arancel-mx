@@ -248,3 +248,21 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
   - DOF ledger rehearsal, made redundant by the daily watch
   - Dependabot merges, whose pins feed the official data build
 - Safety: no release, source activation, legal publication or secret change. The only permission change is the owner-approved `issues: write` on the watchdog job.
+
+## 2026-12-20 08:40 UTC: draft backlog merged; watchdog follows chained runs
+
+- The owner asked to continue and to merge verified work. Each of the 12 open drafts was merged with current `main` (no rebase), tested locally, marked ready, reviewed by Codex and merged only after `test` and the other CI jobs passed and every review thread was resolved.
+- Merged:
+  - #422 canaries after each successful pipeline. The stricter public-contract check passed against production (`2026.12.19.r0002`).
+  - #426 degraded DOF discovery in the monitor summary. Codex fix: the warning names the real cause, so an outage is no longer reported as missing index headings.
+  - #437 crash-safe ledger append. Codex fixes: the replacement keeps the ledger's mode, and a new ledger gets the process umask.
+  - #424 public API delivery alert. Codex fix: the alert also runs when the whole workflow was cancelled.
+  - #404 offline rollback rehearsal. Ran it on `data-2026.12.19.r0001` and `r0002`: the corruption was detected and the exact baseline manifest (491 files) restored. The docs now download both releases into one cache first, which a late Codex note and this run both found was missing.
+  - #411 latest data release chosen apart from package releases. Live: `latest()` resolves `data-2026.12.19.r0002` from 80 data releases. Codex fix: drafts and prereleases are skipped before tag validation.
+  - #413 estimator IGI provenance. Codex fix, confirmed on published data: a NICO (`0101210100`, `igi: null`) inherits its fraction's IGI only from the same release.
+  - #421 PyPI bytes against the approved build. Live: the verifier accepted the real PyPI 0.3.8 wheel and sdist and rejected a tampered sdist. The wheel hash matches the original build log. Codex fix: resets and incomplete reads mid-response are retried.
+  - #417 PyPI/Vercel hash parity. A local build of `r0002` publishes hashes equal to the cached release, and the parity script passed end to end against it. The OpenAPI `Meta` schema now requires both hashes.
+- Closed as superseded by #429: #392, #393 and #414. Every file is identical to or older than `main`; the branches are kept.
+- Watchdog and `/trust` now read the newest *automatic* run (scheduled, or chained after the pipeline). Manual runs and skipped chained runs never count, so a failing post-pipeline canary alerts at once. It is still one API request per job. A dry run against the live repository found all six jobs passing and planned no actions.
+- Pending observation: #417's parity check passes only after the next pipeline run republishes `meta.json` with the hashes (scheduled 11:17 UTC; the chained `pypi-freshness` run follows).
+- Safety: no release, deployment trigger, source activation, legal publication, secret or permission change.

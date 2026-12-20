@@ -54,14 +54,14 @@ const STATE_LABELS = {
   unknown: ['Sin datos', 'No data'],
 };
 
-// Newest run of each scheduled job. Labels carry the state in words; colour only repeats it.
+// Newest automatic run of each scheduled job. Labels carry the state in words; colour only repeats it.
 export function AutomationStatus({ language }) {
   const t = (spanish, english) => (language === 'en' ? english : spanish);
   const state = useLoad(loadWorkflowStatus);
   const attention = state.kind === 'ready' ? state.data.filter((item) => item.state === 'failed' || item.state === 'stale').length : 0;
   return <section className="legal-history" aria-labelledby="automation-heading" data-testid="automation-status">
     <h2 id="automation-heading">{t('Estado de la automatización', 'Automation status')}</h2>
-    <p>{t('Última corrida programada en main de cada tarea (las manuales no cuentan). Es un estado técnico: no certifica los datos ni su vigencia jurídica.', 'Latest scheduled run on main of each job (manual runs do not count). It is a technical status: it does not certify the data or its legal force.')}</p>
+    <p>{t('Última corrida automática en main de cada tarea: la programada o la que sigue al pipeline de datos (las manuales no cuentan). Es un estado técnico: no certifica los datos ni su vigencia jurídica.', 'Latest automatic run on main of each job: the scheduled one or the one that follows the data pipeline (manual runs do not count). It is a technical status: it does not certify the data or its legal force.')}</p>
     {state.kind === 'loading' && <p className="status" role="status">{t('Consultando las corridas…', 'Checking the runs…')}</p>}
     {state.kind === 'error' && <p className="status" role="status">{t('No se pudo consultar GitHub. ', 'GitHub could not be reached. ')}<External href={`https://github.com/${REPOSITORY}/actions`}>{t('Ver las corridas', 'See the runs')}</External></p>}
     {state.kind === 'ready' && <>
