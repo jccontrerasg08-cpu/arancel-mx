@@ -9,6 +9,7 @@
 import { EDITORIAL_PAGES } from '../frontend/src/content.js';
 import { routeMeta } from '../frontend/src/marketing-copy.js';
 import { SITE_ORIGIN } from '../frontend/src/page-meta.js';
+import { DOF_CHANGES_FEED_PATH } from './dof-changes-feed.mjs';
 import { PUBLIC_ROUTES, ROUTE_ALIASES } from '../frontend/src/routes.js';
 
 export const GENERATED_MARKER = '<!-- generated route page: scripts/route-pages.mjs, do not edit -->';
@@ -48,5 +49,9 @@ export function renderRoutePage(indexHtml, route) {
   html = replaceOnce(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeAttribute(meta.title)}" />`, 'og:title');
   html = replaceOnce(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeAttribute(meta.description)}" />`, 'og:description');
   html = replaceOnce(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${meta.url}" />`, 'og:url');
+  if (route === '/changes') {
+    // Feed readers discover the DOF changes feed from the page that lists the same instruments.
+    html = replaceOnce(html, /<\/head>/, `    <link rel="alternate" type="application/atom+xml" title="Cambios del DOF a la Tarifa" href="${DOF_CHANGES_FEED_PATH}" />\n  </head>`, '</head>');
+  }
   return html.replace(/^<!doctype html>\r?\n/i, (doctype) => `${doctype}${GENERATED_MARKER}\n`);
 }

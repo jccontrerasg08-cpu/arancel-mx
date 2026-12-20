@@ -34,7 +34,7 @@ export default function DofChangesPage() {
   const digits = query.replace(/\D/g, '');
 
   return <>
-    <section className="page-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p><p className="disclaimer">{page.disclaimer}</p></section>
+    <section className="page-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p><p className="disclaimer">{page.disclaimer}</p><p className="trust-line"><a href="/feeds/dof-changes.xml" type="application/atom+xml">{t('Suscríbete a los cambios (Atom)', 'Subscribe to changes (Atom)')}</a></p></section>
     {state.kind === 'loading' && <p className="status" role="status">{t('Cargando los cambios publicados en el DOF…', 'Loading the changes published in the DOF…')}</p>}
     {state.kind === 'error' && <section className="empty-state"><h2>{t('No se pudieron cargar los cambios.', 'The changes could not be loaded.')}</h2><button className="button primary" type="button" onClick={() => setAttempt((current) => current + 1)}>{t('Reintentar', 'Retry')}</button></section>}
     {state.kind === 'ready' && <>

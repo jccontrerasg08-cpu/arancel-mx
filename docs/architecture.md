@@ -73,6 +73,7 @@ Cada permiso de escritura vive sólo en el job que lo necesita. `tests/test_work
 | `regulations/{hs2}.json` | NOM por fracción del Anexo 2.4.1 de las reglas de comercio exterior: `requirements` (una por NOM y fracción, con numeral, sección, acotación literal, NICO y página del anexo) y `sources` (documento oficial con URL y SHA-256). `annex.status` indica si el release leyó el anexo, arrastró las NOM del release anterior (`carried_forward`) o no las tiene (decisión 0004). Vacío en releases sin el anexo. |
 | `search-index.json` | Pares `[código, descripción normalizada]` para `search` y `suggest`. |
 | `manifest.json` | SHA-256 y tamaño de cada archivo, más la release de origen. |
+| `openapi.json` | Contrato OpenAPI 3.1 de todos los archivos (`arancel_mx.static_openapi`). Determinista, listado en `manifest.json`; `tests/test_static_openapi.py` valida cada archivo exportado contra su esquema y exige que cada archivo tenga exactamente una ruta documentada. |
 
 Un archivo por capítulo en lugar de uno por código reduce el árbol de unos 133,000 archivos a menos de 300 y la generación de una hora a segundos. Hay tres implementaciones que leen el árbol, y `tests/test_static_api.py` comprueba que coincidan entre sí:
 

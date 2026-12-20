@@ -32,6 +32,7 @@ from arancel_mx.api.models import (
 from arancel_mx.consumer.dataset import Dataset
 from arancel_mx.consumer.errors import QueryError, RecordNotFoundError
 from arancel_mx.consumer.hs_sections import hs_sections, section_for_chapter
+from arancel_mx.static_openapi import OPENAPI_FILE, build_static_openapi
 from arancel_mx.consumer.query import (
     _CHILD_LEVEL,
     _ROW_SELECT,
@@ -259,6 +260,8 @@ def build_static_api(
             "static_format": STATIC_FORMAT,
         }
     )
+
+    files[OPENAPI_FILE] = _dump(build_static_openapi())
 
     for name, content in (extra_files or {}).items():
         if name in files:
