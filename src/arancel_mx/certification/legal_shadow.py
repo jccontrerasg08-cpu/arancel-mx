@@ -107,12 +107,20 @@ def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[in
     reviewed: dict[int, set[str]] = {}
     used_ids: set[str] = set()
     for item in instruments:
-        if not isinstance(item, Mapping) or set(item) != {"note_id", "operation_ids"}:
+        if not isinstance(item, Mapping):
+            raise ValueError("invalid reviewed instrument record")
+        keys = set(item)
+        if keys not in ({"note_id", "operation_ids"}, {"note_id", "operation_ids", "disposition"}):
             raise ValueError("invalid reviewed instrument record")
         note_id, = _note_ids([item["note_id"]])
         ids = item["operation_ids"]
+        disposition = item.get("disposition", "operations")
+        if disposition not in ("operations", "no_change"):
+            raise ValueError(f"invalid reviewed disposition for DOF note {note_id}")
         if (
-            not isinstance(ids, list) or not ids
+            not isinstance(ids, list)
+            or (disposition == "operations" and not ids)
+            or (disposition == "no_change" and ids)
             or any(not isinstance(value, str) or _OPERATION_ID.fullmatch(value) is None for value in ids)
         ):
             raise ValueError(f"invalid reviewed operation IDs for DOF note {note_id}")
