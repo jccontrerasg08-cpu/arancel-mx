@@ -327,6 +327,12 @@ def create_app(
 
         return FileResponse(_MARKETING_DIR / "favicon.svg", media_type="image/svg+xml")
 
+    @application.get("/feeds/dof-changes.xml", include_in_schema=False)
+    def dof_changes_feed() -> FileResponse:
+        """Serve the Atom feed of DOF instruments that change the Tarifa, as Vercel does."""
+
+        return FileResponse(_MARKETING_DIR / "feeds" / "dof-changes.xml", media_type="application/atom+xml")
+
     def marketing_page() -> FileResponse:
         """Serve the public product site while keeping API routes versioned."""
 
