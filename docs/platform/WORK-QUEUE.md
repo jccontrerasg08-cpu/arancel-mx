@@ -8,10 +8,11 @@
 | Item | Current state | Next action |
 |---|---|---|
 | PR #434 frontend audit fixes | **Merged** 2026-12-20 as `f61c148` (squash) at the owner's explicit request; CI green; production verified (enforced CSP, 0 violations on 21 routes, `/release-analytics` verdict verified) | None; follow-ups below. |
-| PR #433 Source Registry v2 | Open, draft; head `77ed4173`; CI green (2026-12-19 21:40 UTC). Tests run locally (9 passed). Schema/validator parity measured on 24 mutations: host-case gap fixed, three deliberate validator-stricter differences documented | Official fixtures and compatibility adapter; no runtime activation. |
-| PR #432 portable handoff | Open; updated with main after #434 | Merge after CI (owner asked on 2026-12-20 to merge the mission PRs once verified). |
-| PR #431 platform architecture | Open, draft, documentation-only; head `f69179ae`; CI green after five stale keyword contracts were aligned with the corrected guides | Human review; keep draft until documentation is reviewed. |
-| PR #429 legal shadow work | Open, draft; last observed head `66a515096e17e1702bd059051c52763ec79c2ef5` | Inspect actual diff and CI; maintain shadow-only boundary. |
+| PR #432 portable handoff | **Merged** 2026-12-20 as `fc269a3` after CI green | None. |
+| PR #433 Source Registry v2 | **Merged** 2026-12-20 as `b6a58a0`; isolated contract, not wired into runtime | Official fixtures and compatibility adapter; no runtime activation. |
+| PR #431 platform architecture | **Merged** 2026-12-20 as `7d5e1fd`; documentation only | Keep documents in sync with code. |
+| PR #429 legal shadow work | **Merged** 2026-12-20 as `74692d6`. Reviewed as shadow-only: `release_gate_passed` and `publishable` hard-coded false; evidence capture flags require `--dry-run`; no workflow changes | Close the certification gaps listed in `docs/roadmap/legal-automation-04-certification.md` before any gate is enabled. |
+| PR #435 OpenAPI contract and DOF feed | Open; `/data/v1/openapi.json` (OpenAPI 3.1, every published file validated against its schema) and `/feeds/dof-changes.xml` (Atom) | Merge after CI and preview check; `openapi.json` reaches production after the next gh-pages static API build. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
 | National source catalogue | P1 contract implemented in draft PR #433; not merged or wired into runtime | Validate CI and review; then add official inventory only with source evidence and compatibility adapter. |
 | RGCE 2026 freshness | Metadata gap identified from SAT index | Capture and reconcile the actual DOF publications and transitories before changing legal data. |
@@ -67,7 +68,7 @@
 - [ ] First RRNA/NOM collection vertical slice.
 - [ ] Treaties/origin and quotas.
 - [ ] IMMEX/PROSEC/Drawback and public VUCEM procedure metadata.
-- [ ] Versioned OpenAPI, stable HTML pages, search, feeds and bulk.
+- [ ] Versioned OpenAPI, stable HTML pages, search, feeds and bulk. (Static `/data/v1/openapi.json` and the DOF changes Atom feed in PR #435; effects API and bulk downloads pending.)
 - [ ] INEGI/Banxico series with units, methods and revisions, separate from law.
 
 ## P10-P11: certification and expansion
