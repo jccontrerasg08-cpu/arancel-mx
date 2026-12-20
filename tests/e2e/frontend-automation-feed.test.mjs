@@ -70,13 +70,16 @@ test('loads candidates and job status from the public API, failing soft per job'
   assert.equal(candidates.length, 1);
   assert.match(urls[0], /\/issues\?state=open&labels=dof-candidate&/);
 
+  const runUrls = [];
   const status = await loadWorkflowStatus({
     now,
-    fetchImpl: (url) => (url.includes('source-monitor')
+    fetchImpl: (url) => (runUrls.push(url), url.includes('source-monitor')
       ? respond({}, false)
       : respond({ workflow_runs: [{ status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z' }] })),
   });
   assert.equal(status.length, WATCHED_WORKFLOWS.length);
+  // Only scheduled runs count: a manual success must not hide a failed or stopped schedule.
+  assert.ok(runUrls.every((url) => url.includes('branch=main&event=schedule&')), runUrls.join('\n'));
   assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unknown');
   assert.equal(status.find((item) => item.file === 'official-data-pipeline.yml').state, 'ok');
 

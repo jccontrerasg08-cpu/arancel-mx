@@ -214,7 +214,7 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
   - Canary failures were visible only as red runs in Actions. None of the five canaries opens an alert issue.
 - Implemented:
   - `/changes` lists open `dof-candidate` issues opened by `github-actions[bot]`, apart from the timeline. Links are rebuilt from the issue and DOF note numbers.
-  - `/trust` shows the newest run on main of the pipeline and the five canaries.
+  - `/trust` shows the newest scheduled run on main of the pipeline and the five canaries; manual runs do not count, so they cannot hide a failed or stopped schedule.
   - Both read the public GitHub API from the browser, which the CSP already allowed, and fail soft.
 - Verified:
   - 5 node tests and 3 Playwright tests, including a forged issue with markup that is not shown

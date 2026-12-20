@@ -76,12 +76,13 @@ export async function loadDofCandidates({ fetchImpl = globalThis.fetch, signal }
   return parseDofCandidates(issues);
 }
 
-// One request per job keeps each answer to the newest run on main; a failed request leaves that row
-// as unknown instead of hiding the panel.
+// One request per job keeps each answer to the newest scheduled run on main. Manual runs are left out
+// so a dispatched success cannot hide a failed schedule or a schedule GitHub stopped running. A failed
+// request leaves that row as unknown instead of hiding the panel.
 export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now() } = {}) {
   const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => getJson(
     fetchImpl,
-    `${API}/actions/workflows/${workflow.file}/runs?branch=main&per_page=1&exclude_pull_requests=true`,
+    `${API}/actions/workflows/${workflow.file}/runs?branch=main&event=schedule&per_page=1&exclude_pull_requests=true`,
     signal,
   )));
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
