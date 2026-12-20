@@ -118,6 +118,7 @@ def test_append_does_not_rewrite_existing_event_bytes(tmp_path: Path) -> None:
 
     assert path.read_bytes().splitlines(keepends=True)[0] == first_line
 
+
 def test_failed_atomic_replace_preserves_previous_ledger_and_allows_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
