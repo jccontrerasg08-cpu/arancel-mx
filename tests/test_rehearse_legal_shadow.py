@@ -599,6 +599,59 @@ def test_presence_of_one_operation_does_not_establish_instrument_coverage(tmp_pa
     assert result["discovery_coverage"]["candidate_notes_without_review"] == [1]
 
 
+def test_discovery_accounts_for_explicitly_reviewed_no_change_instrument(tmp_path, prepared_batch):
+    baseline, _, _ = prepared_batch
+    discovery = {
+        "status": "ok",
+        "days_checked": ["2025-12-01"],
+        "failures": [],
+        "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}],
+        "unclassified_untitled_notes": [],
+    }
+
+    result = rehearse(
+        baseline=baseline,
+        operations=[],
+        evidence_dir=tmp_path,
+        effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery,
+        discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+        instrument_review=[{"note_id": 1, "operation_ids": [], "disposition": "no_change"}],
+    )
+
+    coverage = result["discovery_coverage"]
+    assert coverage["matches"]
+    assert coverage["candidate_notes_without_operations"] == []
+    assert coverage["candidate_notes_reviewed_no_change"] == [1]
+    assert coverage["candidate_notes_without_review"] == []
+    assert coverage["instrument_operation_differences"] == []
+    assert result["publishable"] is False
+
+
+def test_discovery_does_not_accept_empty_operations_without_no_change_disposition(tmp_path, prepared_batch):
+    baseline, _, _ = prepared_batch
+    discovery = {
+        "status": "ok",
+        "days_checked": ["2025-12-01"],
+        "failures": [],
+        "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}],
+        "unclassified_untitled_notes": [],
+    }
+
+    with pytest.raises(ValueError, match="invalid reviewed operation IDs"):
+        rehearse(
+            baseline=baseline,
+            operations=[],
+            evidence_dir=tmp_path,
+            effective_as_of=date(2026, 12, 10),
+            discovery_report=discovery,
+            discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+            instrument_review=[{"note_id": 1, "operation_ids": []}],
+        )
+
+
 @pytest.mark.parametrize("case", ["exact", "missing", "extra", "unexpected_review"])
 def test_discovery_compares_the_complete_reviewed_set(tmp_path, prepared_batch, case):
     baseline, operations, digest = prepared_batch
