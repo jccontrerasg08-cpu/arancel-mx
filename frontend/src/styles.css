@@ -1,6 +1,6 @@
 /* Style: hero editorial en español con lockup vectorial, evidencia verificable y movimiento reservado para estados de ficha. */
 
-:root { --ink:#102a43; --muted:#61707c; --surface:#fbfcfd; --panel:#fff; --line:#dbe4e8; --brand:#00855a; --brand-deep:#102a43; --accent:#ce9b3c; --focus:#a56b00; --shadow:0 22px 55px rgb(16 42 67 / .12); --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1); color:var(--ink); background:var(--surface); font-family:'DM Sans',system-ui,sans-serif; }
+:root { --ink:#102a43; --muted:#5a6874; --surface:#fbfcfd; --panel:#fff; --line:#dbe4e8; --brand:#006f4a; --brand-deep:#102a43; --accent:#ce9b3c; --focus:#a56b00; --shadow:0 22px 55px rgb(16 42 67 / .12); --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1); color:var(--ink); background:var(--surface); font-family:'DM Sans',system-ui,sans-serif; }
 :root[data-theme='dark'] { --ink:#e8f0f4; --muted:#b7c5cd; --surface:#0b1b26; --panel:#112937; --line:#274353; --brand:#67c6df; --brand-deep:#0b4358; --accent:#e2b15a; --focus:#ffc05c; --shadow:0 18px 50px rgb(0 0 0 / .32); }
 * { box-sizing:border-box; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
@@ -69,6 +69,9 @@ h3 { font-family:var(--display); font-size:1.05rem; font-weight:600; }
 .card-grid article,.result-card,.example-note,.empty-state,.source-strip { border:1px solid var(--line); border-radius:.8rem; background:var(--panel); padding:1.3rem; }
 .card-grid article { display:flex; flex-direction:column; align-items:flex-start; min-height:12rem; }
 .card-grid article p { flex:1; color:var(--muted); }
+/* Example commands in cards and notes wrap inside their box: a grid item's min-width:auto would otherwise let one long command widen the whole page. */
+.card-grid article,.example-note { min-width:0; max-width:100%; }
+.card-grid article pre,.example-note pre { box-sizing:border-box; max-width:100%; margin:.25rem 0 .75rem; overflow-x:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 .workspace { display:grid; gap:1.25rem; max-width:72rem; margin-bottom:2.5rem; }
 .search-form,.workspace>form { padding:1.25rem; border:1px solid var(--line); border-radius:.8rem; background:var(--panel); }
 label { display:block; margin-bottom:.45rem; font-size:.86rem; font-weight:700; }
@@ -122,7 +125,7 @@ input { width:min(100%,38rem); min-height:2.8rem; border:1px solid var(--line); 
 
 /* Fase 1: portada compacta, menú agrupado, migas y glosario con índice. */
 :root { --display:'Fredoka','DM Sans',system-ui,sans-serif; --tile-explore:#00704a; --tile-explore-bg:#d9f3e7; --tile-learn:#a85a00; --tile-learn-bg:#fbeccb; --tile-data:#1b5fa8; --tile-data-bg:#d8e8fa; --tile-trust:#7a2a63; --tile-trust-bg:#f0dcec; }
-:root[data-theme='dark'] { --tile-explore:#2a8f6c; --tile-explore-bg:#123a2e; --tile-learn:#b8681a; --tile-learn-bg:#3a2d12; --tile-data:#2f78c4; --tile-data-bg:#14304f; --tile-trust:#9a3d80; --tile-trust-bg:#3a1c33; }
+:root[data-theme='dark'] { --tile-explore:#237f5f; --tile-explore-bg:#123a2e; --tile-learn:#a35c14; --tile-learn-bg:#3a2d12; --tile-data:#2f78c4; --tile-data-bg:#14304f; --tile-trust:#9a3d80; --tile-trust-bg:#3a1c33; }
 .home-hero { display:flex; flex-direction:column; align-items:center; gap:1.3rem; padding:1rem 0 2.5rem; text-align:center; }
 .release-pill { display:inline-flex; align-items:center; gap:.5rem; margin:0; border-radius:999px; background:color-mix(in srgb,var(--brand) 14%,var(--panel)); color:var(--brand); padding:.35rem .9rem; font:500 .85rem 'DM Mono',monospace; }
 .release-pill span { width:.5rem; height:.5rem; border-radius:50%; background:currentColor; }
@@ -203,7 +206,8 @@ input { width:min(100%,38rem); min-height:2.8rem; border:1px solid var(--line); 
 .palette__empty { margin:0; padding:.8rem 1.2rem; color:var(--muted); }
 .palette__hint { margin:0; border-top:1px solid var(--line); background:var(--surface); padding:.6rem 1rem; color:var(--muted); font-size:.8rem; }
 @keyframes skeleton-shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
-@media (max-width:900px) { .search-trigger { width:2.4rem; justify-content:center; padding:0; }.search-trigger__label,.search-trigger kbd { display:none; } }
+@media (max-width:900px) { .search-trigger { width:2.4rem; justify-content:center; padding:0; }.search-trigger kbd { display:none; }
+.search-trigger__label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; } }
 @media (max-width:600px) { .palette li code { flex-basis:5.6rem; }.palette__hint { display:none; } }
 
 /* Ficha: tarjetas de tasas por color, esqueleto de carga y jerarquía plegable. */
@@ -489,6 +493,8 @@ h1,h2,h3 { text-wrap:balance; }
 @media (max-width:700px) { .state-exports__layout { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion: no-preference) { .state-shape { transition:fill .2s ease; } }
 :root[data-theme='dark'] .trade-structure__segment--brand { color:#0b1b26; }
+:root[data-theme='dark'] .trade-structure__segment--soft,:root[data-theme='dark'] .trade-structure__segment--mute { color:#fff; }
+:root[data-theme='dark'] .button.primary { color:#0b1b26; }
 
 /* Notas nacionales en la ficha. */
 .national-notes details { border:1px solid var(--line); border-radius:.7rem; background:var(--panel); padding:.8rem 1rem; }

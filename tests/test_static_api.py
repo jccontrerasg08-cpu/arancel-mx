@@ -78,6 +78,18 @@ def test_meta_identifies_the_release(exported, tmp_path: Path) -> None:
     assert meta["level_counts"] == {"fraccion8": 1, "nico10": 1}
 
 
+def test_meta_never_presents_technical_verification_as_legal_certification(exported, tmp_path: Path) -> None:
+    meta = json.loads((tmp_path / "static" / "meta.json").read_text(encoding="utf-8"))
+    assert meta["legal_certification"]["status"] == "not_certified"
+    assert "technical integrity only" in meta["legal_certification"]["note"]
+    # build_static_api offers no way to claim a certification.
+    import inspect
+
+    from arancel_mx.static_api import build_static_api
+
+    assert "certif" not in " ".join(inspect.signature(build_static_api).parameters)
+
+
 @pytest.mark.parametrize("code", CODES)
 def test_code_routes_match_the_dataset(exported, code: str) -> None:
     dataset, static, _ = exported
