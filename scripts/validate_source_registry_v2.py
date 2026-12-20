@@ -22,12 +22,20 @@ ENUMS = {
 }
 ID_PATTERNS = {"source_id": r"src\.[a-z0-9][a-z0-9.-]*", "authority_id": r"auth\.[a-z0-9][a-z0-9.-]*", "collection_id": r"col\.[a-z0-9][a-z0-9.-]*", "channel_id": r"chn\.[a-z0-9][a-z0-9.-]*"}
 
+# RFC 3339 shapes behind the schema's "date" and "date-time" formats. Python's fromisoformat alone also takes
+# forms the schema does not, such as "20261219", "2026-W51-6", a date-only timestamp or one without an offset.
+RFC3339_DATE = r"\d{4}-\d{2}-\d{2}"
+RFC3339_DATE_TIME = r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})"
+
 def _iso(value: object, label: str, errors: list[str], date_time: bool = False) -> None:
     if not isinstance(value, str):
         errors.append(f"{label}: expected ISO string")
         return
+    if not re.fullmatch(RFC3339_DATE_TIME if date_time else RFC3339_DATE, value):
+        errors.append(f"{label}: invalid ISO value")
+        return
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00")) if date_time else date.fromisoformat(value)
+        datetime.fromisoformat(value.upper().replace("Z", "+00:00")) if date_time else date.fromisoformat(value)
     except ValueError:
         errors.append(f"{label}: invalid ISO value")
 
@@ -89,6 +97,7 @@ def validate_registry(payload: object) -> list[str]:
         media = s.get("media_types")
         if not isinstance(media, list) or not media or any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+*-]+", x) for x in media):
             errors.append(f"{p}.media_types: invalid")
+        elif len(media) != len(set(media)): errors.append(f"{p}.media_types: duplicates")
         d = s.get("discovery")
         if not isinstance(d, dict) or set(d) != {"method", "entrypoints"}:
             errors.append(f"{p}.discovery: expected method and entrypoints")
@@ -104,7 +113,8 @@ def validate_registry(payload: object) -> list[str]:
         else:
             if not isinstance(c.get("mode"), str) or c.get("mode") not in ENUMS["cadence"]: errors.append(f"{p}.cadence.mode: invalid")
             age = c.get("max_age_days")
-            if age is not None and (not isinstance(age, int) or isinstance(age, bool) or age < 1): errors.append(f"{p}.cadence.max_age_days: expected positive integer")
+            # The schema makes max_age_days optional but never null: an explicit null fails like any non-integer.
+            if "max_age_days" in c and (not isinstance(age, int) or isinstance(age, bool) or age < 1): errors.append(f"{p}.cadence.max_age_days: expected positive integer")
         t = s.get("terms")
         if not isinstance(t, dict) or not {"status", "redistribution", "reviewed_at"} <= set(t) or set(t) - {"status", "url", "redistribution", "reviewed_at"}:
             errors.append(f"{p}.terms: invalid object")
@@ -117,6 +127,7 @@ def validate_registry(payload: object) -> list[str]:
         if not isinstance(fb, list) or any(not isinstance(x, str) for x in fb) or len(fb) != len(set(fb)):
             errors.append(f"{p}.fallback_source_ids: expected unique string array")
         else:
+            if any(not x.startswith("src.") for x in fb): errors.append(f"{p}.fallback_source_ids: expected src.* IDs")
             if s.get("source_id") in fb: errors.append(f"{p}.fallback_source_ids: a source cannot be its own fallback")
             fallback_refs.extend((i, x) for x in fb)
         cov = s.get("coverage")
