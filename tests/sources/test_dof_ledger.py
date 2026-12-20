@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from arancel_mx.sources.dof_ledger import DiscoveryLedger, GENESIS
+from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger, GENESIS
 
 
 def test_ledger_appends_hash_chained_events_and_recovers_checkpoint(tmp_path: Path) -> None:
@@ -117,3 +117,46 @@ def test_append_does_not_rewrite_existing_event_bytes(tmp_path: Path) -> None:
     ledger.append(day=date(2026, 12, 2), status="complete")
 
     assert path.read_bytes().splitlines(keepends=True)[0] == first_line
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        {"cod_nota": 5808256},
+        {"cod_nota": 5808256, "title": None},
+        {"cod_nota": 5808256, "title": ""},
+        {"cod_nota": 5808256, "title": "   "},
+    ],
+)
+def test_complete_event_rejects_missing_or_blank_title_without_index_evidence(note: dict) -> None:
+    event = DiscoveryEvent.create(
+        day=date(2026, 12, 19),
+        status="complete",
+        editions=["MAT"],
+        notes=[note],
+        failures=[],
+        previous_hash=GENESIS,
+    )
+
+    assert event.is_complete is False
+
+
+def test_complete_event_accepts_missing_title_with_verified_index_evidence() -> None:
+    event = DiscoveryEvent.create(
+        day=date(2026, 12, 19),
+        status="complete",
+        editions=["MAT"],
+        notes=[
+            {
+                "cod_nota": 5808256,
+                "title": None,
+                "index_heading": {
+                    "url": "https://dof.gob.mx/index.php?year=2026&month=12&day=19&edicion=MAT",
+                    "sha256": "a" * 64,
+                },
+            }
+        ],
+        failures=[],
+        previous_hash=GENESIS,
+    )
+
+    assert event.is_complete is True
