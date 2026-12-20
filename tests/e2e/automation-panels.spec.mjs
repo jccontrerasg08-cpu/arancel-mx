@@ -44,5 +44,6 @@ test('the trust page shows each scheduled job in words', async ({ page }) => {
   await expect(panel.getByText('1 tareas requieren atención.')).toBeVisible();
   await expect(panel.locator('li[data-state="failed"]')).toContainText('Canario del Anexo NOM e IMMEX');
   await expect(panel.locator('li[data-state="unknown"]')).toContainText('Monitor de fuentes');
-  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(4);
+  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(5);
+  await expect(panel.locator('li[data-state="ok"]').last()).toContainText('Vigilante de la automatización');
 });

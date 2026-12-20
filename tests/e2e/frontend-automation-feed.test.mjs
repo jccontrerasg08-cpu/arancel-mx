@@ -56,7 +56,8 @@ test('classifies the newest run of a job', () => {
   assert.equal(workflowState(workflow, run({ conclusion: 'failure' }), now).state, 'failed');
   assert.equal(workflowState(workflow, run({ conclusion: 'timed_out' }), now).state, 'failed');
   assert.equal(workflowState(workflow, run({ conclusion: 'cancelled' }), now).state, 'unknown');
-  assert.equal(workflowState(workflow, run({ status: 'in_progress', conclusion: null, created_at: '2026-12-01T00:00:00Z' }), now).state, 'running');
+  assert.equal(workflowState(workflow, run({ status: 'in_progress', conclusion: null }), now).state, 'running');
+  assert.equal(workflowState(workflow, run({ status: 'queued', conclusion: null, created_at: '2026-12-01T00:00:00Z' }), now).state, 'stale');
   assert.equal(workflowState(workflow, run({ created_at: '2026-12-18T00:00:00Z' }), now).state, 'stale');
   assert.equal(workflowState(workflow, undefined, now).state, 'unknown');
   assert.equal(workflowState(workflow, run(), now).url, 'https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/official-data-pipeline.yml');

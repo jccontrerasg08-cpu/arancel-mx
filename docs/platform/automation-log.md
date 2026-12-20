@@ -227,3 +227,24 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
   - `meta`, `manifest`, `chapters`, `sections`, `nom-index`, records, provenance, national notes, regulations, the diff index and the latest diff all validate against the published contract with `jsonschema` 2020-12.
 - Not done; needs the owner: deduplicated alert issues for the canaries. They need `issues: write` on those workflows, a permission change the mission brief reserves for the owner.
 - Safety: no release, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 06:20 UTC: automation watchdog for every scheduled job
+
+- The owner approved `issues: write` for canary alerts and asked to automate everything.
+- Instead of adding the permission to five workflows, one scheduled job holds it: `automation-watchdog.yml`, every 3 hours.
+  - It reads the newest *scheduled* run on main of the pipeline and the five canaries.
+  - It keeps one `automation-alert` issue per job: opened on failure or stall, quiet while the state holds, commented on a state change, closed on recovery.
+  - The pipeline is watched for stalls only, because its failures already go through `data_alert`. The separate label keeps the pipeline's recovery step from closing canary alerts.
+- A stalled schedule is now detected. GitHub can delay, drop or disable cron runs, and that failure is otherwise silent.
+- `/trust` lists the watchdog itself, so a stalled watchdog is visible. A test keeps the job list and thresholds equal between the script and the panel.
+- Verification:
+  - 10 pytest cases and the workflow hardening, contract and import tests
+  - 143 node tests and 3 Playwright tests
+  - ruff
+  - read-only dry run against the live repository: all six jobs passing, no planned actions
+- Left manual on purpose, with reasons in `docs/operations/public-service-observability.md`:
+  - review of DOF detections, a legal decision
+  - production certification, which creates and deletes a temporary release
+  - DOF ledger rehearsal, made redundant by the daily watch
+  - Dependabot merges, whose pins feed the official data build
+- Safety: no release, source activation, legal publication or secret change. The only permission change is the owner-approved `issues: write` on the watchdog job.

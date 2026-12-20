@@ -50,3 +50,34 @@ Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferenci
 ## Lighthouse semanal
 
 `.github/workflows/lighthouse-weekly.yml` (lunes 14:23 UTC, o a mano) ejecuta `scripts/lighthouse-check.mjs` contra `https://arancel-mx.vercel.app` (`/`, `/app`, `/learn`, `/trade`), escribe la tabla en el resumen del job y falla si **accesibilidad < 95, mejores prácticas < 90 o SEO < 95**. El rendimiento sólo se reporta: depende de la carga del runner, así que es una tendencia, no una puerta. Usa `lighthouse@12.8.2` fijado y el Chrome del runner; no añade acciones de terceros. Para cambiar de dominio, el script acepta `--base`.
+
+## Vigilante de la automatización
+
+`.github/workflows/automation-watchdog.yml` corre cada 3 horas (minuto 19) y ejecuta `python -m scripts.automation_watchdog`. Mira la última corrida **programada** en `main` de cada tarea; las corridas manuales no cuentan, para que un éxito lanzado a mano no oculte una falla programada. Mantiene un issue por tarea con la etiqueta `automation-alert`:
+
+| Estado de la última corrida programada | Acción |
+|---|---|
+| Falló (`failure`, `timed_out`, `startup_failure`) | Abre el issue; si ya existe, actualiza el cuerpo con la corrida nueva sin comentar |
+| Sin corridas dentro del umbral (GitHub retrasa, omite o, tras mucha inactividad del repositorio, desactiva los cron), o una corrida que sigue en cola o en curso pasado el umbral | Abre el issue o comenta el cambio de estado |
+| Correcta | Comenta la corrida que lo recupera y cierra el issue |
+| En curso o sin datos | No toca el issue |
+
+| Tarea | Cadencia | Umbral sin corridas | Alerta por falla |
+|---|---|---|---|
+| `official-data-pipeline.yml` | 4 veces al día | 24 h | No: el pipeline tiene sus propios avisos (`scripts.data_alert`, etiqueta `data-alert`) |
+| `source-monitor.yml` | cada 30 min | 12 h | Sí |
+| `published-bundle-canary.yml` | diario | 48 h | Sí |
+| `nom-annex-canary.yml` | diario | 48 h | Sí |
+| `pypi-freshness.yml` | diario | 48 h | Sí |
+| `lighthouse-weekly.yml` | semanal | 9 días | Sí |
+
+Sólo ese job tiene `issues: write`, además de `actions: read`. Una corrida manual es ensayo (`dry_run`) salvo que se desmarque. La etiqueta `automation-alert` está separada de `data-alert` para que la recuperación del pipeline no cierre avisos de los canarios. `/trust` muestra el mismo estado con los mismos umbrales (`frontend/src/automation-feed.js`; una prueba mantiene iguales ambas listas), junto con la última corrida del propio vigilante.
+
+Para ensayarlo: *Actions → Automation watchdog → Run workflow* con `dry_run` marcado. Imprime el estado de cada tarea y las acciones que tomaría.
+
+### Lo que sigue siendo humano a propósito
+
+- Revisar las publicaciones del DOF detectadas (`dof-candidate`) e incorporarlas al inventario: es una decisión jurídica.
+- `production-certification.yml`: crea y borra una release y un issue temporales para certificar esas fronteras.
+- `dof-ledger-rehearsal.yml`: ensayo manual; la vigilancia real del DOF ya corre a diario dentro del pipeline.
+- Fusionar PRs de Dependabot: las versiones fijadas alimentan el build oficial de datos.

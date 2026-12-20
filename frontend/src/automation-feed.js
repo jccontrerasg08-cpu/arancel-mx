@@ -22,6 +22,8 @@ export const WATCHED_WORKFLOWS = [
   { file: 'nom-annex-canary.yml', es: 'Canario del Anexo NOM e IMMEX', en: 'NOM and IMMEX annex canary', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'pypi-freshness.yml', es: 'Frescura del paquete en PyPI', en: 'PyPI package freshness', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'lighthouse-weekly.yml', es: 'Auditoría Lighthouse', en: 'Lighthouse audit', cadence: ['semanal', 'weekly'], staleAfter: 24 * 9 },
+  // The watchdog opens and closes the alert issues for the jobs above; listing it shows when it stops itself.
+  { file: 'automation-watchdog.yml', es: 'Vigilante de la automatización', en: 'Automation watchdog', cadence: ['cada 3 h', 'every 3 h'], staleAfter: 9 },
 ];
 
 const issueUrl = (number) => `https://github.com/${REPOSITORY}/issues/${number}`;
@@ -61,7 +63,9 @@ export function workflowState(workflow, run, now = Date.now()) {
   else if (run.conclusion === 'success') state = 'ok';
   else if (['failure', 'timed_out', 'startup_failure'].includes(run.conclusion)) state = 'failed';
   else state = 'unknown';
-  if (state !== 'running' && ageHours > workflow.staleAfter) state = 'stale';
+  // Unfinished runs too: every job times out within 30 minutes, so one still queued or running past the
+  // threshold is stuck (for example waiting for a runner), not progressing.
+  if (ageHours > workflow.staleAfter) state = 'stale';
   return { ...workflow, state, conclusion: run.conclusion ?? null, createdAt, url: runsUrl(workflow.file) };
 }
 
