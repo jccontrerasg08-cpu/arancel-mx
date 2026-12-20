@@ -41,11 +41,13 @@ NOT_COUNTRIES = {"xxa", "xxb", "xxc", "xxd", "xxe", "xxf", "xxg", "xxh", "xxi", 
 
 
 def fetch_json(url: str, params: dict[str, str], *, attempts: int = 4) -> object:
+    if not url.startswith("https://"):
+        raise ValueError(f"only HTTPS sources are fetched: {url}")
     query = urllib.parse.urlencode(params)
-    request = urllib.request.Request(f"{url}?{query}", headers={"User-Agent": "arancel-mx-build/1.0"})
+    request = urllib.request.Request(f"{url}?{query}", headers={"User-Agent": "arancel-mx-build/1.0"})  # noqa: S310
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(request, timeout=300) as response:
+            with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310 - HTTPS checked above
                 return json.load(response)
         except (OSError, ValueError):
             if attempt == attempts - 1:
@@ -57,7 +59,8 @@ def fetch_json(url: str, params: dict[str, str], *, attempts: int = 4) -> object
 def cube(name: str, drilldowns: str, **cuts: str) -> list[dict]:
     params = {"cube": name, "drilldowns": drilldowns, "measures": "Trade Value", "locale": "es", **cuts}
     payload = fetch_json(DATAMEXICO, params)
-    assert isinstance(payload, dict)
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        raise ValueError(f"DataMéxico returned an unexpected payload for {name}")
     return payload["data"]
 
 
@@ -152,7 +155,8 @@ def build_world() -> dict:
     result: dict[str, dict] = {}
     for indicator, key in (("TX.VAL.MRCH.CD.WT", "exports"), ("TM.VAL.MRCH.CD.WT", "imports")):
         payload = fetch_json(WORLD_BANK.format(indicator=indicator), {"format": "json", "per_page": "20000", "mrv": "5"})
-        assert isinstance(payload, list) and len(payload) == 2
+        if not isinstance(payload, list) or len(payload) != 2:
+            raise ValueError(f"World Bank returned an unexpected payload for {indicator}")
         meta, rows = payload
         for row in rows or []:
             code = row.get("countryiso3code") or ""
