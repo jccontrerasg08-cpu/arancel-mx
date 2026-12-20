@@ -176,11 +176,17 @@ Los Issues del usuario sin el marcador oculto de automatización nunca se cierra
 
 ### Ensayo local de restauración
 
-Verifica primero ambos bundles con `arancel-mx data verify --bundle --dataset TAG` y
-usa la misma caché para el ensayo. La fase siguiente trabaja offline.
+Descarga y verifica primero ambos bundles en la misma caché que usará el ensayo.
+`verify` comprueba la copia local antes de bajar el bundle temporal, por eso la
+descarga va primero. La fase siguiente trabaja offline.
 
 ```sh
-python -m scripts.rehearse_static_rollback --cache-dir ./cache \
+export ARANCEL_MX_CACHE_DIR=./cache
+for tag in data-2026.10.12 data-2026.10.19; do
+  arancel-mx data download --dataset "$tag"
+  arancel-mx data verify --bundle --dataset "$tag"
+done
+python -m scripts.rehearse_static_rollback --cache-dir "$ARANCEL_MX_CACHE_DIR" \
   --baseline data-2026.10.12 --candidate data-2026.10.19 --probe-code 98030001
 ```
 
