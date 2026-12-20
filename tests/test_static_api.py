@@ -57,6 +57,7 @@ def test_manifest_lists_every_file_with_matching_hashes(
         "meta.json",
         "national-notes/01.json",
         "nom-index.json",
+        "openapi.json",
         "provenance/01.json",
         "records/01.json",
         "regulations/01.json",
@@ -157,7 +158,7 @@ def test_cli_builds_and_verifies(tmp_path: Path, capsys) -> None:
     )
     assert json.loads(capsys.readouterr().out) == {
         "dataset_tag": "data-2026.08.11",
-        "files": 9,
+        "files": 10,
         "record_count": 5,
     }
     assert main(["static-api", "verify", "--root", str(out)]) == 0

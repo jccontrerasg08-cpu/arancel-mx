@@ -68,6 +68,13 @@ def test_vercel_cache_policy_only_marks_hashed_bundles_immutable() -> None:
                 }
             ],
         },
+        {
+            "source": "/feeds/(.*)\\.xml",
+            "headers": [
+                {"key": "Content-Type", "value": "application/atom+xml; charset=utf-8"},
+                {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"},
+            ],
+        },
     ]
 
 
