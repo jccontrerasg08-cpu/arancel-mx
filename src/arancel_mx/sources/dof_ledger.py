@@ -1,9 +1,8 @@
 """Versioned, tamper-evident ledger primitives for daily SIDOF discovery.
 
-The ledger is an append-only JSONL stream. Each event is hash chained and written
-through an atomic replace, so an interrupted write cannot advance the checkpoint.
-Persistence across CI runners is deliberately delegated to the workflow artifact
-store; this module never treats a runner-local file as durable storage by itself.
+The ledger is an append-only JSONL stream. Events are hash chained and appended
+under an inter-process lock with fsync on the file and parent directory. This
+protects local writes; persistence across CI runners requires external storage.
 """
 from __future__ import annotations
 
@@ -13,8 +12,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import tempfile
 from typing import Any, Iterable, Mapping, cast
+
+from filelock import FileLock
 
 GENESIS = "0" * 64
 VALID_STATUSES = {"complete", "degraded", "failed"}
@@ -42,7 +42,11 @@ class DiscoveryEvent:
     def is_complete(self) -> bool:
         # Earlier watcher versions recorded an empty title on complete days.
         return self.status == "complete" and all(
-            note.get("title") != "" or self._has_index_evidence(note)
+            (
+                isinstance(note.get("title"), str)
+                and bool(note["title"].strip())
+            )
+            or self._has_index_evidence(note)
             for note in self.notes
         )
 
@@ -99,7 +103,16 @@ class DiscoveryLedger:
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
 
+    @property
+    def lock_path(self) -> Path:
+        return self.path.with_name(self.path.name + ".lock")
+
     def read(self) -> list[DiscoveryEvent]:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with FileLock(str(self.lock_path)):
+            return self._read_unlocked()
+
+    def _read_unlocked(self) -> list[DiscoveryEvent]:
         if not self.path.exists():
             return []
         events: list[DiscoveryEvent] = []
@@ -138,32 +151,28 @@ class DiscoveryLedger:
         self, *, day: date, status: str, editions: Iterable[str] = (),
         notes: Iterable[Mapping[str, Any]] = (), failures: Iterable[Mapping[str, str]] = (),
     ) -> DiscoveryEvent:
-        events = self.read()
-        # Rechecks and late discoveries are new immutable events, not edits to
-        # earlier evidence. Event order is the append order; day order is resolved
-        # separately when calculating the checkpoint.
-        event = DiscoveryEvent.create(
-            day=day, status=status, editions=editions, notes=notes, failures=failures,
-            previous_hash=events[-1].event_hash if events else GENESIS,
-        )
-        records = [item.to_record() for item in events] + [event.to_record()]
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                for record in records:
-                    stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        # Serialize chain-head selection and append across processes. This prevents
+        # concurrent scheduled/manual workers from forking the hash chain.
+        with FileLock(str(self.lock_path)):
+            events = self._read_unlocked()
+            event = DiscoveryEvent.create(
+                day=day, status=status, editions=editions, notes=notes, failures=failures,
+                previous_hash=events[-1].event_hash if events else GENESIS,
+            )
+            encoded = (
+                json.dumps(event.to_record(), ensure_ascii=False, sort_keys=True) + "\n"
+            ).encode("utf-8")
+            # Append only the new event; preserve the exact bytes of prior evidence.
+            with self.path.open("ab") as stream:
+                stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
             directory_fd = os.open(self.path.parent, os.O_RDONLY)
             try:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
         return event
 
     def confirmed_checkpoint(self) -> date | None:

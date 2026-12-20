@@ -154,25 +154,30 @@ def decode_fetched_text(document: FetchedDocument) -> str:
     if not (document.media_type.startswith("text/") or document.media_type == "application/json"):
         raise ValueError(f"official document is not text: {document.media_type}")
 
-    if document.charset:
+    return decode_official_text(document.content, charset=document.charset)
+
+
+def decode_official_text(content: bytes, *, charset: str | None) -> str:
+    """Decode captured official text by the same rules as a live response."""
+    if charset:
         try:
-            codecs.lookup(document.charset)
+            codecs.lookup(charset)
         except LookupError as exc:
             raise ValueError(
-                f"official document declares unsupported charset: {document.charset}"
+                f"official document declares unsupported charset: {charset}"
             ) from exc
         try:
-            return document.content.decode(document.charset, errors="strict")
+            return content.decode(charset, errors="strict")
         except UnicodeDecodeError as exc:
             raise ValueError(
-                f"official document does not match declared charset: {document.charset}"
+                f"official document does not match declared charset: {charset}"
             ) from exc
 
     try:
-        return document.content.decode("utf-8", errors="strict")
+        return content.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
         try:
-            return document.content.decode("cp1252", errors="strict")
+            return content.decode("cp1252", errors="strict")
         except UnicodeDecodeError as exc:
             raise ValueError("official text document encoding is unsupported") from exc
 
