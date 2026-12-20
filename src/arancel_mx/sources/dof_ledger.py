@@ -42,7 +42,11 @@ class DiscoveryEvent:
     def is_complete(self) -> bool:
         # Earlier watcher versions recorded an empty title on complete days.
         return self.status == "complete" and all(
-            note.get("title") != "" or self._has_index_evidence(note)
+            (
+                isinstance(note.get("title"), str)
+                and bool(note["title"].strip())
+            )
+            or self._has_index_evidence(note)
             for note in self.notes
         )
 
