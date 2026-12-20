@@ -120,6 +120,8 @@ def check_public_contract(
     dataset_version = _require_text(meta, "dataset_version", _META_PATH)
     if meta.get("release_verified") is not True:
         raise ValueError(f"{_META_PATH} must declare a verified release")
+    if dataset_tag != f"data-{dataset_version}":
+        raise ValueError(f"{_META_PATH} dataset_tag must match dataset_version")
 
     manifest = _require_object(
         _json_response(session, base_url, _MANIFEST_PATH, timeout=timeout).json(),
@@ -127,6 +129,8 @@ def check_public_contract(
     )
     if manifest.get("dataset_tag") != dataset_tag:
         raise ValueError(f"{_MANIFEST_PATH} dataset_tag must match {_META_PATH}")
+    if manifest.get("dataset_version") != dataset_version:
+        raise ValueError(f"{_MANIFEST_PATH} dataset_version must match {_META_PATH}")
     files = manifest.get("files")
     if not isinstance(files, dict):
         raise ValueError(f"{_MANIFEST_PATH} must declare files")
@@ -140,7 +144,7 @@ def check_public_contract(
     for record in records:
         if not isinstance(record, dict) or not str(record.get("code") or "").startswith("85"):
             raise ValueError(f"{_RECORDS_PATH} must contain only chapter 85 records")
-        if record.get("dataset_version", dataset_version) != dataset_version:
+        if record.get("dataset_version") != dataset_version:
             raise ValueError(f"{_RECORDS_PATH} dataset_version must match {_META_PATH}")
 
     index_response = _json_response(session, base_url, _SEARCH_INDEX_PATH, timeout=timeout)
