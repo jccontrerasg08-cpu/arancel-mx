@@ -1,6 +1,6 @@
 # arancel-mx: portable AI handoff
 
-**Last refreshed:** 2026-12-19 UTC  
+**Last refreshed:** 2026-12-20 UTC  
 **Repository:** https://github.com/jccontrerasg08-cpu/arancel-mx  
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
@@ -124,3 +124,39 @@ A complete inventory of 83 Markdown files on `main` at `a8904e87c4b50b067a87ab96
 PR #431 received a subsequent cross-PR link correction after the earlier observed head `a9fd2f89846c25dcdae138491a292560694c3ccf`; that SHA is historical, not current. Refresh the live PR head and its checks before acting. The latest documentation commit requires its own CI result; do not call the PR green based on earlier runs. PR #432 remains draft and this handoff branch does not include PR #431's files unless separately merged or cherry-picked.
 
 PR #433 latest observed head `ccd73e78e1341c122c4763add63016795f1bb92b` had all observed CI checks completed successfully, but it remains a proposal and is not integrated into the runtime. PR #429 remains shadow-only and does not enable legal publication.
+
+## 10. Trade maps and IMMEX 4.0 status (2026-12-20)
+
+**PR #444** (branch `j/intelligent-gates-zzooj5`, base `09c8cf5`) adds `/maps`: a federal map and a world map of Mexico's merchandise trade.
+
+Data:
+- `frontend/src/trade-maps-world.json` and `trade-maps-states.json` are written by `scripts/build_trade_maps.py`, which uses only the standard library; run it with `npm run build:trade-maps`.
+- Sources:
+  - INEGI BCMM by country, via the Secretaría de Economía's DataMéxico API at `www.economia.gob.mx/apidatamexico` (`api.datamexico.org` returns 502);
+  - INEGI ETEF by state;
+  - SE customs records by tariff chapter;
+  - World Bank `TX/TM.VAL.MRCH.CD.WT`.
+- `frontend/src/world-map.json` is written by `scripts/build_world_map.mjs`. The packages it needs are pinned in its header and installed outside the repository.
+
+Status of these series:
+- They are statistical context, not regulatory sources.
+- They are not in either source registry, and no publication pipeline reads them.
+- They are refreshed by hand. A scheduled refresh that opens PRs would need workflow write permission, which is an owner decision.
+
+Evidence before merge:
+- pytest: 1704 passed. Node: 159/159.
+- Playwright chromium: all pass except the 4 known local Ctrl+K tests, which pass in CI.
+- axe: clean on `/maps` in both views, both themes, desktop and mobile.
+- CI green on every pushed head. The Codex findings on #444 were fixed with tests.
+
+The same PR changes `scripts/sync-frontend-static.mjs`, which now prunes any Vite-hashed chunk. About 70 stale chunk copies were left in `src/arancel_mx/api/static/site/assets` and are gone.
+
+**IMMEX 4.0 is a proposal, not law in force.** `/wiki#immex` says so and fixes no Regla 8.ª deadline: summaries say 13 or 15 days for the temporary authorization and 15 for the definitive one.
+- SNICE's DOF history, checked 2026-12-20 with entries up to 2026-12-15:
+  - no IMMEX 4.0 or Regla 8.ª instrument;
+  - no foreign-trade publication on 2026-12-03;
+  - last change to the Economía rules Acuerdo on 2026-11-24.
+- `dof.gob.mx` and `www.sat.gob.mx` are not reachable from the agent environment, so the compiled Anexo 22 was not read.
+- Encode nothing about IMMEX 4.0 until the DOF publishes it.
+
+**Next action:** after #444 merges, check `/maps` and `/wiki#immex` in production. Then continue from `WORK-QUEUE.md`.
