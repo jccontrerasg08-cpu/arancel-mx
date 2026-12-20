@@ -108,7 +108,7 @@ test('reaches the import estimator from the header and every page from the foote
   await expect(estimator).toHaveAttribute('href', '/trade');
 
   const footer = page.getByRole('contentinfo');
-  const expected = { Explorar: '/app', Capítulos: '/chapters', Estimador: '/trade', 'Mis registros': '/records', 'Guía para empezar': '/learn', Glosario: '/glossary', Wiki: '/wiki', 'Guía MOA': '/moa', 'Contexto comercial': '/trade-context', Cifras: '/data', 'Cambios en el DOF': '/changes', Releases: '/releases', 'Análisis de releases': '/release-analytics', Documentación: '/documentation', Confianza: '/trust', Funciones: '/features', Comunidad: '/community' };
+  const expected = { Explorar: '/app', Capítulos: '/chapters', Estimador: '/trade', 'Mis registros': '/records', 'Guía para empezar': '/learn', Glosario: '/glossary', Wiki: '/wiki', 'Guía MOA': '/moa', 'Contexto comercial': '/trade-context', Cifras: '/data', 'Mapas del comercio': '/maps', 'Cambios en el DOF': '/changes', Releases: '/releases', 'Análisis de releases': '/release-analytics', Documentación: '/documentation', Confianza: '/trust', Funciones: '/features', Comunidad: '/community' };
   for (const [name, href] of Object.entries(expected)) {
     await expect(footer.getByRole('link', { name, exact: true }), name).toHaveAttribute('href', href);
   }

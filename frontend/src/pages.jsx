@@ -622,6 +622,7 @@ export function TradeContextPage() {
     <PageHero page={page}>
       <div className="hero-actions">
         <External href="https://www.inegi.org.mx/programas/comext/default.html">{t('Abrir BCMM de INEGI', 'Open INEGI’s BCMM')}</External>
+        <Link className="button" to="/maps">{t('Ver los mapas del comercio', 'See the trade maps')}</Link>
         <Link className="button" to="/learn">{t('Seguir una ruta de aprendizaje', 'Follow a learning path')}</Link>
       </div>
     </PageHero>

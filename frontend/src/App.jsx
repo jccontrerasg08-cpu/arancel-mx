@@ -17,6 +17,7 @@ const DataPage = lazy(() => import('./data-page.jsx'));
 const ReleaseAnalyticsPage = lazy(() => import('./release-analytics-page.jsx'));
 const LearnPage = lazy(() => import('./learn-page.jsx'));
 const TradeAnalyticsPage = lazy(() => import('./trade-analytics-page.jsx'));
+const TradeMapsPage = lazy(() => import('./trade-maps-page.jsx'));
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
 
 function ThemeToggle() {
@@ -120,6 +121,10 @@ function DeferredTradeAnalyticsPage() {
   return <Suspense fallback={<p className="status" role="status">Cargando análisis…</p>}><TradeAnalyticsPage /></Suspense>;
 }
 
+function DeferredTradeMapsPage() {
+  return <Suspense fallback={<p className="status" role="status">Cargando mapas…</p>}><TradeMapsPage /></Suspense>;
+}
+
 function DeferredDataPage() {
   return <Suspense fallback={<p className="status" role="status">Cargando cifras…</p>}><DataPage /></Suspense>;
 }
@@ -136,7 +141,7 @@ function RoutedPage({ Component }) {
   const location = useLocation();
   const { language, copy } = useLocale();
   useEffect(() => {
-    const localizedRoute = ['/', '/app', '/product', '/documentation', '/trust', '/records', '/changes', '/data', '/trade-analytics', '/learn', '/release-analytics'].includes(location.pathname) || location.pathname.startsWith('/changes/') || location.pathname.startsWith('/app/record/') || location.pathname.startsWith('/app/chapter/');
+    const localizedRoute = ['/', '/app', '/product', '/documentation', '/trust', '/records', '/changes', '/data', '/trade-analytics', '/maps', '/learn', '/release-analytics'].includes(location.pathname) || location.pathname.startsWith('/changes/') || location.pathname.startsWith('/app/record/') || location.pathname.startsWith('/app/chapter/');
     document.documentElement.lang = localizedRoute && language === 'en' ? 'en' : 'es-MX';
     const page = editorialPage(location.pathname, language) || routeMeta(location.pathname, language);
     const record = recordMetaFor(location.pathname);
@@ -155,7 +160,7 @@ function SiteLayout() {
   return <><SiteHeader/><CommandPalette/><Outlet/><SiteFooter/></>;
 }
 
-const router = createBrowserRouter(createRoutesFromElements(<Route element={<SiteLayout/>}>{Object.entries(PAGE_COMPONENTS).map(([path, Component]) => <Route key={path} path={path} element={<RoutedPage Component={Component} />} />)}<Route path="/glossary" element={<RoutedPage Component={DeferredGlossaryPage} />}/><Route path="/data" element={<RoutedPage Component={DeferredDataPage} />}/><Route path="/release-analytics" element={<RoutedPage Component={DeferredReleaseAnalyticsPage} />}/><Route path="/trade-analytics" element={<RoutedPage Component={DeferredTradeAnalyticsPage} />}/><Route path="/learn" element={<RoutedPage Component={DeferredLearnPage} />}/><Route path="/changes/:id" element={<RoutedPage Component={DeferredChangeDetail} />}/><Route path="/product" element={<RoutedPage Component={PAGE_COMPONENTS['/app']} />}/><Route path="/app/chapter/:code" element={<RoutedPage Component={PAGE_COMPONENTS['/app/record/:code']} />}/><Route path="*" element={<RoutedPage Component={NotFoundPage} />}/></Route>));
+const router = createBrowserRouter(createRoutesFromElements(<Route element={<SiteLayout/>}>{Object.entries(PAGE_COMPONENTS).map(([path, Component]) => <Route key={path} path={path} element={<RoutedPage Component={Component} />} />)}<Route path="/glossary" element={<RoutedPage Component={DeferredGlossaryPage} />}/><Route path="/data" element={<RoutedPage Component={DeferredDataPage} />}/><Route path="/maps" element={<RoutedPage Component={DeferredTradeMapsPage} />}/><Route path="/release-analytics" element={<RoutedPage Component={DeferredReleaseAnalyticsPage} />}/><Route path="/trade-analytics" element={<RoutedPage Component={DeferredTradeAnalyticsPage} />}/><Route path="/learn" element={<RoutedPage Component={DeferredLearnPage} />}/><Route path="/changes/:id" element={<RoutedPage Component={DeferredChangeDetail} />}/><Route path="/product" element={<RoutedPage Component={PAGE_COMPONENTS['/app']} />}/><Route path="/app/chapter/:code" element={<RoutedPage Component={PAGE_COMPONENTS['/app/record/:code']} />}/><Route path="*" element={<RoutedPage Component={NotFoundPage} />}/></Route>));
 
 export function App() {
   return <LocaleProvider><RouterProvider router={router}/><Analytics /><SpeedInsights /></LocaleProvider>;

@@ -9,6 +9,7 @@ export const NAVIGATION = [
   ['Glossary', '/glossary'],
   ['Trade context', '/trade-context'],
   ['Trade analytics', '/trade-analytics'],
+  ['Trade maps', '/maps'],
   ['Documentation', '/documentation'],
   ['Trust', '/trust'],
   ['My records', '/records'],
@@ -26,7 +27,7 @@ export const NAVIGATION = [
 export const NAV_GROUPS = [
   { id: 'explore', href: '/app' },
   { id: 'trade', href: '/trade' },
-  { id: 'data', items: ['/data', '/trade-analytics', '/chapters', '/changes', '/releases', '/release-analytics', '/documentation'] },
+  { id: 'data', items: ['/data', '/maps', '/trade-analytics', '/chapters', '/changes', '/releases', '/release-analytics', '/documentation'] },
   { id: 'learn', items: ['/moa', '/wiki', '/learn', '/glossary', '/trade-context'] },
 ];
 export const HEADER_ACTIONS = ['/records'];
@@ -36,7 +37,7 @@ export const FOOTER_ONLY = ['/trust', '/features', '/community'];
 export const FOOTER_GROUPS = [
   { id: 'explore', items: ['/app', '/chapters', '/trade', '/records'] },
   { id: 'learn', items: ['/learn', '/glossary', '/wiki', '/moa', '/trade-context'] },
-  { id: 'data', items: ['/data', '/trade-analytics', '/changes', '/releases', '/release-analytics', '/documentation'] },
+  { id: 'data', items: ['/data', '/maps', '/trade-analytics', '/changes', '/releases', '/release-analytics', '/documentation'] },
   { id: 'project', items: ['/trust', '/features', '/community'] },
 ];
 
@@ -115,6 +116,13 @@ export const EDITORIAL_PAGES = {
     description: 'Cortes agregados de BCMM por país y partida, con metadatos, estados y límites visibles.',
     disclaimer: 'Las cifras agregadas no determinan la clasificación ni el tratamiento de una operación individual.',
     en: { eyebrow: 'INEGI · BCMM · REPRODUCIBLE ANALYSIS', title: 'Foreign trade by partner and product.', description: 'BCMM aggregates by partner and heading, with metadata, status, and limits visible.', disclaimer: 'Aggregated figures do not determine the treatment of an individual transaction.' },
+  },
+  '/maps': {
+    eyebrow: 'INEGI · SECRETARÍA DE ECONOMÍA · BANCO MUNDIAL',
+    title: 'Mapas del comercio exterior de México.',
+    description: 'Un mapa federal y uno mundial: cuánto exporta e importa México, con qué países y desde qué estados, con cifras oficiales y su fuente a la vista.',
+    disclaimer: 'Son cifras estadísticas agregadas; no determinan la clasificación, el arancel ni el tratamiento de una operación individual.',
+    en: { eyebrow: 'INEGI · MINISTRY OF ECONOMY · WORLD BANK', title: 'Maps of Mexico’s foreign trade.', description: 'A federal map and a world map: how much Mexico exports and imports, with which countries and from which states, with official figures and their source in view.', disclaimer: 'These are aggregate statistics; they do not determine the classification, duty or treatment of an individual transaction.' },
   },
   '/data': {
     eyebrow: 'DATOS · CIFRAS DE LA RELEASE',

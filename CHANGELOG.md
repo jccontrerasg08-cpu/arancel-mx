@@ -79,6 +79,14 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Added
 
+- `/maps`, interactive maps of Mexico's foreign trade.
+  - Federal map: the 32 states by INEGI state exports (ETEF, latest quarter and yearly change) or by 2025 customs exports, imports and balance from the Secretaría de Economía.
+  - World map: Mexico's exports, imports, total trade and balance with each partner (INEGI BCMM, 2015–2025 and the 2026 year to date), with flows to the 10 largest partners and regional zoom. A second view shows every economy's own merchandise trade (World Bank, WTO data).
+  - Each state or country opens a card: a trend line, main partners, and top tariff chapters linked to the explorer.
+  - Every figure is copied from an official publication by `scripts/build_trade_maps.py`, which uses only the standard library; refresh with `npm run build:trade-maps`.
+  - The colour ramps were validated for contrast and colour-vision deficiency in both themes, and every map has a table view.
+- The static-site sync now removes any superseded Vite chunk, not only a fixed list of names. Older copies of `release-analytics-page`, `state-exports`, `trade-balance`, `trade-structure` and `dof-changes` chunks (about 70 files) were left in the published folder and are now gone.
+
 - Record page: «Imprimir o guardar PDF» prints only the record (header, footer, tabs, filters and buttons hidden), opens collapsed sections such as the National Notes for the printout, writes link targets next to their text, and adds a footer with the page URL, the release and a not-official notice. Phase 2 of the record export RFC (#311).
 
 - Static data API: the pages build now compares the release it publishes with the previous published release and adds `diffs/index.json` and `diffs/<from>--<to>.json` (the same report as `arancel-mx data diff --format json`) to `/data/v1`, listed and hashed in the static manifest. Both releases must pass verification; if the previous one cannot be resolved the index records the reason and no diff is published, and data publication is never blocked. Decision 0005; release-diff RFC (#308).

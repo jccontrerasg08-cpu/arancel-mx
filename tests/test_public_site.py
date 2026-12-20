@@ -25,7 +25,7 @@ def test_vercel_deploys_the_standalone_public_site() -> None:
             "source": "/data/v1/:path*",
             "destination": "https://jccontrerasg08-cpu.github.io/arancel-mx/v1/:path*",
         },
-        {"source": "/(app(?:/.*)?|chapters|changes(?:/.*)?|data|learn|moa|wiki|glossary|trade-context|documentation|trust|records|features|releases|release-analytics|community)", "destination": "/"},
+        {"source": "/(app(?:/.*)?|chapters|changes(?:/.*)?|data|learn|moa|wiki|glossary|trade-context|maps|documentation|trust|records|features|releases|release-analytics|community)", "destination": "/"},
     ]
     assert config["redirects"] == [
         {"source": "/v1/meta", "destination": "/data/v1/meta.json", "permanent": True},

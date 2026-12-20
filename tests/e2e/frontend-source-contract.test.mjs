@@ -18,6 +18,7 @@ const PUBLIC_SURFACES = [
   '/wiki',
   '/glossary',
   '/trade-context',
+  '/maps',
   '/documentation',
   '/trust',
   '/records',
