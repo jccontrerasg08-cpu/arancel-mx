@@ -652,6 +652,27 @@ def test_discovery_does_not_accept_empty_operations_without_no_change_dispositio
         )
 
 
+def test_no_change_review_does_not_hide_operations_found_for_that_note(tmp_path, prepared_batch):
+    baseline, operations, _ = prepared_batch
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+    }
+
+    coverage = rehearse(
+        baseline=baseline, operations=operations, evidence_dir=tmp_path, effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery, discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+        instrument_review=[{"note_id": 1, "operation_ids": [], "disposition": "no_change"}],
+    )["discovery_coverage"]
+
+    assert coverage["matches"] is False
+    assert coverage["instrument_operation_differences"] == [{
+        "note_id": 1,
+        "missing_operation_ids": [],
+        "unexpected_operation_ids": sorted(op["operation_id"] for op in operations),
+    }]
+
+
 @pytest.mark.parametrize("case", ["exact", "missing", "extra", "unexpected_review"])
 def test_discovery_compares_the_complete_reviewed_set(tmp_path, prepared_batch, case):
     baseline, operations, digest = prepared_batch
