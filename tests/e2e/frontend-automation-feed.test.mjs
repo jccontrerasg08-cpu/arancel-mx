@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadDofCandidates, loadWorkflowStatus, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
+
+const issue = (overrides = {}) => ({
+  number: 336,
+  state: 'open',
+  title: 'DOF 2026-11-24: Acuerdo que modifica al diverso de NICO.',
+  body: 'tabla\n<!-- arancel-mx-dof-note:5804791 -->',
+  user: { login: 'github-actions[bot]' },
+  labels: [{ name: 'dof-candidate' }],
+  created_at: '2026-11-24T12:00:00Z',
+  ...overrides,
+});
+
+test('parses watcher issues into candidates, newest first, with links rebuilt from numbers', () => {
+  const candidates = parseDofCandidates([
+    issue(),
+    issue({ number: 418, title: 'DOF 2026-12-15: Acuerdo de hidrocarburos', body: '<!-- arancel-mx-dof-note:12 -->' }),
+  ]);
+  assert.deepEqual(candidates.map((item) => item.number), [418, 336]);
+  assert.deepEqual(candidates[1], {
+    number: 336,
+    date: '2026-11-24',
+    title: 'Acuerdo que modifica al diverso de NICO.',
+    issueUrl: 'https://github.com/jccontrerasg08-cpu/arancel-mx/issues/336',
+    sidofUrl: 'https://sidof.segob.gob.mx/notas/5804791',
+    openedAt: '2026-11-24T12:00:00Z',
+  });
+});
+
+test('ignores anything the watcher did not open as an open, labelled candidate', () => {
+  const rejected = [
+    issue({ user: { login: 'someone' } }),
+    issue({ labels: [{ name: 'bug' }] }),
+    issue({ pull_request: {} }),
+    issue({ state: 'closed' }),
+    issue({ title: 'Acuerdo sin fecha' }),
+    issue({ title: 'DOF 2026-13-45: fecha imposible' }),
+    issue({ number: '7' }),
+    null,
+  ];
+  assert.deepEqual(parseDofCandidates(rejected), []);
+  assert.deepEqual(parseDofCandidates({ message: 'rate limited' }), []);
+  assert.equal(parseDofCandidates([issue({ body: 'no marker [x](https://evil.example)' })])[0].sidofUrl, null);
+  assert.equal(parseDofCandidates([issue({ labels: ['dof-candidate'] })]).length, 1);
+});
+
+const workflow = WATCHED_WORKFLOWS[0];
+const now = Date.parse('2026-12-20T12:00:00Z');
+
+test('classifies the newest run of a job', () => {
+  const run = (overrides) => ({ status: 'completed', conclusion: 'success', created_at: '2026-12-20T06:00:00Z', ...overrides });
+  assert.equal(workflowState(workflow, run(), now).state, 'ok');
+  assert.equal(workflowState(workflow, run({ conclusion: 'failure' }), now).state, 'failed');
+  assert.equal(workflowState(workflow, run({ conclusion: 'timed_out' }), now).state, 'failed');
+  assert.equal(workflowState(workflow, run({ conclusion: 'cancelled' }), now).state, 'unknown');
+  assert.equal(workflowState(workflow, run({ status: 'in_progress', conclusion: null }), now).state, 'running');
+  assert.equal(workflowState(workflow, run({ status: 'queued', conclusion: null, created_at: '2026-12-01T00:00:00Z' }), now).state, 'stale');
+  assert.equal(workflowState(workflow, run({ created_at: '2026-12-18T00:00:00Z' }), now).state, 'stale');
+  assert.equal(workflowState(workflow, undefined, now).state, 'unknown');
+  assert.equal(workflowState(workflow, run(), now).url, 'https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/official-data-pipeline.yml');
+});
+
+const respond = (body, ok = true) => Promise.resolve({ ok, status: ok ? 200 : 403, json: () => Promise.resolve(body) });
+
+test('loads candidates and job status from the public API, failing soft per job', async () => {
+  const urls = [];
+  const candidates = await loadDofCandidates({ fetchImpl: (url) => { urls.push(url); return respond([issue()]); } });
+  assert.equal(candidates.length, 1);
+  assert.match(urls[0], /\/issues\?state=open&labels=dof-candidate&/);
+
+  const runUrls = [];
+  const status = await loadWorkflowStatus({
+    now,
+    fetchImpl: (url) => (runUrls.push(url), url.includes('source-monitor')
+      ? respond({}, false)
+      : respond({ workflow_runs: [{ status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z' }] })),
+  });
+  assert.equal(status.length, WATCHED_WORKFLOWS.length);
+  // Only scheduled runs count: a manual success must not hide a failed or stopped schedule.
+  assert.ok(runUrls.every((url) => url.includes('branch=main&event=schedule&')), runUrls.join('\n'));
+  assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unknown');
+  assert.equal(status.find((item) => item.file === 'official-data-pipeline.yml').state, 'ok');
+
+  await assert.rejects(loadWorkflowStatus({ fetchImpl: () => respond({}, false) }), /GitHub API 403/);
+  await assert.rejects(loadDofCandidates({ fetchImpl: () => respond({}, false) }), /GitHub API 403/);
+});
+
+test('every watched workflow exists in the repository', async () => {
+  const { access } = await import('node:fs/promises');
+  for (const item of WATCHED_WORKFLOWS) await access(new URL(`../../.github/workflows/${item.file}`, import.meta.url));
+});
