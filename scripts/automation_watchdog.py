@@ -96,7 +96,9 @@ def classify(job: Job, run: Mapping[str, object] | None, now: datetime) -> Statu
         state = "failed"
     else:
         state = "unknown"
-    if state != "running" and age_hours > job.stale_after_hours:
+    # Applies to unfinished runs too: every job times out within 30 minutes, so a run still queued or
+    # running past the threshold is stuck (for example waiting for a runner), not progressing.
+    if age_hours > job.stale_after_hours:
         state = "stale"
     run_id = run.get("id")
     return Status(

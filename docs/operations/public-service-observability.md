@@ -58,7 +58,7 @@ Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferenci
 | Estado de la última corrida programada | Acción |
 |---|---|
 | Falló (`failure`, `timed_out`, `startup_failure`) | Abre el issue; si ya existe, actualiza el cuerpo con la corrida nueva sin comentar |
-| Sin corridas dentro del umbral (GitHub retrasa, omite o, tras mucha inactividad del repositorio, desactiva los cron) | Abre el issue o comenta el cambio de estado |
+| Sin corridas dentro del umbral (GitHub retrasa, omite o, tras mucha inactividad del repositorio, desactiva los cron), o una corrida que sigue en cola o en curso pasado el umbral | Abre el issue o comenta el cambio de estado |
 | Correcta | Comenta la corrida que lo recupera y cierra el issue |
 | En curso o sin datos | No toca el issue |
 

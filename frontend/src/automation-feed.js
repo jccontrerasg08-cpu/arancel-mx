@@ -63,7 +63,9 @@ export function workflowState(workflow, run, now = Date.now()) {
   else if (run.conclusion === 'success') state = 'ok';
   else if (['failure', 'timed_out', 'startup_failure'].includes(run.conclusion)) state = 'failed';
   else state = 'unknown';
-  if (state !== 'running' && ageHours > workflow.staleAfter) state = 'stale';
+  // Unfinished runs too: every job times out within 30 minutes, so one still queued or running past the
+  // threshold is stuck (for example waiting for a runner), not progressing.
+  if (ageHours > workflow.staleAfter) state = 'stale';
   return { ...workflow, state, conclusion: run.conclusion ?? null, createdAt, url: runsUrl(workflow.file) };
 }
 

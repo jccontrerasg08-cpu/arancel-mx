@@ -73,7 +73,10 @@ def test_classify_uses_the_same_rules_as_the_trust_panel():
     assert classify(MONITOR, run(conclusion="failure"), NOW).state == "failed"
     assert classify(MONITOR, run(conclusion="timed_out"), NOW).state == "failed"
     assert classify(MONITOR, run(conclusion="cancelled"), NOW).state == "unknown"
-    assert classify(MONITOR, run(status="in_progress", conclusion=None, created_at="2026-12-01T00:00:00Z"), NOW).state == "running"
+    assert classify(MONITOR, run(status="in_progress", conclusion=None), NOW).state == "running"
+    # A run left queued or running past the threshold is stuck, so it alerts like a missing run.
+    assert classify(MONITOR, run(status="queued", conclusion=None, created_at="2026-12-01T00:00:00Z"), NOW).state == "stale"
+    assert classify(MONITOR, run(status="in_progress", conclusion=None, created_at="2026-12-01T00:00:00Z"), NOW).state == "stale"
     assert classify(MONITOR, run(created_at="2026-12-19T20:00:00Z"), NOW).state == "stale"
     assert classify(MONITOR, None, NOW).state == "unknown"
     assert classify(MONITOR, run(created_at="not a date"), NOW).state == "stale"
