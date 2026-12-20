@@ -197,17 +197,19 @@ def test_vercel_applies_safe_defensive_headers_to_public_documents() -> None:
     assert values["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains; preload"
 
 
-def test_report_only_csp_allows_every_inline_script_and_handler_the_site_ships() -> None:
+def test_csp_allows_every_inline_script_and_handler_the_site_ships() -> None:
     """Changing an inline script or handler without updating its hash in vercel.json must fail here, not in
-    browsers. The policy stays Report-Only until a preview deployment shows no violations from Vercel's own
-    scripts; then the header can be renamed to Content-Security-Policy."""
+    browsers, where the enforced policy would block it. The policy was enforced only after a preview deployment
+    showed no violations on 21 routes, including Vercel's own insights scripts."""
 
     import base64
     import hashlib
 
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
     document_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/(.*)")
-    policy = {header["key"]: header["value"] for header in document_headers}["Content-Security-Policy-Report-Only"]
+    keys = {header["key"] for header in document_headers}
+    assert "Content-Security-Policy-Report-Only" not in keys
+    policy = {header["key"]: header["value"] for header in document_headers}["Content-Security-Policy"]
     directives = dict(part.strip().split(" ", 1) for part in policy.split(";") if part.strip())
     script_src = directives["script-src"]
 
