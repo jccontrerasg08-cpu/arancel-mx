@@ -1,5 +1,5 @@
 # P0: Reconciliación semántica
-Estado: propuesta, no implementado. Depende de 01 y 02.
+Estado: primitivas parciales de replay y reconciliación en shadow integradas en #429. No cumple todavía el replay histórico ni la cobertura de aceptación completa; depende de cerrar 01 y 02.
 ## Integración
 Extender pipeline/reconcile.py, official_dataset.py, build.py, rate_corrections.py y rate validity existente. Cargar baseline anterior verificado y operaciones legales con evidencia; construir estado esperado a fecha efectiva (zona México). Comparar por fracción/NICO y campo con SNICE y candidato final: altas, bajas, descripción, unidad, IGI, IGE, vigencia y dependencias.
 DOF aplicable prevalece sobre workbook rezagado solo cuando alcance, operación y vigencia son inequívocos. Diferencia explicada conserva ambos valores y evidencia. Diferencia sin explicación bloquea. No asumir que toda ausencia en SNICE es derogación. Validar precondiciones y conflictos, orden y dependencias; no aplicar parcialmente un instrumento indivisible. Conservar historia y provenance por campo; materializar en transacción candidata.
