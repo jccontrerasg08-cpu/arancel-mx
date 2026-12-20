@@ -1,5 +1,5 @@
 # P0: Motor de operaciones legales
-Estado: propuesta, no implementado. Depende de 01-discovery.
+Estado: implementación parcial en shadow, integrada en #429. No cumple todavía la aceptación completa; depende de cerrar 01-discovery.
 ## Diseño
 Reutilizar parsers/decrees.py y scripts/extract_legal_instruments.py; conservar registro histórico como baseline auditado, sustituir lista manual para instrumentos nuevos. Extraer artículos y transitorios además de tablas. Localizar columnas por encabezado explícito, no desplazar valores vacíos. Contrastar códigos, conteos, secciones y operaciones con una segunda extracción independiente; códigos mencionados como referencias no son operaciones.
 Modelo tipado: instrument_id, note_id, sha256, source_url, page, article, evidence, operation_id, code, scope, before, after, published_at, effective_from, effective_to (intervalo semiabierto), dependencies. Identidad determinista y orden legal explícito; fechas ambiguas bloquean.
