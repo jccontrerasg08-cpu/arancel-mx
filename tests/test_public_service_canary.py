@@ -38,22 +38,27 @@ class _Session:
         return self.responses[url]
 
 
-def _responses(*, record_dataset_version: str = "2026.08.17") -> dict[str, _Response]:
+def _responses(
+    *, dataset_version: str = "2026.08.17", dataset_tag: str | None = None,
+    record_dataset_version: str | None = None,
+) -> dict[str, _Response]:
     base = "https://example.test/data/v1"
+    dataset_tag = dataset_tag or f"data-{dataset_version}"
     record = {
         "code": "8517130100",
         "level": "nico10",
-        "dataset_version": record_dataset_version,
     }
+    if record_dataset_version is not None:
+        record["dataset_version"] = record_dataset_version
     responses = {
         f"{base}/meta.json": _Response(
             {
-                "dataset_tag": "data-2026.08.17",
-                "dataset_version": "2026.08.17",
+                "dataset_tag": dataset_tag,
+                "dataset_version": dataset_version,
                 "release_verified": True,
             }
         ),
-        f"{base}/records/85.json": _Response([record]),
+        f"{base}/records/85.json": _Response([{"dataset_version": dataset_version, **record}]),
         f"{base}/search-index.json": _Response(
             {"scorer_version": "1", "entries": [["8517130100", "telefonos inteligentes"]]}
         ),
@@ -61,7 +66,8 @@ def _responses(*, record_dataset_version: str = "2026.08.17") -> dict[str, _Resp
     }
     responses[f"{base}/manifest.json"] = _Response(
         {
-            "dataset_tag": "data-2026.08.17",
+            "dataset_tag": dataset_tag,
+            "dataset_version": dataset_version,
             "files": {
                 url.removeprefix(f"{base}/"): {"sha256": sha256(response.content).hexdigest()}
                 for url, response in responses.items()
@@ -110,6 +116,49 @@ def test_public_contract_rejects_records_from_another_release() -> None:
 
     with pytest.raises(ValueError, match="dataset_version must match"):
         check_public_contract(session, base_url="https://example.test")
+
+
+def test_public_contract_rejects_records_missing_dataset_version() -> None:
+    responses = _responses()
+    records_url = "https://example.test/data/v1/records/85.json"
+    manifest_url = "https://example.test/data/v1/manifest.json"
+    records = responses[records_url].json()
+    del records[0]["dataset_version"]
+    responses[records_url] = _Response(records)
+    manifest = responses[manifest_url].json()
+    manifest["files"]["records/85.json"]["sha256"] = sha256(responses[records_url].content).hexdigest()
+    responses[manifest_url] = _Response(manifest)
+
+    with pytest.raises(ValueError, match="records/85.json dataset_version must match"):
+        check_public_contract(_Session(responses), base_url="https://example.test")
+
+
+@pytest.mark.parametrize("manifest_version", ["2026.08.16", None])
+def test_public_contract_rejects_a_manifest_without_the_matching_version(manifest_version: str | None) -> None:
+    responses = _responses()
+    manifest_url = "https://example.test/data/v1/manifest.json"
+    manifest = responses[manifest_url].json()
+    if manifest_version is None:
+        del manifest["dataset_version"]
+    else:
+        manifest["dataset_version"] = manifest_version
+    responses[manifest_url] = _Response(manifest)
+
+    with pytest.raises(ValueError, match="manifest.json dataset_version must match"):
+        check_public_contract(_Session(responses), base_url="https://example.test")
+
+
+def test_public_contract_rejects_a_tag_inconsistent_with_the_dataset_version() -> None:
+    session = _Session(_responses(dataset_tag="data-2026.08.16"))
+
+    with pytest.raises(ValueError, match="meta.json dataset_tag must match"):
+        check_public_contract(session, base_url="https://example.test")
+
+
+def test_public_contract_accepts_an_intraday_revision() -> None:
+    session = _Session(_responses(dataset_version="2026.08.17.r0001"))
+
+    assert check_public_contract(session, base_url="https://example.test").dataset_version == "2026.08.17.r0001"
 
 
 def test_public_contract_rejects_an_unverified_release() -> None:

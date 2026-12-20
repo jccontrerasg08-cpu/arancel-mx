@@ -2,6 +2,8 @@
 
 **Estado: retirada el 2026-11-20** por decisión del propietario, antes de la fecha anunciada (2027-01-31). La API dinámica de Vercel sobre Neon (`api/operational.py`), su cron semanal de sincronización (`api/sync_operational.py`) y la proyección `arancel_mx.operational` ya no existen en el repositorio. El reemplazo es la API estática de [decisión 0002](../decisions/0002-arquitectura-github-primero.md) en `/data/v1`, descrita en [arquitectura](../architecture.md#archivos-de-la-api-estática) y en [consumo externo](../external-consumption.md#api-http-pública).
 
+> **Nota de estado y seguridad (2026-12-19):** el retiro del código `/v1` está completado en el repositorio. Este documento conserva el registro de migración. No ejecutes automáticamente las tareas externas de eliminación de Neon, variables o integraciones: su estado actual en las cuentas no se ha verificado aquí. La eliminación del proyecto de base de datos es irreversible y requiere comprobación de dependencias y autorización explícita del propietario.
+
 ## Qué pasa con las direcciones antiguas
 
 `vercel.json` redirige de forma permanente (308):
@@ -25,14 +27,14 @@ Para lo que fue `search`, `lookup`, `ficha`, `parent`, `children`, `provenance` 
 
 El servidor FastAPI sigue en el paquete (`arancel_mx.api`) y el job `api-runtime` de CI lo sigue probando.
 
-## Pasos pendientes fuera del repositorio (requieren tu cuenta)
+## Comprobaciones externas pendientes (no ejecutar sin verificar)
 
 El código ya no usa ninguno de estos recursos, así que no hay prisa ni orden obligatorio:
 
 1. En Vercel (Settings → Environment Variables), borrar `ARANCEL_MX_DATABASE_URL`, `ARANCEL_MX_DATABASE_DATABASE_URL` y `CRON_SECRET`.
-2. En Neon, borrar el proyecto de la base. **Es lo único irreversible**: hasta entonces se puede volver atrás.
-3. Desinstalar la integración de Neon en Vercel.
+2. Verificar si el proyecto Neon sigue existiendo. Su eliminación es irreversible; no hacerlo sin confirmar dependencias, respaldos y autorización explícita.
+3. Verificar si la integración de Neon permanece conectada en Vercel. Desinstalarla sólo después de confirmar que ningún proyecto/entorno la usa.
 
 ## Reversión
 
-Revertir el commit que retiró la función restaura `api/`, el cron y las reescrituras. Mientras la base de Neon exista, la sincronización semanal la vuelve a poblar sola.
+Este párrafo describe el mecanismo histórico de reversión del cambio de 2026-11-20. No debe ejecutarse como procedimiento de rollback sin reconstruir primero la arquitectura, las dependencias y la configuración actual. La función y el cron antiguos no deben restaurarse como workaround.

@@ -1,9 +1,8 @@
 """Versioned, tamper-evident ledger primitives for daily SIDOF discovery.
 
-The ledger is an append-only JSONL stream. Each event is hash chained and written
-through an atomic replace, so an interrupted write cannot advance the checkpoint.
-Persistence across CI runners is deliberately delegated to the workflow artifact
-store; this module never treats a runner-local file as durable storage by itself.
+The ledger is an append-only JSONL stream. Events are hash chained and appended
+under an inter-process lock with fsync on the file and parent directory. This
+protects local writes; persistence across CI runners requires external storage.
 """
 from __future__ import annotations
 
@@ -12,9 +11,11 @@ from datetime import date, timedelta
 import hashlib
 import json
 import os
-from pathlib import Path
 import tempfile
+from pathlib import Path
 from typing import Any, Iterable, Mapping, cast
+
+from filelock import FileLock
 
 GENESIS = "0" * 64
 VALID_STATUSES = {"complete", "degraded", "failed"}
@@ -42,7 +43,11 @@ class DiscoveryEvent:
     def is_complete(self) -> bool:
         # Earlier watcher versions recorded an empty title on complete days.
         return self.status == "complete" and all(
-            note.get("title") != "" or self._has_index_evidence(note)
+            (
+                isinstance(note.get("title"), str)
+                and bool(note["title"].strip())
+            )
+            or self._has_index_evidence(note)
             for note in self.notes
         )
 
@@ -99,7 +104,16 @@ class DiscoveryLedger:
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
 
+    @property
+    def lock_path(self) -> Path:
+        return self.path.with_name(self.path.name + ".lock")
+
     def read(self) -> list[DiscoveryEvent]:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with FileLock(str(self.lock_path)):
+            return self._read_unlocked()
+
+    def _read_unlocked(self) -> list[DiscoveryEvent]:
         if not self.path.exists():
             return []
         events: list[DiscoveryEvent] = []
@@ -138,32 +152,46 @@ class DiscoveryLedger:
         self, *, day: date, status: str, editions: Iterable[str] = (),
         notes: Iterable[Mapping[str, Any]] = (), failures: Iterable[Mapping[str, str]] = (),
     ) -> DiscoveryEvent:
-        events = self.read()
-        # Rechecks and late discoveries are new immutable events, not edits to
-        # earlier evidence. Event order is the append order; day order is resolved
-        # separately when calculating the checkpoint.
-        event = DiscoveryEvent.create(
-            day=day, status=status, editions=editions, notes=notes, failures=failures,
-            previous_hash=events[-1].event_hash if events else GENESIS,
-        )
-        records = [item.to_record() for item in events] + [event.to_record()]
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                for record in records:
-                    stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
-            directory_fd = os.open(self.path.parent, os.O_RDONLY)
+        # Serialize chain-head selection and append across processes. This prevents
+        # concurrent scheduled/manual workers from forking the hash chain.
+        with FileLock(str(self.lock_path)):
+            events = self._read_unlocked()
+            event = DiscoveryEvent.create(
+                day=day, status=status, editions=editions, notes=notes, failures=failures,
+                previous_hash=events[-1].event_hash if events else GENESIS,
+            )
+            encoded = (
+                json.dumps(event.to_record(), ensure_ascii=False, sort_keys=True) + "\n"
+            ).encode("utf-8")
+            # Replace atomically so a short write or process crash cannot leave
+            # a truncated JSONL tail that makes the ledger permanently unreadable.
+            existing = self.path.read_bytes() if self.path.exists() else b""
+            descriptor, temporary_name = tempfile.mkstemp(
+                prefix=f".{self.path.name}.", suffix=".tmp", dir=self.path.parent,
+            )
             try:
-                os.fsync(directory_fd)
+                # mkstemp creates 0600; keep the ledger's permissions. A new ledger
+                # gets the process umask, as a plain open() would have given it.
+                if not self.path.exists():
+                    os.close(os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o666))
+                os.fchmod(descriptor, self.path.stat().st_mode & 0o777)
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(existing)
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary_name, self.path)
+                directory_fd = os.open(self.path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
             finally:
-                os.close(directory_fd)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+                try:
+                    os.unlink(temporary_name)
+                except FileNotFoundError:
+                    pass
         return event
 
     def confirmed_checkpoint(self) -> date | None:

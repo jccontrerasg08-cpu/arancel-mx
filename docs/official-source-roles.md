@@ -8,7 +8,7 @@
 |---|---|---|
 | Confirmar el texto jurídico publicado | [DOF](https://dof.gob.mx/) y la publicación concreta aplicable | Preserva la procedencia de los documentos capturados; no reemplaza el texto oficial. |
 | Entender la LIGIE, NICO, cambios y archivos de referencia | [SNICE](https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html) | Expone una captura reproducible con identidad de fuente y una release inmutable. |
-| Realizar una consulta oficial interactiva de fracciones | [VUCEM — Buscador de fracciones](https://www.ventanillaunica.gob.mx/vucem/Clasificador.html) | Permite recuperar registros, jerarquía, notas y procedencia desde artefactos verificables. |
+| Realizar una consulta oficial interactiva de fracciones | [VUCEM — Buscador de fracciones](https://www.ventanillaunica.gob.mx/vucem/Clasificador.html) | Es una herramienta externa de la autoridad. `arancel-mx` no afirma que consulte o sincronice sus registros; ofrece su propio dataset LIGIE/NICO y enlaces para contrastar. |
 | Integrar datos en Python, CLI, DuckDB o HTTP | La release `data-YYYY.MM.DD` de este proyecto | Verifica manifiesto, SHA-256 y estructura antes de servir resultados. |
 
 ## Ruta de decisión
@@ -35,3 +35,6 @@ Las respuestas de `lookup`, `ficha`, `search`, `suggest`, `national_notes` y `pr
 [1]: https://dof.gob.mx/ "Diario Oficial de la Federación"
 [2]: https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html "SNICE — LIGIE: Acerca de"
 [3]: https://www.ventanillaunica.gob.mx/vucem/Clasificador.html "VUCEM — Buscador de fracciones arancelarias"
+
+
+La presencia de una fuente en un mapa o documento de investigación no significa que exista un conector, una captura periódica o una integración en el dataset. La activación requiere un contrato de colección, autoridad, términos, universo, cobertura y fixtures verificados. Consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md).

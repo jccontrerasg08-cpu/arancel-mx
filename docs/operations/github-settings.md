@@ -10,7 +10,7 @@ El código del repositorio asume:
 - la rama `main` protegida;
 - GitHub Pages servido desde la rama `gh-pages`.
 
-El workflow se muestra como `CI`, pero los rulesets de GitHub exigen el contexto que emite el check run, que es el nombre del job: `test`. Los jobs `official-sources`, `api-runtime` y `browser-smoke` también corren en cada PR, pero no son requeridos; `official-sources` depende de sitios oficiales que a veces se caen. Los jobs `official-sources`, `api-runtime` y `browser-smoke` también corren en cada PR, pero no se marcan como requeridos; `official-sources` depende de sitios oficiales que a veces se caen.
+El workflow se muestra como `CI`, pero los rulesets de GitHub exigen el contexto que emite el check run, que es el nombre del job: `test`. Los jobs `official-sources`, `api-runtime` y `browser-smoke` también corren en cada PR, pero no son requeridos; `official-sources` depende de sitios oficiales que a veces se caen.
 
 Los nombres de botones y opciones se citan en **negrita** tal como aparecen en la interfaz de GitHub, que está en inglés.
 
@@ -34,7 +34,8 @@ CI / api-runtime: contents read
 CI / browser-smoke: contents read
 
 Official data pipeline / build-and-verify: contents read
-Official data pipeline / publish: contents write + attestations write + id-token write + pages write
+Official data pipeline / publish: contents write + attestations write + id-token write
+Official data pipeline / pages: contents write + pages write
 Official data pipeline / notify: contents read + issues write
 
 Published bundle canary / verify-published-bundle: contents read
@@ -47,13 +48,13 @@ Production certification / release-boundary: contents write
 Production certification / issue-boundary: contents read + issues write
 ```
 
-En `publish`, `contents: write` crea la release inmutable y `attestations: write` e `id-token: write` firman la attestation SLSA. En `pages`, `contents: write` actualiza la rama `gh-pages` y `pages: write` solicita el build de GitHub Pages. Cada escritura vive dentro del job que la necesita; ningún workflow concede permisos de escritura a nivel de workflow. El contrato se verifica offline en `tests/test_workflow_hardening.py`, de modo que un cambio que amplíe el alcance falla en `test` antes de llegar a `main`.
+En `publish`, `contents: write` crea la release inmutable y `attestations: write` e `id-token: write` firman la attestation SLSA. En el job separado `pages`, `contents: write` actualiza la rama `gh-pages` y `pages: write` solicita el build de GitHub Pages. Cada escritura vive dentro del job que la necesita; ningún workflow concede permisos de escritura a nivel de workflow. El contrato se verifica offline en `tests/test_workflow_hardening.py`, de modo que un cambio que amplíe el alcance falla en `test` antes de llegar a `main`.
 
 ### Schedules
 
 | Workflow | Cron (UTC) | Frecuencia |
 |---|---|---|
-| **Official data pipeline** (`official-data-pipeline.yml`) | `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *` | Diario, 06:05, 11:17, 17:47 y 00:30 UTC. Sin cambios de fuente termina como `no_change`. |
+| **Official data pipeline** (`official-data-pipeline.yml`) | `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *` | Diario, 06:05, 11:17, 17:47 y 00:30 UTC. Sin cambios, `publish` se omite (`no_change`), pero `pages` puede volver a materializar la última release. |
 | **Published bundle canary** (`published-bundle-canary.yml`) | `47 12 * * *` | Diario, 12:47 UTC, después del pipeline. |
 
 GitHub deshabilita automáticamente los workflows programados de un repositorio público después de **60 días sin actividad** y avisa al mantenedor. Si un schedule deja de ejecutarse, revisa primero **Settings → Actions** y la pestaña **Actions** en busca del aviso de schedule deshabilitado antes de investigar el pipeline; reactivarlo es un paso manual. Las ejecuciones programadas no reinician ese reloj: hace falta un commit o un PR.
@@ -180,3 +181,6 @@ Marca cada punto sólo después de comprobarlo en la interfaz del repositorio.
 - [Arquitectura](../architecture.md)
 - [Política de lint de seguridad](security-lint.md)
 - [Certificación de producción](../production-certification.md)
+
+
+**Límite jurídico:** los permisos y checks descritos aquí protegen operaciones de GitHub; no demuestran integridad jurídica nacional. En particular, `no_change` omite el job `publish`, pero no el job `pages`. La compuerta jurídica pendiente debe proteger también esa materialización. Ver [estado de implementación](../platform/CURRENT-STATUS.md).

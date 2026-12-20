@@ -114,3 +114,8 @@ Por eso, “última release” significa la última publicación que pasó los g
 - [Proceso de release](release-process.md): automatización y publicación.
 - [Marca y presentación](brand.md): cómo contar el proyecto sin exagerar capacidades.
 - [Centro de documentación](README.md): índice completo por intención.
+
+
+## Estado y objetivo de expansión
+
+La arquitectura descrita aquí corresponde al producto operativo LIGIE/NICO. Los mapas de leyes, RRNA, tratados, programas, procedimientos y estadísticas son referencias de investigación o diseño salvo que una colección tenga captura, universo, cobertura, fixtures y procedencia demostrados. No describen una plataforma nacional ya implementada. La certificación técnica de una release tampoco equivale a certificación jurídica independiente de cada instrumento. Consulta [el estado de implementación](platform/CURRENT-STATUS.md) y [la auditoría documental](platform/MARKDOWN-AUDIT.md).

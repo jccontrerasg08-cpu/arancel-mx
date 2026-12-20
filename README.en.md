@@ -141,3 +141,11 @@ Go deeper with [official source roles](docs/official-source-roles.md), [sources 
 The code is distributed under [Apache-2.0](LICENSE). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [TERMS.md](TERMS.md).
 
 **[Hub](https://arancel-mx.vercel.app/)** · **[API documentation](https://arancel-mx.vercel.app/documentation)** · **[Releases](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Docs](docs/README.md)** · **[Español](README.md)**
+
+
+
+### National platform: target and current status
+
+The operational product remains focused on LIGIE/NICO. Evolution into a nationwide Mexican legislation and foreign-trade platform is a phased objective, not a claim of completed national coverage. The verifiable implementation status, PRs, legal safety boundary and work queue are documented in the [implementation status](docs/platform/CURRENT-STATUS.md), alongside the [platform design](docs/platform/README.md) and [documentation audit](docs/platform/MARKDOWN-AUDIT.md).
+
+Current releases have technical controls for capture, validation, integrity and provenance. These are not equivalent to independent, exhaustive legal certification of every instrument. Automated legal publication remains blocked until instrument-level inventory, independent review, replay, semantic reconciliation, evidence-bound certification and fail-closed gates for every publication path are demonstrated.

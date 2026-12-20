@@ -14,6 +14,7 @@ import brandLogo from '../../src/arancel_mx/api/static/site/assets/arancel-mx-lo
 
 const GlossaryPage = lazy(() => import('./glossary-page.jsx'));
 const DataPage = lazy(() => import('./data-page.jsx'));
+const ReleaseAnalyticsPage = lazy(() => import('./release-analytics-page.jsx'));
 const LearnPage = lazy(() => import('./learn-page.jsx'));
 const TradeAnalyticsPage = lazy(() => import('./trade-analytics-page.jsx'));
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
@@ -95,7 +96,7 @@ function SiteHeader() {
   const groups = compact
     ? <>{NAV_GROUPS.map((group) => group.href ? link(group.href, copy.navGroups[group.id]) : <div className="nav-section" key={group.id}><p className="nav-section__label">{copy.navGroups[group.id]}</p>{group.items.map((href) => link(href, copy.navigation[href]))}</div>)}{link('/records', copy.navigation['/records'])}</>
     : <>{NAV_GROUPS.map((group) => group.href ? link(group.href, copy.navGroups[group.id]) : <NavMenu key={group.id} group={group} pathname={location.pathname}/>)}</>;
-  return <><a className="skip-link" href="#main-content">{copy.header.skip}</a><header className="site-header"><div className="site-header__inner"><Link className="brand-lockup" to="/" aria-label="arancel.mx" viewTransition><img src={brandLogo} alt=""/></Link><button ref={toggleRef} className="nav-toggle" type="button" aria-label={open ? copy.header.close : copy.header.open} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen((current) => !current)}><span aria-hidden="true">{open ? '×' : '☰'}</span></button><nav id="site-navigation" className={open ? 'site-nav is-open' : 'site-nav'} aria-label={copy.header.navigation}>{groups}</nav><div className="site-header__actions"><button className="search-trigger" type="button" aria-label={copy.header.searchOpen} onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span className="search-trigger__label" aria-hidden="true">{copy.header.search}</span><kbd aria-hidden="true">{shortcutLabel()}</kbd></button><Link className="records-link" to="/records">{copy.navigation['/records']}</Link><LanguageToggle/><ThemeToggle/><a className="github-link" href={OFFICIAL_LINKS.github} target="_blank" rel="noreferrer">GitHub</a></div></div></header></>;
+  return <><a className="skip-link" href="#main-content">{copy.header.skip}</a><header className="site-header"><div className="site-header__inner"><Link className="brand-lockup" to="/" aria-label="arancel.mx" viewTransition><img src={brandLogo} alt=""/></Link><button ref={toggleRef} className="nav-toggle" type="button" aria-label={open ? copy.header.close : copy.header.open} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen((current) => !current)}><span aria-hidden="true">{open ? '×' : '☰'}</span></button><nav id="site-navigation" className={open ? 'site-nav is-open' : 'site-nav'} aria-label={copy.header.navigation}>{groups}</nav><div className="site-header__actions"><button className="search-trigger" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span className="sr-only">{copy.header.searchVerb} </span><span className="search-trigger__label">{copy.header.search}</span><kbd>{shortcutLabel()}</kbd></button><Link className="records-link" to="/records">{copy.navigation['/records']}</Link><LanguageToggle/><ThemeToggle/><a className="github-link" href={OFFICIAL_LINKS.github} target="_blank" rel="noreferrer">GitHub</a></div></div></header></>;
 }
 function SiteFooter() {
   const { copy } = useLocale();
@@ -123,6 +124,10 @@ function DeferredDataPage() {
   return <Suspense fallback={<p className="status" role="status">Cargando cifras…</p>}><DataPage /></Suspense>;
 }
 
+function DeferredReleaseAnalyticsPage() {
+  return <Suspense fallback={<p className="status" role="status">Cargando análisis de releases…</p>}><ReleaseAnalyticsPage /></Suspense>;
+}
+
 function DeferredChangeDetail() {
   return <Suspense fallback={<p className="status" role="status">Cargando la publicación…</p>}><DofChangeDetail /></Suspense>;
 }
@@ -131,7 +136,7 @@ function RoutedPage({ Component }) {
   const location = useLocation();
   const { language, copy } = useLocale();
   useEffect(() => {
-    const localizedRoute = ['/', '/app', '/product', '/documentation', '/trust', '/records', '/changes', '/data', '/trade-analytics', '/learn'].includes(location.pathname) || location.pathname.startsWith('/changes/') || location.pathname.startsWith('/app/record/') || location.pathname.startsWith('/app/chapter/');
+    const localizedRoute = ['/', '/app', '/product', '/documentation', '/trust', '/records', '/changes', '/data', '/trade-analytics', '/learn', '/release-analytics'].includes(location.pathname) || location.pathname.startsWith('/changes/') || location.pathname.startsWith('/app/record/') || location.pathname.startsWith('/app/chapter/');
     document.documentElement.lang = localizedRoute && language === 'en' ? 'en' : 'es-MX';
     const page = editorialPage(location.pathname, language) || routeMeta(location.pathname, language);
     const record = recordMetaFor(location.pathname);
@@ -150,7 +155,7 @@ function SiteLayout() {
   return <><SiteHeader/><CommandPalette/><Outlet/><SiteFooter/></>;
 }
 
-const router = createBrowserRouter(createRoutesFromElements(<Route element={<SiteLayout/>}>{Object.entries(PAGE_COMPONENTS).map(([path, Component]) => <Route key={path} path={path} element={<RoutedPage Component={Component} />} />)}<Route path="/glossary" element={<RoutedPage Component={DeferredGlossaryPage} />}/><Route path="/data" element={<RoutedPage Component={DeferredDataPage} />}/><Route path="/trade-analytics" element={<RoutedPage Component={DeferredTradeAnalyticsPage} />}/><Route path="/learn" element={<RoutedPage Component={DeferredLearnPage} />}/><Route path="/changes/:id" element={<RoutedPage Component={DeferredChangeDetail} />}/><Route path="/product" element={<RoutedPage Component={PAGE_COMPONENTS['/app']} />}/><Route path="/app/chapter/:code" element={<RoutedPage Component={PAGE_COMPONENTS['/app/record/:code']} />}/><Route path="*" element={<RoutedPage Component={NotFoundPage} />}/></Route>));
+const router = createBrowserRouter(createRoutesFromElements(<Route element={<SiteLayout/>}>{Object.entries(PAGE_COMPONENTS).map(([path, Component]) => <Route key={path} path={path} element={<RoutedPage Component={Component} />} />)}<Route path="/glossary" element={<RoutedPage Component={DeferredGlossaryPage} />}/><Route path="/data" element={<RoutedPage Component={DeferredDataPage} />}/><Route path="/release-analytics" element={<RoutedPage Component={DeferredReleaseAnalyticsPage} />}/><Route path="/trade-analytics" element={<RoutedPage Component={DeferredTradeAnalyticsPage} />}/><Route path="/learn" element={<RoutedPage Component={DeferredLearnPage} />}/><Route path="/changes/:id" element={<RoutedPage Component={DeferredChangeDetail} />}/><Route path="/product" element={<RoutedPage Component={PAGE_COMPONENTS['/app']} />}/><Route path="/app/chapter/:code" element={<RoutedPage Component={PAGE_COMPONENTS['/app/record/:code']} />}/><Route path="*" element={<RoutedPage Component={NotFoundPage} />}/></Route>));
 
 export function App() {
   return <LocaleProvider><RouterProvider router={router}/><Analytics /><SpeedInsights /></LocaleProvider>;
