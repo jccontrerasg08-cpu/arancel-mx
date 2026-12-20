@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import tempfile
 from typing import Any, Iterable, Mapping, cast
 
 from filelock import FileLock
@@ -163,16 +164,29 @@ class DiscoveryLedger:
             encoded = (
                 json.dumps(event.to_record(), ensure_ascii=False, sort_keys=True) + "\n"
             ).encode("utf-8")
-            # Append only the new event; preserve the exact bytes of prior evidence.
-            with self.path.open("ab") as stream:
-                stream.write(encoded)
-                stream.flush()
-                os.fsync(stream.fileno())
-            directory_fd = os.open(self.path.parent, os.O_RDONLY)
+            # Replace atomically so a short write or process crash cannot leave
+            # a truncated JSONL tail that makes the ledger permanently unreadable.
+            existing = self.path.read_bytes() if self.path.exists() else b""
+            descriptor, temporary_name = tempfile.mkstemp(
+                prefix=f".{self.path.name}.", suffix=".tmp", dir=self.path.parent,
+            )
             try:
-                os.fsync(directory_fd)
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(existing)
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary_name, self.path)
+                directory_fd = os.open(self.path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
             finally:
-                os.close(directory_fd)
+                try:
+                    os.unlink(temporary_name)
+                except FileNotFoundError:
+                    pass
         return event
 
     def confirmed_checkpoint(self) -> date | None:
