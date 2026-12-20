@@ -5,6 +5,7 @@
 
 ## Current blockers and PRs
 
+| PR #443 atomic legal evidence capture | **Draft**, head `16abc02de129b8c8ef1af2288a0d14252400dc02`, based on `09c8cf58`; routes captured bytes through the existing same-directory atomic writer before manifest creation; adds a no-temp-leftover regression test | Await CI and review the diff; shadow-only, no publication or gate activation. |
 | Item | Current state | Next action |
 |---|---|---|
 | PR #434 frontend audit fixes | **Merged** 2026-12-20 as `f61c148` (squash) at the owner's explicit request; CI green; production verified (enforced CSP, 0 violations on 21 routes, `/release-analytics` verdict verified) | None; follow-ups below. |
