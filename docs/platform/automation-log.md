@@ -280,3 +280,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Found and fixed on this branch: `/trust` reported "no job needs attention" when GitHub's anonymous rate limit refused some requests. Refused rows now read "No disponible" and are counted in the summary; successful answers are reused for 10 minutes per session.
 - Status documents (`CURRENT-STATUS.md`, `AI-HANDOFF.md`, `WORK-QUEUE.md`) updated: no PR is open, and the earlier draft table is kept only as history.
 - Safety: no release, manual pipeline dispatch, source activation, legal publication, secret or permission change.
+
+
+## 2026-12-20 22:23 UTC: atomic legal evidence capture slice
+
+- Refreshed `main`: `09c8cf58ba1fc5311bc2390674337c706e784040` (#442); main CI #50682359612 passed all five jobs; Vercel production deployment `dpl_3PM6qjMBXnStJ2xnvpjuVZhni88F` is READY on this SHA.
+- Verified latest official pipeline #50677913381 on prior main `52b45d8d`: build-and-verify, publish, pages and notify all passed; artifacts 17387522195, 17387413057 and 17387242089 are present and unexpired. Chained NOM/IMMEX #50679242227, bundle #50679242269 and PyPI #50679242200 all passed. Next daily pipeline has not yet run on #442.
+- Production fetches at 2026-12-20 22:21 UTC: `/`, `/app`, `/data/v1/meta.json`, `/data/v1/manifest.json` all returned HTTP 200. Published data is `data-2026.12.20.r0002`, package 0.3.8, 26,648 records, 8,183 fractions and 11,514 NICO; technical release verified, legal certification remains `not_certified`.
+- Implemented P2 capture hardening: `capture_document` now writes new source bytes via existing `atomic_write_bytes` before creating the manifest. Added a regression test that checks complete bytes and absence of temporary files. No Neon, AI runtime, legal data, release or gate changes.
+- Opened draft PR #443: https://github.com/jccontrerasg08-cpu/arancel-mx/pull/443. Commits: `2a943814ef04f9cd28f4e9b150de6cea41c34617` (atomic capture) and `16abc02de129b8c8ef1af2288a0d14252400dc02` (test); queue update follows in this branch.
+- Verification limitation: no local checkout/runtime was available, so no local pytest command was run. At first lookup, no PR workflow run had appeared for the head; combined status showed Vercel pending. Do not claim PR CI green until GitHub reports completed jobs.
+- No Dependabot PRs found. No merge or manual deployment. Legal publication remains blocked.
