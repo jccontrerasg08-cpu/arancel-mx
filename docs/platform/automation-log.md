@@ -280,3 +280,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Found and fixed on this branch: `/trust` reported "no job needs attention" when GitHub's anonymous rate limit refused some requests. Refused rows now read "No disponible" and are counted in the summary; successful answers are reused for 10 minutes per session.
 - Status documents (`CURRENT-STATUS.md`, `AI-HANDOFF.md`, `WORK-QUEUE.md`) updated: no PR is open, and the earlier draft table is kept only as history.
 - Safety: no release, manual pipeline dispatch, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 23:30 UTC: Source Registry v2 malformed types and schema parity
+
+- Base `main` `09c8cf58ba1fc5311bc2390674337c706e784040`; branch `claude/code-run-hm2y7y`. Open work PRs before this slice: #443 (draft) and #444.
+- Work item: P1 "explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity".
+- Characterized first: 33 malformed-value cases against `scripts/validate_source_registry_v2.py`. Nothing crashed, but the validator accepted seven values the schema rejects: `cadence.max_age_days: null`, repeated `media_types`, a fallback ID without the `src.` prefix (only reported later as an unknown source), and dates or timestamps outside RFC 3339 that Python's `fromisoformat` takes (`2026-12-19` or `2026-12-19T12:00:00` as `generated_at`, `20261219`, `2026-W51-6`).
+- Fix: RFC 3339 shape check before parsing; explicit null `max_age_days` fails; duplicate `media_types` fail; fallback IDs must start with `src.`. Valid RFC 3339 variants (lowercase `t`, fractional seconds, numeric offset) still pass.
+- Parity: no JSON Schema engine is a dependency, so the tests compare the schema with the validator's tables (required fields, closed objects, every enum, ID patterns, `uniqueItems` arrays). A schema edit not mirrored in the validator now fails the suite.
+- Evidence: `python3 -m pytest -q tests/test_source_registry_v2.py` -> 72 passed (9 before). With the old validator the new tests give 8 failed, 64 passed. `ruff check src tests scripts` -> all checks passed. The full suite was not run locally because the package's dependencies are not installed in this environment; CI runs it on the PR.
+- Not changed: the operational `source_registry.json`, runtime wiring, workflows, dependencies.
+- Safety: no release, deployment, source activation, legal publication, secret or permission change.
+- Next action: official source fixtures and the compatibility adapter (P1), with source evidence.
