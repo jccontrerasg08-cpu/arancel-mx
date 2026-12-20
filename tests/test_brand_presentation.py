@@ -160,7 +160,9 @@ def test_consumer_docs_use_the_static_data_api_as_the_public_http_front_door() -
     assert api_url_match is not None
     assert api_url_match.group(1) == PUBLIC_HUB_URL.rstrip("/")
     assert "GitHub Pages" in external
-    assert "el sitio no actúa como proxy" in external.lower()
+    # The only server-side function left on Vercel is the bounded INEGI BIE proxy; the guide must name it instead
+    # of claiming the site proxies nothing.
+    assert "/api/trade_balance" in external
 
 
 def test_public_docs_describe_only_the_current_serving_architecture() -> None:
@@ -239,7 +241,7 @@ def test_brand_css_uses_stable_asset_selectors_not_generated_bundle_classes() ->
 def test_v1_runbook_records_what_was_retired_and_what_is_left_to_do() -> None:
     """Keep the retirement record explicit about the manual steps that remain outside the repository."""
     runbook = _read("docs/operations/v1-sunset.md")
-    for fragment in ("Neon", "CRON_SECRET", "ARANCEL_MX_DATABASE_URL", "/data/v1", "Revertir"):
+    for fragment in ("Neon", "CRON_SECRET", "ARANCEL_MX_DATABASE_URL", "/data/v1", "no deben restaurarse como workaround", "irreversible"):
         assert fragment in runbook, fragment
 
 def test_architecture_doc_records_frontend_cache_and_bridge_boundaries() -> None:

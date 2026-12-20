@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 import re
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -20,7 +22,7 @@ from arancel_mx.release.package import PUBLIC_RELEASE_ASSETS
 
 _REPOSITORY = "jccontrerasg08-cpu/arancel-mx"
 _API_ROOT = f"https://api.github.com/repos/{_REPOSITORY}"
-_DATA_TAG_RE = re.compile(r"^data-\d{4}\.\d{2}\.\d{2}(?:\.r(?!0000)\d{4})?$")
+_DATA_TAG_RE = re.compile(r"data-([0-9]{4}\.[0-9]{2}\.[0-9]{2})(?:\.r(?!0000)[0-9]{4})?")
 _API_DIGEST_RE = re.compile(r"^sha256:([0-9a-fA-F]{64})$")
 _MAX_LIST_PAGES = 10
 _PAGE_SIZE = 100
@@ -60,6 +62,17 @@ def _require_int(value: object, *, context: str) -> int:
     return value
 
 
+def _valid_data_tag(tag: str) -> bool:
+    match = _DATA_TAG_RE.fullmatch(tag)
+    if match is None:
+        return False
+    try:
+        date.fromisoformat(match.group(1).replace(".", "-"))
+    except ValueError:
+        return False
+    return True
+
+
 def _parse_api_digest(value: object, *, asset_name: str) -> str | None:
     if value is None:
         return None
@@ -80,12 +93,12 @@ def _parse_asset(value: object, *, tag: str) -> ReleaseAsset:
     url = payload.get("browser_download_url")
     if not isinstance(url, str) or not url:
         raise DatasetIntegrityError(f"release asset {name} is missing browser_download_url")
-    expected_path = f"/releases/download/{tag}/{name}"
+    expected_path = f"/{_REPOSITORY}/releases/download/{tag}/{name}"
     parsed = urlparse(url)
     # The session sends the user's GitHub token, so the download must stay on github.com.
     if parsed.scheme != "https" or parsed.netloc != "github.com":
         raise DatasetIntegrityError(f"release asset {name} must download from https://github.com")
-    if "/releases/latest/" in url or expected_path not in url:
+    if parsed.path != expected_path or parsed.params or parsed.query or parsed.fragment:
         raise DatasetIntegrityError(
             f"release asset {name} does not use an exact release download URL"
         )
@@ -108,7 +121,7 @@ def _parse_release(value: object) -> DataRelease:
     payload = _require_mapping(value, context="GitHub release")
 
     tag = payload.get("tag_name")
-    if not isinstance(tag, str) or _DATA_TAG_RE.fullmatch(tag) is None:
+    if not isinstance(tag, str) or not _valid_data_tag(tag):
         raise DatasetIntegrityError("GitHub latest release is not a valid data release tag")
     if payload.get("draft") is not False:
         raise DatasetIntegrityError(f"data release {tag} is draft or has invalid draft state")
@@ -155,31 +168,34 @@ class GitHubReleaseClient:
         self._session = session
         self._timeout = float(timeout)
 
-    def _get_json(
-        self,
-        url: str,
-        *,
-        params: Mapping[str, str | int] | None = None,
-    ) -> object:
+    def _release_page(self, page: int) -> tuple[list[object], bool]:
+        url = f"{_API_ROOT}/releases"
         try:
-            response = self._session.get(url, params=params, timeout=self._timeout)
+            response = self._session.get(
+                url, params={"per_page": _PAGE_SIZE, "page": page}, timeout=self._timeout
+            )
             response.raise_for_status()
-            return response.json()
+            payload = response.json()
         except requests.RequestException as exc:
             raise DatasetDownloadError(
                 f"failed to query GitHub releases: {url}"
             ) from exc
+        if not isinstance(payload, list):
+            raise DatasetIntegrityError("GitHub releases listing must be a JSON array")
+        return payload, "next" in response.links
 
     def latest(self) -> DataRelease:
-        """Return GitHub's latest release only if it satisfies the data contract."""
+        """Return the newest valid data release, ignoring package-only releases."""
 
-        payload = self._get_json(f"{_API_ROOT}/releases/latest")
-        return _parse_release(payload)
+        newest = max(self._public_data_payloads(), key=lambda entry: entry[0], default=None)
+        if newest is None:
+            raise DatasetVersionNotFoundError("no public data release found")
+        return _parse_release(newest[1])
 
     def version(self, tag: str) -> DataRelease:
         """Resolve one exact data tag, mapping a GitHub 404 to the public error."""
 
-        if _DATA_TAG_RE.fullmatch(tag) is None:
+        if not _valid_data_tag(tag):
             raise DatasetVersionNotFoundError(f"invalid data release tag: {tag}")
 
         url = f"{_API_ROOT}/releases/tags/{tag}"
@@ -208,21 +224,33 @@ class GitHubReleaseClient:
     def list(self) -> tuple[DataRelease, ...]:
         """Return valid data releases newest first with bounded pagination."""
 
-        releases: list[DataRelease] = []
-        for page in range(1, _MAX_LIST_PAGES + 1):
-            payload = self._get_json(
-                f"{_API_ROOT}/releases",
-                params={"per_page": _PAGE_SIZE, "page": page},
-            )
-            if not isinstance(payload, list):
-                raise DatasetIntegrityError("GitHub releases listing must be a JSON array")
-            if not payload:
-                break
-            for item in payload:
-                try:
-                    releases.append(_parse_release(item))
-                except DatasetIntegrityError:
-                    continue
+        releases = [_parse_release(payload) for _, payload in self._public_data_payloads()]
+        return tuple(sorted(releases, key=lambda release: release.tag, reverse=True))
 
-        releases.sort(key=lambda release: release.tag, reverse=True)
-        return tuple(releases)
+    def _public_data_payloads(self) -> Iterator[tuple[str, Mapping[str, Any]]]:
+        for page in range(1, _MAX_LIST_PAGES + 1):
+            payload, has_next = self._release_page(page)
+            for item in payload:
+                release_payload = _require_mapping(item, context="GitHub release")
+                tag = release_payload.get("tag_name")
+                # Package and other non-data releases are expected in this repository.
+                # A tag claiming the data namespace must never be silently skipped:
+                # otherwise a malformed newest dataset can make an older release look current.
+                if not isinstance(tag, str) or not tag.startswith("data-"):
+                    continue
+                draft, prerelease = release_payload.get("draft"), release_payload.get("prerelease")
+                if not isinstance(draft, bool) or not isinstance(prerelease, bool):
+                    raise DatasetIntegrityError(f"data release {tag} has invalid publication flags")
+                # Drafts (visible with a token) and prereleases are not published data,
+                # so a temporary tag on one must not block selecting a public release.
+                if draft or prerelease:
+                    continue
+                if not _valid_data_tag(tag):
+                    raise DatasetIntegrityError(f"malformed data release tag: {tag!r}")
+                yield tag, release_payload
+            if not has_next:
+                return
+
+        raise DatasetDownloadError(
+            f"GitHub releases listing did not reach the end within {_MAX_LIST_PAGES} pages"
+        )

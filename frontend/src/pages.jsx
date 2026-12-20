@@ -1,5 +1,6 @@
 // Style: la ficha conserva la evidencia como contenido principal y ofrece el estimador como una salida contextual, no como navegación adicional.
 import { LegalHistory } from './legal-history.jsx';
+import { AutomationStatus } from './automation-panels.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -17,14 +18,11 @@ import {
 import { MARKETING_COPY } from './marketing-copy.js';
 import { useLocale } from './locale.jsx';
 import { applyPageMeta, describeRecord, setRecordMeta } from './page-meta.js';
-import { StateExports } from './state-exports.jsx';
 import { fichaMarkdown, safeUrl } from './ficha-markdown.js';
 import { datasetTag, recordCitation } from './citation.js';
 import { highlightSegments } from './highlight.js';
 import { nomAnnexState } from './nom-state.js';
 import { NationalNotesSection } from './national-notes-section.jsx';
-import { TradeBalance } from './trade-balance.jsx';
-import { TradeStructure } from './trade-structure.jsx';
 import { asExampleFicha, exampleRecordFor, formatCode, searchExampleRecords, VERIFIED_EXAMPLES } from './verified-examples.js';
 import { displayRate, parentFraction, selectPrimarySearchResults } from './tariff.js';
 import { createStaticApi } from './static-api.js';
@@ -32,6 +30,10 @@ import { createStaticApi } from './static-api.js';
 const REPOSITORY = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 const RECORDS_KEY = 'arancel-mx-research-records';
 const ImmexAnnexSection = lazy(() => import('./immex-annex-section.jsx'));
+// INEGI statistics (and the 47 kB state map) are only used on /trade-context, so they load with that page.
+const TradeBalance = lazy(() => import('./trade-balance.jsx').then((module) => ({ default: module.TradeBalance })));
+const TradeStructure = lazy(() => import('./trade-structure.jsx').then((module) => ({ default: module.TradeStructure })));
+const StateExports = lazy(() => import('./state-exports.jsx').then((module) => ({ default: module.StateExports })));
 
 // Same-origin static data tree: GitHub Pages behind a Vercel rewrite in
 // production, the FastAPI app's /data/v1 route locally (decision 0002).
@@ -637,9 +639,11 @@ export function TradeContextPage() {
       <p>{t('Cada fuente tiene un papel distinto. Consulta el documento o servicio original y verifica su fecha y ámbito antes de aplicarlo.', 'Each source has a different role. Check the original document or service and verify its date and scope before applying it.')}</p>
       <div className="card-grid">{sources.map(([title, description, href]) => <article key={href}><h3>{title}</h3><p>{description}</p><External href={href}>{t('Consultar fuente oficial', 'Open official source')}</External></article>)}</div>
     </section>
-    <TradeBalance />
-    <TradeStructure />
-    <StateExports />
+    <Suspense fallback={<p className="status" role="status">{t('Cargando estadísticas de INEGI…', 'Loading INEGI statistics…')}</p>}>
+      <TradeBalance />
+      <TradeStructure />
+      <StateExports />
+    </Suspense>
     <aside className="example-note">
       <h2>{t('Qué muestran estas cifras', 'What these figures show')}</h2>
       <p>{t('La balanza de INEGI resume flujos agregados de mercancías. No identifica el arancel de una operación, no sustituye una consulta por fracción y no demuestra que una preferencia comercial aplique a un producto.', 'INEGI’s balance summarizes aggregate merchandise flows. It does not identify the tariff for a transaction, replace a tariff-fraction lookup, or establish that a trade preference applies to a product.')}</p>
@@ -652,8 +656,10 @@ export function DocumentationPage() {
   const { language } = useLocale();
   const t = (spanish, english) => localize(language, spanish, english);
   const [query, setQuery] = useState('');
-  const links = DOCUMENTATION_LINKS.filter(([title]) => title.toLowerCase().includes(query.toLowerCase()));
-  return <><PageHero page={editorialPage('/documentation', language)}><External href={OFFICIAL_LINKS.pypi}>{t('Instalar desde PyPI', 'Install from PyPI')}</External></PageHero><section className="workspace"><label htmlFor="docs-query">{t('Buscar en la documentación', 'Search documentation')}</label><input id="docs-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Buscar en la documentación', 'Search documentation')}/>{links.length ? <section className="card-grid">{links.map(([title, path]) => <article key={path}><h2>{title}</h2><p>{t('Lee el contrato público mantenido en el repositorio.', 'Read the maintained public contract in the repository.')}</p><External href={`${REPOSITORY}/blob/main/${path}`}>{t('Abrir documento', 'Open document')}</External></article>)}</section> : <aside className="empty-state" role="status"><h2>{t('Ninguna documentación coincide con', 'No documentation matches')} “{query}”.</h2><button className="button" onClick={() => setQuery('')}>{t('Borrar búsqueda', 'Clear search')}</button></aside>}</section></>;
+  const needle = query.trim().toLocaleLowerCase(language === 'en' ? 'en' : 'es');
+  const pick = ([spanish, english]) => localize(language, spanish, english);
+  const links = DOCUMENTATION_LINKS.filter((doc) => !needle || [doc.title, doc.audience, doc.summary].flatMap((pair) => pair).concat(doc.path).some((text) => text.toLocaleLowerCase().includes(needle)));
+  return <><PageHero page={editorialPage('/documentation', language)}><External href={OFFICIAL_LINKS.pypi}>{t('Instalar desde PyPI', 'Install from PyPI')}</External></PageHero><section className="workspace"><label htmlFor="docs-query">{t('Buscar en la documentación', 'Search documentation')}</label><input id="docs-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Título, público o tema (p. ej. Parquet, NICO)', 'Title, audience or topic (e.g. Parquet, NICO)')}/><p className="sr-only" role="status">{links.length} {t('documentos', 'documents')}</p>{links.length ? <section className="card-grid">{links.map((doc) => <article key={doc.path} data-doc={doc.path}><h2>{pick(doc.title)}</h2><p><strong>{t('Para', 'For')}:</strong> {pick(doc.audience)}</p><p>{pick(doc.summary)}</p>{doc.example && <pre><code>{doc.example}</code></pre>}<p><External href={`${REPOSITORY}/blob/main/${doc.path}`}>{t('Abrir documento', 'Open document')}</External> · <External href={`${REPOSITORY}/commits/main/${doc.path}`}>{t('Historial de cambios', 'Change history')}</External></p></article>)}</section> : <aside className="empty-state" role="status"><h2>{t('Ninguna documentación coincide con', 'No documentation matches')} “{query}”.</h2><button className="button" type="button" onClick={() => setQuery('')}>{t('Borrar búsqueda', 'Clear search')}</button></aside>}<p><Link to="/">{t('Volver al inicio', 'Back to home')}</Link> · <External href={`${REPOSITORY}/blob/main/docs/README.md`}>{t('Índice completo de la documentación', 'Full documentation index')}</External></p></section></>;
 }
 
 export function TrustPage() {
@@ -668,11 +674,14 @@ export function TrustPage() {
       <dl className="home-stats">
         <div><dt>{t('Fracciones', 'Tariff items')}</dt><dd>{countLabel(release, 'fraccion8')}</dd></div>
         <div><dt>NICO</dt><dd>{countLabel(release, 'nico10')}</dd></div>
+        <div><dt>{t('Certificación jurídica', 'Legal certification')}</dt><dd data-testid="legal-certification">{release?.legal_certification?.status === 'certified' ? t('Certificada', 'Certified') : t('No certificada', 'Not certified')}</dd></div>
         <div><dt>{t('Anexo 2.4.1', 'Annex 2.4.1')}</dt><dd>{release?.nom_status === 'available' ? t('Disponible', 'Available') : release?.nom_status === 'carried_forward' ? t('Anterior', 'Previous') : '—'}</dd></div>
       </dl>
+      <p>{t('“Verificado” significa integridad técnica (manifiesto, SHA-256 y estructura), no una certificación jurídica: ninguna release ha sido revisada jurídicamente como completa o vigente. La publicación con autoridad es el DOF.', '“Verified” means technical integrity (manifest, SHA-256 and structure), not a legal certification: no release has been legally reviewed as complete or in force. The DOF is the authoritative publication.')}</p>
       <p>{t('La verificación corresponde al corte publicado. Consulta las corridas para conocer fallos o cambios en revisión.', 'Verification applies to the published release. Check the runs for failures and changes under review.')}</p>
       <p><External href={`${REPOSITORY}/actions/workflows/source-monitor.yml`}>{t('Monitor de fuentes', 'Source monitor')}</External> · <External href={`${REPOSITORY}/actions/workflows/official-data-pipeline.yml`}>{t('Publicaciones', 'Publication runs')}</External> · <External href={`${REPOSITORY}/issues?q=is%3Aopen+label%3Adof-candidate`}>{t('Revisión del DOF', 'DOF review')}</External></p>
     </section>
+    <AutomationStatus language={language} />
     <section className="card-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><External href={OFFICIAL_LINKS.releases}>{t('Consultar releases públicas', 'Inspect public releases')}</External></>;
 }
 
@@ -714,6 +723,5 @@ export const PAGE_COMPONENTS = {
   '/trade': TradeDeskPage,
   '/features': () => <MarketingPage path="/features" />,
   '/releases': () => <MarketingPage path="/releases" />,
-  '/release-analytics': () => <MarketingPage path="/release-analytics" />,
   '/community': () => <MarketingPage path="/community" />,
 };

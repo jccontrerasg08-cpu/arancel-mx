@@ -7,11 +7,13 @@ from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from arancel_mx.sources.capture import atomic_write_bytes
 from arancel_mx.sources.http import build_official_session, decode_fetched_text, fetch_official_document
 
-_EDITION_NAMES = {"MAT": "Matutina", "VES": "Vespertina", "EXT": "Extraordinaria"}
+DOF_EDITION_NAMES = {"MAT": "Matutina", "VES": "Vespertina", "EXT": "Extraordinaria"}
 _DOF_HOST = "dof.gob.mx"
 
 
@@ -55,16 +57,24 @@ class EditionIndex(HTMLParser):
         if label.startswith("Fecha:") and " - Edición " in label:
             self.edition_labels.add(label)
 
+    def confirmed_heading_ids(self) -> set[int]:
+        return {code for code, count in self.heading_links.items() if count == 1} - self.note_links
 
-def heading_ids(html: str, day: date, edition: str) -> set[int]:
-    """Accept IDs only from unambiguous heading cells on the requested index."""
+
+def parse_edition_index(html: str, day: date, edition: str) -> EditionIndex:
+    """Read headings and visible note links for the requested index."""
     parser = EditionIndex()
     parser.feed(html)
     parser.close()
-    expected = f"Fecha: {day:%d/%m/%Y} - Edición {_EDITION_NAMES[edition]}"
+    expected = f"Fecha: {day:%d/%m/%Y} - Edición {DOF_EDITION_NAMES[edition]}"
     if parser.edition_labels != {expected}:
         raise ValueError(f"DOF index date or edition mismatch: expected {expected}")
-    return {code for code, count in parser.heading_links.items() if count == 1} - parser.note_links
+    return parser
+
+
+def heading_ids(html: str, day: date, edition: str) -> set[int]:
+    """Accept IDs only from unambiguous heading cells on the requested index."""
+    return parse_edition_index(html, day, edition).confirmed_heading_ids()
 
 
 @dataclass(frozen=True)
@@ -72,17 +82,21 @@ class IndexHeadingEvidence:
     ids: frozenset[int]
     url: str
     sha256: str
+    charset: str | None = None
 
 
-def fetch_index_headings(day: date, edition: str) -> IndexHeadingEvidence:
+def fetch_index_headings(day: date, edition: str, *, evidence_dir: Path | None = None) -> IndexHeadingEvidence:
     query = urlencode({"year": day.year, "month": f"{day:%m}", "day": f"{day:%d}", "edicion": edition})
     url = f"https://{_DOF_HOST}/index.php?{query}"
     with build_official_session() as session:
         document = fetch_official_document(
             session, url, (_DOF_HOST,), ("text/html",), max_bytes=4 * 1024 * 1024,
         )
+    ids = frozenset(heading_ids(decode_fetched_text(document), day, edition))
+    digest = sha256(document.content).hexdigest()
+    if evidence_dir is not None:
+        atomic_write_bytes(evidence_dir / digest, document.content)
     return IndexHeadingEvidence(
-        ids=frozenset(heading_ids(decode_fetched_text(document), day, edition)),
-        url=document.final_url,
-        sha256=sha256(document.content).hexdigest(),
+        ids=ids, url=document.final_url, sha256=digest,
+        charset=document.charset if evidence_dir is not None else None,
     )

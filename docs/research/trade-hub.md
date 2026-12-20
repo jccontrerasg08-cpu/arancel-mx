@@ -88,3 +88,8 @@ No anunciar “tiempo real” si la serie se publica mensual o tiene rezago. “
 ## Criterio de confianza
 
 Cada cifra y referencia debe responder claramente: **quién la publicó, qué mide, para qué periodo, en qué unidad, con qué estatus y cuándo fue consultada**. El hub facilita aprender y navegar. La fuente primaria conserva la autoridad sobre tasas, requisitos, trámites y cifras oficiales.
+
+
+## Límite entre el hub y la plataforma objetivo
+
+El hub es una superficie de navegación, aprendizaje y orientación. Un enlace a una autoridad, una categoría del mapa o una serie estadística no demuestra que `arancel-mx` capture, almacene, actualice o certifique esa información. La cobertura efectiva debe verificarse en el dataset/release y en el contrato de cada colección. La plataforma nacional descrita en [CURRENT-STATUS](../platform/CURRENT-STATUS.md) sigue siendo un objetivo por fases.

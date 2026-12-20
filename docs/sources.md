@@ -1,6 +1,6 @@
 # Fuentes oficiales
 
-`arancel-mx` sólo incorpora al build oficial documentos descubiertos mediante un registro versionado y adaptadores de dominio permitidos. La existencia de un snapshot en una página oficial no basta por sí sola para hacerlo publicable: la identidad, procedencia y reconciliación legal deben superar los gates del pipeline.
+`arancel-mx` sólo incorpora al build oficial documentos descubiertos mediante un registro versionado y adaptadores de dominio permitidos. La existencia de un snapshot en una página oficial no basta por sí sola para hacerlo publicable: la identidad, procedencia y reconciliación de las fuentes registradas deben superar los gates técnicos del pipeline. Este alcance operativo LIGIE/NICO no equivale a una certificación jurídica nacional exhaustiva.
 
 ## Dominios y funciones
 
@@ -57,19 +57,19 @@ Python (stdlib, sin red en la cita): `from arancel_mx.consumer.wco_support impor
 
 ## Diputados ledger + DOF reconciliation
 
-El ledger **registered** de la Cámara de Diputados es el ancla para saber qué documentos legales deben ser explicables por la construcción. El pipeline realiza **reconciliation** de ese ledger con evidencia del **DOF** y con las fuentes registradas de SNICE.
+El ledger **registered** de la Cámara de Diputados es el ancla de referencia para los documentos LIGIE modelados por la construcción. El pipeline realiza **reconciliation** de ese ledger con evidencia del **DOF** y con las fuentes registradas de SNICE para el alcance implementado.
 
-La reconciliación es un **blocking gate** antes de publicación. Entre otros casos, la construcción queda bloqueada si una entrada legal esperada carece de evidencia DOF suficiente, si las identidades documentales no concuerdan o si existe una **discrepancy** material que no puede explicarse con las reglas registradas.
+La reconciliación es un **blocking gate** técnico para las entradas registradas. Entre otros casos, la construcción queda bloqueada si una entrada esperada carece de evidencia DOF suficiente, si las identidades documentales no concuerdan o si existe una **discrepancy** material que no puede explicarse con las reglas registradas. No demuestra que el universo de instrumentos esté completo ni reemplaza revisión jurídica independiente.
 
 El parser del ledger distingue `last_law_reform` (reforma de la ley) de `latest_tariff_modification` (decreto de fracciones). La release pública `data-2026.08.15` registra `law_reform` 2025-12-29 (`LIGIE_2022_ref02_29dic25.pdf`) y `tariff_decree` 2026-04-23 (`LIGIE_2022_tarifa15_23abr26.pdf`). El fixture del parser espera las mismas fechas. No se copian de visores de terceros.
 
-La prioridad no se resuelve silenciosamente: la publicación jurídica y el texto legal gobiernan la vigencia; los libros operativos aportan estructura utilizable. Una discrepancia se conserva en diagnósticos y bloquea **publication**.
+La prioridad no se resuelve silenciosamente: el texto legal aplicable gobierna la vigencia; los libros operativos aportan estructura utilizable. Una discrepancia se conserva en diagnósticos y bloquea la publicación del build dentro del alcance implementado.
 
 Esto no convierte al repositorio en una fuente de asesoría jurídica. El sistema verifica consistencia entre evidencia observada y reglas registradas; la validez jurídica final depende de las publicaciones oficiales aplicables.
 
 ## Cambios y no-op
 
-Después de capturar y reconciliar, la identidad de las fuentes se compara con el último `manifest.json` publicado. Si no cambió, el pipeline devuelve `no_change`, termina en verde y no crea una nueva release. Si cambió, sólo avanza si todos los gates legales, de parser y de validación pasan.
+Después de capturar y reconciliar, la identidad de las fuentes se compara con el último `manifest.json` publicado. Si no cambió, el pipeline devuelve `no_change` y no crea una release nueva; el job `pages` todavía puede materializar la última release en `gh-pages`. Si cambió, sólo avanza a `built` si pasan los gates de fuentes registradas, parser y validación. La certificación técnica y la attestation no constituyen certificación jurídica independiente.
 
 ## Evidencia preservada
 
@@ -111,3 +111,8 @@ Documentar una URL oficial y exigir que siempre responda desde GitHub Actions so
 ## Fixtures offline
 
 Las pruebas de PR usan fragmentos mínimos y sanitizados en `tests/fixtures/` y no dependen de que DOF, Diputados o SNICE estén disponibles en ese momento. Cada cambio de parser, reconciliación o source registry debe incluir un fixture reproducible o una construcción sintética equivalente.
+
+
+## Límite de confianza
+
+El registro actual es especializado en LIGIE/NICO. No es todavía un inventario nacional de todas las leyes, decretos, NOM, RRNA, tratados, programas, procedimientos y estadísticas. El Source Registry v2 nacional es una propuesta aislada y no sustituye el registro operativo. Consulta [el estado de implementación](platform/CURRENT-STATUS.md) y [la auditoría de documentación](platform/MARKDOWN-AUDIT.md) antes de inferir cobertura o automatización jurídica.

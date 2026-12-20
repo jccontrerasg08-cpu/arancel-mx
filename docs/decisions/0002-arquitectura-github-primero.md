@@ -6,6 +6,8 @@
 - **Revisión:** aprobada por el propietario el 2026-10-16 («approve everything … not everything in vercel, just the frontend»)
 - **Reemplaza:** la ubicación de la capa de vigilancia de la [decisión 0001](0001-vigilancia-dof-sidof.md); el resto de 0001 sigue vigente.
 
+> **Nota de vigencia (2026-12-19):** este ADR conserva la decisión arquitectónica y su contexto de 2026-10-16, no el estado literal de cada endpoint o servicio. El retiro de `/v1` alojado en Vercel se completó el 2026-11-20. Existe una excepción acotada en Vercel para `/api/trade_balance` (series agregadas de INEGI BIE); no es backend arancelario ni altera las releases. Consulta [arquitectura actual](../architecture.md), [runbook de retiro](../operations/v1-sunset.md) y [estado de implementación](../platform/CURRENT-STATUS.md).
+
 ## Contexto
 
 Hoy la superficie pública depende de cinco plataformas:
