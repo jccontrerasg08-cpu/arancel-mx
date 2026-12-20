@@ -2,16 +2,26 @@
 //
 // Geometry: Natural Earth 1:110m admin-0 countries (public domain) as packaged by world-atlas@2.0.2. Projection:
 // Equal Earth (equal-area, so a large country is not inflated by latitude), computed by d3-geo. Country codes:
-// ISO 3166-1 numeric -> alpha-3/alpha-2 from i18n-iso-countries. None of these packages is a project dependency;
-// run this script with a temporary install:
-//   npm exec --yes --package=world-atlas@2.0.2 --package=topojson-client@3.1.0 --package=d3-geo@3.1.2 \
-//     --package=i18n-iso-countries@7.14.0 -- node scripts/build_world_map.mjs
-// (or install those four into any folder and pass it as NODE_PATH).
+// ISO 3166-1 numeric -> alpha-3/alpha-2 from i18n-iso-countries. None of these packages is a project dependency:
+// install them into a folder outside the repository and pass its node_modules as NODE_PATH:
+//   npm install --prefix /tmp/arancel-geo world-atlas@2.0.2 topojson-client@3.1.0 d3-geo@3.1.2 i18n-iso-countries@7.14.0
+//   NODE_PATH=/tmp/arancel-geo/node_modules node scripts/build_world_map.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const require = createRequire(path.join(process.env.NODE_PATH?.split(path.delimiter)[0] ?? process.cwd(), 'noop.js'));
+const HINT = 'Set NODE_PATH to the node_modules folder holding world-atlas, topojson-client, d3-geo and i18n-iso-countries (see the header of this script).';
+if (!process.env.NODE_PATH) {
+  console.error(HINT);
+  process.exit(1);
+}
+const require = createRequire(path.join(process.env.NODE_PATH.split(path.delimiter)[0], 'noop.js'));
+for (const name of ['topojson-client', 'd3-geo', 'i18n-iso-countries', 'world-atlas/countries-110m.json']) {
+  try { require.resolve(name); } catch {
+    console.error(`Cannot find ${name} under NODE_PATH=${process.env.NODE_PATH}. ${HINT}`);
+    process.exit(1);
+  }
+}
 const { feature } = require('topojson-client');
 const { geoEqualEarth, geoPath } = require('d3-geo');
 const countries = require('i18n-iso-countries');
