@@ -74,7 +74,7 @@ def capture_document(
                 raise ValueError(f"capture hash collision: {candidate}")
             target = candidate
     if not target.exists():
-        target.write_bytes(content)
+        atomic_write_bytes(target, content)
     manifest_path = target.with_suffix(target.suffix + ".manifest.json")
     payload = dict(metadata)
     payload.update({"path": target.relative_to(raw_root).as_posix(), "sha256": digest, "size": len(content)})
