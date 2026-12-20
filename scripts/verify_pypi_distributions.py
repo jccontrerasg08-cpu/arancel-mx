@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
 import sys
 import time
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 
@@ -35,7 +36,9 @@ def _read_url(url: str, *, limit: int) -> bytes:
         if exc.code in {404, 429} or 500 <= exc.code < 600:
             raise PublicationPending(f"temporary PyPI HTTP status {exc.code}") from exc
         raise
-    except (URLError, TimeoutError) as exc:
+    except (OSError, HTTPException) as exc:
+        # URLError, timeouts, resets and IncompleteRead mid-response are transient;
+        # the caller's bounded retry budget decides when to give up.
         raise PublicationPending("temporary PyPI connection failure") from exc
     if len(content) > limit:
         raise ValueError("PyPI response exceeds the expected size")

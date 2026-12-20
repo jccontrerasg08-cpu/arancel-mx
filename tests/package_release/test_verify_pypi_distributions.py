@@ -94,3 +94,43 @@ def test_only_retries_index_propagation(failures, status, calls, tmp_path, monke
     ]) == status
     assert index_calls == ["testpypi"] * calls
     assert delays == ([1] if calls == 2 else [])
+
+
+@pytest.mark.parametrize("error", [
+    ConnectionResetError("reset by peer"),
+    verifier.HTTPException("incomplete read"),
+    TimeoutError("timed out"),
+])
+def test_transport_failures_mid_response_are_retryable(error, monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def geturl(self):
+            return "https://pypi.org/pypi/arancel-mx/0.3.8/json"
+
+        def read(self, limit):
+            raise error
+
+    monkeypatch.setattr(verifier, "urlopen", lambda url, timeout: Response())
+    with pytest.raises(verifier.PublicationPending):
+        verifier._read_url("https://pypi.org/pypi/arancel-mx/0.3.8/json", limit=10)
+
+
+def test_a_redirect_to_another_origin_is_not_retried(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def geturl(self):
+            return "https://example.com/elsewhere"
+
+    monkeypatch.setattr(verifier, "urlopen", lambda url, timeout: Response())
+    with pytest.raises(ValueError, match="different origin"):
+        verifier._read_url("https://pypi.org/pypi/arancel-mx/0.3.8/json", limit=10)
