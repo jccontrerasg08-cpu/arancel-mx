@@ -17,6 +17,7 @@ from typing import Any, Mapping
 SIDOF_API_BASE = "https://sidofqa.segob.gob.mx/dof/sidof"
 SIDOF_ALLOWED_HOSTS = ("sidofqa.segob.gob.mx",)
 SIDOF_PUBLIC_NOTE_URL = "https://sidof.segob.gob.mx/notas/{cod_nota}"
+SIDOF_DAY_MAX_BYTES = 20 * 1024 * 1024
 
 _EDITIONS = (
     ("NotasMatutinas", "MAT"),

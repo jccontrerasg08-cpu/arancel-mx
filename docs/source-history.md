@@ -1,6 +1,6 @@
-# Historial certificado de fuentes oficiales
+# Historial de fuentes y procedencia de releases
 
-Este documento explica cómo cada release de datos registra qué fuentes oficiales cambiaron respecto de la anterior y cómo se vigila a diario el DOF. Está dirigido a integradores que necesitan explicar una diferencia entre dos releases y a mantenedores que revisan alertas de fuentes.
+Este documento explica cómo cada release de datos registra qué fuentes oficiales cambiaron respecto de la anterior y cómo se vigila a diario el DOF. La palabra «certificada» aplicada al bundle o al manifest se refiere a controles técnicos de release; no significa que cada instrumento tenga certificación jurídica independiente y exhaustiva. Está dirigido a integradores que necesitan explicar una diferencia entre dos releases y a mantenedores que revisan alertas de fuentes.
 
 ## Historial en el manifest
 
@@ -28,7 +28,7 @@ calendario aplicable.
 
 El resumen conserva la versión anterior y un diff determinista por `dataset_key` y `document_role`. Cada cambio es `added`, `removed` o `updated`, y conserva tanto la identidad anterior como la actual: URL de origen, SHA-256 y versión del registro de fuentes. El historial se muestra en la página pública `/changes`, donde cada versión enlaza a su release inmutable y a sus artefactos verificables.
 
-Este mecanismo no escribe datos si falta evidencia requerida o si la reconciliación legal no es publicable. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; por ello, el historial describe cambios de fuentes que llegaron a una release certificada, no cada sondeo técnico.
+Este mecanismo no escribe una release nueva si falta evidencia requerida o si falla la reconciliación de fuentes registradas. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; aun así, el job `pages` puede materializar la última release en `gh-pages`. El historial describe cambios de fuentes que llegaron a una release con certificación técnica, no cada sondeo ni una certificación jurídica nacional.
 
 ## Anexos IMMEX en las fichas
 
@@ -59,3 +59,6 @@ Los integradores deben fijar un tag `data-YYYY.MM.DD`, descargar el `manifest.js
 - [Fuentes y reconciliación](sources.md)
 - [Arquitectura](architecture.md)
 - [Decisión 0002](decisions/0002-arquitectura-github-primero.md)
+
+
+La cobertura de este historial está limitada a las fuentes y colecciones registradas en el pipeline actual. No debe interpretarse como inventario exhaustivo de todos los instrumentos federales. Para la frontera jurídica y las fases pendientes, consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md).
