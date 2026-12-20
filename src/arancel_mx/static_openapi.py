@@ -100,6 +100,16 @@ def _hand_written_schemas(models: dict[str, Any]) -> dict[str, Any]:
                     "description": "Technical integrity only (manifest, SHA-256, structure). Not a legal certification.",
                 },
                 "structural_valid": {"type": "boolean"},
+                "release_manifest_sha256": {
+                    "type": ["string", "null"],
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "SHA-256 of the release manifest the tree was built from, when available.",
+                },
+                "release_duckdb_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "SHA-256 of the DuckDB the tree was built from. Lets clients check parity with PyPI.",
+                },
                 "level_counts": {
                     "type": "object",
                     "properties": {"fraccion8": {"type": "integer"}, "nico10": {"type": "integer"}},
@@ -116,8 +126,8 @@ def _hand_written_schemas(models: dict[str, Any]) -> dict[str, Any]:
             },
             "required": [
                 "api_version", "package_version", "dataset_tag", "dataset_version", "schema_version", "read_only",
-                "release_verified", "structural_valid", "level_counts", "nom_status", "legal_certification",
-                "static_format",
+                "release_verified", "structural_valid", "release_manifest_sha256", "release_duckdb_sha256",
+                "level_counts", "nom_status", "legal_certification", "static_format",
             ],
         },
         "Manifest": {

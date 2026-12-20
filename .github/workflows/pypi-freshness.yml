@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '23 15 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Official data pipeline"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 
@@ -12,6 +16,7 @@ concurrency:
 
 jobs:
   published-package:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -24,23 +29,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install published package in isolated environment
+        id: install_published_package
         run: |
           python -m venv "$RUNNER_TEMP/pypi-smoke"
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip --isolated install --index-url https://pypi.org/simple arancel-mx
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m pip check
-
-      - name: Compare source and installed package versions
-        run: |
-          "$RUNNER_TEMP/pypi-smoke/bin/python" - <<'PY'
-          import tomllib
-          from importlib.metadata import version
-          with open("pyproject.toml", "rb") as f:
-              expected = tomllib.load(f)["project"]["version"]
-          published = version("arancel-mx")
-          print(f"Source: {expected}; PyPI: {published}")
-          if expected != published:
-              print("::warning::Published SDK differs from source. Continuing with the published installation test.")
-          PY
 
       - name: Verify current dataset using published package
         working-directory: ${{ runner.temp }}
@@ -50,18 +43,22 @@ jobs:
         run: |
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data download
           "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx data verify --bundle --format json > pypi-dataset.json
-          "$RUNNER_TEMP/pypi-smoke/bin/python" -m arancel_mx lookup 01012101
-          "$RUNNER_TEMP/pypi-smoke/bin/python" - <<'PY'
-          import json
-          import urllib.request
-          from pathlib import Path
+          "$RUNNER_TEMP/pypi-smoke/bin/python" "${GITHUB_WORKSPACE}/scripts/check_pypi_vercel_parity.py" \
+            --package-json pypi-dataset.json \
+            --site-url https://arancel-mx.vercel.app/data/v1/meta.json \
+            --attempts 4 \
+            --delay 5
 
-          package = json.loads(Path("pypi-dataset.json").read_text(encoding="utf-8"))
-          with urllib.request.urlopen("https://arancel-mx.vercel.app/data/v1/meta.json", timeout=30) as response:
-              site = json.load(response)
-          expected = "data-" + package["dataset_version"]
-          actual = site["dataset_tag"]
-          print(f"PyPI dataset: {expected}; public site: {actual}")
-          if expected != actual or package["release_verified"] is not True or site["release_verified"] is not True:
-              raise SystemExit("PyPI and the public site must identify the same verified dataset")
+      - name: Compare source and installed package versions
+        if: ${{ !cancelled() && steps.install_published_package.outcome == 'success' }}
+        run: |
+          "$RUNNER_TEMP/pypi-smoke/bin/python" -I - <<'PY'
+          import tomllib
+          from importlib.metadata import version
+          with open("pyproject.toml", "rb") as f:
+              expected = tomllib.load(f)["project"]["version"]
+          published = version("arancel-mx")
+          print(f"Source: {expected}; PyPI: {published}")
+          if expected != published:
+              raise SystemExit(f"Published SDK differs from source: source={expected} pypi={published}")
           PY
