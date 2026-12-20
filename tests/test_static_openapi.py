@@ -170,8 +170,14 @@ def test_the_schemas_reject_what_the_contract_forbids() -> None:
         "schema_version": "1", "read_only": True, "release_verified": True, "structural_valid": True,
         "level_counts": {"fraccion8": 1, "nico10": 1}, "nom_status": "available",
         "legal_certification": {"status": "not_certified", "note": "x"}, "static_format": "1",
+        "release_manifest_sha256": "a" * 64, "release_duckdb_sha256": "b" * 64,
     }
     assert validate(good, meta, document) == []
+    assert validate({**good, "release_manifest_sha256": None}, meta, document) == []
+    assert validate({**good, "release_duckdb_sha256": None}, meta, document)
+    no_hash = dict(good)
+    del no_hash["release_duckdb_sha256"]
+    assert validate(no_hash, meta, document) == ["$: missing release_duckdb_sha256"]
     assert validate({**good, "legal_certification": {"status": "certified", "note": "x"}}, meta, document)
     assert validate({**good, "read_only": False}, meta, document)
     assert validate({**good, "surprise": 1}, meta, document) == ["$: undocumented key surprise"]
