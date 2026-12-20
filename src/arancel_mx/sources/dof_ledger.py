@@ -171,9 +171,11 @@ class DiscoveryLedger:
                 prefix=f".{self.path.name}.", suffix=".tmp", dir=self.path.parent,
             )
             try:
-                # mkstemp creates 0600; keep the ledger's existing permissions.
-                mode = self.path.stat().st_mode & 0o777 if self.path.exists() else 0o644
-                os.fchmod(descriptor, mode)
+                # mkstemp creates 0600; keep the ledger's permissions. A new ledger
+                # gets the process umask, as a plain open() would have given it.
+                if not self.path.exists():
+                    os.close(os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o666))
+                os.fchmod(descriptor, self.path.stat().st_mode & 0o777)
                 with os.fdopen(descriptor, "wb") as stream:
                     stream.write(existing)
                     stream.write(encoded)
