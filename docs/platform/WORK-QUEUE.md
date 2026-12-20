@@ -14,8 +14,10 @@
 | PR #429 legal shadow work | **Merged** 2026-12-20 as `74692d6`. Reviewed as shadow-only: `release_gate_passed` and `publishable` hard-coded false; evidence capture flags require `--dry-run`; no workflow changes | Close the certification gaps listed in `docs/roadmap/legal-automation-04-certification.md` before any gate is enabled. |
 | PR #435 OpenAPI contract and DOF feed | **Merged** 2026-12-20 as `58cb2a6`. `/feeds/dof-changes.xml` live; `/data/v1/openapi.json` live after the 05:31 UTC pipeline run, and all 11 published file families validate against it with `jsonschema` 2020-12 | None. |
 | DOF candidates and automation status | **Merged** 2026-12-20 as `3351a10` (#436): `/changes` lists open `dof-candidate` issues pending review; `/trust` shows the newest scheduled run of each job | None. |
-| Automation watchdog | **Merged** 2026-12-20 as `1d8d52f` (#438). `automation-watchdog.yml` every 3 h keeps one `automation-alert` issue per job (failed or stalled → open; pass → close), reading the newest automatic run (scheduled or chained after the pipeline). The owner approved `issues: write` on 2026-12-20; it is held by this one job instead of the five canaries | Watch the first scheduled runs; dry run against the live repository planned no actions (all six jobs passing). |
-| Open draft backlog (2026-12-20) | **Merged** after CI, Codex findings fixed and resolved: #422 canaries after the pipeline (`dac9ba8`), #426 degraded DOF discovery in summaries (`8224a2e`), #437 crash-safe ledger append (`b70f9bf`), #424 public API delivery alert (`a5dc6a1`), #404 offline rollback rehearsal (`fcf709c`), #411 latest data release beside package releases (`8e073ea`), #413 estimator IGI provenance (`bbe9718`), #421 PyPI bytes against the approved build (`e0da479`), #417 PyPI/Vercel hash parity (`f5b7015`). **Closed as superseded** by #429: #392, #393, #414 (every file identical to or older than `main`; branches kept) | #417 needs the next pipeline run to publish the hashes in `meta.json` before the PyPI parity check can pass; watch the 11:17 UTC run and the chained `pypi-freshness` run. |
+| Automation watchdog | **Merged** 2026-12-20 as `1d8d52f` (#438). `automation-watchdog.yml` every 3 h keeps one `automation-alert` issue per job (failed or stalled → open; pass → close), reading the newest automatic run (scheduled or chained after the pipeline). The owner approved `issues: write` on 2026-12-20; it is held by this one job instead of the five canaries | None. Verified 2026-12-20: a non-dry dispatch (`50607173605`) and the first scheduled runs (15:16 and 19:23 UTC) passed with no alert issue opened; the open/update/close write paths were exercised end to end against a local fake of the GitHub API. |
+| Open draft backlog (2026-12-20) | **Merged** after CI, Codex findings fixed and resolved: #422 canaries after the pipeline (`dac9ba8`), #426 degraded DOF discovery in summaries (`8224a2e`), #437 crash-safe ledger append (`b70f9bf`), #424 public API delivery alert (`a5dc6a1`), #404 offline rollback rehearsal (`fcf709c`), #411 latest data release beside package releases (`8e073ea`), #413 estimator IGI provenance (`bbe9718`), #421 PyPI bytes against the approved build (`e0da479`), #417 PyPI/Vercel hash parity (`f5b7015`). **Closed as superseded** by #429: #392, #393, #414 (every file identical to or older than `main`; branches kept) | None. Verified on the first scheduled pipeline after the merges (`50621247050`, 2026-12-20): `data-2026.12.20` published, `meta.json` carries both release hashes, and the chained canaries and `pypi-freshness` (with PyPI/Vercel hash parity) passed. |
+| Legal roadmap status and `no_change` review disposition | **Merged** 2026-12-20: #440 (`bd71a3e`, roadmap phases 02-04 reflect the merged shadow work) and #441 (`52b45d8`, an instrument reviewed with no tariff operations is recorded as `disposition: "no_change"`; operations found for such a note are still reported as a difference). Shadow-only | None. |
+| Public status panels under the anonymous GitHub limit | `/trust` and `/changes` read the public GitHub API from the visitor's browser (60 requests/hour per IP). A refused request showed "Sin datos" while the summary still said no job needed attention. Fixed on branch `j/intelligent-gates-zzooj5`: refused requests show "No disponible" and the summary says how many jobs could not be checked; successful answers are reused for 10 minutes per browser session | A server-side status snapshot would remove the browser dependency on the GitHub API entirely; it needs a workflow that can write a public file, so it waits for an owner decision. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
 | National source catalogue | P1 contract merged in #433 (`b6a58a0`); not wired into runtime | Add official inventory only with source evidence and a compatibility adapter. |
 | RGCE 2026 freshness | Metadata gap identified from SAT index | Capture and reconcile the actual DOF publications and transitories before changing legal data. |
@@ -34,18 +36,18 @@
 
 ## P1: national Source Registry v2
 
-**Status:** first contract slice implemented in draft PR #433; remaining acceptance work is open.  
+**Status:** first contract slice merged in #433 (`b6a58a0`), isolated from the runtime; remaining acceptance work is open.  
 **Scope:** new independent schema and catalogue. Do not replace or broaden `src/arancel_mx/sources/source_registry.json`.
 
 **Acceptance:**
-- [x] Versioned JSON Schema with strict required fields and rejection of unknown/invalid roles (PR #433; CI/review pending).
-- [x] Stable ID fields for authority, source, collection and channel (PR #433; catalog migration still pending).
+- [x] Versioned JSON Schema with strict required fields and rejection of unknown/invalid roles (#433, merged with CI green).
+- [x] Stable ID fields for authority, source, collection and channel (#433; catalog migration still pending).
 - [ ] Explicit legal/operational/statistical/discovery roles and authority-by-domain.
 - [ ] Canonical URLs, HTTPS host allowlists, media types, expected universe, discovery method, cadence, terms/license, retention, fallback and coverage metadata.
-- [x] Offline validator with actionable diagnostics and deterministic output (PR #433; execution pending).
+- [x] Offline validator with actionable diagnostics and deterministic output (#433; runs in CI).
 - [ ] Verified source fixtures for DOF, SNICE, SAT, Cámara de Diputados, VUCEM, INEGI and one sectoral authority. Do not label synthetic placeholders as official.
 - [ ] Compatibility adapter mapping existing operational registry entries without changing their semantics.
-- [x] Negative tests for duplicate IDs, invalid host/scheme, invalid role, malformed cadence, unknown fields and missing fallback (PR #433; execution pending).
+- [x] Negative tests for duplicate IDs, invalid host/scheme, invalid role, malformed cadence, unknown fields and missing fallback (#433; runs in CI).
 - [ ] Add explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity.
 - [ ] No new source connector or publication activation.
 

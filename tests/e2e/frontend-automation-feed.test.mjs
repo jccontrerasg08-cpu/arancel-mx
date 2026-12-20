@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadDofCandidates, loadWorkflowStatus, newestAutomaticRun, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
+import { CACHE_TTL_MS, loadDofCandidates, loadWorkflowStatus, newestAutomaticRun, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
 
 const issue = (overrides = {}) => ({
   number: 336,
@@ -82,7 +82,7 @@ test('loads candidates and job status from the public API, failing soft per job'
   // One request per job, newest first; the event is filtered client-side.
   assert.ok(runUrls.every((url) => url.includes('branch=main&per_page=20&') && !url.includes('event=')), runUrls.join('\n'));
   assert.equal(runUrls.length, WATCHED_WORKFLOWS.length);
-  assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unknown');
+  assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unavailable');
   assert.equal(status.find((item) => item.file === 'official-data-pipeline.yml').state, 'ok');
 
   await assert.rejects(loadWorkflowStatus({ fetchImpl: () => respond({}, false) }), /GitHub API 403/);
@@ -115,4 +115,41 @@ test('a window of manual runs falls back to each automatic event and keeps the n
   });
   assert.equal(first.state, 'failed');
   assert.equal(urls.filter((url) => url.includes('official-data-pipeline')).length, 3);
+});
+
+const memoryStore = () => {
+  const data = new Map();
+  return { data, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)) };
+};
+
+test('successful answers are reused within the session; refusals are asked again', async () => {
+  const store = memoryStore();
+  let calls = 0;
+  const fetchImpl = () => { calls += 1; return respond([issue()]); };
+  await loadDofCandidates({ fetchImpl, store });
+  await loadDofCandidates({ fetchImpl, store });
+  assert.equal(calls, 1);
+
+  let refusals = 0;
+  const refuse = () => { refusals += 1; return respond({}, false); };
+  const empty = memoryStore();
+  await assert.rejects(loadDofCandidates({ fetchImpl: refuse, store: empty }), /GitHub API 403/);
+  await assert.rejects(loadDofCandidates({ fetchImpl: refuse, store: empty }), /GitHub API 403/);
+  assert.equal(refusals, 2);
+  assert.equal(empty.data.size, 0);
+});
+
+test('a cached answer expires, and a corrupt or unusable store falls back to the network', async () => {
+  const store = memoryStore();
+  let calls = 0;
+  const fetchImpl = () => { calls += 1; return respond([issue()]); };
+  await loadDofCandidates({ fetchImpl, store });
+  const [key] = store.data.keys();
+  store.data.set(key, JSON.stringify({ at: Date.now() - CACHE_TTL_MS - 1, body: [] }));
+  assert.equal((await loadDofCandidates({ fetchImpl, store })).length, 1);
+  store.data.set(key, '{not json');
+  assert.equal((await loadDofCandidates({ fetchImpl, store })).length, 1);
+  const broken = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceeded'); } };
+  assert.equal((await loadDofCandidates({ fetchImpl, store: broken })).length, 1);
+  assert.equal(calls, 4);
 });

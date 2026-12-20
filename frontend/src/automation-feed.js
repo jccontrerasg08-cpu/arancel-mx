@@ -69,20 +69,42 @@ export function workflowState(workflow, run, now = Date.now()) {
   return { ...workflow, state, conclusion: run.conclusion ?? null, createdAt, url: runsUrl(workflow.file) };
 }
 
-async function getJson(fetchImpl, url, signal) {
-  const response = await fetchImpl(url, { signal, headers: { Accept: 'application/vnd.github+json' } });
-  if (!response.ok) throw new Error(`GitHub API ${response.status}`);
-  return response.json();
+// Anonymous GitHub API calls share 60 requests an hour per IP address, and /trust alone makes about seven.
+// Successful answers are kept for the browser session so reloads and route changes do not spend that
+// budget; failures are never stored. Without sessionStorage (private mode, blocked storage) it just fetches.
+export const CACHE_TTL_MS = 10 * 60_000;
+const CACHE_PREFIX = 'arancel-mx:github:';
+
+function sessionStore() {
+  try { return globalThis.sessionStorage ?? null; } catch { return null; }
 }
 
-export async function loadDofCandidates({ fetchImpl = globalThis.fetch, signal } = {}) {
-  const issues = await getJson(fetchImpl, `${API}/issues?state=open&labels=${CANDIDATE_LABEL}&per_page=50&sort=created&direction=desc`, signal);
+function readCache(store, url, now) {
+  try {
+    const entry = JSON.parse(store?.getItem(CACHE_PREFIX + url) ?? 'null');
+    return entry && typeof entry.at === 'number' && now - entry.at >= 0 && now - entry.at < CACHE_TTL_MS ? entry.body : undefined;
+  } catch { return undefined; }
+}
+
+function writeCache(store, url, body, now) {
+  try { store?.setItem(CACHE_PREFIX + url, JSON.stringify({ at: now, body })); } catch { /* full or blocked: skip */ }
+}
+
+async function getJson(fetchImpl, url, signal, { store = sessionStore(), clock = Date.now } = {}) {
+  const cached = readCache(store, url, clock());
+  if (cached !== undefined) return cached;
+  const response = await fetchImpl(url, { signal, headers: { Accept: 'application/vnd.github+json' } });
+  if (!response.ok) throw new Error(`GitHub API ${response.status}`);
+  const body = await response.json();
+  writeCache(store, url, body, clock());
+  return body;
+}
+
+export async function loadDofCandidates({ fetchImpl = globalThis.fetch, signal, store } = {}) {
+  const issues = await getJson(fetchImpl, `${API}/issues?state=open&labels=${CANDIDATE_LABEL}&per_page=50&sort=created&direction=desc`, signal, { store });
   return parseDofCandidates(issues);
 }
 
-// One request per job keeps each answer to the newest scheduled run on main. Manual runs are left out
-// so a dispatched success cannot hide a failed schedule or a schedule GitHub stopped running. A failed
-// request leaves that row as unknown instead of hiding the panel.
 // Runs GitHub started on its own: the schedule, or a chain after another workflow (the canaries also run
 // after each successful data pipeline). Manual runs never count, and a skipped chained run is no result.
 // Same rule as scripts/automation_watchdog.py; one request per job keeps within the anonymous rate limit.
@@ -91,24 +113,30 @@ export function newestAutomaticRun(runs) {
   return runs.find((run) => run && (run.event === 'schedule' || (run.event === 'workflow_run' && run.conclusion !== 'skipped')));
 }
 
-const runsOf = async (fetchImpl, file, query, signal) =>
-  (await getJson(fetchImpl, `${API}/actions/workflows/${file}/runs?branch=main&${query}&exclude_pull_requests=true`, signal))?.workflow_runs;
+const runsOf = async (fetchImpl, file, query, signal, store) =>
+  (await getJson(fetchImpl, `${API}/actions/workflows/${file}/runs?branch=main&${query}&exclude_pull_requests=true`, signal, { store }))?.workflow_runs;
 
 // Usually one request. Only when the newest 20 runs are all manual does it ask for each automatic event.
-async function latestAutomaticRun(fetchImpl, file, signal) {
-  const run = newestAutomaticRun(await runsOf(fetchImpl, file, 'per_page=20', signal));
+async function latestAutomaticRun(fetchImpl, file, signal, store) {
+  const run = newestAutomaticRun(await runsOf(fetchImpl, file, 'per_page=20', signal, store));
   if (run) return run;
   const found = await Promise.all(['schedule', 'workflow_run'].map(
-    async (event) => newestAutomaticRun(await runsOf(fetchImpl, file, `event=${event}&per_page=20`, signal)),
+    async (event) => newestAutomaticRun(await runsOf(fetchImpl, file, `event=${event}&per_page=20`, signal, store)),
   ));
   return found.filter(Boolean).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
 }
 
-export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now() } = {}) {
-  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => latestAutomaticRun(fetchImpl, workflow.file, signal)));
+// A failed request leaves that row as unavailable, not unknown: "no automatic run" and "could not ask"
+// are different answers, and only the first one is about the job.
+export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now(), store } = {}) {
+  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => latestAutomaticRun(fetchImpl, workflow.file, signal, store)));
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
   return WATCHED_WORKFLOWS.map((workflow, index) => {
     const result = results[index];
-    return workflowState(workflow, result.status === 'fulfilled' ? result.value : undefined, now);
+    if (result.status === 'rejected') {
+      if (result.reason?.name === 'AbortError') throw result.reason;
+      return { ...workflow, state: 'unavailable', url: runsUrl(workflow.file) };
+    }
+    return workflowState(workflow, result.value, now);
   });
 }

@@ -41,9 +41,30 @@ test('the trust page shows each scheduled job in words', async ({ page }) => {
   await page.route('https://api.github.com/repos/*/*/releases?**', (route) => route.fulfill({ json: [] }));
   await page.goto('/trust');
   const panel = page.getByTestId('automation-status');
-  await expect(panel.getByText('1 tareas requieren atención.')).toBeVisible();
+  await expect(panel.getByText(/^1 tarea requiere atención\. Una tarea no se pudo consultar: GitHub limita/)).toBeVisible();
   await expect(panel.locator('li[data-state="failed"]')).toContainText('Canario del Anexo NOM e IMMEX');
-  await expect(panel.locator('li[data-state="unknown"]')).toContainText('Monitor de fuentes');
+  await expect(panel.locator('li[data-state="unavailable"]')).toContainText('Monitor de fuentes');
+  await expect(panel.locator('li[data-state="unavailable"]')).toContainText('No disponible');
   await expect(panel.locator('li[data-state="ok"]')).toHaveCount(5);
   await expect(panel.locator('li[data-state="ok"]').last()).toContainText('Vigilante de la automatización');
+});
+
+test('the trust page does not claim all is well when GitHub refused some requests, and reuses answers', async ({ page }) => {
+  const recent = new Date(Date.now() - 3_600_000).toISOString();
+  let requests = 0;
+  await page.route('https://api.github.com/repos/*/*/actions/workflows/**', (route) => {
+    requests += 1;
+    if (route.request().url().includes('pypi-freshness')) return route.fulfill({ status: 403, json: { message: 'rate limited' } });
+    return route.fulfill({ json: { workflow_runs: [{ event: 'schedule', status: 'completed', conclusion: 'success', created_at: recent }] } });
+  });
+  await page.route('https://api.github.com/repos/*/*/releases?**', (route) => route.fulfill({ json: [] }));
+  await page.goto('/trust');
+  const panel = page.getByTestId('automation-status');
+  await expect(panel.getByText(/^Ninguna de las tareas consultadas requiere atención\. Una tarea no se pudo consultar/)).toBeVisible();
+  await expect(panel.getByText('Ninguna tarea requiere atención.')).toHaveCount(0);
+  const first = requests;
+  await page.reload();
+  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(6);
+  // Only the refused request is asked again; the successful answers come from the session.
+  expect(requests - first).toBe(1);
 });

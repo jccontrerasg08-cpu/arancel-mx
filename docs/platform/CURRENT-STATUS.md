@@ -1,8 +1,8 @@
 # Estado operativo y de implementación
 
-**Corte de evidencia:** 2026-12-19 UTC, revisión documental ampliada  
+**Corte de evidencia:** 2026-12-20 UTC (estado de PRs, automatización y producción); la auditoría Markdown de la sección 9 conserva su corte del 2026-12-19  
 **Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)  
-**Baseline observado:** `main` = `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`
+**Baseline observado:** `main` = `52b45d8d8f57013aca343d30559099f32caef752` (#441)
 
 Este documento es la fuente de verdad documental para distinguir el producto operativo actual del objetivo de plataforma nacional. Es una fotografía fechada: cada agente debe refrescar GitHub, ramas, PRs, checks y fuentes antes de actuar.
 
@@ -16,20 +16,23 @@ El segundo punto es una dirección de producto, no una afirmación de que ya exi
 
 ## 2. Estado de PRs observado
 
-| PR | Estado al corte | Alcance y límite |
-|---|---|---|
-| [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) | Abierto, draft; head `3ef63176cd09eb6268c4af8379f5d5320546740e` | Replay/reconciliación legal en shadow mode. No habilita publicación legal. |
-| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | Abierto, draft; SHA dinámico, refrescar en GitHub | Diseño de plataforma nacional y correcciones documentales, sin cambios de runtime. |
-| [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432) | Abierto, draft; head observado `2172d164c9a49ade7f0ba6cc7a914bff18771d86` | Handoff portable, cola y bitácora. Refrescar SHA antes de usar. |
-| [#433](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433) | Abierto, draft; head `ccd73e78e1341c122c4763add63016795f1bb92b` | Contrato aislado Source Registry v2, validador stdlib, pruebas sintéticas y documentación. No está conectado al runtime. |
+Al corte no hay PRs abiertos. Todo lo que estaba en draft al 2026-12-19 se integró por squash el 2026-12-20, con CI verde en el SHA final y con autorización explícita del propietario para fusionar trabajo verificado. El detalle de cada PR, su SHA en `main` y la evidencia está en [WORK-QUEUE.md](WORK-QUEUE.md).
 
-Los checks no son intercambiables entre ramas ni SHA. En la última consulta, PR #429 tenía todos los checks observados completados en verde. PR #433 también tenía sus checks de CI y CodeQL completados en verde en el SHA indicado. PR #432 tuvo checks verdes en su SHA anterior, pero las últimas actualizaciones del handoff generaron un SHA nuevo cuya matriz estaba en ejecución. Para PR #431, los commits documentales sucesivos cancelaron ejecuciones previas y dispararon una nueva matriz; la última corrección de referencias también cambió el SHA y requiere esperar los checks nuevos. Comprobar los SHA actuales y esperar a que `test`, `official-sources`, `api-runtime`, `cross-browser`, `browser-smoke` y CodeQL terminen antes de declarar cada PR verde.
+| PR | Integración en `main` | Alcance y límite |
+|---|---|---|
+| [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) | `74692d6` | Replay/reconciliación legal en shadow mode. `publishable` y `release_gate_passed` siguen fijos en `false`; no habilita publicación legal. |
+| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | `7d5e1fd` | Diseño de plataforma nacional y auditoría Markdown; sin cambios de runtime. |
+| [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432) | `fc269a3` | Handoff portable, cola y bitácora (ahora en `main`). |
+| [#433](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433) | `b6a58a0` | Contrato aislado Source Registry v2; no conectado al runtime. |
+| [#440](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/440), [#441](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/441) | `bd71a3e`, `52b45d8` | Estado del roadmap legal tras #429; disposición explícita `no_change` para instrumentos revisados sin operaciones (solo shadow). |
+
+Verificación en producción tras la primera corrida programada posterior (pipeline `50621247050`, 2026-12-20): release `data-2026.12.20` publicada; `meta.json` expone `release_manifest_sha256` y `release_duckdb_sha256`; los canarios encadenados y `pypi-freshness` (incluida la paridad de hashes PyPI/Vercel) pasaron; el vigilante de automatización corre en su horario sin abrir alertas. Un estado verde es técnico: no certifica vigencia jurídica.
 
 ## 3. Source Registry v2: separación obligatoria
 
 El registro actual `src/arancel_mx/sources/source_registry.json` y su loader `src/arancel_mx/sources/registry.py` siguen siendo el contrato operativo especializado del pipeline LIGIE/NICO.
 
-La propuesta Source Registry v2 es un catálogo nacional separado. PR #433 agrega:
+La propuesta Source Registry v2 es un catálogo nacional separado. PR #433 (integrado como `b6a58a0`, sin conexión al runtime) agregó:
 - `schemas/source-registry-v2.schema.json`
 - `scripts/validate_source_registry_v2.py`
 - `tests/test_source_registry_v2.py`
@@ -86,23 +89,23 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 
 ## 8. Protocolo obligatorio para la siguiente IA
 
-1. Leer este documento, `docs/platform/README.md` y el capítulo de arquitectura pertinente. Si existe un `AGENTS.md` en la rama de trabajo, leerlo también. La cola y el handoff portable están en PR [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432): [WORK-QUEUE.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/codex/ai-handoff-operating-system/docs/platform/WORK-QUEUE.md) y [AI-HANDOFF.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/codex/ai-handoff-operating-system/docs/platform/AI-HANDOFF.md).
+1. Leer este documento, `docs/platform/README.md`, `AGENTS.md` y el capítulo de arquitectura pertinente. La cola y el handoff portable están en `main`: [WORK-QUEUE.md](WORK-QUEUE.md), [AI-HANDOFF.md](AI-HANDOFF.md) y la bitácora append-only [automation-log.md](automation-log.md).
 2. Consultar estado actual de `main`, PRs, SHA, checks, reviews y workflows; esta tabla es histórica al corte.
 3. Elegir un solo ítem desbloqueado con criterios de aceptación observables.
 4. Inspeccionar archivos, llamadas, consumidores y tests antes de editar.
 5. Cambiar el mínimo necesario y mantener compatibilidad.
 6. Ejecutar pruebas focalizadas y las verificaciones relevantes; registrar comando, entorno, exit code y SHA.
-7. Revisar el diff completo y actualizar la cola y el handoff en la rama de PR #432 cuando corresponda; su bitácora es append-only.
-8. Mantener draft y detenerse antes de cualquier operación de producción.
+7. Revisar el diff completo y actualizar la cola y el handoff en la misma rama de trabajo cuando corresponda; la bitácora es append-only.
+8. Mantener el PR en draft salvo autorización explícita del propietario para fusionar, y detenerse antes de cualquier operación de producción (publicación jurídica, release manual, activación de fuentes, secretos o permisos).
 
-**Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 en PR, no integrado; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.
+**Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 integrado pero aislado del runtime; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.
 
 
 ## 9. Auditoría documental Markdown
 
 Se inspeccionaron los 83 archivos Markdown presentes en `main` al SHA base indicado: 70 en `docs/`, 8 en la raíz, 4 skills bajo `.cursor/skills/` y la plantilla de PR. La revisión detectó y corrigió en esta rama errores de índice, duplicaciones, permisos mal descritos, el reparto real de jobs `publish/pages`, el significado de `no_change`, la frontera entre certificación técnica y jurídica, y la diferencia entre fuentes citadas e integraciones reales. El informe completo está en [MARKDOWN-AUDIT.md](MARKDOWN-AUDIT.md). Los RFCs, ADRs, inventarios y planes con fecha se conservaron como registros históricos; no se reescribieron como si fueran estado operativo.
 
-La corrección documental está en PR #431 y no está todavía en `main`. Al corte de esta actualización, el SHA `0cb96986d0bc40effdd59e40eb1a44ae5620c8f6` todavía no tenía todos los checks completados. Se añadió `tests/test_markdown_documentation.py` para comprobar enlaces relativos a archivos Markdown y filas de tabla con escapes literales; su ejecución CI sobre el SHA final está pendiente. La comprobación de anchors y enlaces externos aún requiere una pasada adicional.
+La corrección documental se integró con PR #431 (`7d5e1fd`, 2026-12-20). `tests/test_markdown_documentation.py` comprueba enlaces relativos a archivos Markdown y filas de tabla con escapes literales, y corre en CI en cada PR. La comprobación de anchors y enlaces externos aún requiere una pasada adicional.
 
 
 ## Auditoría de producto y frontend
