@@ -6,6 +6,8 @@
 - **Revisión:** el objetivo (vigilancia diaria con SIDOF e issue como confirmación humana) se aprobó el 2026-10-16. La ubicación propuesta (Vercel Cron y Neon) se descartó: la vigilancia corre en el job `notify` del pipeline oficial de GitHub Actions (`scripts/watch_dof.py`).
 - **Enlaces:** `docs/depth-program.md` (F1), `docs/research/ligie-instrument-inventory.md`
 
+> **Nota histórica:** este ADR conserva la propuesta original de 2026-10-16. La propuesta Vercel Cron/Neon fue descartada; la vigilancia activa se ejecuta desde el job `notify` del workflow oficial de GitHub Actions. Para el comportamiento actual consulta [monitor DOF](../monitor-dof.md) y [estado de implementación](../platform/CURRENT-STATUS.md). No ejecutar los pasos de implementación históricos de este documento.
+
 ## Contexto
 
 El pipeline oficial corre a ciegas cada lunes en GitHub Actions y lee la Tarifa del libro de SNICE. El decreto del DOF del 2026-10-13 (9803.00.01 → Ex.) entró en vigor el 2026-10-14. SNICE publicó `FRACCIONESARANCELARIAS-LIGIE_20261014` ese mismo día, pero la release vigente (`data-2026.09.14`) sigue con 10 % hasta la próxima ejecución semanal. No existe ningún aviso entre la publicación en el DOF y la release.

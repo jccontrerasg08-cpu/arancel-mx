@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { DOF_CHANGES_FEED_PATH, renderDofChangesFeed } from './dof-changes-feed.mjs';
 import { GENERATED_MARKER, renderRoutePage, routePageFile, routePageRoutes } from './route-pages.mjs';
+import { SITE_ORIGIN } from '../frontend/src/page-meta.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'frontend-dist');
@@ -58,6 +60,9 @@ for (const existing of await readdir(destination)) {
 }
 for (const [file, route] of routeFiles) await writeFile(path.join(destination, file), renderRoutePage(publishedIndex, route));
 await cp(sourceFavicon, path.join(destination, 'favicon.svg'));
+const feedPath = path.join(destination, DOF_CHANGES_FEED_PATH.slice(1));
+await mkdir(path.dirname(feedPath), { recursive: true });
+await writeFile(feedPath, renderDofChangesFeed(JSON.parse(await readFile(path.join(root, 'frontend/src/dof-changes.json'), 'utf8')), SITE_ORIGIN));
 await cp(sourceAssets, destinationAssets, {
   recursive: true,
   force: true,

@@ -1,17 +1,19 @@
 # Proceso de publicación
 
-Este documento es el runbook canónico del pipeline que construye, certifica y publica los datos de `arancel-mx`, desde los tests hasta la API estática en GitHub Pages y la vigilancia diaria del DOF. Está dirigido a mantenedores y a integradores que quieren saber qué garantiza cada release.
+Este documento es el runbook del pipeline operativo de datos LIGIE/NICO. Describe sus controles técnicos de build, bundle, release y API estática, no una certificación jurídica nacional completa. La evolución a una plataforma legal nacional y sus gates aún pendientes se documentan en [CURRENT-STATUS](platform/CURRENT-STATUS.md).
 
-`arancel-mx` usa un pipeline autónomo y fail-closed. El workflow de producción es **Official data pipeline**, definido en [`.github/workflows/official-data-pipeline.yml`](../.github/workflows/official-data-pipeline.yml). Corre a diario con cron `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *` ([decisión 0002](decisions/0002-arquitectura-github-primero.md)) y también admite `workflow_dispatch`. Una ejecución sin cambios de fuente termina como `no_change` y no publica.
+`arancel-mx` usa un pipeline autónomo y fail-closed. El workflow de producción es **Official data pipeline**, definido en [`.github/workflows/official-data-pipeline.yml`](../.github/workflows/official-data-pipeline.yml). Corre a diario con cron `5 6 * * *`, `17 11 * * *`, `47 17 * * *` y `30 0 * * *` ([decisión 0002](decisions/0002-arquitectura-github-primero.md)) y también admite `workflow_dispatch`. Una ejecución sin cambios de fuente termina como `no_change`: omite la creación de una release nueva, pero el job `pages` puede seguir ejecutándose para materializar la última release en `gh-pages`.
 
-El workflow tiene tres jobs en secuencia:
+El workflow tiene cuatro jobs principales. `notify` se ejecuta con `always()` y no depende de que `publish` haya tenido éxito:
 
 ```text
-build-and-verify  →  publish                                  →  notify
-tests, captura,      release inmutable (publish_release.py)     vigilancia SIDOF (watch_dof.py)
-reconciliación,      ↓                                          alertas del pipeline (data_alert.py)
-build, bundle        API estática en gh-pages (build_static_pages.py)
+build-and-verify ──┬── built ──► publish ──┐
+                   │                      ├──► pages ──► gh-pages / API estática
+                   └── no_change ─────────┘
+          notify (alertas y vigilancia DOF; ejecución independiente)
 ```
+
+`publish` sólo procesa un bundle nuevo (`built`). `pages` se ejecuta tanto después de un `built` publicado como en `no_change`, para materializar la release previa.
 
 Las ejecuciones que pueden mutar (cron y `publish=true`) comparten un único grupo de concurrency y nunca se solapan. Los dry runs usan un grupo propio por ref: GitHub mantiene una sola ejecución pendiente por grupo y cancela la anterior, así que compartir el grupo permitiría que un dry run manual desplazara en silencio una ejecución de producción encolada.
 
@@ -33,11 +35,11 @@ Cada snapshot registrado se descarga y se conserva con identidad de fuente, SHA2
 
 `generated_at` identifica cuándo se generó el candidato/release. Ambos tiempos se conservan por separado para evitar atribuir al documento una hora de recuperación que no tuvo.
 
-## 3. Reconciliación legal como gate
+## 3. Reconciliación de fuentes registradas y límite jurídico
 
-El ledger registrado de la Cámara de Diputados se reconcilia contra evidencia DOF y las fuentes operativas registradas de SNICE antes de publicar. Una discrepancia legal, evidencia DOF faltante, ambigüedad de snapshot, fallo de parser, checksum inconsistente o validación inválida bloquea el pipeline.
+El pipeline operativo reconcilia el ledger registrado de la Cámara de Diputados con evidencia DOF y fuentes operativas registradas de SNICE para el alcance que actualmente modela. Una discrepancia detectada, evidencia requerida faltante, ambigüedad de snapshot, fallo de parser, checksum inconsistente o validación inválida puede bloquear el build.
 
-La reconciliación no convierte una observación técnica en una opinión jurídica. El proyecto conserva evidencia y detecta inconsistencias; **no constituye asesoría legal**.
+Este control no demuestra que se haya descubierto el universo completo de instrumentos ni que todas las disposiciones, anexos y transitorios estén extraídos. Tampoco equivale a una revisión jurídica independiente. El proyecto conserva evidencia y detecta inconsistencias; **no constituye asesoría legal**.
 
 ## 4. Parseo, normalización y validación
 
@@ -48,7 +50,7 @@ Los bytes capturados se procesan con parsers offline. El candidato se materializ
 - intervalos temporales coherentes;
 - tarifas y metadatos públicos válidos;
 - procedencia completa;
-- reconciliación legal publicable.
+- reconciliación de fuentes registradas aprobada para el alcance implementado.
 
 Si cualquiera de estos gates falla, no existe camino hacia el job publisher.
 
@@ -87,7 +89,7 @@ release/
 
 `SHA256SUMS` cubre los otros cinco assets. `official-sources.tar.gz` conserva los snapshots capturados y `source_capture.json` necesarios para auditar el build. GitHub también ofrece **Source code** (zip/tar.gz) y **Release attestation (json)**; esos archivos **no** forman parte del contrato de seis assets.
 
-Antes de cualquier mutación de GitHub Release, `certify_bundle()` exige que el directorio contenga exactamente los six assets, valida manifest/schema/procedencia, abre el DuckDB público, comprueba el archive de fuentes (incluido el ledger Diputados) y vuelve a comprobar hashes.
+Antes de cualquier mutación de GitHub Release, `certify_bundle()` exige los seis assets y valida manifest/schema/procedencia, abre el DuckDB público, comprueba el archive de fuentes (incluido el ledger Diputados) y vuelve a comprobar hashes. Es certificación técnica del bundle, no certificación jurídica independiente de exhaustividad o interpretación.
 
 ### Artifact attestation
 
@@ -159,16 +161,16 @@ Detalle en [historial certificado de fuentes](source-history.md).
 
 ## 11. Fallos, GitHub Issue y recovery
 
-**Cualquier falla bloquea la publicación.** Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y sin secretos, y luego falla explícitamente el job.
+Durante la construcción y certificación del paquete, cualquier falla bloquea la publicación en GitHub. El job `pages` comprueba después la entrega de la API pública. Los pasos principales escriben JSON de diagnóstico antes de devolver un código distinto de cero. El workflow extrae mensajes acotados y luego falla explícitamente el job.
 
 Esa extracción es una frontera de confianza: los outputs del job `build-and-verify` deciden si `publish` puede ejecutarse. `scripts/workflow_diagnostics.py` es el único código autorizado a escribir outputs del workflow. Valida `status` contra un vocabulario cerrado (`built`, `no_change`, `failed`), acota cada token y mensaje a una sola línea, y rechaza escribir cualquier línea si un valor no es seguro. Un `status` desconocido nunca se propaga: se degrada a `failed` con categoría `invalid_diagnostics`.
 
-Después de la vigilancia del DOF, `scripts/data_alert.py` gestiona las alertas del pipeline. El job `notify` es el único con `issues: write`:
+Después de la vigilancia del DOF, `scripts/data_alert.py` gestiona las alertas del pipeline. El job `notify` es el único con `issues: write`.
 
-- build fallido o cancelado: crea o actualiza un **GitHub Issue** determinista por stage + failure category;
-- publish fallido o cancelado, incluida una falla al crear o verificar la attestation: crea o actualiza el GitHub Issue correspondiente;
-- ejecución posterior saludable: ejecuta **recovery**, comenta y cierra las alertas generadas por la automatización;
-- `no_change` + publisher `skipped` cuenta explícitamente como recovery saludable.
+- Un fallo o una cancelación en `build` crea o actualiza un issue por etapa y categoría.
+- Un fallo o una cancelación en `publish` registra un issue, incluido un error al crear o verificar la atestación.
+- Un fallo o una cancelación en `pages` registra que la entrega de la API pública sigue pendiente de verificar.
+- La recuperación comenta y cierra las alertas después de un resultado exitoso de `pages`. Esto incluye una ejecución con `no_change` y el publicador omitido.
 
 Los Issues del usuario sin el marcador oculto de automatización nunca se cierran mediante recovery.
 
@@ -220,3 +222,12 @@ El canario [`.github/workflows/published-bundle-canary.yml`](../.github/workflow
 - [Historial certificado de fuentes](source-history.md)
 - [Observabilidad del servicio público](operations/public-service-observability.md)
 - [Decisión 0002](decisions/0002-arquitectura-github-primero.md)
+
+
+## Límite de certificación jurídica y ruta `no_change`
+
+La pipeline actual separa cuatro jobs: `build-and-verify`, `publish`, `pages` y `notify`. En `no_change`, `publish` se omite y no se crea una release nueva; sin embargo, `pages` puede ejecutarse para regenerar la API estática desde la última release. Esa ejecución puede escribir `gh-pages` y cambiar la proyección pública.
+
+El gate `certify_bundle()` y la attestation SLSA no certifican por sí solos la cobertura jurídica nacional. La attestation prueba la procedencia del workflow para los bytes, no que el contenido sea una interpretación legal completa. La publicación jurídica automática sigue bloqueada hasta que exista inventario atómico por instrumento, revisión jurídica independiente, replay independiente, reconciliación semántica, certificado ligado a evidencia y gates comunes para `built`, `no_change`, Pages, API y release. No usar un resultado `no_change` como sustituto de esa certificación.
+
+La ruta exacta de aceptación y las limitaciones conocidas se mantienen en [CURRENT-STATUS](platform/CURRENT-STATUS.md) y en la [auditoría Markdown](platform/MARKDOWN-AUDIT.md).

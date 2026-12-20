@@ -53,6 +53,35 @@ def scan(previous: dict, now: datetime, full: bool) -> dict:
     return report
 
 
+def format_summary(report: dict, now: datetime) -> str:
+    unresolved = report.get("unclassified_untitled_notes", [])
+    status = report.get("status", "unknown")
+    return (
+        f"DOF · {now.isoformat()} · descubrimiento {status} · "
+        f"{len(unresolved)} notas sin título sin evidencia de índice · "
+        f"{len(report['candidates'])} candidatos · cambios {report['changed']} · "
+        f"sin respuesta {report['unavailable']} · fechas pendientes {report['retry']}"
+    )
+
+
+def discovery_warning(report: dict) -> str | None:
+    """Name the actual reasons discovery is incomplete; None when it is complete."""
+    status = report.get("status", "unknown")
+    if status == "ok":
+        return None
+    reasons = []
+    if report.get("failures"):
+        reasons.append(f"{len(report['failures'])} SIDOF dates could not be read")
+    if report.get("unclassified_untitled_notes"):
+        reasons.append(
+            f"{len(report['unclassified_untitled_notes'])} untitled notes lack index-heading evidence"
+        )
+    if report.get("backfill_remaining"):
+        reasons.append("backfill is still pending")
+    detail = "; ".join(reasons) or "see the monitor artifact"
+    return f"DOF discovery is {status}: {detail}."
+
+
 def main() -> int:
     path = Path("out/monitor.json")
     path.parent.mkdir(exist_ok=True)
@@ -64,10 +93,11 @@ def main() -> int:
     report.update(investigate(report["candidates"], previous, now.date()))
     report["full_scan"] = now.isoformat() if full else last
     path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
-    summary = (f"DOF · {now.isoformat()} · {len(report['candidates'])} candidatos · "
-               f"cambios {report['changed']} · sin respuesta {report['unavailable']} · "
-               f"fechas pendientes {report['retry']}")
+    summary = format_summary(report, now)
     print(summary)
+    warning = discovery_warning(report)
+    if warning:
+        print(f"::warning::{warning}")
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write(summary + "\n\n" + dashboard(report) + "\n")

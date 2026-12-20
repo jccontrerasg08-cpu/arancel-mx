@@ -57,6 +57,7 @@ def test_manifest_lists_every_file_with_matching_hashes(
         "meta.json",
         "national-notes/01.json",
         "nom-index.json",
+        "openapi.json",
         "provenance/01.json",
         "records/01.json",
         "regulations/01.json",
@@ -76,6 +77,18 @@ def test_meta_identifies_the_release(exported, tmp_path: Path) -> None:
     assert meta["read_only"] is True
     assert meta["static_format"] == "1"
     assert meta["level_counts"] == {"fraccion8": 1, "nico10": 1}
+
+
+def test_meta_never_presents_technical_verification_as_legal_certification(exported, tmp_path: Path) -> None:
+    meta = json.loads((tmp_path / "static" / "meta.json").read_text(encoding="utf-8"))
+    assert meta["legal_certification"]["status"] == "not_certified"
+    assert "technical integrity only" in meta["legal_certification"]["note"]
+    # build_static_api offers no way to claim a certification.
+    import inspect
+
+    from arancel_mx.static_api import build_static_api
+
+    assert "certif" not in " ".join(inspect.signature(build_static_api).parameters)
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -145,7 +158,7 @@ def test_cli_builds_and_verifies(tmp_path: Path, capsys) -> None:
     )
     assert json.loads(capsys.readouterr().out) == {
         "dataset_tag": "data-2026.08.11",
-        "files": 9,
+        "files": 10,
         "record_count": 5,
     }
     assert main(["static-api", "verify", "--root", str(out)]) == 0

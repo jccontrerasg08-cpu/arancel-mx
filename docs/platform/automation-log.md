@@ -1,0 +1,250 @@
+# Automation and engineering log
+
+This file is append-only. Add a new dated entry for each meaningful autonomous or manual engineering iteration. Do not rewrite previous entries. Use UTC and record evidence rather than narrative claims.
+
+## 2026-12-19: portable handoff initialized
+
+- Repository: `jccontrerasg08-cpu/arancel-mx`.
+- Main SHA observed: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- PR #431 observed open/draft at `968befee6a2822683d75573afcc69d9099573078`; docs-only platform architecture package.
+- PR #429 observed open/draft at `66a515096e17e1702bd059051c52763ec79c2ef5`; legal shadow work.
+- Runtime registry inspected: `src/arancel_mx/sources/source_registry.json`, loader `src/arancel_mx/sources/registry.py`, tests `tests/sources/test_registry.py`. Confirmed it is a tariff-pipeline registry, not a national catalogue.
+- Official pipeline workflow inspected at `.github/workflows/official-data-pipeline.yml`; no changes made to runtime or publication controls in this iteration.
+- Created portable agent instructions, project handoff, prioritized work queue and this log.
+- Tests: not run. This iteration used GitHub repository APIs only; no local checkout or executable test environment was available.
+- CI: not yet available for the new branch at log creation.
+- Scheduling: the existing ChatGPT task named “Operación de arancel-mx” is configured hourly, but its prompt update was rejected by the current plan's scheduling constraint. A new hourly task could not be created. Do not claim the new protocol is active in that task until the automation is successfully updated. Existing automation prompt/schedule was not modified.
+- Safety: no merge, release, deployment, source activation, dataset change, legal publication, secret, permission or infrastructure change.
+- Next: P0 inventory of producers/consumers and workflow publication gates, then P1 schema/validator/fixtures in a separate reviewed slice.
+
+
+## 2026-12-19: handoff PR opened and CI checked
+
+- Opened draft PR #432: https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432
+- Branch: `codex/ai-handoff-operating-system`; initial head SHA: `2f81ea866277bf6f79a6f8ee1a959b7134d1db0c`.
+- Compare against main: 4 commits ahead, 0 behind; 4 files added, 257 lines added, 0 deletions.
+- CI lookup for the PR head returned no GitHub Actions workflow runs. Combined status contained Vercel = pending. No pass is claimed.
+- No code tests or Markdown lint executed; GitHub API inspection only.
+- PR remains draft and unmerged. Next: inspect Vercel result and obtain human review; proceed to P0/P1 only in a separate bounded slice.
+
+
+## 2026-12-19: PR #432 final head check
+
+- Latest head SHA: `5c2275c76bf05b432b80827a54a8a30c414e997b`.
+- PR #432 remains open, draft and mergeable; 6 commits ahead of main, 0 behind; 4 files changed, 268 additions, 0 deletions.
+- GitHub Actions CI run #50534151148 is pending. At the check-runs snapshot, CodeQL JavaScript/TypeScript was in progress and CodeQL Actions was queued. Vercel status remained pending. No CI pass is claimed.
+- Next verification: refresh all checks after completion and inspect any failures before considering review readiness.
+
+
+## 2026-12-19: Source Registry v2 contract slice opened
+
+- Refreshed main: `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- Inspected operational registry, loader, existing registry tests, source documentation, external-trade coverage test, package dependencies and workflow inventory.
+- Confirmed current runtime registry remains tariff-pipeline-specific; no existing JSON Schema dependency is declared, so the new validator uses only Python standard library.
+- Opened draft PR #433: https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433
+- Branch: `codex/source-registry-v2-contract`; head SHA: `4e184da857936425ae0848c4f48a2831a5de3c7e`.
+- Files: `schemas/source-registry-v2.schema.json`, `scripts/validate_source_registry_v2.py`, `tests/test_source_registry_v2.py`, `docs/source-registry-v2-contract.md`.
+- The contract records authority/source/collection/channel IDs, source roles, HTTPS allowlists, MIME, discovery method, cadence, terms/redistribution, retention, fallbacks and coverage. Fixtures use `example.test` only.
+- Compatibility: did not modify the existing LIGIE/NICO registry, loader, pipeline, datasets, API, workflows or release process.
+- Verification: inspected committed files and compare result (4 files, 289 additions, 0 deletions). No local checkout/runtime available; pytest, Ruff, schema meta-validation and CLI were not executed. PR workflow lookup returned no runs at check time; do not claim CI pass.
+- Review hardening: corrected stable-ID regex escaping and guarded enum checks against malformed non-string JSON values before opening PR.
+- Scheduling: hourly task prompt still not updated; no new coding loop claimed.
+- Safety: no merge, deploy, source activation, data publication or production changes.
+- Next: inspect CI for PR #433; add malformed nested-type tests and schema/validator parity; continue P0 producer/consumer inventory; then design compatibility adapter. Keep PR draft.
+
+
+## 2026-12-19: Source Registry v2 validator hardening and CI queued
+
+- PR #433 latest observed head: `ccd73e78e1341c122c4763add63016795f1bb92b`; PR remains open, draft and mergeable.
+- Added regression test for malformed nested values (enum-like fields supplied as arrays) to ensure validation returns diagnostics rather than raising TypeError.
+- Corrected stable-ID regex escaping in the validator after inspecting the committed source.
+- CI workflow run #50534954171 was created for this exact head; at the latest check it was pending with zero jobs reported yet. Combined status: Vercel pending. No green CI or local pytest result is claimed.
+- Initial P0 tree inventory: 20 files under source modules, 10 source-focused test files, 10 GitHub Actions workflows; external trade catalogue and map tests exist separately. Producer/consumer call-site inventory remains incomplete.
+- PR #432 handoff snapshot corrected to the observed current head SHA. Its queue now tracks PR #433 and the first P1 slice.
+- No production/runtime/data/workflow changes, no source activation, no merge, no deployment or legal publication.
+- Next: inspect CI result; validate schema meta-structure and validator parity; map all registry references and publication gates; keep work on the existing PRs rather than opening more concurrent PRs.
+
+
+## 2026-12-19: hourly automation update rejected by plan
+
+- Looked up existing task “Operación de arancel-mx”: enabled, active, saved schedule `FREQ=HOURLY`; prompt still references obsolete PRs #362-365.
+- Attempted to replace only its prompt, without changing its schedule. The Automations service rejected the update with `automation_schedule_not_available`, constraint `frequency`, requested `hourly`, allowed `once,daily,weekly,monthly,yearly`.
+- Existing task was not changed. Do not treat the new AI handoff protocol as active in the hourly task. The account has a grandfathered/previously saved hourly task, but current plan rules prevent updating it or creating a new hourly task.
+- A daily schedule is supported, but was not substituted because the user requested hourly and no consent was given to reduce the cadence.
+- Latest observed PR #432 head after handoff updates: `2308457520aaa8635d53372009a1a68f886811c3`. Latest PR #433 head remains `ccd73e78e1341c122c4763add63016795f1bb92b`; CI run #50534954171 was queued/pending, Vercel pending.
+- No schedule, task prompt, code, runtime, workflow, data, secrets, permissions, deployment or production state was changed by the rejected operation.
+
+
+## 2026-12-19: PR #433 CI partial status
+
+- Latest PR #433 head verified: `ccd73e78e1341c122c4763add63016795f1bb92b`.
+- Workflow run #50534954171: `api-runtime` success; `official-sources` success; `cross-browser`, `test` and `browser-smoke` still in progress at the last poll.
+- Combined Vercel status remained pending. No overall CI pass claimed.
+- Posted the same status and the malformed nested-type regression test update in PR #433 conversation.
+- Next: poll this exact run to completion; inspect any failing job/logs; do not modify the head while this run is active unless a verified defect requires a new run.
+
+
+## 2026-12-19: repository-wide Markdown audit and documentation corrections
+
+- Enumerated 83 Markdown files on main SHA `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`: 70 under `docs/`, 8 at repository root, 4 `.cursor/skills/` files and one PR template.
+- Inspected all 83 documents for product scope, implementation claims, sources/authority, workflow semantics, publication, legal certification, dated research and internal navigation.
+- Created `docs/platform/MARKDOWN-AUDIT.md` on draft PR #431.
+- Corrected README.md/README.en.md, docs/README.md, architecture, release-process, sources, source-history, official-source-roles, GitHub settings, project overview, legal automation phase 04, external-trade coverage map and trade hub on PR #431.
+- Repaired literal `\\n` table separators and duplicate platform index sections in `docs/README.md`; clarified that `no_change` skips a new Release but Pages may still materialize the previous release; separated technical bundle certification/attestation from independent legal certification.
+- Updated PR #431 description to reflect 27 changed files (2,060 additions, 37 deletions) and the audit. Latest observed head `a9fd2f89846c25dcdae138491a292560694c3ccf`; CI was queued at the last poll. Do not claim success until all checks finish.
+- PR #429 and #432/#433 had all observed checks green on their recorded SHAs; #429 remains shadow-only, #433 remains an isolated contract proposal.
+- No merge, runtime change, data change, release, deployment, source activation, secret/permission change or legal publication was performed.
+- Remaining: automated relative-link/heading checks, Markdown lint, inspect final CI, and refresh the audit after any new changes.
+
+
+## 2026-12-19: public frontend audit cross-check
+
+- Cross-checked the supplied read-only site audit against GitHub `main` source at `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- Confirmed A-01 in `frontend/src/pages.jsx`: `/release-analytics` and `/releases` both route to generic `MarketingPage`. Existing `ReleaseDiffPanel` validates a published verified diff and is currently mounted on `/data`, not the analytics route.
+- Confirmed A-02 in `frontend/src/pages.jsx`: all eight documentation cards display the same generic description. Inspected the eight target Markdown files to identify their distinct purposes.
+- Confirmed A-03 date in `frontend/src/content.js`: ANAM glossary consultation date is 2026-08-19. Counted 189 `term` entries in `frontend/src/glossary-data.js`; individual legal/documentary currency not verified.
+- Verified GitHub release `data-2026.12.19` exists, is immutable and exposes six assets in release metadata. Asset bytes and the 8,183/11,514 counts were not independently reconciled in this iteration.
+- Public SPA fetch returned only the app wrapper in the available web reader. No TinyFish session was started due the negative balance reported by the supplied audit; no charge or top-up made.
+- Added `docs/platform/PRODUCT-AUDIT-2026-12-19.md` and linked it from `docs/platform/CURRENT-STATUS.md` and `docs/README.md` on PR #431. Latest observed PR #431 head: `09c88c5e38a44432fe9d1d251f14c6c174c574df`; CI run #50536936803 had jobs in progress/queued when inspected. No green CI claim.
+- Added A-01/A-02/A-03 remediation and acceptance criteria to this queue.
+- No runtime code, dataset, legal content, release, deployment, secrets, permissions, infrastructure or production state changed. PRs remain drafts; no merge or publication.
+- Next: implement A-02 and A-01 in a bounded frontend change, then perform official-source comparison for A-03 with preserved snapshots and human semantic review.
+
+
+## 2026-12-19: documentation CI failure classified and test expectation corrected
+
+- PR #431 prior head CI run #50536936803: `api-runtime` failed in `tests/api/test_public_api_docs_contract.py::test_external_consumption_guide_documents_static_api_and_deprecated_v1`; 91 passed, 1 failed.
+- Failure cause: the test expected `2027-01-31`, while the current external-consumption guide correctly records hosted Vercel `/v1` retirement on `2026-11-20`; the test also searched capitalized `Deprecation` in a lowercased string.
+- Corrected only the test expectations to lowercase `deprecation` and `2026-11-20`. No runtime API code or production behavior changed.
+- The correction and audit report update produced latest PR #431 head `e37dc946bee02d96d2918f2205d425982e27ac6e`. No new Actions run was visible for that exact SHA at the last lookup; Vercel check reported build-rate-limit. Therefore the test correction is not yet verified by CI.
+- Product audit A-01/A-02/A-03 and acceptance criteria are recorded in PR #431. No browser session, Lighthouse, dynamic security scan, release asset download or dataset reconciliation was performed.
+- Next: refresh PR #431 workflow runs; if no run is created, inspect Actions trigger/branch behavior. Do not rerun or alter workflow settings without evidence.
+
+
+## 2026-12-19 21:45 UTC: frontend A-01/A-02/A-03, legal-status contract, PR CI repairs
+
+- Agent: Claude Code (cloud session). Main observed `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b` at start and end.
+- Branch `j/intelligent-gates-zzooj5` (from main, no PR, so no CI run): `78ffe42` A-01 audited `/release-analytics` (meta, manifest, diff index and report; SHA-256 of index and report against `manifest.json`; declared counts vs change list; figures withheld on any failure; missing manifest fails closed), A-02 eight real documentation summaries with verbatim examples, A-03 `scripts/audit_glossary.py` (never edits the glossary) and corrected glossary date wording. `fc5739e` stops tracking `test-results/`. `2d5df54` adds `legal_certification: {status: not_certified}` to `/data/v1/meta.json` (additive, static format 1) and shows it on `/trust` and `/release-analytics`. `7f9148d` fixes overflow found by the route sweep.
+- PR #431 `f69179a`: aligned five stale keyword contracts with the corrected guides (retired `/v1` no longer sends Deprecation headers; `/api/trade_balance` is the one proxy; Spanish "bloquea la publicación"; runbook warns Neon deletion is irreversible; national-platform section moved under Alcance to keep the seven-section README limit). CI: `api-runtime` and `test` went from failure to success.
+- PR #433 `77ed417`: first local run of the contract tests (7 passed, then 9 with two new tests). Parity run with jsonschema Draft 2020-12 on 24 mutations: validator accepted uppercase hosts (fixed) and self-fallback (now rejected); remaining differences are validator-stricter and documented. CI green.
+- Tests run locally on the branch: ruff (pass), mypy (pass, 91 files), node frontend contracts (122 pass), new pytest files (glossary audit 4, documentation examples 5, static API 26 incl. legal status), Playwright Chromium full suite: 121 passed, 4 failed (the Ctrl+K palette tests, which also fail on `main` here). New `release-analytics.spec.mjs`: 7 passed. Full pytest by directory: all pass except tests needing hosts this environment blocks (`test_documented_urls.py`, `test_ligie_html_pages.py`: SNICE 403 from the agent proxy). `tests/package/` exceeded the 240 s chunk limit; rerun pending at log time.
+- Not done: official ANAM glossary capture (host not reachable), CSP, bundle split, axe audit, Firefox/WebKit locally, production deploy checks (`arancel-mx.vercel.app` not reachable from this environment).
+- Safety: no merge, release, deploy, source activation, legal publication, secret, permission or infrastructure change. Pushed only to `j/intelligent-gates-zzooj5`, #431 and #433 branches, and this branch, without force.
+- Next: open a draft PR for `j/intelligent-gates-zzooj5` (or fold it into an existing one) so CI covers it; then obtain an archived ANAM glossary capture and run `scripts/audit_glossary.py --official`.
+
+## 2026-12-19 22:10 UTC: production evidence after network access was granted
+
+- The session moved to a personal environment that allows `arancel-mx.vercel.app`, `jccontrerasg08-cpu.github.io`, `www.snice.gob.mx` and `www.anam.gob.mx` (approved by the owner).
+- Production `/data/v1/meta.json` serves `data-2026.12.19.r0001` (8,183 fractions, 11,514 NICO, `release_verified: true`, `nom_status: available`, no `legal_certification` field yet: that field exists only on branch `j/intelligent-gates-zzooj5`).
+- The A-01 loader on that branch, run in Node against the production `/data/v1`, passed all 27 checks, including SHA-256 of `diffs/index.json` and of the report against `manifest.json`. The published pair is `2026.12.19` -> `2026.12.19.r0001` with 0 changes in tariff rows (26,648 each side), NOM and National Notes, so the live analytics page would show "no differences" for that pair.
+- Production in Chromium still shows the generic `/release-analytics` page, eight identical documentation cards and the old glossary eyebrow: the fixes are not deployed (not merged; no deploy performed).
+- `www.anam.gob.mx/glosario-anam/` answers 403 from its CDN (Akamai "Access Denied") to this environment. No evasion was attempted; an official capture must be saved by a person from a browser in the JSON format documented in `scripts/audit_glossary.py`.
+- With SNICE reachable, `tests/test_ligie_html_pages.py` passed (19). `tests/package/test_sdist_rebuild.py` fails here only because the uv-created venv has no `pip`; CI installs pip.
+- Next: draft PR for `j/intelligent-gates-zzooj5` so CI runs on it; consider publishing the comparison against the last release whose content differs, since revision pairs can be identical.
+
+## 2026-12-19 23:30 UTC: draft PR #434, CSP Report-Only, bundle split, CodeQL fix
+
+- Draft PR #434 opened for `j/intelligent-gates-zzooj5` (not merged). Commits since the last entry: `b3f2367` adds a `Content-Security-Policy-Report-Only` header in `vercel.json` (hashes for the two inline scripts and the one inline handler; no `unsafe-inline` for scripts) and lazy-loads the trade-context charts (main chunk 534 kB -> 463 kB, gzip 173 kB -> 147 kB). `d4b2bcd` replaces a regex in the CSP hash test with `html.parser` after CodeQL reported "bad HTML filtering regexp" (high) on `tests/test_public_site.py`.
+- CI on `d4b2bcd`: test, api-runtime, browser-smoke, cross-browser, official-sources, CodeQL (python, actions, javascript-typescript) all success.
+- Local evidence: CSP enforced in Chromium over 21 routes gave 0 violations; the same run without the hashes gave 62 (negative control).
+- Vercel preview of `7f9148d` (viewed through a share link): new `/release-analytics` h1, verdict verified (27/27 checks), 8 distinct documentation cards, corrected glossary eyebrow, `/trust` shows "No certificada", no horizontal overflow, no page errors. Later previews are blocked by the Vercel free-tier build rate limit, so `b3f2367`/`d4b2bcd` have no preview yet.
+- The CSP stays Report-Only until a preview of `b3f2367` or later shows no violations from Vercel's own scripts.
+- Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
+- Next: preview check of the CSP once the rate limit resets; official ANAM glossary capture by a person; axe/contrast audit; Firefox/WebKit locally.
+
+## 2026-12-20 00:30 UTC: CSP enforced on PR #434 after preview verification
+
+- Vercel preview of `d4b2bcd` (Report-Only policy), viewed through a share link: 21 routes plus search, Ctrl+K palette, a record page, trade charts and releases gave 0 violations, Vercel insights scripts included; the only third-party hosts contacted were Google Fonts. Control: an injected inline script and an external image were both reported.
+- `51aaa9b` renames the header to `Content-Security-Policy` (enforced); the test now rejects a Report-Only header. CI on `51aaa9b`: all checks success.
+- Preview of `51aaa9b` serves the enforced header: 21 routes render (expected h1, React root mounted, `/release-analytics` verdict verified) with 0 CSP blocks.
+- The CodeQL review thread on `tests/test_public_site.py` is resolved (outdated after `d4b2bcd`).
+- Safety: nothing merged or deployed to production; the policy reaches production only through a merge of #434.
+
+## 2026-12-20 02:00 UTC: accessibility audit and fixes on PR #434
+
+- axe-core 4.14.1 (installed in a scratch directory, not in the repo) on 20 routes, light and dark theme (`data-theme`, which the first pass had missed), reduced motion and settled pages. Transient findings from fade-in animations were separated from real ones by re-running with `reducedMotion: 'reduce'`.
+- Real findings, fixed in `0f4c17a`: brand green `#00855a` and muted `#61707c` below 4.5:1 on their tints (now `#006f4a`, `#5a6874`); dark-theme primary button white on `#67c6df` (1.95:1, now dark text); dark home badges (`#2a8f6c`, `#b8681a` darkened); trade-structure soft/mute labels in dark; quick-search button name did not contain its visible text (name now from content plus a visually hidden verb; label visually hidden, not removed, on small screens; `aria-keyshortcuts`).
+- `tests/test_frontend_contrast.py` pins the pairs; negative control with the old colours fails.
+- `c80c8e5` moves an S310 `noqa` in `api/trade_balance.py` to the flagged line (fixed https INEGI host, token escaped; path outside CI's ruff scope).
+- CI on `c80c8e5`: all checks success. Preview of `c80c8e5`: axe 0 violations on 21 routes (including the real 404) in both themes; the enforced CSP blocked the injected axe script until `bypassCSP` was used, confirming enforcement.
+- Also checked: 83 Markdown files have no broken relative links or anchors; outside ADRs no document presents hosted `/v1` or Neon as active; every public HTML page has a unique title, description, canonical and OG tags.
+- Playwright Chromium locally: 123 passed, same 4 Ctrl+K failures as on `main` in this environment (pass in CI).
+- Safety: no merge, deploy, release, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 04:20 UTC: PR #434 merged; production verified
+
+- The owner asked to merge. PR #434 was marked ready and squash-merged as `f61c148` (repository rules: squash only, `test` required, branch up to date; head `c80c8e5` had all checks green and main was still `a8904e8`).
+- Vercel deployed main. Production check in Chromium: header `Content-Security-Policy` (enforced), 21 routes with expected h1 and 0 CSP violations, `/release-analytics` verdict verified.
+- `legal_certification` in `/data/v1/meta.json` appears only after the next static API build on gh-pages; the frontend shows "No certificada" while the field is absent.
+- Next: update and merge #432, #433, #431 and #429 one at a time after verification; #429 needs a fail-closed review of its legal shadow boundary.
+
+## 2026-12-20 05:13 UTC: mission PRs merged one at a time; OpenAPI contract and DOF feed
+
+- At the owner's request each PR was merged on its own: first main was merged into the branch (no rebase or force), then tests ran locally, CI went green, and the PR was squash-merged:
+  - #432 as `fc269a3`
+  - #433 as `b6a58a0`
+  - #431 as `7d5e1fd` (40 documentation tests; 103 Markdown files with 0 broken links)
+  - #429 as `74692d6`
+- #429 review:
+  - The legal shadow stays isolated. `release_gate_passed` and `publishable` are hard-coded false, the new evidence-capture flags in `watch_dof` require `--dry-run`, and no workflow changed.
+  - Its one conflict, the `docs/roadmap/legal-automation-04-certification.md` status, was resolved by keeping main's status line and the branch's integration table.
+  - Locally, 828 tests passed. Two failures are environmental and pass in CI: a venv without `pip` for the sdist rebuild, and a subprocess test without `PYTHONPATH`.
+- PR #435 adds `/data/v1/openapi.json`, generated by `static_openapi.py` on every static API build. It follows the legislation.gov.uk patterns in the reference register.
+  - Checks: a strict schema validator checks every published file in tests, and `openapi-spec-validator` accepts the document and rejects a broken control.
+  - The same PR adds `/feeds/dof-changes.xml`: an Atom feed of the 26 DOF instruments, linked from `/changes`, with the "Consulta el DOF para efectos legales." caveat in each entry.
+- Environmental failure: `tests/test_documented_urls.py` fails here only because the proxy blocks `dof.gob.mx` and `contributor-covenant.org`.
+- Safety: no release, source activation, legal publication, secret or permission change. Merges to main deploy the site through Vercel, as the owner asked.
+- Still blocked: the official ANAM glossary capture (Akamai 403) needs a person. The effects API and bulk downloads are pending.
+
+## 2026-12-20 05:45 UTC: automation review against comparable projects
+
+- Comparable projects reviewed:
+  - Federal Register public inspection
+  - UK Trade Tariff backend sync
+  - git scraping and Flat Data
+- The scheduled jobs were already healthy on main:
+  - data pipeline 4 times a day, with alert issues that close on recovery
+  - DOF watch, which opened 6 `dof-candidate` issues
+  - source monitor every 30 minutes
+  - daily canaries for the published bundle, the NOM/IMMEX annexes and PyPI
+  - weekly Lighthouse audit
+  - Dependabot for pip, npm and Actions
+- Gaps found:
+  - DOF detections waiting for review were visible only in GitHub issues.
+  - Canary failures were visible only as red runs in Actions. None of the five canaries opens an alert issue.
+- Implemented:
+  - `/changes` lists open `dof-candidate` issues opened by `github-actions[bot]`, apart from the timeline. Links are rebuilt from the issue and DOF note numbers.
+  - `/trust` shows the newest scheduled run on main of the pipeline and the five canaries; manual runs do not count, so they cannot hide a failed or stopped schedule.
+  - Both read the public GitHub API from the browser, which the CSP already allowed, and fail soft.
+- Verified:
+  - 5 node tests and 3 Playwright tests, including a forged issue with markup that is not shown
+  - full Chromium suite: 126 passed, plus the same 4 Ctrl+K failures this environment has on main
+  - axe 0 violations on `/changes` and `/trust` in both themes
+  - parsers run on the real API data: 6 candidates, 6 jobs passing
+- Production after #435:
+  - `/data/v1/openapi.json` is live since the 05:31 UTC pipeline run.
+  - `meta.json` carries `legal_certification: not_certified`.
+  - `meta`, `manifest`, `chapters`, `sections`, `nom-index`, records, provenance, national notes, regulations, the diff index and the latest diff all validate against the published contract with `jsonschema` 2020-12.
+- Not done; needs the owner: deduplicated alert issues for the canaries. They need `issues: write` on those workflows, a permission change the mission brief reserves for the owner.
+- Safety: no release, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 06:20 UTC: automation watchdog for every scheduled job
+
+- The owner approved `issues: write` for canary alerts and asked to automate everything.
+- Instead of adding the permission to five workflows, one scheduled job holds it: `automation-watchdog.yml`, every 3 hours.
+  - It reads the newest *scheduled* run on main of the pipeline and the five canaries.
+  - It keeps one `automation-alert` issue per job: opened on failure or stall, quiet while the state holds, commented on a state change, closed on recovery.
+  - The pipeline is watched for stalls only, because its failures already go through `data_alert`. The separate label keeps the pipeline's recovery step from closing canary alerts.
+- A stalled schedule is now detected. GitHub can delay, drop or disable cron runs, and that failure is otherwise silent.
+- `/trust` lists the watchdog itself, so a stalled watchdog is visible. A test keeps the job list and thresholds equal between the script and the panel.
+- Verification:
+  - 10 pytest cases and the workflow hardening, contract and import tests
+  - 143 node tests and 3 Playwright tests
+  - ruff
+  - read-only dry run against the live repository: all six jobs passing, no planned actions
+- Left manual on purpose, with reasons in `docs/operations/public-service-observability.md`:
+  - review of DOF detections, a legal decision
+  - production certification, which creates and deletes a temporary release
+  - DOF ledger rehearsal, made redundant by the daily watch
+  - Dependabot merges, whose pins feed the official data build
+- Safety: no release, source activation, legal publication or secret change. The only permission change is the owner-approved `issues: write` on the watchdog job.

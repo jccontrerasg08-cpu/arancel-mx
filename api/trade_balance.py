@@ -32,8 +32,8 @@ def build_url(token: str) -> str:
 
 
 def fetch_inegi(url: str) -> dict:
-    request = Request(url, headers={"Accept": "application/json"})
-    with urlopen(request, timeout=15) as response:  # noqa: S310 - fixed https INEGI endpoint
+    request = Request(url, headers={"Accept": "application/json"})  # noqa: S310 - fixed https INEGI endpoint
+    with urlopen(request, timeout=15) as response:  # noqa: S310 - same request
         return json.loads(response.read().decode("utf-8"))
 
 

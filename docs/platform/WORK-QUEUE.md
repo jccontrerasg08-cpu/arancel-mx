@@ -1,0 +1,133 @@
+# Active work queue
+
+**Updated:** 2026-12-20 UTC  
+**Rule:** one active integration slice at a time. Refresh repository state and this queue before each run. Do not treat planned work as implemented.
+
+## Current blockers and PRs
+
+| Item | Current state | Next action |
+|---|---|---|
+| PR #434 frontend audit fixes | **Merged** 2026-12-20 as `f61c148` (squash) at the owner's explicit request; CI green; production verified (enforced CSP, 0 violations on 21 routes, `/release-analytics` verdict verified) | None; follow-ups below. |
+| PR #432 portable handoff | **Merged** 2026-12-20 as `fc269a3` after CI green | None. |
+| PR #433 Source Registry v2 | **Merged** 2026-12-20 as `b6a58a0`; isolated contract, not wired into runtime | Official fixtures and compatibility adapter; no runtime activation. |
+| PR #431 platform architecture | **Merged** 2026-12-20 as `7d5e1fd`; documentation only | Keep documents in sync with code. |
+| PR #429 legal shadow work | **Merged** 2026-12-20 as `74692d6`. Reviewed as shadow-only: `release_gate_passed` and `publishable` hard-coded false; evidence capture flags require `--dry-run`; no workflow changes | Close the certification gaps listed in `docs/roadmap/legal-automation-04-certification.md` before any gate is enabled. |
+| PR #435 OpenAPI contract and DOF feed | **Merged** 2026-12-20 as `58cb2a6`. `/feeds/dof-changes.xml` live; `/data/v1/openapi.json` live after the 05:31 UTC pipeline run, and all 11 published file families validate against it with `jsonschema` 2020-12 | None. |
+| DOF candidates and automation status | **Merged** 2026-12-20 as `3351a10` (#436): `/changes` lists open `dof-candidate` issues pending review; `/trust` shows the newest scheduled run of each job | None. |
+| Automation watchdog | `automation-watchdog.yml` every 3 h keeps one `automation-alert` issue per scheduled job (failed or stalled → open; pass → close). The owner approved `issues: write` on 2026-12-20; it is held by this one job instead of the five canaries | Watch the first scheduled runs; dry run against the live repository planned no actions (all six jobs passing). |
+| Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
+| National source catalogue | P1 contract implemented in draft PR #433; not merged or wired into runtime | Validate CI and review; then add official inventory only with source evidence and compatibility adapter. |
+| RGCE 2026 freshness | Metadata gap identified from SAT index | Capture and reconcile the actual DOF publications and transitories before changing legal data. |
+
+## P0: baseline and characterization
+
+**Status:** in progress / partially documented. First tree inventory observed 20 source-module files, 10 source-test files, 10 GitHub Actions workflows, and separate legal/data/API/site surfaces; this is not yet a complete producer-consumer map.  
+**Acceptance:**
+- [ ] Inventory every producer and consumer of the operational source registry (initial file-tree scan done; code-level call-site map pending).
+- [ ] Inventory legal instrument ledgers, manifests, DuckDB, public API, static pages, workflows and release consumers.
+- [ ] Map test coverage to each critical boundary.
+- [ ] Characterize registry behavior and preserve existing runtime contract.
+- [ ] Refresh main/PR/workflow state and record evidence.
+
+**First investigation targets:** `src/arancel_mx/sources/registry.py`, `source_registry.json`, `legal_instruments.json`, `tests/sources/test_registry.py`, `.github/workflows/official-data-pipeline.yml`, `production-certification.yml`, package/API/site build scripts.
+
+## P1: national Source Registry v2
+
+**Status:** first contract slice implemented in draft PR #433; remaining acceptance work is open.  
+**Scope:** new independent schema and catalogue. Do not replace or broaden `src/arancel_mx/sources/source_registry.json`.
+
+**Acceptance:**
+- [x] Versioned JSON Schema with strict required fields and rejection of unknown/invalid roles (PR #433; CI/review pending).
+- [x] Stable ID fields for authority, source, collection and channel (PR #433; catalog migration still pending).
+- [ ] Explicit legal/operational/statistical/discovery roles and authority-by-domain.
+- [ ] Canonical URLs, HTTPS host allowlists, media types, expected universe, discovery method, cadence, terms/license, retention, fallback and coverage metadata.
+- [x] Offline validator with actionable diagnostics and deterministic output (PR #433; execution pending).
+- [ ] Verified source fixtures for DOF, SNICE, SAT, Cámara de Diputados, VUCEM, INEGI and one sectoral authority. Do not label synthetic placeholders as official.
+- [ ] Compatibility adapter mapping existing operational registry entries without changing their semantics.
+- [x] Negative tests for duplicate IDs, invalid host/scheme, invalid role, malformed cadence, unknown fields and missing fallback (PR #433; execution pending).
+- [ ] Add explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity.
+- [ ] No new source connector or publication activation.
+
+## P2: durable evidence
+
+- [ ] Capture original bytes plus retrieval metadata.
+- [ ] Content-addressed storage and append-only ledger.
+- [ ] Idempotent capture and bounded retry/timeout/size.
+- [ ] Offline replay with byte-identical digest.
+- [ ] Failure classification: unavailable, absent, changed schema, incomplete, blocked.
+
+## P3-P4: legal corpus and effects
+
+- [ ] Instrument/publication/version/provision model with stable identifiers and locators.
+- [ ] DOF discovery universe and completeness accounting.
+- [ ] Preserve PDF/HTML originals and transitories.
+- [ ] Typed operations: amend, add, repeal, abrogate, substitute, correction, effective-date condition.
+- [ ] Bitemporal valid time and knowledge time.
+- [ ] Unknown/ambiguous operations quarantined; affected projection blocked.
+
+## P5-P9: domain and public platform
+
+- [ ] First RRNA/NOM collection vertical slice.
+- [ ] Treaties/origin and quotas.
+- [ ] IMMEX/PROSEC/Drawback and public VUCEM procedure metadata.
+- [ ] Versioned OpenAPI, stable HTML pages, search, feeds and bulk. (Static `/data/v1/openapi.json` and the DOF changes Atom feed are live since #435; DOF detections pending review are shown on `/changes`; effects API and bulk downloads pending.)
+- [ ] INEGI/Banxico series with units, methods and revisions, separate from law.
+
+## P10-P11: certification and expansion
+
+- [ ] Independent authenticated legal review.
+- [ ] Pinned baseline, clean replay and semantic reconciliation.
+- [ ] Provenance-bound certificate.
+- [ ] Universal fail-closed gates on built/no_change/Pages/API/release.
+- [ ] Negative tests, canary, rollback and recovery.
+- [ ] Expand one collection at a time with explicit coverage statement and SLA.
+
+## Per-slice checklist
+
+- [ ] Refresh base SHA and inspect concurrent work.
+- [ ] State acceptance criteria and invariants.
+- [ ] Add/adjust tests before or with implementation.
+- [ ] Run focused tests, then broader relevant checks.
+- [ ] Inspect complete diff and compatibility/security impact.
+- [ ] Record exact commands, exit codes and CI links.
+- [ ] Update handoff and append log.
+- [ ] Draft PR only; no merge/deploy/publication unless the owner explicitly asks for that merge.
+
+
+## Documentation audit completed (2026-12-19)
+
+- [x] Inventory all 83 Markdown files on main SHA `a8904e87c4b50b067a87ab96ea3bcfcaeb5cc71b`.
+- [x] Review claims about product scope, source authority, workflow jobs, `no_change`, Pages, technical attestation and legal certification.
+- [x] Correct the primary documentation on draft PR [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431).
+- [ ] Wait for PR #431 CI to complete on its latest SHA.
+- [x] Run automated relative-link/anchor validation: 83 files, 0 broken links or anchors (2026-12-20, scratch script; Markdown lint not run).
+- [ ] Keep dated ADRs, RFCs, inventories and plans historical; do not rewrite them as current runtime facts.
+
+Audit report: `docs/platform/MARKDOWN-AUDIT.md` on PR #431 branch. Refresh PR state and SHA before continuing.
+
+
+## Product/frontend audit added (2026-12-19)
+
+- [x] Cross-check the supplied site audit against maintained frontend source.
+- [x] Confirm A-01: `/release-analytics` maps to generic `MarketingPage`, not an independent analytics surface.
+- [x] Confirm A-02: all eight documentation cards share one generic description in `DocumentationPage`.
+- [x] Confirm A-03: glossary heading declares ANAM consultation date 2026-08-19; count 189 source entries. Currency of individual definitions remains unverified.
+- [x] Record evidence, confidence, severity, acceptance tests and browser limitations in `docs/platform/PRODUCT-AUDIT-2026-12-19.md` on PR #431.
+- [x] Implement A-02 descriptions and route-level regression tests (merged in #434, `f61c148`).
+- [x] Implement A-01 analytics from verified published diff reports only, with positive, empty, unavailable, tampered (SHA-256), count-mismatch, missing-manifest and external-path tests (merged in #434).
+- [ ] Compare all 189 glossary entries against an archived official ANAM snapshot. Tooling done (`scripts/audit_glossary.py`, same branch): inventory shows 189 entries, 0 duplicates, 0 empty, no per-entry source, 15 definitions citing an instrument or date (e.g. PITEX, ECEX). Blocked: `www.anam.gob.mx` is not reachable from the agent environment, so no dated official capture exists yet.
+- [x] Browser checks: Chromium route sweep (21 routes x desktop/phone) fixed overflow; axe-core 4.14.1 on 21 routes x light/dark found and fixed WCAG AA contrast and a label-in-name issue (0 violations on preview and production); Firefox/WebKit covered by CI `cross-browser`. Not run: offline and download checks.
+- [ ] Two Ctrl+K palette E2E tests (`explorer.spec.mjs:777`, `:791`) and two in `nom-palette.spec.mjs` fail locally on `main` too with Chromium 1243 (pinned Playwright wants 1255); they pass in CI. Environmental until reproduced in CI.
+- [x] Content-Security-Policy: staged Report-Only, verified on a preview (0 violations, control reported), then enforced; live in production since `f61c148`.
+- [x] Main JS bundle reduced from 534 kB to 463 kB (173 to 147 kB gzip) by lazy-loading trade-context charts.
+
+Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1d251f14c6c174c574df`. CI run #50536936803 was queued at first lookup; jobs then appeared in progress/queued. Refresh exact SHA and jobs before declaring CI complete.
+
+
+### Latest product audit and documentation CI state (2026-12-19)
+
+- Product audit report: PR #431, `docs/platform/PRODUCT-AUDIT-2026-12-19.md`.
+- PR #431 latest observed head: `e37dc946bee02d96d2918f2205d425982e27ac6e`.
+- Prior CI run #50536936803: `api-runtime` failed because a test still expected the obsolete hosted-`/v1` retirement date `2027-01-31` and mismatched case for `Deprecation`; 91 passed, 1 failed.
+- Corrected the test to require `2026-11-20` and lowercase `deprecation`. This correction is committed, but no new GitHub Actions run had appeared for the exact latest SHA at the latest lookup. Vercel check is failing with build-rate-limit, not an application build log.
+- Do not call PR #431 green. Wait for CI on the latest SHA or diagnose why the workflow did not trigger.
