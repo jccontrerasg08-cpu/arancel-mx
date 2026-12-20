@@ -1,7 +1,7 @@
 // Read-only views of the repository's own automation, from the public GitHub API:
 //  - DOF candidates: publications the daily DOF watch detected and opened as issues, still waiting for
 //    human review. Like a "public inspection" desk, they show what is coming, not what is in force.
-//  - Scheduled job status: the latest run of each canary and of the data pipeline, so a stalled or
+//  - Scheduled job status: the latest automatic run of each canary and of the data pipeline, so a stalled or
 //    failing job is visible on the site and not only in the Actions tab.
 // Nothing here is a legal source: candidates are unreviewed detections, and a green job is technical.
 
@@ -83,16 +83,24 @@ export async function loadDofCandidates({ fetchImpl = globalThis.fetch, signal }
 // One request per job keeps each answer to the newest scheduled run on main. Manual runs are left out
 // so a dispatched success cannot hide a failed schedule or a schedule GitHub stopped running. A failed
 // request leaves that row as unknown instead of hiding the panel.
+// Runs GitHub started on its own: the schedule, or a chain after another workflow (the canaries also run
+// after each successful data pipeline). Manual runs never count, and a skipped chained run is no result.
+// Same rule as scripts/automation_watchdog.py; one request per job keeps within the anonymous rate limit.
+export function newestAutomaticRun(runs) {
+  if (!Array.isArray(runs)) return undefined;
+  return runs.find((run) => run && (run.event === 'schedule' || (run.event === 'workflow_run' && run.conclusion !== 'skipped')));
+}
+
 export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now() } = {}) {
   const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => getJson(
     fetchImpl,
-    `${API}/actions/workflows/${workflow.file}/runs?branch=main&event=schedule&per_page=1&exclude_pull_requests=true`,
+    `${API}/actions/workflows/${workflow.file}/runs?branch=main&per_page=20&exclude_pull_requests=true`,
     signal,
   )));
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
   return WATCHED_WORKFLOWS.map((workflow, index) => {
     const result = results[index];
-    const run = result.status === 'fulfilled' ? result.value?.workflow_runs?.[0] : undefined;
+    const run = result.status === 'fulfilled' ? newestAutomaticRun(result.value?.workflow_runs) : undefined;
     return workflowState(workflow, run, now);
   });
 }

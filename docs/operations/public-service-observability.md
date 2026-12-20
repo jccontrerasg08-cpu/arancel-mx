@@ -53,9 +53,9 @@ Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferenci
 
 ## Vigilante de la automatización
 
-`.github/workflows/automation-watchdog.yml` corre cada 3 horas (minuto 19) y ejecuta `python -m scripts.automation_watchdog`. Mira la última corrida **programada** en `main` de cada tarea; las corridas manuales no cuentan, para que un éxito lanzado a mano no oculte una falla programada. Mantiene un issue por tarea con la etiqueta `automation-alert`:
+`.github/workflows/automation-watchdog.yml` corre cada 3 horas (minuto 19) y ejecuta `python -m scripts.automation_watchdog`. Mira la última corrida **automática** en `main` de cada tarea: la programada o la encadenada a otro workflow (los canarios y la frescura de PyPI también corren al terminar con éxito el pipeline de datos). Las corridas manuales no cuentan, para que un éxito lanzado a mano no oculte una falla; una corrida encadenada que se omitió porque el pipeline falló tampoco es un resultado. Mantiene un issue por tarea con la etiqueta `automation-alert`:
 
-| Estado de la última corrida programada | Acción |
+| Estado de la última corrida automática | Acción |
 |---|---|
 | Falló (`failure`, `timed_out`, `startup_failure`) | Abre el issue; si ya existe, actualiza el cuerpo con la corrida nueva sin comentar |
 | Sin corridas dentro del umbral (GitHub retrasa, omite o, tras mucha inactividad del repositorio, desactiva los cron), o una corrida que sigue en cola o en curso pasado el umbral | Abre el issue o comenta el cambio de estado |

@@ -14,6 +14,7 @@ from scripts.automation_watchdog import (
     open_alerts,
     reconcile,
 )
+from scripts import automation_watchdog as watchdog
 from scripts.github_api import GitHubNotFound
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -176,3 +177,32 @@ def test_main_reports_configuration_errors(monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
     assert main(["--dry-run"]) == 2
     assert "error:" in capsys.readouterr().out
+
+
+def test_only_automatic_runs_count_and_skipped_chained_runs_are_ignored():
+    def run(event, conclusion="success", run_id=1):
+        return {"id": run_id, "event": event, "status": "completed", "conclusion": conclusion}
+
+    assert watchdog.newest_automatic_run([
+        run("workflow_dispatch", run_id=1),
+        run("workflow_run", "skipped", run_id=2),
+        run("workflow_run", "failure", run_id=3),
+        run("schedule", run_id=4),
+    ])["id"] == 3
+    assert watchdog.newest_automatic_run([run("workflow_dispatch"), run("schedule", "failure", 5)])["id"] == 5
+    assert watchdog.newest_automatic_run([run("workflow_dispatch")]) is None
+    assert watchdog.newest_automatic_run(None) is None
+
+
+def test_runs_are_read_newest_first_without_an_event_filter():
+    class Client:
+        def __init__(self):
+            self.paths = []
+
+        def request_json(self, method, path, **kwargs):
+            self.paths.append(path)
+            return {"workflow_runs": [{"id": 9, "event": "workflow_run", "conclusion": "success"}]}
+
+    client = Client()
+    assert watchdog.latest_automatic_run(client, watchdog.JOBS[2])["id"] == 9
+    assert "event=" not in client.paths[0] and "branch=main" in client.paths[0]

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadDofCandidates, loadWorkflowStatus, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
+import { loadDofCandidates, loadWorkflowStatus, newestAutomaticRun, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
 
 const issue = (overrides = {}) => ({
   number: 336,
@@ -76,11 +76,11 @@ test('loads candidates and job status from the public API, failing soft per job'
     now,
     fetchImpl: (url) => (runUrls.push(url), url.includes('source-monitor')
       ? respond({}, false)
-      : respond({ workflow_runs: [{ status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z' }] })),
+      : respond({ workflow_runs: [{ event: 'schedule', status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z' }] })),
   });
   assert.equal(status.length, WATCHED_WORKFLOWS.length);
-  // Only scheduled runs count: a manual success must not hide a failed or stopped schedule.
-  assert.ok(runUrls.every((url) => url.includes('branch=main&event=schedule&')), runUrls.join('\n'));
+  // One request per job, newest first; the event is filtered client-side.
+  assert.ok(runUrls.every((url) => url.includes('branch=main&per_page=20&') && !url.includes('event=')), runUrls.join('\n'));
   assert.equal(status.find((item) => item.file === 'source-monitor.yml').state, 'unknown');
   assert.equal(status.find((item) => item.file === 'official-data-pipeline.yml').state, 'ok');
 
@@ -91,4 +91,12 @@ test('loads candidates and job status from the public API, failing soft per job'
 test('every watched workflow exists in the repository', async () => {
   const { access } = await import('node:fs/promises');
   for (const item of WATCHED_WORKFLOWS) await access(new URL(`../../.github/workflows/${item.file}`, import.meta.url));
+});
+
+test('only automatic runs count: a manual success cannot hide a failed canary', () => {
+  const run = (event, conclusion = 'success', id = 1) => ({ id, event, status: 'completed', conclusion });
+  assert.equal(newestAutomaticRun([run('workflow_dispatch', 'success', 1), run('workflow_run', 'skipped', 2), run('workflow_run', 'failure', 3), run('schedule', 'success', 4)]).id, 3);
+  assert.equal(newestAutomaticRun([run('workflow_dispatch'), run('schedule', 'failure', 5)]).id, 5);
+  assert.equal(newestAutomaticRun([run('workflow_dispatch')]), undefined);
+  assert.equal(newestAutomaticRun(null), undefined);
 });

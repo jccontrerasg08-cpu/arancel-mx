@@ -36,7 +36,7 @@ test('the trust page shows each scheduled job in words', async ({ page }) => {
     const url = route.request().url();
     if (url.includes('source-monitor')) return route.fulfill({ status: 403, json: {} });
     const conclusion = url.includes('nom-annex-canary') ? 'failure' : 'success';
-    return route.fulfill({ json: { workflow_runs: [{ status: 'completed', conclusion, created_at: recent }] } });
+    return route.fulfill({ json: { workflow_runs: [{ event: 'schedule', status: 'completed', conclusion, created_at: recent }] } });
   });
   await page.route('https://api.github.com/repos/*/*/releases?**', (route) => route.fulfill({ json: [] }));
   await page.goto('/trust');
