@@ -68,6 +68,13 @@ def test_vercel_cache_policy_only_marks_hashed_bundles_immutable() -> None:
                 }
             ],
         },
+        {
+            "source": "/feeds/(.*)\\.xml",
+            "headers": [
+                {"key": "Content-Type", "value": "application/atom+xml; charset=utf-8"},
+                {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"},
+            ],
+        },
     ]
 
 
@@ -195,6 +202,69 @@ def test_vercel_applies_safe_defensive_headers_to_public_documents() -> None:
     assert values["Permissions-Policy"] == "geolocation=(), microphone=(), camera=()"
     assert values["X-Frame-Options"] == "DENY"
     assert values["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains; preload"
+
+
+def test_csp_allows_every_inline_script_and_handler_the_site_ships() -> None:
+    """Changing an inline script or handler without updating its hash in vercel.json must fail here, not in
+    browsers, where the enforced policy would block it. The policy was enforced only after a preview deployment
+    showed no violations on 21 routes, including Vercel's own insights scripts."""
+
+    import base64
+    import hashlib
+
+    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    document_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/(.*)")
+    keys = {header["key"] for header in document_headers}
+    assert "Content-Security-Policy-Report-Only" not in keys
+    policy = {header["key"]: header["value"] for header in document_headers}["Content-Security-Policy"]
+    directives = dict(part.strip().split(" ", 1) for part in policy.split(";") if part.strip())
+    script_src = directives["script-src"]
+
+    def allowed(code: str) -> bool:
+        digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
+        return f"'sha256-{digest}'" in script_src
+
+    from html.parser import HTMLParser
+
+    class InlineCode(HTMLParser):
+        """Collects inline <script> bodies (any case, any attributes, no src) and on* handler attributes."""
+
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self.scripts: list[str] = []
+            self.handlers: list[str] = []
+            self._inline = False
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            names = {name for name, _ in attrs}
+            self.handlers.extend(value or "" for name, value in attrs if name.startswith("on"))
+            if tag == "script" and "src" not in names:
+                self._inline = True
+                self.scripts.append("")
+
+        def handle_endtag(self, tag: str) -> None:
+            if tag == "script":
+                self._inline = False
+
+        def handle_data(self, data: str) -> None:
+            if self._inline:
+                self.scripts[-1] += data
+
+    pages = sorted(SITE.glob("*.html"))
+    assert pages
+    found = 0
+    for page in pages:
+        parser = InlineCode()
+        parser.feed(page.read_text(encoding="utf-8"))
+        for code in parser.scripts:
+            found += 1
+            assert allowed(code), f"inline script in {page.name} is not hashed in the CSP"
+        for code in parser.handlers:
+            assert "'unsafe-hashes'" in script_src and allowed(code), f"handler {code!r} in {page.name} is not hashed"
+    assert found, "no inline scripts found: the parser or the build changed"
+    assert "'unsafe-inline'" not in script_src
+    assert directives["object-src"] == "'none'"
+    assert directives["frame-ancestors"] == "'none'"
 
 
 def test_maintained_architecture_docs_describe_the_local_public_surface() -> None:

@@ -13,7 +13,7 @@ El metadato de distribución declara `requires-python = ">=3.11"`. Las releases 
 | API estática bajo `/data/v1` | Los nombres de archivo y los campos de cada respuesta siguen los modelos de `/v1` y cambian de forma aditiva; `meta.json` declara la versión del exportador. | Prueba de paridad (`tests/test_static_api.py`), manifest y changelog. |
 | HTTP read-only bajo `/v1` | Las rutas, campos y semántica publicada no se retiran sin transición documentada. | Contrato de API, prueba de ruta y changelog. |
 
-**Retiro en curso:** las rutas `/v1` alojadas en `arancel-mx.vercel.app` están deprecadas con `Sunset` el 2027-01-31 ([decisión 0002](decisions/0002-arquitectura-github-primero.md), [runbook](operations/v1-sunset.md)). El servidor `arancel_mx.api` del paquete conserva `/v1` sin fecha de retiro.
+**Retiro completado:** las rutas dinámicas `/v1` alojadas en `arancel-mx.vercel.app` se retiraron el 2026-11-20 y redirigen según el [runbook](operations/v1-sunset.md). El servidor `arancel_mx.api` que un consumidor aloja por su cuenta conserva `/v1`; no confundirlo con la API estática pública `/data/v1`. Vercel mantiene una función separada y acotada `/api/trade_balance` para datos agregados de INEGI BIE.
 | Dataset y release | Los contratos públicos de DuckDB, CSV, JSON, manifest y PUBLIC_COLUMNS evolucionan de forma aditiva por defecto; identidad, procedencia y validación permanecen separadas de los contratos de ejecución. | Manifest certificado, prueba de release y changelog con transición de esquema. |
 
 ## Cambios compatibles y deprecaciones

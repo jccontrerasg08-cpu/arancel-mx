@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -224,6 +225,79 @@ def test_cli_rejects_index_verification_without_ledger(tmp_path: Path, capsys) -
         ])
     assert error.value.code == 2
     assert "requires --ledger" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("unavailable", [False, True])
+def test_catalog_index_is_archived_even_when_the_notes_have_titles(tmp_path: Path, unavailable: bool) -> None:
+    day = date(2026, 10, 13)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+    url = "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=MAT"
+    calls = []
+
+    def fetch_day(requested):
+        payload = _fetch(requested)
+        payload["NotasMatutinas"] = [note for note in payload["NotasMatutinas"] if note.get("titulo")]
+        return payload
+
+    def verify_index(index_day, edition):
+        calls.append((index_day, edition))
+        if unavailable:
+            raise ValueError("unavailable index")
+        return IndexHeadingEvidence(frozenset(), url, "a" * 64)
+
+    result = watch_dof.watch(
+        fetch_day, today=day, days=1, client=None, ledger=ledger, verify_index=verify_index,
+        catalog_editions={day.isoformat(): {"MAT"}},
+    )
+
+    assert calls == [(day, "MAT")]
+    assert result["unclassified_untitled_notes"] == []
+    if unavailable:
+        assert result["status"] == "degraded"
+        assert ledger.confirmed_checkpoint() is None
+        assert result["verified_index_headings"] == []
+    else:
+        assert result["status"] == "ok"
+        assert ledger.confirmed_checkpoint() == day
+        assert result["verified_index_headings"] == [
+            {"date": day.isoformat(), "edition": "MAT", "ids": [], "url": url, "sha256": "a" * 64},
+        ]
+
+
+def test_cli_archives_a_catalog_edition_absent_from_the_sidof_feed(tmp_path: Path, monkeypatch) -> None:
+    day = date(2026, 10, 13)
+    catalog = json.dumps({
+        "total_object": 1, "list": [{"cod_diario": "1234", "fecha": "13-Oct-2026", "edicion": "VES"}],
+    }).encode()
+    digest = sha256(catalog).hexdigest()
+    (tmp_path / digest).write_bytes(catalog)
+    receipt_url = "https://dof.gob.mx/index.php?year=2026&month=10&day=13&edicion=VES"
+
+    def verify_index(index_day, edition, *, evidence_dir):
+        assert (index_day, edition, evidence_dir) == (day, "VES", tmp_path)
+        return IndexHeadingEvidence(frozenset(), receipt_url, "b" * 64)
+
+    monkeypatch.setattr(watch_dof, "capture_edition_catalog", lambda _: digest)
+    monkeypatch.setattr(watch_dof, "_fetch_day_from_sidof", lambda _: {
+        "messageCode": 200, "response": "OK", "NotasMatutinas": [],
+    })
+    monkeypatch.setattr(watch_dof, "fetch_index_headings", verify_index)
+    result_path = tmp_path / "watch.json"
+    ledger_path = tmp_path / "ledger.jsonl"
+    assert watch_dof.main([
+        "--today", day.isoformat(), "--days", "1", "--ledger", str(ledger_path),
+        "--result", str(result_path), "--dry-run", "--edition-catalog-dir", str(tmp_path), "--verify-index-headings",
+    ]) == 1
+    result = json.loads(result_path.read_text())
+    assert result["status"] == "degraded"
+    assert result["failures"] == [{
+        "date": day.isoformat(), "edition": "VES", "source": "SIDOF",
+        "error": "edition listed in the DOF catalog is absent from SIDOF",
+    }]
+    assert DiscoveryLedger(ledger_path).confirmed_checkpoint() is None
+    assert result["verified_index_headings"] == [
+        {"date": day.isoformat(), "edition": "VES", "ids": [], "url": receipt_url, "sha256": "b" * 64},
+    ]
 
 
 def test_cli_production_watch_preserves_titled_issue_with_index_enabled(tmp_path: Path, monkeypatch) -> None:

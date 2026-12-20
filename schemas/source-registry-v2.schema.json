@@ -1,0 +1,38 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://arancel-mx.vercel.app/schemas/source-registry-v2.schema.json",
+ "title":"arancel-mx National Source Registry v2",
+ "type":"object","additionalProperties":false,
+ "required":["schema_version","catalog_id","generated_at","sources"],
+ "properties":{
+  "schema_version":{"const":"2.0.0"},
+  "catalog_id":{"const":"mx.foreign-trade.sources"},
+  "generated_at":{"type":"string","format":"date-time"},
+  "sources":{"type":"array","items":{"$ref":"#/$defs/source"}}
+ },
+ "$defs":{
+  "httpsUrl":{"type":"string","format":"uri","pattern":"^https://"},
+  "source":{
+   "type":"object","additionalProperties":false,
+   "required":["source_id","authority_id","collection_id","channel_id","name","jurisdiction","roles","canonical_url","allowed_hosts","media_types","discovery","cadence","terms","retention","fallback_source_ids","coverage"],
+   "properties":{
+    "source_id":{"type":"string","pattern":"^src\\.[a-z0-9][a-z0-9.-]*$"},
+    "authority_id":{"type":"string","pattern":"^auth\\.[a-z0-9][a-z0-9.-]*$"},
+    "collection_id":{"type":"string","pattern":"^col\\.[a-z0-9][a-z0-9.-]*$"},
+    "channel_id":{"type":"string","pattern":"^chn\\.[a-z0-9][a-z0-9.-]*$"},
+    "name":{"type":"string","minLength":1},
+    "jurisdiction":{"enum":["federal","state","municipal","international"]},
+    "roles":{"type":"array","minItems":1,"uniqueItems":true,"items":{"enum":["legal_publication","legal_discovery","consolidated_text","operational_dataset","statistical_dataset","procedure_metadata","reference_only"]}},
+    "canonical_url":{"$ref":"#/$defs/httpsUrl"},
+    "allowed_hosts":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9.-]+$"}},
+    "media_types":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9.+-]+/[a-z0-9.+*-]+$"}},
+    "discovery":{"type":"object","additionalProperties":false,"required":["method","entrypoints"],"properties":{"method":{"enum":["html_index","api","rss_atom","sitemap","manual_inventory","static_file"]},"entrypoints":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/httpsUrl"}}}},
+    "cadence":{"type":"object","additionalProperties":false,"required":["mode"],"properties":{"mode":{"enum":["continuous","daily","weekly","monthly","quarterly","annual","on_change","manual"]},"max_age_days":{"type":"integer","minimum":1}}},
+    "terms":{"type":"object","additionalProperties":false,"required":["status","redistribution","reviewed_at"],"properties":{"status":{"enum":["not_reviewed","reviewed","restricted","unknown"]},"url":{"$ref":"#/$defs/httpsUrl"},"redistribution":{"enum":["allowed","metadata_only","restricted","unknown"]},"reviewed_at":{"type":["string","null"],"format":"date"}}},
+    "retention":{"enum":["content_addressed","release_artifact","metadata_only","ephemeral"]},
+    "fallback_source_ids":{"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^src\\."}},
+    "coverage":{"type":"object","additionalProperties":false,"required":["universe","status","last_verified_at","limitations"],"properties":{"universe":{"type":"string","minLength":1},"status":{"enum":["unknown","discovery_only","partially_captured","captured","extracted","reconciled","certified"]},"last_verified_at":{"type":["string","null"],"format":"date"},"limitations":{"type":"array","items":{"type":"string"}}}}
+   }
+  }
+ }
+}

@@ -147,3 +147,11 @@ Profundiza en [roles de fuentes oficiales](docs/official-source-roles.md), [fuen
 El código se distribuye bajo [Apache-2.0](LICENSE). Para colaborar consulta [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) y [TERMS.md](TERMS.md).
 
 **[Hub](https://arancel-mx.vercel.app/)** · **[Documentación API](https://arancel-mx.vercel.app/documentation)** · **[Releases](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Docs](docs/README.md)** · **[English](README.en.md)**
+
+
+
+### Plataforma nacional: objetivo y estado
+
+El producto operativo actual sigue centrado en LIGIE/NICO. La evolución hacia una plataforma nacional de legislación y comercio exterior mexicano es un objetivo por fases, no una afirmación de cobertura nacional ya implementada. El estado verificable, los PRs, los límites legales y la cola de trabajo están en el [estado de implementación](docs/platform/CURRENT-STATUS.md), junto con el [diseño de la plataforma](docs/platform/README.md) y la [auditoría documental](docs/platform/MARKDOWN-AUDIT.md).
+
+Las releases actuales tienen controles técnicos de captura, validación, integridad y procedencia. No equivalen a una certificación jurídica independiente y exhaustiva de cada instrumento. La publicación jurídica automática permanece bloqueada hasta demostrar inventario por instrumento, revisión independiente, replay, reconciliación semántica, certificación ligada a evidencia y gates fail-closed para todas las rutas de publicación.
