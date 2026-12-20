@@ -539,9 +539,10 @@ export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><d
 function ImmexGuide() {
   const decree = 'https://www.snice.gob.mx/~oracle/SNICE_DOCS/DECRETO-IMMEX-BIBLIOTECA_20250925-20250925.08.2025%29.pdf';
   const presentation = 'https://www.miuraops.com/wp-content/uploads/2026/12/IMMEX-4.0-Secretaria-de-Economia-dic-2026.pdf';
+  const dofHistory = 'https://www.snice.gob.mx/cs/avi/snice/historicos.dof.html';
   return <section id="immex" className="source-strip" aria-labelledby="immex-heading">
     <h2 id="immex-heading">IMMEX e IMMEX 4.0</h2>
-    <p>IMMEX permite a empresas autorizadas importar temporalmente mercancías para manufactura o servicios de exportación. La Secretaría de Economía presentó IMMEX 4.0 en diciembre de 2026 para modernizar los programas de fomento. Fuentes revisadas el <time dateTime="2026-12-13">13 de diciembre de 2026</time>.</p>
+    <p>IMMEX permite a empresas autorizadas importar temporalmente mercancías para manufactura o servicios de exportación. La Secretaría de Economía presentó en diciembre de 2026 una propuesta, IMMEX 4.0, para modernizar los programas de fomento. Fuentes revisadas el <time dateTime="2026-12-20">20 de diciembre de 2026</time>.</p>
 
     <h3>Programa IMMEX vigente</h3>
     <ul>
@@ -554,9 +555,11 @@ function ImmexGuide() {
     <p>El decreto del 4 de mayo de 2026 habilitó la Ventanilla Única de Trámites de Comercio Exterior y creó el Expediente Único de Comercio Exterior. Consulta la disponibilidad y los requisitos de cada trámite en la plataforma oficial. <External href="https://sidof.segob.gob.mx/notas/docFuente/5786598">Decreto de la Ventanilla Única</External> · <External href="https://www.ventanillaunica.gob.mx/vucem/index.html">Abrir VUCEM</External></p>
 
     <h3>Medidas anunciadas de IMMEX 4.0</h3>
+    <p className="disclaimer" data-testid="immex40-status"><strong>Es una propuesta, no una norma vigente.</strong> Al <time dateTime="2026-12-15">15 de diciembre de 2026</time>, el histórico de publicaciones en el DOF de SNICE no registra ningún instrumento de IMMEX 4.0 ni de la Regla 8.ª. La última modificación del Acuerdo de reglas y criterios de comercio exterior de la Secretaría de Economía es del 24 de noviembre de 2026. Algunas presentaciones sectoriales citan un cambio del 3 de diciembre, pero ese cambio no aparece publicado. <External href={dofHistory}>Histórico del DOF en SNICE</External></p>
     <ul>
-      <li>Evaluación semestral de riesgo y niveles propuestos Sobresaliente, Competente y En desarrollo. Su aplicación depende de las reglas que se publiquen.</li>
-      <li>Ampliación de actividades productivas mediante los anexos 3.2.2 y 3.2.20, trazabilidad de la fracción original en la Regla 8.ª y actualización de PROSEC. Las fechas de la presentación son metas sujetas a publicación.</li>
+      <li>Evaluaciones periódicas de riesgo con tres niveles propuestos: Sobresaliente, Competente y En desarrollo. Las fuentes no coinciden en la frecuencia de la evaluación: la presentación habla de una evaluación semestral y otros resúmenes de una trimestral. La regla que se publique lo definirá.</li>
+      <li>Ampliación de actividades productivas mediante los anexos 3.2.2 y 3.2.20; los resúmenes hablan de unas 30 actividades o sectores adicionales. También se proponen la trazabilidad de la fracción original en la Regla 8.ª y la actualización de PROSEC. Las fechas de la presentación son metas sujetas a publicación.</li>
+      <li>Plazos de la Regla 8.ª: los resúmenes difieren en el plazo para la autorización temporal (13 o 15 días) y coinciden en 15 días para la definitiva. Ninguno está publicado. arancel-mx no fija ninguno de estos plazos hasta que la norma aparezca en el DOF.</li>
     </ul>
     <p><External href={presentation}>Presentación de la Secretaría de Economía (copia en Miura)</External></p>
     <p>La ficha arancelaria muestra la fracción, el NICO y las tasas generales. Para una operación IMMEX, coteja esos datos con el programa autorizado, el régimen, el origen y las reglas aplicables. <Link to="/app">Consultar fracción y NICO</Link></p>

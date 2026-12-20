@@ -301,3 +301,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
   - pytest: see the PR.
 - Also fixed: the static sync left superseded chunks behind for lazy pages missing from its name list. It now matches any Vite-hashed chunk.
 - Safety: no release, pipeline dispatch, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 23:55 UTC: IMMEX 4.0 status in the wiki
+
+- The owner reported two things: IMMEX 4.0 (quarterly evaluations, about 30 more activities) was not in the DOF as of 2026-12-11, and summaries disagree on the temporary Regla 8.ª deadline (13 or 15 days).
+- Checked SNICE's official DOF history (fetched 2026-12-20, entries up to 2026-12-15):
+  - no IMMEX 4.0 or Regla 8.ª instrument;
+  - no foreign-trade publication on 2026-12-03;
+  - last change to the Economía rules Acuerdo on 2026-11-24;
+  - last Anexo 22 change in the Tercera RMRGCE of 2026-11-23.
+- `dof.gob.mx` and `www.sat.gob.mx` are blocked in this environment, so the DOF note and the compiled Anexo 22 PDF were not read. The page makes no claim about Anexo 22.
+- `/wiki#immex` now labels IMMEX 4.0 as an unpublished proposal. It drops the half-yearly evaluation stated as settled and fixes no Regla 8.ª deadline. A Playwright assertion pins the status note.
+- No legal fact was encoded and nothing was published as law. This is editorial context only.
