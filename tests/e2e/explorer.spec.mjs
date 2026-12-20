@@ -799,6 +799,7 @@ test('narrows the glossary with the alphabetical index', async ({ page }) => {
 test('opens the quick search with Ctrl+K, offers verified paths and opens a record', async ({ page }) => {
   await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos inteligentes', level: 'fraccion8', dataset_version: '2026.08.15' }]);
   await page.goto('/');
+  await expect(page.getByRole('button', { name: /búsqueda rápida/i })).toBeVisible();
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: /búsqueda rápida/i });
   await expect(dialog).toBeVisible();
@@ -812,6 +813,7 @@ test('opens the quick search with Ctrl+K, offers verified paths and opens a reco
 
 test('opens the MOA and the standalone estimator through quick commands', async ({ page }) => {
   await page.goto('/data');
+  await expect(page.getByRole('button', { name: /búsqueda rápida/i })).toBeVisible();
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: /búsqueda rápida/i });
   await dialog.getByRole('combobox').fill('manual aduanera');

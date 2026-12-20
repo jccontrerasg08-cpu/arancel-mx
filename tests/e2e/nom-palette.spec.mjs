@@ -6,6 +6,8 @@ test('Ctrl+K resolves a NOM prefix to its release index and linked fractions', a
     entries: [{ nom: 'NOM-024-SCFI-2013', fractions: ['85171301', '85171491'] }],
   } }));
   await page.goto('/');
+  // `load` can fire before React paints; once the header's quick-search button shows, the shortcut listener is attached.
+  await expect(page.getByRole('button', { name: /búsqueda rápida/i })).toBeVisible();
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog', { name: /búsqueda rápida/i });
   await palette.getByRole('combobox').fill('NOM-024');
@@ -20,6 +22,8 @@ test('Ctrl+K resolves a NOM prefix to its release index and linked fractions', a
 test('a missing NOM index shows unknown availability, not an absence claim', async ({ page }) => {
   await page.route('**/data/v1/nom-index.json', (route) => route.fulfill({ status: 404, body: '' }));
   await page.goto('/');
+  // `load` can fire before React paints; once the header's quick-search button shows, the shortcut listener is attached.
+  await expect(page.getByRole('button', { name: /búsqueda rápida/i })).toBeVisible();
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog', { name: /búsqueda rápida/i });
   await palette.getByRole('combobox').fill('NOM-024');
