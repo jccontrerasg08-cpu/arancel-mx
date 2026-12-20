@@ -80,7 +80,7 @@ def test_sources_document_legal_reconciliation_as_blocking_gate() -> None:
         "reconciliation",
         "blocking gate",
         "discrepancy",
-        "publication",
+        "bloquea la publicación",
         "retrieved_at",
         "siicex-caaarem",
         "tigies-mx",

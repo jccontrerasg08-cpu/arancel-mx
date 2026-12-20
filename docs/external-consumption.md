@@ -161,7 +161,7 @@ curl "$ARANCEL_MX_API_URL/data/v1/manifest.json"
 
 Para buscar `8517130100`, abre `records/85.json` y filtra por `code`. El cliente de navegador [`frontend/src/static-api.js`](../frontend/src/static-api.js) reproduce `lookup`, `ficha`, `parent`, `children`, `provenance`, `search` y `suggest` sobre estos archivos, y sus resultados se prueban contra el `Dataset` de Python. Cada archivo se puede verificar contra `manifest.json`; el origen directo, sin pasar por Vercel, es `https://jccontrerasg08-cpu.github.io/arancel-mx/v1/`.
 
-La guía de rutas y límites está en [`/documentation`](https://arancel-mx.vercel.app/documentation). El sitio no actúa como proxy de un servicio de terceros: Vercel sólo reescribe `/data/v1` hacia GitHub Pages del mismo proyecto. **La GitHub Release verificada sigue siendo la fuente canónica; Pages y Vercel sólo la distribuyen.**
+La guía de rutas y límites está en [`/documentation`](https://arancel-mx.vercel.app/documentation). Vercel reescribe `/data/v1` hacia GitHub Pages y conserva una función acotada `/api/trade_balance` para las series agregadas de INEGI BIE. Esa función no sustituye la API arancelaria, no escribe releases ni modifica el dataset legal. **La GitHub Release verificada sigue siendo la fuente canónica de los datos LIGIE/NICO; Pages y Vercel distribuyen esa release.**
 
 #### Rutas dinámicas `/v1`
 
@@ -174,7 +174,7 @@ Las rutas `/v1/meta`, `/v1/search?q=…`, `/v1/lookup/8517130100` y `/readyz` ex
   ```
 
   `/readyz` responde *ready* sólo cuando la release fijada se descargó y verificó.
-- **En `https://arancel-mx.vercel.app/v1/...`.** Ese despliegue usa funciones de Vercel sobre Neon y está deprecado. Responde con encabezados `Deprecation` y `Sunset` y se retira el 2027-01-31. Si dependes de él, migra a `/data/v1` siguiendo la [guía de retiro](operations/v1-sunset.md).
+- **En `https://arancel-mx.vercel.app/v1/...`.** La API dinámica fue retirada el 2026-11-20. Las rutas antiguas redirigen permanentemente según la [guía de retiro](operations/v1-sunset.md); no dependen de Neon ni deben tratarse como un endpoint operativo. El servidor FastAPI que un consumidor aloja por su cuenta conserva sus rutas `/v1`.
 
 ## Autoingesta
 
