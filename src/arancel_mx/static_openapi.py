@@ -126,8 +126,8 @@ def _hand_written_schemas(models: dict[str, Any]) -> dict[str, Any]:
             },
             "required": [
                 "api_version", "package_version", "dataset_tag", "dataset_version", "schema_version", "read_only",
-                "release_verified", "structural_valid", "level_counts", "nom_status", "legal_certification",
-                "static_format",
+                "release_verified", "structural_valid", "release_manifest_sha256", "release_duckdb_sha256",
+                "level_counts", "nom_status", "legal_certification", "static_format",
             ],
         },
         "Manifest": {
