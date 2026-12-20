@@ -281,7 +281,9 @@ input { width:min(100%,38rem); min-height:2.8rem; border:1px solid var(--line); 
 @keyframes pop-in { from { opacity:0; transform:translateY(-.25rem) scale(.95); } to { opacity:1; transform:none; } }
 @keyframes rise-in { from { opacity:0; transform:translateY(1rem); } to { opacity:1; transform:none; } }
 @keyframes fade-in { from { opacity:0; } to { opacity:1; } }
-@keyframes reveal { from { opacity:0; transform:translateY(1.5rem); } to { opacity:1; transform:none; } }
+/* Movement only, no fade: the range is a share of the section's height, so on a tall section (the release
+   audit table) the heading stayed translucent while already on screen and failed WCAG contrast. */
+@keyframes reveal { from { transform:translateY(1.5rem); } to { transform:none; } }
 @keyframes pop { 0% { transform:scale(1); } 45% { transform:scale(1.035); } 100% { transform:scale(1); } }
 .home-hero>:nth-child(2),.home-tile:nth-child(2),.stat-tiles article:nth-child(2),.fact-grid article:nth-child(2),.dof-timeline>li:nth-child(2) { --n:1; }
 .home-hero>:nth-child(3),.home-tile:nth-child(3),.stat-tiles article:nth-child(3),.fact-grid article:nth-child(3),.dof-timeline>li:nth-child(3) { --n:2; }

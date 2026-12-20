@@ -45,3 +45,13 @@ test('page transitions and counters honor reduced motion', async () => {
   const app = await read('frontend/src/App.jsx');
   assert.match(app, /viewTransition/);
 });
+
+test('the scroll-linked section reveal never fades text', async () => {
+  const css = await read('frontend/src/styles.css');
+  // The range is a share of each section's height, so a tall section on screen could stay translucent
+  // and fail WCAG contrast; the reveal may move content, not hide it.
+  const reveal = /@keyframes reveal \{([^@]*?)\}\s*\n/s.exec(css)?.[1];
+  assert.ok(reveal, 'reveal keyframes not found');
+  assert.doesNotMatch(reveal, /opacity/);
+  assert.match(css, /\.data-section,\.home-start \{ animation:reveal linear both; animation-timeline:view\(\)/);
+});

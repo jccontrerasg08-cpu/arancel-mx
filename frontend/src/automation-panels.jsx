@@ -52,6 +52,7 @@ const STATE_LABELS = {
   running: ['En curso', 'Running'],
   stale: ['Sin corridas recientes', 'No recent runs'],
   unknown: ['Sin datos', 'No data'],
+  unavailable: ['No disponible', 'Unavailable'],
 };
 
 // Newest automatic run of each scheduled job. Labels carry the state in words; colour only repeats it.
@@ -59,13 +60,17 @@ export function AutomationStatus({ language }) {
   const t = (spanish, english) => (language === 'en' ? english : spanish);
   const state = useLoad(loadWorkflowStatus);
   const attention = state.kind === 'ready' ? state.data.filter((item) => item.state === 'failed' || item.state === 'stale').length : 0;
+  const unavailable = state.kind === 'ready' ? state.data.filter((item) => item.state === 'unavailable').length : 0;
   return <section className="legal-history" aria-labelledby="automation-heading" data-testid="automation-status">
     <h2 id="automation-heading">{t('Estado de la automatización', 'Automation status')}</h2>
     <p>{t('Última corrida automática en main de cada tarea: la programada o la que sigue al pipeline de datos (las manuales no cuentan). Es un estado técnico: no certifica los datos ni su vigencia jurídica.', 'Latest automatic run on main of each job: the scheduled one or the one that follows the data pipeline (manual runs do not count). It is a technical status: it does not certify the data or its legal force.')}</p>
     {state.kind === 'loading' && <p className="status" role="status">{t('Consultando las corridas…', 'Checking the runs…')}</p>}
     {state.kind === 'error' && <p className="status" role="status">{t('No se pudo consultar GitHub. ', 'GitHub could not be reached. ')}<External href={`https://github.com/${REPOSITORY}/actions`}>{t('Ver las corridas', 'See the runs')}</External></p>}
     {state.kind === 'ready' && <>
-      <p className="status" role="status">{attention === 0 ? t('Ninguna tarea requiere atención.', 'No job needs attention.') : t(`${attention} tareas requieren atención.`, `${attention} jobs need attention.`)}</p>
+      <p className="status" role="status">{attention > 0
+        ? t(`${attention} ${attention === 1 ? 'tarea requiere' : 'tareas requieren'} atención.`, `${attention} ${attention === 1 ? 'job needs' : 'jobs need'} attention.`)
+        : unavailable === 0 ? t('Ninguna tarea requiere atención.', 'No job needs attention.') : t('Ninguna de las tareas consultadas requiere atención.', 'None of the jobs checked needs attention.')}
+      {unavailable > 0 && <> {t(`${unavailable === 1 ? 'Una tarea no se pudo consultar' : `${unavailable} tareas no se pudieron consultar`}: GitHub limita las consultas anónimas por hora. Vuelve a intentarlo más tarde o `, `${unavailable === 1 ? 'One job could not be checked' : `${unavailable} jobs could not be checked`}: GitHub limits anonymous requests per hour. Try again later or `)}<External href={`https://github.com/${REPOSITORY}/actions`}>{t('consulta las corridas en GitHub', 'see the runs on GitHub')}</External>.</>}</p>
       <ul className="automation-list">{state.data.map((item) => <li key={item.file} data-state={item.state}>
         <span className="automation-state">{t(...STATE_LABELS[item.state])}</span>
         <External href={item.url}>{t(item.es, item.en)}</External>

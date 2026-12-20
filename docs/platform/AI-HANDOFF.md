@@ -23,7 +23,7 @@ Target domains include:
 
 ## 2. Repository baseline snapshot (2026-12-19)
 
-This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the end of `automation-log.md`, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`.
+This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the end of `automation-log.md`, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`. Every PR listed below as open or draft was merged on 2026-12-20 (#429 `74692d6`, #431 `7d5e1fd`, #432 `fc269a3`, #433 `b6a58a0`), followed by the draft backlog and #439-#441; `CURRENT-STATUS.md` and `WORK-QUEUE.md` carry the current table. The bullets below are kept as the historical record of that snapshot.
 
 Repository metadata checked on 2026-12-19:
 - Public repository; default branch `main`.

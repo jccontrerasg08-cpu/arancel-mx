@@ -266,3 +266,17 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Watchdog and `/trust` now read the newest *automatic* run (scheduled, or chained after the pipeline). Manual runs and skipped chained runs never count, so a failing post-pipeline canary alerts at once. It is still one API request per job. A dry run against the live repository found all six jobs passing and planned no actions.
 - Pending observation: #417's parity check passes only after the next pipeline run republishes `meta.json` with the hashes (scheduled 11:17 UTC; the chained `pypi-freshness` run follows).
 - Safety: no release, deployment trigger, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 20:30 UTC: post-merge verification and full production review
+
+- First automatic runs after the merges, all on `main`:
+  - Data pipeline `50621247050` (scheduled, 11:49 UTC): build, publish, Pages and notify passed; `data-2026.12.20` published.
+  - Chained after it: release canary, NOM/IMMEX canary and `pypi-freshness` passed. The parity step compared the PyPI package's verified release with `/data/v1/meta.json` by hash.
+  - Production `meta.json`: `data-2026.12.20`, `release_verified: true`, both release hashes present.
+  - Automation watchdog: scheduled runs at 15:16 and 19:23 UTC passed; no `automation-alert` issue open.
+  - Vercel production deployed again after the daily deployment limit reset; `/trust` serves the #439 wording from `main`'s bundle.
+- Merged #440 (roadmap status after #429; `74692d6` corrected from "merge commit" to squash) and #441 (`no_change` disposition for reviewed instruments, plus a test that a `no_change` review cannot hide operations found for its note). CI green and Codex reviews with no findings on both final heads.
+- Production review of all 19 sitemap routes, desktop and mobile: every route 200 with its own title, description and canonical; no broken internal link; security headers present; no horizontal overflow; no console error from the site itself. axe (WCAG 2.1 AA) clean on 18 routes; `/release-analytics` had 59 contrast failures from the scroll-linked fade on its tall audit table, fixed on this branch.
+- Found and fixed on this branch: `/trust` reported "no job needs attention" when GitHub's anonymous rate limit refused some requests. Refused rows now read "No disponible" and are counted in the summary; successful answers are reused for 10 minutes per session.
+- Status documents (`CURRENT-STATUS.md`, `AI-HANDOFF.md`, `WORK-QUEUE.md`) updated: no PR is open, and the earlier draft table is kept only as history.
+- Safety: no release, manual pipeline dispatch, source activation, legal publication, secret or permission change.
