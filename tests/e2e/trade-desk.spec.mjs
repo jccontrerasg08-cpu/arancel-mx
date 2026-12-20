@@ -507,6 +507,29 @@ test('accepts a link whose release matches the published record', async ({ page 
   await expect(page.getByTestId('trade-context')).toContainText('release 2026.12.14.r0001');
 });
 
+test('a NICO link inherits the published IGI of its fraction in the same release', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '01012101', igi: { kind: 'ad_valorem', value: 10, text: '10' }, dataset_version: '2026.12.19.r0002' },
+    { code: '0101210100', igi: null, dataset_version: '2026.12.19.r0002' },
+  ]);
+  await page.goto('/trade?code=0101210100&release=data-2026.12.19.r0002');
+
+  await expect(page.locator('#tariff-code')).toHaveValue('0101210100');
+  await expect(page.getByTestId('igi-rate')).toHaveValue('10');
+  await expect(page.getByTestId('trade-context')).toContainText('release 2026.12.19.r0002');
+});
+
+test('a NICO link does not inherit an IGI from a fraction of another release', async ({ page }) => {
+  await serveStaticRecords(page, [
+    { code: '01012101', igi: { kind: 'ad_valorem', value: 10, text: '10' }, dataset_version: '2026.12.19.r0001' },
+    { code: '0101210100', igi: null, dataset_version: '2026.12.19.r0002' },
+  ]);
+  await page.goto('/trade?code=0101210100');
+
+  await expect(page.locator('#tariff-code')).toHaveValue('0101210100');
+  await expect(page.getByTestId('igi-rate')).toHaveValue('');
+});
+
 for (const scenario of ['corte distinto', 'tasa específica', 'ficha inaccesible']) {
   test(`clears a previous IGI when opening a new code with ${scenario}`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('arancel-mx-trade-draft', JSON.stringify({

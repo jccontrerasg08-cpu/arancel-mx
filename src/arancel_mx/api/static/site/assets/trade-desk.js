@@ -420,6 +420,17 @@ function discardPendingTariffPreload() {
   updateStatus('Se conservaron los cambios del escenario.');
 }
 
+// A NICO publishes no IGI of its own: the rate belongs to its 8-digit fraction,
+// which the ficha returns in its hierarchy. Inherit it only from that exact
+// fraction in the same release.
+function withParentFractionIgi(record, hierarchy) {
+  const code = normalizeTariffCode(record?.code);
+  if (code?.length !== 10 || record.igi != null || !Array.isArray(hierarchy)) return record;
+  const fraction = hierarchy.find((item) => normalizeTariffCode(item?.code) === code.slice(0, 8));
+  if (!fraction || fraction.igi == null || fraction.dataset_version !== record.dataset_version) return record;
+  return { ...record, igi: fraction.igi, igi_value: fraction.igi_value };
+}
+
 async function preloadTariffFromQuery() {
   const params = new URLSearchParams(window.location.search);
   const code = normalizeTariffCode(params.get('code'));
@@ -448,7 +459,7 @@ async function preloadTariffFromQuery() {
     )) {
       throw new Error('El corte solicitado no coincide con la release disponible.');
     }
-    applyTariffRecord(record);
+    applyTariffRecord(withParentFractionIgi(record, payload?.hierarchy));
     updateStatus(byId('igi-rate').value === ''
       ? `Se cargó ${code} como hipótesis. Su IGI requiere revisión antes de capturar una tasa porcentual.`
       : `Se cargó ${code} desde la ficha verificada. Revisa vigencia y evidencia antes de calcular.`);
