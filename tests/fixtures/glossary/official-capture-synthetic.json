@@ -1,0 +1,10 @@
+{
+  "source_url": "https://www.anam.gob.mx/glosario-anam/",
+  "retrieved_at": "2026-12-01",
+  "sha256_of_page": "synthetic-fixture-not-an-official-capture",
+  "entries": [
+    {"term": "ANAM", "definition": "Agencia Nacional de Aduanas de México."},
+    {"term": "CURP", "definition": "Clave Única de Registro de Población, texto modificado para la prueba."},
+    {"term": "Término nuevo", "definition": "Definición inexistente en la copia local."}
+  ]
+}

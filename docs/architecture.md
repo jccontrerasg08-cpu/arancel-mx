@@ -65,7 +65,7 @@ Cada permiso de escritura vive sólo en el job que lo necesita. `tests/test_work
 
 | Archivo | Contenido |
 |---|---|
-| `meta.json` | Identidad del dataset, versión del exportador y `release_verified`. |
+| `meta.json` | Identidad del dataset, versión del exportador, `release_verified` (integridad técnica) y `legal_certification` (hoy siempre `not_certified`: ninguna release tiene certificación jurídica). |
 | `sections.json`, `chapters.json` | 22 secciones (las 21 del SA más la XXII «Operaciones especiales», capítulo 98 de la LIGIE) y capítulos HS2. |
 | `records/{hs2}.json` | Todos los registros vigentes del capítulo, con el mismo modelo que `/v1/lookup`. Resuelve `lookup`, `ficha`, `parent` y `children`. |
 | `provenance/{hs2}.json` | Fuentes del capítulo y enlaces código → fuente. |
