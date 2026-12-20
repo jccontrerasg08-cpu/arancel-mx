@@ -455,10 +455,11 @@ def verify_discovery_coverage(
         operation["note_id"] for operation in batch
         if operation["note_id"] in note_dates and operation["published_at"] != note_dates[operation["note_id"]]
     })
-    missing = sorted(candidates_by_id - set(operation_ids))
+    reviewed = _reviewed_operation_ids(reviewed_instruments)
+    reviewed_no_change = {note_id for note_id, ids in reviewed.items() if not ids}
+    missing = sorted(candidates_by_id - set(operation_ids) - reviewed_no_change)
     unexpected = sorted(set(operation_ids) - candidates_by_id)
     conflicting_headings = sorted(reported_heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
-    reviewed = _reviewed_operation_ids(reviewed_instruments)
     missing_reviews = sorted(candidates_by_id - reviewed.keys())
     unexpected_reviews = sorted(reviewed.keys() - candidates_by_id)
     observed_by_note: dict[int, set[str]] = {}
@@ -493,6 +494,7 @@ def verify_discovery_coverage(
         "heading_evidence_failures": heading_failures,
         "conflicting_heading_note_ids": conflicting_headings,
         "candidate_notes_without_operations": missing,
+        "candidate_notes_reviewed_no_change": sorted(reviewed_no_change),
         "candidate_notes_without_review": missing_reviews,
         "reviewed_notes_outside_discovery": unexpected_reviews,
         "instrument_operation_differences": operation_differences,
