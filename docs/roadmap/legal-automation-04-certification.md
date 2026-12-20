@@ -1,5 +1,5 @@
 # P0/P1: Certificación y operación autónoma
-Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
+Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) se integró en `main` mediante el commit squash `74692d6` el 2026-12-20. Integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
 
 Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gate, observabilidad y matriz de recuperación: [Arquitectura de referencia de automatización jurídica](../architecture/legal-automation-reference-architecture.md).
 
@@ -153,4 +153,4 @@ evidencia y una operación explícita en el replay.
 
 ## Estado de integración actual
 
-El trabajo shadow de PR #429 no está fusionado a `main` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).
+El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).
