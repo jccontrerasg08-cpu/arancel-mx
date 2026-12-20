@@ -523,3 +523,15 @@ h1,h2,h3 { text-wrap:balance; }
 .legal-history ol { list-style: none; margin: 0; padding: 0; }
 .legal-history li { display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; padding: 1rem 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 .legal-history small { display: block; margin-top: .35rem; font-variant-numeric: tabular-nums; }
+/* DOF detections pending review and scheduled-job status: state is written out, colour repeats it. */
+.pending-list,.automation-list { display:grid; gap:.6rem; margin:1rem 0 0; padding:0; list-style:none; }
+.pending-list>li { display:grid; grid-template-columns:11rem minmax(0,1fr); gap:.3rem 1.2rem; border:1px dashed var(--line); border-radius:1rem; padding:.9rem 1.2rem; }
+.pending-list time { color:var(--muted); font-weight:600; }
+.pending-links { grid-column:2; font-size:.92rem; }
+.automation-list>li { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem 1rem; border-bottom:1px solid var(--line); padding:.5rem 0; }
+.automation-state { min-width:11rem; font-weight:700; }
+.automation-list>li[data-state='ok'] .automation-state { color:var(--brand); }
+.automation-list>li[data-state='failed'] .automation-state,.automation-list>li[data-state='stale'] .automation-state { color:#a11d1d; }
+:root[data-theme='dark'] .automation-list>li[data-state='failed'] .automation-state,:root[data-theme='dark'] .automation-list>li[data-state='stale'] .automation-state { color:#ff9b9b; }
+.automation-meta { color:var(--muted); font-size:.92rem; }
+@media (max-width:600px) { .pending-list>li { grid-template-columns:1fr; } .pending-links { grid-column:1; } }

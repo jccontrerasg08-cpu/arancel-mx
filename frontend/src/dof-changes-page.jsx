@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { editorialPage, OFFICIAL_LINKS } from './content.js';
 import { chaptersOf, countFractions, dofEditionUrl, findByCode, formatDate, groupOf, loadDofChanges, operationLabel, rateLabel, SECTION_LABELS } from './dof-changes.js';
+import { PendingDofCandidates } from './automation-panels.jsx';
 import { useLocale } from './locale.jsx';
 import { formatCode } from './verified-examples.js';
 
@@ -65,6 +66,8 @@ export default function DofChangesPage() {
           </li>;
         })}</ol>
       </section>
+
+      <PendingDofCandidates language={language} inventoryObservedAt={state.data.inventory_observed_at} />
 
       <aside className="example-note" data-testid="dof-source"><p>{t('Fuente: instrumentos publicados en el Diario Oficial de la Federación, leídos de su copia en la Cámara de Diputados. “Ver en el DOF” abre la edición de esa fecha; el documento original está en el detalle de cada publicación.', 'Source: instruments published in the Diario Oficial de la Federación, read from their copy at the Cámara de Diputados. “See in the DOF” opens that date’s edition; the original document is in each publication’s details.')} <External href={OFFICIAL_LINKS.dof}>{t('Ir al DOF', 'Go to the DOF')}</External></p></aside>
     </>}
