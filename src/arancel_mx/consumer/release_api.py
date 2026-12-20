@@ -238,13 +238,16 @@ class GitHubReleaseClient:
                 # otherwise a malformed newest dataset can make an older release look current.
                 if not isinstance(tag, str) or not tag.startswith("data-"):
                     continue
-                if not _valid_data_tag(tag):
-                    raise DatasetIntegrityError(f"malformed data release tag: {tag!r}")
                 draft, prerelease = release_payload.get("draft"), release_payload.get("prerelease")
                 if not isinstance(draft, bool) or not isinstance(prerelease, bool):
                     raise DatasetIntegrityError(f"data release {tag} has invalid publication flags")
-                if not draft and not prerelease:
-                    yield tag, release_payload
+                # Drafts (visible with a token) and prereleases are not published data,
+                # so a temporary tag on one must not block selecting a public release.
+                if draft or prerelease:
+                    continue
+                if not _valid_data_tag(tag):
+                    raise DatasetIntegrityError(f"malformed data release tag: {tag!r}")
+                yield tag, release_payload
             if not has_next:
                 return
 

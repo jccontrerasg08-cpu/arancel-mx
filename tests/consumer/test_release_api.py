@@ -339,3 +339,11 @@ def test_version_rejects_assets_from_another_repository() -> None:
 
     with pytest.raises(DatasetIntegrityError, match="exact release download URL"):
         client.version(TAG)
+
+
+@pytest.mark.parametrize("flags", [{"draft": True}, {"prerelease": True}])
+def test_latest_ignores_unpublished_release_with_a_temporary_data_tag(flags: dict[str, bool]) -> None:
+    unpublished = _release(tag="data-next", assets=[], **flags)
+    client, _ = _client(FakeResponse([unpublished, _release(tag="data-2026.08.12")]))
+
+    assert client.latest().tag == "data-2026.08.12"
