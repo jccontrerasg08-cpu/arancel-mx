@@ -180,6 +180,19 @@ def test_upsert_comments_on_existing_matching_issue_instead_of_creating_another(
     assert "https://github.com/owner/repo/actions/runs/123" in client.comments[0][1]
 
 
+def test_static_delivery_alert_reports_unverified_delivery_without_blocked_release_label():
+    client = FakeClient(labels=ALERT_LABELS)
+    item = alert(stage="pages", failure_category="public_api_delivery")
+
+    assert upsert_alert(client, item) == upsert_alert(client, item)
+    issue, = client.created_issues
+    assert "Public API delivery: **UNVERIFIED**" in issue["body"]
+    assert "2026.08.10" in issue["body"]
+    assert "BLOCKED" not in issue["body"]
+    assert [label["name"] for label in issue["labels"]] == ["data-alert", "automation"]
+    assert "Public API delivery remains **UNVERIFIED**" in client.comments[0][1]
+
+
 def test_release_tag_collision_alert_stays_open_until_a_later_successful_run():
     item = alert(stage="publish", failure_category="release_tag_collision")
     client = FakeClient(labels=ALERT_LABELS)

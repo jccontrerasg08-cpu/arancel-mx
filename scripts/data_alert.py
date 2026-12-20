@@ -77,14 +77,26 @@ class DataAlert:
     def marker(self) -> str:
         return f"{ALERT_MARKER_PREFIX}{self.key} -->"
 
+    @property
+    def publication_blocked(self) -> bool:
+        return self.stage != "pages"
+
     def body(self) -> str:
+        if self.publication_blocked:
+            heading = "Official data pipeline blocked"
+            state = "Publication state: **BLOCKED**"
+            recovery = "The release remains blocked until a later successful production run recovers this alert."
+        else:
+            heading = "Public data API delivery unverified"
+            state = "Public API delivery: **UNVERIFIED**"
+            recovery = "The alert stays open until a later production run verifies public API delivery."
         return "\n".join(
             [
                 self.marker,
-                "# Official data pipeline blocked",
+                f"# {heading}",
                 "",
-                "Publication state: **BLOCKED**",
-                f"Dataset candidate: `{self.dataset_version}`",
+                state,
+                f"Dataset version: `{self.dataset_version}`",
                 f"Stage: `{self.stage}`",
                 f"Failure category: `{self.failure_category}`",
                 "",
@@ -99,17 +111,22 @@ class DataAlert:
                 f"- Attempt: `{self.run_attempt}`",
                 f"- Commit: `{self.commit_sha}`",
                 "",
-                "The release remains blocked until a later successful production run recovers this alert.",
+                recovery,
                 "",
             ]
         )
 
     def recurrence_comment(self) -> str:
+        state = (
+            "Publication remains **BLOCKED**."
+            if self.publication_blocked
+            else "Public API delivery remains **UNVERIFIED**."
+        )
         return "\n".join(
             [
-                "Failure repeated. Publication remains **BLOCKED**.",
+                f"Failure repeated. {state}",
                 "",
-                f"- Dataset candidate: `{self.dataset_version}`",
+                f"- Dataset version: `{self.dataset_version}`",
                 f"- Run: {self.run_url}",
                 f"- Attempt: `{self.run_attempt}`",
                 f"- Commit: `{self.commit_sha}`",
@@ -191,7 +208,7 @@ def upsert_alert(client: GitHubApi, alert: DataAlert) -> int:
         json={
             "title": alert.title,
             "body": alert.body(),
-            "labels": list(ALERT_LABELS),
+            "labels": [label for label in ALERT_LABELS if alert.publication_blocked or label != "release-blocked"],
         },
     )
     if not isinstance(created, Mapping):

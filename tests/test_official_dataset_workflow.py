@@ -159,6 +159,24 @@ def test_a_cancelled_production_job_still_raises_an_alert():
     assert "needs.publish.result == 'cancelled'" in notify
 
 
+def test_static_delivery_failures_alert_and_prevent_recovery():
+    notify = _job_block(_workflow(), "notify")
+    delivery, recovery = notify.split("- name: Close recovered automation alerts", 1)
+    delivery = delivery.split("- name: Upsert public API delivery failure alert", 1)[1]
+
+    assert "needs: [build-and-verify, publish, pages]" in notify
+    assert "needs.pages.result == 'failure'" in delivery
+    assert "needs.pages.result == 'cancelled'" in delivery
+    # A cancelled workflow makes cancelled() true; the alert must still run then.
+    assert "cancelled()" not in delivery.split("env:", 1)[0].replace("'cancelled'", "")
+    assert "--stage=pages" in delivery
+    assert "python -m scripts.data_alert failure" in delivery
+    for step in (delivery, recovery):
+        assert "github.ref == 'refs/heads/main'" in step
+        assert "github.event_name == 'schedule' || inputs.publish == true" in step
+    assert "needs.pages.result == 'success'" in recovery
+
+
 def test_dry_runs_cannot_displace_a_queued_production_run():
     workflow = _workflow()
     concurrency = workflow[workflow.index("concurrency:") : workflow.index("jobs:")]
