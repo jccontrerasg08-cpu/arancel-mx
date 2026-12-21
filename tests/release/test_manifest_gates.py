@@ -85,3 +85,36 @@ def test_verify_release_rejects_a_tampered_artifact(tmp_path):
     (release / name).write_bytes(b"tampered")
     with pytest.raises(ValueError, match="Release artifact checksum mismatch"):
         verify_release(release)
+
+
+def _rewrite_checksums(release, edit):
+    path = release / "SHA256SUMS"
+    lines = path.read_text(encoding="ascii").splitlines()
+    path.write_text("\n".join(edit(lines)) + "\n", encoding="ascii")
+
+
+def test_verify_release_rejects_a_wrong_sha256sums_digest(tmp_path):
+    # Manifest and artifacts stay intact, so only the SHA256SUMS loop can fail.
+    release, _sources = _fixture(tmp_path)
+
+    def wrong_digest(lines):
+        digest, name = lines[0].split("  ")
+        return [f"{'0' * 64 if digest != '0' * 64 else '1' * 64}  {name}", *lines[1:]]
+
+    _rewrite_checksums(release, wrong_digest)
+    with pytest.raises(ValueError, match="SHA256SUMS checksum mismatch"):
+        verify_release(release)
+
+
+def test_verify_release_rejects_a_malformed_sha256sums_line(tmp_path):
+    release, _sources = _fixture(tmp_path)
+    _rewrite_checksums(release, lambda lines: ["not-a-digest  manifest.json", *lines[1:]])
+    with pytest.raises(ValueError, match="Invalid checksum line"):
+        verify_release(release)
+
+
+def test_verify_release_rejects_a_duplicate_sha256sums_entry(tmp_path):
+    release, _sources = _fixture(tmp_path)
+    _rewrite_checksums(release, lambda lines: [*lines, lines[0]])
+    with pytest.raises(ValueError, match="Duplicate checksum entry"):
+        verify_release(release)
