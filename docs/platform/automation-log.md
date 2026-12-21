@@ -405,3 +405,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - The first daily `source-monitor.yml` run (13:17 UTC) had not started at 14:30 UTC. GitHub skipped most scheduled runs in the repository after 07:10 UTC; no code change can fix that.
 - Official data pipeline run 50740295842 (06:06) failed closed with `source_network`: SNICE read timeout. Data alert #449 is open; SNICE also timed out from this session at 14:31 UTC.
 - Next action: recheck the schedules and SNICE at 16:33 UTC; then the amendment-provenance branches in `certification/bundle.py`.
+
+## 2026-12-21 16:45 UTC: amendment-provenance certification checks
+
+- PR #455 merged as `9990ff2` with the owner's explicit approval. Production: Vercel deploy and every check on main green; `/maps` 33 paths, 0 browser errors; `/trust` source monitor daily and passing.
+- Branch `j/intelligent-gates-zzooj5`, base `9990ff2`, head `e4587b3`. Five cases for the amendment-provenance checks; `certification/bundle.py` 92% → 95%; 125 certification tests pass.
+- Schedules: today's `source-monitor.yml` run and the watchdog after 10:41 UTC still had not run at 16:33 UTC. The official data pipeline recovered at 14:39 UTC (run 50824476551); the NOM canary after it failed on a SNICE timeout.
+- Next action: confirm the source monitor runs on schedule, or run it manually with the owner's go-ahead.

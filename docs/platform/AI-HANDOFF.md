@@ -185,3 +185,12 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Unresolved risks: amendment-provenance branches in `certification/bundle.py` untested. Codex could not review PR #455 (usage limit). The first daily `source-monitor.yml` run (13:17 UTC) had not started at 13:33 UTC; GitHub runs schedules late.
 
 **Next action:** confirm the first daily source-monitor run passed; then negative tests for the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
+
+## 14. Amendment-provenance certification checks (2026-12-21)
+
+- PR #455 merged as `9990ff2` with Juca's explicit approval; production checked (Vercel deploy and every check on main green, `/maps` 33 paths and 0 browser errors, `/trust` lists the source monitor as daily and passing).
+- Branch `j/intelligent-gates-zzooj5`, base `9990ff2`, head `e4587b3` (tests; the commit after it touches only notes). Five more cases in `tests/certification/test_download_gates.py`; `certification/bundle.py` 92% → 95% from the certification tests alone. A missing or invalid `effective_as_of` is caught first by the DuckDB release gate, so those two checks cannot be reached through `certify_bundle`.
+- 16:33 UTC: GitHub still had not run today's `source-monitor.yml` (13:17) or the watchdog after 10:41. The official data pipeline recovered at 14:39 (run 50824476551) and closed the data side of alert #449; the following NOM canary failed on a SNICE timeout.
+- Unresolved risks: today's DOF check has not run, so a publication from today is not yet detected. The watchdog cannot report skipped schedules because it is scheduled too.
+
+**Next action:** confirm `source-monitor.yml` runs on its next schedule (13:17 UTC tomorrow) or get Juca's go-ahead for a manual run today.
