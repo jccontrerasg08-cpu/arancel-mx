@@ -257,19 +257,48 @@ SOURCES = {
 
 
 def coverage(world_file: dict, states_file: dict) -> dict[str, str]:
-    """The latest period each series reaches. Every value is YYYY, YYYY-MM or YYYY-Tn, so they compare as text."""
-    bank_years = [item.get(f"{flow}_year") or 0 for item in world_file["world"]["economies"] for flow in ("exports", "imports")]
+    """The latest period each series reaches. Every value is YYYY, YYYY-MM or YYYY-Tn, so they compare as text.
+
+    The World Bank series is compared per economy and flow in ``world_bank_advances``, since one country can catch
+    up to a year another already has.
+    """
     return {
         "INEGI partners, full year": str(world_file["years"][-1]),
         "INEGI partners, year to date": world_file["ytd_period"]["last_month"],
         "INEGI ETEF, quarter": states_file["quarters"][-1],
-        "Economía customs records, year": str(states_file["customs_year"]),
-        "World Bank, year": str(max(bank_years)),
+        "Economía customs records, full year": str(states_file["customs_year"]),
     }
 
 
 def newer_periods(committed: dict[str, str], fresh: dict[str, str]) -> list[str]:
     return [f"{series}: {committed[series]} -> {fresh[series]}" for series in committed if fresh[series] > committed[series]]
+
+
+def latest_full_year(month_ids: list[int]) -> int:
+    """The last year whose December is published (month IDs look like 202512); later months are a partial year."""
+    years = [month_id // 100 for month_id in month_ids if month_id % 100 == 12]
+    if not years:
+        raise ValueError("no complete year in the published months")
+    return max(years)
+
+
+def customs_full_year() -> int:
+    """Economía's customs cube publishes on its own schedule, so the check reads its months rather than INEGI's year."""
+    return latest_full_year([row["Month ID"] for row in cube("economy_foreign_trade_ent", "Month")])
+
+
+def world_bank_advances(committed_world: dict, fresh_world: dict) -> list[str]:
+    """Economy and flow pairs whose latest World Bank year moved forward, or that appear for the first time."""
+    flows = ("exports", "imports")
+    before = {(item["iso3"], flow): item.get(f"{flow}_year") for item in committed_world["economies"] for flow in flows}
+    advances = []
+    for item in fresh_world["economies"]:
+        for flow in flows:
+            year = item.get(f"{flow}_year")
+            old = before.get((item["iso3"], flow))
+            if year and (old or 0) < year:
+                advances.append(f"World Bank {item['iso3']} {flow}: {old or 'none'} -> {year}")
+    return advances
 
 
 def main() -> int:
@@ -293,11 +322,14 @@ def main() -> int:
         **states,
     }
     if args.check:
-        committed = coverage(json.loads(OUT_WORLD.read_text(encoding="utf-8")), json.loads(OUT_STATES.read_text(encoding="utf-8")))
-        fresh = coverage(world_file, states_file)
+        committed_world = json.loads(OUT_WORLD.read_text(encoding="utf-8"))
+        committed = coverage(committed_world, json.loads(OUT_STATES.read_text(encoding="utf-8")))
+        fresh = coverage(world_file, {**states_file, "customs_year": customs_full_year()})
         for series, period in committed.items():
             print(f"{series}: committed {period}, published {fresh[series]}")
-        newer = newer_periods(committed, fresh)
+        advances = world_bank_advances(committed_world["world"], world)
+        print(f"World Bank: {len(advances)} economy and flow periods are newer than the committed ones")
+        newer = newer_periods(committed, fresh) + advances
         if newer:
             print("New official data is published; run `npm run build:trade-maps` and open a PR:\n  " + "\n  ".join(newer))
             return 1
