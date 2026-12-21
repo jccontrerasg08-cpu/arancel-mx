@@ -204,3 +204,12 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Unresolved risks: up to two more anonymous API requests per `/trust` visit (about ten in all). A day with one untitled note will show as incomplete until the official pipeline's index evidence is folded into the monitor; the watchdog does not alert on this state.
 
 **Next action:** decide whether the monitor should use the official pipeline's index-heading evidence so a resolved untitled note stops marking discovery incomplete.
+
+## 16. Source monitor uses DOF index evidence (2026-12-21)
+
+- PR #457 merged as `e10255d` with Juca's explicit approval; production checked (Vercel deploy and every check on main green; `/maps` 33 paths and 0 browser errors; `/trust` already shows the source monitor as incomplete for the 07:10 UTC run, which left the incomplete-discovery warning).
+- Juca asked the monitor to use the DOF index evidence the official pipeline looks up. Branch `j/intelligent-gates-zzooj5`, base `e10255d`, head `c160216` (code, tests, docs; the commit after it touches only notes). `scripts/monitor_sources.py` passes `verify_index=fetch_index_headings` to `watch`; index failures are not retried and are named separately in the warning.
+- Evidence: `pytest tests/test_watch_dof_script.py tests/automation tests/test_workflow_hardening.py` 174 passed; ruff and mypy clean. Not verified live: `dof.gob.mx` is blocked from this session, so the first real check is a monitor run on main after merge.
+- Unresolved risks: a DOF index outage now shows as incomplete instead of failing; the monitor makes a few more requests to `dof.gob.mx` per run.
+
+**Next action:** after merge, confirm a monitor run on main resolves untitled headings (scheduled 13:17 UTC, or a manual run with Juca's go-ahead).
