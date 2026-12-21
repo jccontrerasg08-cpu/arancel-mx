@@ -397,3 +397,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - `tests/certification/test_consumer_gates.py`: 15 cases, one per `certify_duckdb` rejection that had no test. `certification/consumer.py` 81.3% → 98.0%; the remaining line 76 is unreachable.
 - Codex review on `721c858` failed: the reviewer reported its usage limit. CodeRabbit skips this repository (under 10 stars). No automated review exists for PR #455.
 - Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
+
+## 2026-12-21 14:50 UTC: download certification checks; skipped schedules
+
+- PR #455, base `274a0ab`, head `7bca888` (tests; the commit after it touches only notes).
+- `tests/certification/test_download_gates.py`: 16 cases. `certification/bundle.py` 86.0% → 92% from the certification tests alone; 120 certification tests pass. Two checks are unreachable and documented.
+- The first daily `source-monitor.yml` run (13:17 UTC) had not started at 14:30 UTC. GitHub skipped most scheduled runs in the repository after 07:10 UTC; no code change can fix that.
+- Official data pipeline run 50740295842 (06:06) failed closed with `source_network`: SNICE read timeout. Data alert #449 is open; SNICE also timed out from this session at 14:31 UTC.
+- Next action: recheck the schedules and SNICE at 16:33 UTC; then the amendment-provenance branches in `certification/bundle.py`.

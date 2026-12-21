@@ -26,6 +26,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 - Negative tests for every source-archive rejection in `certify_bundle`: duplicate members, a missing or invalid `source_capture.json`, malformed rows, unsafe or duplicate filenames, a missing captured source, an unregistered extra file and a duplicate `source_document_id`.
 - Negative tests for every rejection in `certify_duckdb`: missing public view, a dropped public column, a missing or unvalidated `dataset_release` row, duplicate or blank `record_id` in the view, manifest metadata or row-count mismatches, a missing file, a non-mapping manifest and an unreadable file.
+- Negative tests for the `certify_bundle` download checks: CSV header and row shape, invalid or non-array JSON, row count, duplicate, blank or non-string `record_id`, CSV/JSON id sets, an id DuckDB has that the downloads lack, and malformed `manifest.source_documents`.
 
 - Negative tests for every fail-closed check in the source registry (plain HTTP, host outside the allowlist), the build's release-metadata gate and `verify_release`, none of which any test exercised before. `docs/platform/test-coverage-boundaries.md` maps each critical boundary to its code, tests and measured coverage.
 
