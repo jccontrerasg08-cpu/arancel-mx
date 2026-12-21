@@ -313,3 +313,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - `dof.gob.mx` and `www.sat.gob.mx` are blocked in this environment, so the DOF note and the compiled Anexo 22 PDF were not read. The page makes no claim about Anexo 22.
 - `/wiki#immex` now labels IMMEX 4.0 as an unpublished proposal. It drops the half-yearly evaluation stated as settled and fixes no Regla 8.ª deadline. A Playwright assertion pins the status note.
 - No legal fact was encoded and nothing was published as law. This is editorial context only.
+
+## 2026-12-21 00:20 UTC: bounded downloads in the trade-maps builder
+
+- Codex review on PR #444 (P1): `scripts/build_trade_maps.py` parsed DataMéxico and World Bank replies without a size limit.
+- `fetch_json` now reads at most 64 MiB and stops with `ResponseTooLarge` instead of retrying. The largest reply today is under 10 MiB.
+- `tests/test_build_trade_maps_script.py` covers the cap, the no-retry path and the HTTPS check.
+- Safety: no network call in tests; no data, release or source change.

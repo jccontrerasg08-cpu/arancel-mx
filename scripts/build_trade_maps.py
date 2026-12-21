@@ -37,7 +37,21 @@ FIRST_YEAR = 2015
 TOP = 5
 EXPORTS, IMPORTS = 2, 1
 # DataMéxico groupings that are not countries; they stay out of the country map but count in the totals.
+MAX_RESPONSE_BYTES = 64 * 1024 * 1024  # largest cube reply today is well under 10 MiB
+
 NOT_COUNTRIES = {"xxa", "xxb", "xxc", "xxd", "xxe", "xxf", "xxg", "xxh", "xxi", "xxx", "zzz", "unk", "oth"}
+
+
+class ResponseTooLarge(ValueError):
+    pass
+
+
+def read_capped(response: object, limit: int = MAX_RESPONSE_BYTES) -> bytes:
+    """Read at most ``limit`` bytes; refuse a larger body instead of buffering it."""
+    body = response.read(limit + 1)  # type: ignore[attr-defined]
+    if len(body) > limit:
+        raise ResponseTooLarge(f"response body exceeds {limit} bytes")
+    return body
 
 
 def fetch_json(url: str, params: dict[str, str], *, attempts: int = 4) -> object:
@@ -48,7 +62,9 @@ def fetch_json(url: str, params: dict[str, str], *, attempts: int = 4) -> object
     for attempt in range(attempts):
         try:
             with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310 - HTTPS checked above
-                return json.load(response)
+                return json.loads(read_capped(response))
+        except ResponseTooLarge:
+            raise
         except (OSError, ValueError):
             if attempt == attempts - 1:
                 raise
