@@ -309,7 +309,8 @@ def main() -> int:
     args = parser.parse_args()
     partners = build_partners()
     world = build_world()
-    states = build_states(partners["years"][-1])
+    # Customs records come from Economía on their own schedule, so their year is read from that cube, not INEGI's.
+    states = build_states(customs_full_year())
     unit = "millones de dólares corrientes"
     world_file = {
         "retrieved": args.retrieved, "unit": unit,
@@ -324,7 +325,7 @@ def main() -> int:
     if args.check:
         committed_world = json.loads(OUT_WORLD.read_text(encoding="utf-8"))
         committed = coverage(committed_world, json.loads(OUT_STATES.read_text(encoding="utf-8")))
-        fresh = coverage(world_file, {**states_file, "customs_year": customs_full_year()})
+        fresh = coverage(world_file, states_file)
         for series, period in committed.items():
             print(f"{series}: committed {period}, published {fresh[series]}")
         advances = world_bank_advances(committed_world["world"], world)

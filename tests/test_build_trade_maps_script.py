@@ -97,3 +97,21 @@ def test_world_bank_advances_are_compared_per_economy_and_flow() -> None:
         "World Bank NEW exports: none -> 2025",
     ]
     assert build_trade_maps.world_bank_advances(fresh, fresh) == []
+
+
+def test_build_uses_the_customs_cube_year_not_inegis(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    asked: list[int] = []
+
+    def fake_states(year: int) -> dict:
+        asked.append(year)
+        return {"quarters": ["2026-T2"], "customs_year": year, "states": []}
+
+    monkeypatch.setattr(build_trade_maps, "build_partners", lambda: {"years": [2024, 2025], "ytd_period": {"last_month": "2026-07"}, "partners": []})
+    monkeypatch.setattr(build_trade_maps, "build_world", lambda: {"last_updated": {}, "economies": []})
+    monkeypatch.setattr(build_trade_maps, "build_states", fake_states)
+    monkeypatch.setattr(build_trade_maps, "customs_full_year", lambda: 2026)
+    monkeypatch.setattr(build_trade_maps, "OUT_WORLD", tmp_path / "world.json")
+    monkeypatch.setattr(build_trade_maps, "OUT_STATES", tmp_path / "states.json")
+    monkeypatch.setattr("sys.argv", ["build_trade_maps.py", "--retrieved", "2026-12-21"])
+    assert build_trade_maps.main() == 0
+    assert asked == [2026]
