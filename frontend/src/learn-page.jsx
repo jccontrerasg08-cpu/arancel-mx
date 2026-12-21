@@ -6,6 +6,8 @@ import { useLocale } from './locale.jsx';
 
 const SNICE_LIGIE = 'https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html';
 const LIGIE_TEXT = 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LIGIE_2022.pdf';
+// SNICE's own notice: SIAVI stopped updating in February 2022, with data through November 2021.
+const SNICE_SIAVI = 'https://www.snice.gob.mx/cs/avi/snice/hce.siavi.html';
 
 // The five levels of a Mexican tariff code, read left to right. The facts come from the LIGIE text
 // (DOF 2022-06-07) and from the SNICE page "LIGIE: Acerca de".
@@ -57,10 +59,12 @@ export default function LearnPage() {
     [t('¿Cómo se decide en qué partida va una mercancía?', 'How is the heading of a good decided?'), t('Con las Reglas Generales de interpretación. La primera establece que los títulos de Secciones y Capítulos solo son indicativos: la clasificación la determinan los textos de las partidas y las Notas de Sección o de Capítulo. Este sitio no clasifica mercancías.', 'With the General Rules of interpretation. The first says that Section and Chapter titles are indicative only: classification is set by the heading texts and the Section or Chapter Notes. This site does not classify goods.')],
     [t('¿Qué son las Notas Nacionales y los NICO?', 'What are the National Notes and the NICO?'), t('La Secretaría de Economía publica en el DOF los números de identificación comercial (NICO), sus tablas de correlación y las Notas Nacionales, que se suman a las notas de la Tarifa.', 'The Ministry of Economy publishes in the DOF the trade identification numbers (NICO), their correlation tables and the National Notes, which add to the Tariff’s own notes.')],
     [t('¿Por qué cambia una tasa?', 'Why does a rate change?'), t('Porque un decreto publicado en el DOF modifica la Tarifa, crea un programa sectorial o fija un arancel-cupo. La página de cambios lista cada publicación con su fecha y el documento oficial.', 'Because a decree published in the DOF changes the Tariff, creates a sector program or sets a tariff-rate quota. The changes page lists each publication with its date and the official document.')],
+    [t('¿Sigue vigente SIAVI?', 'Is SIAVI still current?'), t('No. El SIAVI clásico de la Secretaría de Economía dejó de actualizarse en febrero de 2022 y sus datos llegan a noviembre de 2021, según el aviso de SNICE. Sirve como referencia histórica, no para conocer la tasa vigente: para eso están el DOF y la release verificada de este sitio.', 'No. The Ministry of Economy’s classic SIAVI stopped being updated in February 2022 and its data ends in November 2021, according to SNICE’s notice. It is a historical reference, not a way to find the current rate: the DOF and this site’s verified release are.')],
   ];
   const sources = [
     [t('LIGIE: Acerca de (SNICE, Secretaría de Economía)', 'LIGIE: About (SNICE, Ministry of Economy)'), SNICE_LIGIE],
     [t('Texto de la LIGIE (Cámara de Diputados)', 'LIGIE text (Chamber of Deputies)'), LIGIE_TEXT],
+    [t('Aviso de SIAVI: histórico desde febrero de 2022 (SNICE)', 'SIAVI notice: historical since February 2022 (SNICE)'), SNICE_SIAVI],
     [t('Manual de Operación Aduanera (ANAM)', 'Customs Operation Manual (ANAM)'), OFFICIAL_LINKS.anamMoa],
     [t('Comercio exterior (INEGI Cuéntame)', 'Foreign trade (INEGI Cuéntame)'), OFFICIAL_LINKS.inegi],
   ];

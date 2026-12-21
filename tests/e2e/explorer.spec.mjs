@@ -139,6 +139,9 @@ test('teaches how to read a code from the Learn menu', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Subpartida' })).toContainText(/sistema armonizado/i);
   await page.getByText('¿Qué es la LIGIE y qué es la TIGIE?').click();
   await expect(page.getByText(/12 de diciembre de 2022/)).toBeVisible();
+  await page.getByText('¿Sigue vigente SIAVI?').click();
+  await expect(page.getByText(/dejó de actualizarse en febrero de 2022/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /aviso de siavi/i })).toHaveAttribute('href', 'https://www.snice.gob.mx/cs/avi/snice/hce.siavi.html');
 });
 
 test('lists every destination, grouped, in the mobile menu', async ({ page }) => {
