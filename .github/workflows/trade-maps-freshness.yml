@@ -1,0 +1,38 @@
+name: Trade maps freshness
+# Weekly: compares the periods behind /maps with what INEGI, Economía and the World Bank have published.
+# It only reads; when a source is newer the job fails and the automation watchdog opens an alert issue.
+on:
+  schedule:
+    - cron: '41 14 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+concurrency:
+  group: trade-maps-freshness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Compare published periods with the committed map data
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt"
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          { echo '### /maps data periods'; echo '```'; cat "$RUNNER_TEMP/freshness.txt" 2>/dev/null || echo 'No output: the check did not run.'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
