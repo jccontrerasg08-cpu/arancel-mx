@@ -3,21 +3,24 @@ from __future__ import annotations
 
 from datetime import datetime
 import hashlib
-from importlib.resources import files
 import json
 import os
 from pathlib import Path
 from urllib.parse import urlparse
 
 from arancel_mx.sources.http import build_official_session, fetch_official_document
+from arancel_mx.sources.registry import load_source_registry
 from scripts.dof_review import dashboard, investigate
 from scripts.watch_dof import MEXICO_CITY, _fetch_day_from_sidof, watch
 
 
+REGISTERED_PAGES = ("diputados_ligie", "ligie", "nico", "national_notes")
+
+
 def official_pages(year: int) -> dict[str, str]:
-    registry = json.loads(files("arancel_mx.sources").joinpath("source_registry.json").read_bytes())
-    pages = {k: registry["sources"][k]["canonical_page"] for k in
-             ("diputados_ligie", "ligie", "nico", "national_notes")}
+    # The loader rejects a canonical page whose host is outside the entry's allowlist.
+    registry = load_source_registry()
+    pages = {k: registry[k].canonical_page for k in REGISTERED_PAGES}
     pages["sat_rgce"] = f"https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce{year}.html"
     pages["economia"] = "https://www.snice.gob.mx/cs/avi/snice/home.html"
     pages["immex"] = "https://www.snice.gob.mx/cs/avi/snice/progfom.immex.normatividad.html"

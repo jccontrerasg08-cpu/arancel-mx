@@ -28,7 +28,7 @@
 
 **Status:** in progress / partially documented. First tree inventory observed 20 source-module files, 10 source-test files, 10 GitHub Actions workflows, and separate legal/data/API/site surfaces; this is not yet a complete producer-consumer map.  
 **Acceptance:**
-- [ ] Inventory every producer and consumer of the operational source registry (initial file-tree scan done; code-level call-site map pending).
+- [x] Inventory every producer and consumer of the operational source registry: `docs/platform/source-registry-consumers.md`, kept in step by `tests/sources/test_registry_consumers.py`.
 - [ ] Inventory legal instrument ledgers, manifests, DuckDB, public API, static pages, workflows and release consumers.
 - [ ] Map test coverage to each critical boundary.
 - [ ] Characterize registry behavior and preserve existing runtime contract.
