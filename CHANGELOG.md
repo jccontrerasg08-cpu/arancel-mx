@@ -10,6 +10,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Site
 
+- `/learn` explains that the classic SIAVI is a historical reference: SNICE's notice says it stopped updating in February 2022, with data through November 2021. The notice is listed among the official sources.
 - `/trust` shows the source monitor as **Incompleto** when its last automatic run ended green but warned that DOF discovery was incomplete (untitled notes without index evidence, unreadable SIDOF dates or pending backfill). If the run's warnings cannot be read, the row shows as unavailable instead of passing.
 
 ### Compatibility

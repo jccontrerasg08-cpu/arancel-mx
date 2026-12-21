@@ -213,3 +213,13 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Unresolved risks: a DOF index outage now shows as incomplete instead of failing; the monitor makes a few more requests to `dof.gob.mx` per run.
 
 **Next action:** after merge, confirm a monitor run on main resolves untitled headings (scheduled 13:17 UTC, or a manual run with Juca's go-ahead).
+
+## 17. Next-stage plan and SIAVI note (2026-12-21)
+
+- PR #458 merged as `f5ecd97`; manual monitor run 50881273828 on main resolved every untitled note with index evidence (0 unresolved, 0 annotations).
+- Juca's NotebookLM plan was checked against code and production. The reported version mismatch does not exist (home, `/trust` and `meta.json` all show `2026.12.21`). Already present: four menu groups, the `/trade` estimator (customs value → IGI → DTA → IEPS → IVA), the Atom feed, release diffs, national notes, IMMEX annexes and the INEGI TIGIE-SCIAN crosswalk (2025 update, cut 2025-10-31; not yet shown on the site).
+- Juca approved seven PRs, smallest first: (1) SIAVI note, (2) article links on `/moa`, (3) legal basis per line on `/trade` with no new figures, (4) SCIAN on the `/app` record, (5) SCIAN × INEGI trade balance, (6) duckdb-wasm on `/data`, (7) trade-agreement matrix and SAT criteria.
+- PR 1: branch `j/intelligent-gates-zzooj5`, base `f5ecd97`, head `e7bce54`. `/learn` gains a key-concept answer and the SNICE notice as a source. Checked live against `https://www.snice.gob.mx/cs/avi/snice/hce.siavi.html`.
+- Not verified (DOF, SAT and Cámara de Diputados blocked here): DTA 8 and 1.76 al millar (already on `/trade`), $461.61, $452.66, $330 prevalidation and LFD articles 73-G, 73-H, 86-C, 195, 195-K-7, 194-N-3. No new fee is shown until confirmed against the official text.
+
+**Next action:** Juca's yes for PR 1; then PR 2.
