@@ -357,3 +357,9 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - `.github/workflows/trade-maps-freshness.yml` runs it every Monday at 14:41 UTC, with read-only permissions and actions pinned by SHA. It is registered in the automation watchdog and in the `/trust` feed.
 - Live run on 2026-12-21: every series matches what is published. INEGI partners 2025 and YTD through 2026-07; ETEF 2026-T2; customs records 2025; World Bank 2025.
 - Not automated: opening the refresh PR, which would need write permission (owner decision).
+
+## 2026-12-21 05:00 UTC — source registry consumer map
+
+- PR #446 merged as `b488b61` with Juca's explicit approval. Production checked: Vercel deploy and every check on main green; `/maps` renders 33 paths with 0 browser errors; `/trust` lists the new job; a manual run of `trade-maps-freshness.yml` (50728962410) passed.
+- P0 item closed: `docs/platform/source-registry-consumers.md` lists every reader of `source_registry.json`, and a test keeps it in step.
+- Fixed: `scripts/monitor_sources.py` parsed the raw JSON and trusted each URL's own host, bypassing the loader's HTTPS and allowlist checks. It now uses `load_source_registry()`; the monitored URLs are unchanged.
