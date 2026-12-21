@@ -390,3 +390,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - `tests/certification/test_source_archive_gates.py`: 14 cases, each one defect in the official-sources archive. `pytest tests/certification`: 89 passed; `certification/bundle.py` 86.0% from those tests alone (83.1% before on the full suite).
 - First daily `source-monitor.yml` run (13:17 UTC) not started by 13:33 UTC; to be confirmed.
 - Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
+
+## 2026-12-21 14:05 UTC: consumer certification checks
+
+- PR #455, branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `f05ac3a` (tests; the commit after it touches only notes).
+- `tests/certification/test_consumer_gates.py`: 15 cases, one per `certify_duckdb` rejection that had no test. `certification/consumer.py` 81.3% → 98.0%; the remaining line 76 is unreachable.
+- Codex review on `721c858` failed: the reviewer reported its usage limit. CodeRabbit skips this repository (under 10 stars). No automated review exists for PR #455.
+- Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.

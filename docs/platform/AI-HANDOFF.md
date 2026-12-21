@@ -179,6 +179,7 @@ Merged since, each with the owner's explicit approval and a production check: #4
 ## 13. Source-archive certification checks (2026-12-21)
 
 - Branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `b7405f2` (tests; the commit after it touches only notes). `tests/certification/test_source_archive_gates.py` gives each source-archive rejection in `certify_bundle` a negative test (14 cases); `certification/bundle.py` reaches 86.0% from the certification tests alone (83.1% before, full suite).
-- Unresolved risks: the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py` and `certification/consumer.py` (81.3%) still lack negative tests. The first daily `source-monitor.yml` run (13:17 UTC) had not started at 13:33 UTC; GitHub runs schedules late.
+- Same PR, head `f05ac3a` (tests; the commit after it touches only notes): `tests/certification/test_consumer_gates.py` gives each `certify_duckdb` rejection a negative test (15 cases); `certification/consumer.py` 81.3% → 98.0%. Line 76 cannot be reached (the count check requires exactly one row first).
+- Unresolved risks: the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py` still lack negative tests. Codex could not review PR #455: it reported its usage limit. The first daily `source-monitor.yml` run (13:17 UTC) had not started at 13:33 UTC; GitHub runs schedules late.
 
 **Next action:** confirm the first daily source-monitor run passed; then negative tests for the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
