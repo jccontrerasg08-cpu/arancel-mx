@@ -350,3 +350,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
   - each table gets an RFC 4180 CSV download, with a UTF-8 BOM, raw millions of USD and ISO/INEGI codes.
 - Legend thresholds read "10 millones", not "10.0 millones". English percentages drop the Spanish space.
 - Spot check against the source: Jalisco ETEF 2025-T2 10,219.3 and 2026-T2 23,585.1 million USD. These match DataMéxico's `inegi_foreign_trade_state` cube, fetched 2026-12-21.
+
+## 2026-12-21 02:30 UTC: weekly freshness check for the /maps data
+
+- `scripts/build_trade_maps.py --check` downloads the series and compares the latest period of each one with the committed files. It writes nothing and exits 1 when a source is newer.
+- `.github/workflows/trade-maps-freshness.yml` runs it every Monday at 14:41 UTC, with read-only permissions and actions pinned by SHA. It is registered in the automation watchdog and in the `/trust` feed.
+- Live run on 2026-12-21: every series matches what is published. INEGI partners 2025 and YTD through 2026-07; ETEF 2026-T2; customs records 2025; World Bank 2025.
+- Not automated: opening the refresh PR, which would need write permission (owner decision).

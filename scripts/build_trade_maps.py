@@ -256,24 +256,88 @@ SOURCES = {
 }
 
 
+def coverage(world_file: dict, states_file: dict) -> dict[str, str]:
+    """The latest period each series reaches. Every value is YYYY, YYYY-MM or YYYY-Tn, so they compare as text.
+
+    The World Bank series is compared per economy and flow in ``world_bank_advances``, since one country can catch
+    up to a year another already has.
+    """
+    return {
+        "INEGI partners, full year": str(world_file["years"][-1]),
+        "INEGI partners, year to date": world_file["ytd_period"]["last_month"],
+        "INEGI ETEF, quarter": states_file["quarters"][-1],
+        "Economía customs records, full year": str(states_file["customs_year"]),
+    }
+
+
+def newer_periods(committed: dict[str, str], fresh: dict[str, str]) -> list[str]:
+    return [f"{series}: {committed[series]} -> {fresh[series]}" for series in committed if fresh[series] > committed[series]]
+
+
+def latest_full_year(month_ids: list[int]) -> int:
+    """The last year whose December is published (month IDs look like 202512); later months are a partial year."""
+    years = [month_id // 100 for month_id in month_ids if month_id % 100 == 12]
+    if not years:
+        raise ValueError("no complete year in the published months")
+    return max(years)
+
+
+def customs_full_year() -> int:
+    """Economía's customs cube publishes on its own schedule, so the check reads its months rather than INEGI's year."""
+    return latest_full_year([row["Month ID"] for row in cube("economy_foreign_trade_ent", "Month")])
+
+
+def world_bank_advances(committed_world: dict, fresh_world: dict) -> list[str]:
+    """Economy and flow pairs whose latest World Bank year moved forward, or that appear for the first time."""
+    flows = ("exports", "imports")
+    before = {(item["iso3"], flow): item.get(f"{flow}_year") for item in committed_world["economies"] for flow in flows}
+    advances = []
+    for item in fresh_world["economies"]:
+        for flow in flows:
+            year = item.get(f"{flow}_year")
+            old = before.get((item["iso3"], flow))
+            if year and (old or 0) < year:
+                advances.append(f"World Bank {item['iso3']} {flow}: {old or 'none'} -> {year}")
+    return advances
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--retrieved", default=dt.date.today().isoformat())
+    parser.add_argument("--check", action="store_true",
+                        help="download and compare periods with the committed files; write nothing; exit 1 if a source is newer")
     args = parser.parse_args()
     partners = build_partners()
     world = build_world()
-    states = build_states(partners["years"][-1])
+    # Customs records come from Economía on their own schedule, so their year is read from that cube, not INEGI's.
+    states = build_states(customs_full_year())
     unit = "millones de dólares corrientes"
-    OUT_WORLD.write_text(json.dumps({
+    world_file = {
         "retrieved": args.retrieved, "unit": unit,
         "sources": {key: SOURCES[key] for key in ("partners", "chapters", "world")},
         **partners, "world": world,
-    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    OUT_STATES.write_text(json.dumps({
+    }
+    states_file = {
         "retrieved": args.retrieved, "unit": unit,
         "sources": {key: SOURCES[key] for key in ("states", "chapters")},
         **states,
-    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    }
+    if args.check:
+        committed_world = json.loads(OUT_WORLD.read_text(encoding="utf-8"))
+        committed = coverage(committed_world, json.loads(OUT_STATES.read_text(encoding="utf-8")))
+        fresh = coverage(world_file, states_file)
+        for series, period in committed.items():
+            print(f"{series}: committed {period}, published {fresh[series]}")
+        advances = world_bank_advances(committed_world["world"], world)
+        print(f"World Bank: {len(advances)} economy and flow periods are newer than the committed ones")
+        newer = newer_periods(committed, fresh) + advances
+        if newer:
+            print("New official data is published; run `npm run build:trade-maps` and open a PR:\n  " + "\n  ".join(newer))
+            return 1
+        print("The /maps data covers every published period.")
+        return 0
+    OUT_WORLD.write_text(json.dumps(world_file, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    OUT_STATES.write_text(json.dumps(states_file, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(partners['partners'])} partners {partners['years'][0]}-{partners['years'][-1]}, "
           f"YTD through {partners['ytd_period']['last_month']}; {len(world['economies'])} World Bank economies; "
           f"{len(states['states'])} states, {len(states['quarters'])} quarters")
