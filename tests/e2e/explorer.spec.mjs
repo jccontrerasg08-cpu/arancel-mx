@@ -294,6 +294,11 @@ test('serves the source-cited trade-context and ANAM MOA routes', async ({ page 
   await page.goto('/moa');
   await expect(page.getByRole('heading', { name: /manual de operación aduanera, en contexto/i })).toBeVisible();
   await expect(page.getByRole('link', { name: /abrir manual de ANAM/i })).toHaveAttribute('href', 'https://www.anam.gob.mx/manual-de-operacion-aduanera-moa/');
+  const articles = page.getByRole('region', { name: 'Artículos de la Ley Aduanera' });
+  for (const article of ['16-A', '35', '36', '36-A', '40', '59-A', '90']) {
+    await expect(articles.getByRole('link', { name: `Leer el artículo ${article}`, exact: true })).toHaveAttribute('href', 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf');
+  }
+  await expect(articles.getByRole('link', { name: /abrir vucem/i })).toHaveAttribute('href', 'https://www.ventanillaunica.gob.mx/vucem/index.html');
 });
 
 test('serves ANAM source-indexed wiki and searchable glossary routes', async ({ page }) => {

@@ -51,6 +51,7 @@ export const OFFICIAL_LINKS = {
   automotivePriorPermit: 'https://dof.gob.mx/nota_detalle.php?codigo=5802465&fecha=29/10/2026',
   nico: 'https://www.snice.gob.mx/cs/avi/snice/ligie.nico2022.html',
   law: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf',
+  vucem: 'https://www.ventanillaunica.gob.mx/vucem/index.html',
   inegi: 'https://cuentame.inegi.org.mx/explora/economia/comercio_exterior/',
   github: 'https://github.com/jccontrerasg08-cpu/arancel-mx',
   releases: 'https://github.com/jccontrerasg08-cpu/arancel-mx/releases',
@@ -178,6 +179,20 @@ export const FALLBACK_SECTIONS = [
 
 export const FALLBACK_CHAPTERS = [
   { code: '01', description: 'Animales vivos', families: [{ code: '01.01', description: 'Caballos, asnos, mulos y burdéganos, vivos' }] },
+];
+
+// Articles of the Ley Aduanera that frame the customs clearance the MOA describes. Each summary was
+// checked against the Cámara de Diputados text, last reform DOF 19-11-2025 (copy retrieved 2026-08-13,
+// SHA-256 43927095…41d). The link opens the official PDF; the article number is the anchor to search for.
+export const LAW_ARTICLES_CHECKED = '2026-12-21';
+export const MOA_LAW_ARTICLES = [
+  ['16-A', 'Prevalidación electrónica', 'El SAT autoriza a quienes prestan el servicio de prevalidación electrónica de los datos de los pedimentos.'],
+  ['35', 'Despacho aduanero', 'Define el despacho como el conjunto de actos y formalidades para la entrada y salida de mercancías del territorio nacional.'],
+  ['36', 'Pedimento', 'Quien destina mercancías a un régimen aduanero transmite a la autoridad un pedimento electrónico, en los términos de las reglas del SAT.'],
+  ['36-A', 'Anexos del pedimento', 'Enumera la información que se transmite como anexo electrónico o digital del pedimento.'],
+  ['40', 'Quién promueve el despacho', 'Los trámites del despacho los promueven los importadores o exportadores, o los agentes y agencias aduanales que actúan por ellos.'],
+  ['59-A', 'Información del valor', 'Antes del despacho, se transmite electrónicamente la información del valor y, en su caso, de la comercialización de las mercancías.'],
+  ['90', 'Regímenes aduaneros', 'Enumera los regímenes a los que pueden destinarse las mercancías: definitivos, temporales, depósito fiscal, tránsito de mercancías, elaboración, transformación o reparación en recinto fiscalizado, y recinto fiscalizado estratégico.'],
 ];
 
 export const MOA_GROUPS = [
