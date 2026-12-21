@@ -146,6 +146,8 @@ MALFORMED = {
     "last_verified_at as ISO week": (_set(S + ("coverage", "last_verified_at"), "2026-W51-6"), "coverage.last_verified_at"),
     "generated_at is date only": (_set(("generated_at",), "2026-12-19"), "generated_at"),
     "generated_at has no offset": (_set(("generated_at",), "2026-12-19T12:00:00"), "generated_at"),
+    "generated_at offset minute is 60": (_set(("generated_at",), "2026-12-19T12:00:00+00:60"), "generated_at"),
+    "generated_at offset hour is 24": (_set(("generated_at",), "2026-12-19T12:00:00+24:00"), "generated_at"),
     "generated_at is a number": (_set(("generated_at",), 1766145600), "generated_at"),
     "sources is an object": (_set(("sources",), {}), "sources: expected array"),
     "schema_version is a number": (_set(("schema_version",), 2), "schema_version"),

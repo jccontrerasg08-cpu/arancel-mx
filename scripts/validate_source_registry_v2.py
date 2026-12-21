@@ -25,7 +25,7 @@ ID_PATTERNS = {"source_id": r"src\.[a-z0-9][a-z0-9.-]*", "authority_id": r"auth\
 # RFC 3339 shapes behind the schema's "date" and "date-time" formats. Python's fromisoformat alone also takes
 # forms the schema does not, such as "20261219", "2026-W51-6", a date-only timestamp or one without an offset.
 RFC3339_DATE = r"\d{4}-\d{2}-\d{2}"
-RFC3339_DATE_TIME = r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})"
+RFC3339_DATE_TIME = r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)"
 
 def _iso(value: object, label: str, errors: list[str], date_time: bool = False) -> None:
     if not isinstance(value, str):
