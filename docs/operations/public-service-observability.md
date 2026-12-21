@@ -65,11 +65,12 @@ Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferenci
 | Tarea | Cadencia | Umbral sin corridas | Alerta por falla |
 |---|---|---|---|
 | `official-data-pipeline.yml` | 4 veces al día | 24 h | No: el pipeline tiene sus propios avisos (`scripts.data_alert`, etiqueta `data-alert`) |
-| `source-monitor.yml` | cada 30 min | 12 h | Sí |
+| `source-monitor.yml` | diario | 48 h | Sí |
 | `published-bundle-canary.yml` | diario | 48 h | Sí |
 | `nom-annex-canary.yml` | diario | 48 h | Sí |
 | `pypi-freshness.yml` | diario | 48 h | Sí |
 | `lighthouse-weekly.yml` | semanal | 9 días | Sí |
+| `trade-maps-freshness.yml` | semanal | 9 días | Sí |
 
 Sólo ese job tiene `issues: write`, además de `actions: read`. Una corrida manual es ensayo (`dry_run`) salvo que se desmarque. La etiqueta `automation-alert` está separada de `data-alert` para que la recuperación del pipeline no cierre avisos de los canarios. `/trust` muestra el mismo estado con los mismos umbrales (`frontend/src/automation-feed.js`; una prueba mantiene iguales ambas listas), junto con la última corrida del propio vigilante.
 

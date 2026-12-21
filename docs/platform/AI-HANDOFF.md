@@ -1,6 +1,6 @@
 # arancel-mx: portable AI handoff
 
-**Last refreshed:** 2026-12-20 UTC  
+**Last refreshed:** 2026-12-21 UTC  
 **Repository:** https://github.com/jccontrerasg08-cpu/arancel-mx  
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
@@ -159,4 +159,12 @@ The same PR changes `scripts/sync-frontend-static.mjs`, which now prunes any Vit
 - `dof.gob.mx` and `www.sat.gob.mx` are not reachable from the agent environment, so the compiled Anexo 22 was not read.
 - Encode nothing about IMMEX 4.0 until the DOF publishes it.
 
-**Next action:** after #444 merges, check `/maps` and `/wiki#immex` in production. Then continue from `WORK-QUEUE.md`.
+Merged since, each with the owner's explicit approval and a production check: #444 (`012a339`), #445 shareable links and CSV (`bbb6e6f`), #446 weekly freshness check (`b488b61`), #447 source registry reader map (`a94bfe9`).
+
+## 11. Automation cadence (2026-12-21)
+
+- PR #450 (branch `j/intelligent-gates-zzooj5`, base `a94bfe9`, head `ed3bd3f` (the code change; later commits on the PR touch only these notes)) moves `source-monitor.yml` from every 30 minutes to once a day at 13:17 UTC (07:17 Mexico City), at the owner's request. Every daily run is a full scan. The watchdog and `/trust` stale threshold is 48 h.
+- Unresolved risks: GitHub runs schedules late on low-activity repositories (the 30-minute schedule ran every 3-4 h); a DOF day that fails is now retried once a day instead of every run. SAT, DOF and ANAM hosts remain unreachable from the agent environment, so the Anexo 22 PDF, the DOF note and the ANAM glossary are unverified.
+- Owner decisions still open: legal review of the DOF candidate issues (#418, #391, #366, #343, #342, #336); Dependabot auto-merge; write permission for automatic `/maps` refresh PRs.
+
+**Next action:** after #450 merges, confirm the first daily `source-monitor.yml` run at 13:17 UTC passes. Then take the next P0 item in `WORK-QUEUE.md` (map test coverage to each critical boundary).

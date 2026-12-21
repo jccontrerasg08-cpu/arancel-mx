@@ -22,7 +22,7 @@ stays in step with the code.
 | `src/arancel_mx/benchmark/classification.py` | all | benchmark document classification |
 | `scripts/check_documented_urls.py` | all | check every canonical URL in the docs |
 | `scripts/check_nom_annex.py` | `nom_annex` | check the NOM annex source |
-| `scripts/monitor_sources.py` | `diputados_ligie`, `ligie`, `nico`, `national_notes` | weekly page-change monitor (`source-monitor.yml`) |
+| `scripts/monitor_sources.py` | `diputados_ligie`, `ligie`, `nico`, `national_notes` | daily page-change monitor (`source-monitor.yml`) |
 
 Downstream, `src/arancel_mx/pipeline/reconcile.py` receives the loaded entries
 from `official_sources.py` and `html_pages.py` (it never loads the file) and
