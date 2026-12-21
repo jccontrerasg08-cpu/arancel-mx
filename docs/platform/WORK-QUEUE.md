@@ -7,6 +7,8 @@
 
 | Item | Current state | Next action |
 |---|---|---|
+| IMMEX 4.0 and Regla 8.ª | **Proposal, not in force.** SNICE's DOF history (checked 2026-12-20, entries up to 2026-12-15) has no IMMEX 4.0 or Regla 8.ª instrument; the last change to the Economía rules Acuerdo is 2026-11-24; the 3 December change cited by sector presentations does not appear. Secondary sources disagree: temporary Regla 8.ª deadline 13 or 15 days, evaluations half-yearly or quarterly. The owner reports that SAT's compiled Anexo 22 (through the Tercera RMRGCE, 2026-11-23) lacks the announced Regla 8.ª identifier; not checked here because the SAT host is not reachable. | Encode no deadline, evaluation period, sector list or Anexo 22 key until the DOF publishes the instrument; then capture it with evidence. The SIDOF monitor already flags `regla octava`. |
+| Interactive trade maps `/maps` (federal and world) | Built on `j/intelligent-gates-zzooj5` from official series: INEGI BCMM and ETEF, SE customs records via DataMéxico, World Bank WDI. Tests added; axe clean in both themes | PR, CI, Codex and merge. Refresh the data by hand with `npm run build:trade-maps` when INEGI publishes; a scheduled refresh would need workflow write permission (owner decision). |
 | PR #434 frontend audit fixes | **Merged** 2026-12-20 as `f61c148` (squash) at the owner's explicit request; CI green; production verified (enforced CSP, 0 violations on 21 routes, `/release-analytics` verdict verified) | None; follow-ups below. |
 | PR #432 portable handoff | **Merged** 2026-12-20 as `fc269a3` after CI green | None. |
 | PR #433 Source Registry v2 | **Merged** 2026-12-20 as `b6a58a0`; isolated contract, not wired into runtime | Official fixtures and compatibility adapter; no runtime activation. |

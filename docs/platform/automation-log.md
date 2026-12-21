@@ -280,3 +280,43 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Found and fixed on this branch: `/trust` reported "no job needs attention" when GitHub's anonymous rate limit refused some requests. Refused rows now read "No disponible" and are counted in the summary; successful answers are reused for 10 minutes per session.
 - Status documents (`CURRENT-STATUS.md`, `AI-HANDOFF.md`, `WORK-QUEUE.md`) updated: no PR is open, and the earlier draft table is kept only as history.
 - Safety: no release, manual pipeline dispatch, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 23:30 UTC: interactive trade maps (/maps)
+
+- The owner asked for an interactive federal map and world map of Mexico's foreign trade, built from INEGI and the best official foreign-trade sources.
+- Sources checked:
+  - The INEGI BCMM open-data zip link is dead.
+  - RNM microdata are restricted to INEGI's secure enclave.
+  - `api.datamexico.org` returns 502. The Secretaría de Economía now serves the same DataMéxico cubes at `www.economia.gob.mx/apidatamexico/tesseract/`.
+  - Used: `inegi_foreign_trade_country` (BCMM by country), `inegi_foreign_trade_state` (ETEF), `economy_foreign_trade_nat` and `economy_foreign_trade_ent` (customs records by chapter), and World Bank `TX/TM.VAL.MRCH.CD.WT`.
+- Checks on the built data:
+  - Partner sums are 99.96 % of the national totals.
+  - 2025 totals match INEGI: exports 664,719.5 M and imports 663,969.1 M USD.
+  - The ETEF quarters match the existing `state-exports.json`.
+- These are statistical series for context, not regulatory sources. Nothing was added to the source registry and no publication pipeline consumes them.
+- Verification on the local build:
+  - axe (WCAG 2.1 AA and best practice): clean on the federal and world views, desktop and mobile, light and dark.
+  - Node tests: 159/159.
+  - Playwright chromium: 140 passed. The 4 known local Ctrl+K failures pass in CI.
+  - pytest: see the PR.
+- Also fixed: the static sync left superseded chunks behind for lazy pages missing from its name list. It now matches any Vite-hashed chunk.
+- Safety: no release, pipeline dispatch, source activation, legal publication, secret or permission change.
+
+## 2026-12-20 23:55 UTC: IMMEX 4.0 status in the wiki
+
+- The owner reported two things: IMMEX 4.0 (quarterly evaluations, about 30 more activities) was not in the DOF as of 2026-12-11, and summaries disagree on the temporary Regla 8.ª deadline (13 or 15 days).
+- Checked SNICE's official DOF history (fetched 2026-12-20, entries up to 2026-12-15):
+  - no IMMEX 4.0 or Regla 8.ª instrument;
+  - no foreign-trade publication on 2026-12-03;
+  - last change to the Economía rules Acuerdo on 2026-11-24;
+  - last Anexo 22 change in the Tercera RMRGCE of 2026-11-23.
+- `dof.gob.mx` and `www.sat.gob.mx` are blocked in this environment, so the DOF note and the compiled Anexo 22 PDF were not read. The page makes no claim about Anexo 22.
+- `/wiki#immex` now labels IMMEX 4.0 as an unpublished proposal. It drops the half-yearly evaluation stated as settled and fixes no Regla 8.ª deadline. A Playwright assertion pins the status note.
+- No legal fact was encoded and nothing was published as law. This is editorial context only.
+
+## 2026-12-21 00:20 UTC: bounded downloads in the trade-maps builder
+
+- Codex review on PR #444 (P1): `scripts/build_trade_maps.py` parsed DataMéxico and World Bank replies without a size limit.
+- `fetch_json` now reads at most 64 MiB and stops with `ResponseTooLarge` instead of retrying. The largest reply today is under 10 MiB.
+- `tests/test_build_trade_maps_script.py` covers the cap, the no-retry path and the HTTPS check.
+- Safety: no network call in tests; no data, release or source change.

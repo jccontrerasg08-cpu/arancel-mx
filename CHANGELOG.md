@@ -16,6 +16,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Fixed
 
+- `/wiki#immex` presented one IMMEX 4.0 detail, a half-yearly risk evaluation, as settled, and did not say that the reform is unpublished. The section now states that IMMEX 4.0 is a proposal, not a rule in force. On 2026-12-15 SNICE's DOF history listed no IMMEX 4.0 or Regla 8.ª instrument; the last change to the Secretaría de Economía's foreign-trade rules Acuerdo was on 2026-11-24; and the 3 December change cited by sector presentations does not appear. Summaries disagree on the evaluation period (half-yearly or quarterly) and on the temporary Regla 8.ª deadline (13 or 15 days), so no period or deadline is given as law.
 - `/trust` said "Ninguna tarea requiere atención" when GitHub refused some of its anonymous API requests (60 an hour per IP address): those jobs showed "Sin datos" as if they had no runs. A refused request now shows "No disponible", and the summary says how many jobs could not be checked, with a link to the runs. Successful answers from the GitHub API are reused for 10 minutes per browser session on `/trust` and `/changes`, so reloads and route changes do not spend the limit.
 - Accessibility: the scroll-linked section reveal faded text in over a share of the section's height, so on a tall section such as the release audit table on `/release-analytics` the heading and first rows stayed translucent while on screen (axe found 59 contrast failures at 1366x900). The reveal now moves sections without fading them.
 - Accessibility (WCAG 2.1 AA), found with axe on 20 routes in the light and dark themes: the brand green (`#00855a` → `#006f4a`) and muted grey (`#61707c` → `#5a6874`) were below 4.5:1 on their tints (active navigation, pressed filters, release pill, active code part); dark-theme primary buttons had white text on light blue (1.95:1) and now use dark text; two dark-theme home badges and the trade-structure chart labels were darkened or switched to white. The quick-search button's accessible name now contains its visible text ("Abrir Búsqueda rápida Ctrl K") and declares its shortcuts; on small screens its label is visually hidden instead of removed. `tests/test_frontend_contrast.py` pins the fixed pairs.
@@ -78,6 +79,14 @@ All notable changes to the Python package are documented here. Dataset releases 
 - Jobs that hold write tokens (`publish`, `notify`, and the production-certification boundary jobs) no longer restore the pip cache, which a read-only job that parses untrusted documents could have seeded. A workflow test enforces it.
 
 ### Added
+
+- `/maps`, interactive maps of Mexico's foreign trade.
+  - Federal map: the 32 states by INEGI state exports (ETEF, latest quarter and yearly change) or by 2025 customs exports, imports and balance from the Secretaría de Economía.
+  - World map: Mexico's exports, imports, total trade and balance with each partner (INEGI BCMM, 2015–2025 and the 2026 year to date), with flows to the 10 largest partners and regional zoom. A second view shows every economy's own merchandise trade (World Bank, WTO data).
+  - Each state or country opens a card: a trend line, main partners, and top tariff chapters linked to the explorer.
+  - Every figure is copied from an official publication by `scripts/build_trade_maps.py`, which uses only the standard library; refresh with `npm run build:trade-maps`.
+  - The colour ramps were validated for contrast and colour-vision deficiency in both themes, and every map has a table view.
+- The static-site sync now removes any superseded Vite chunk, not only a fixed list of names. Older copies of `release-analytics-page`, `state-exports`, `trade-balance`, `trade-structure` and `dof-changes` chunks (about 70 files) were left in the published folder and are now gone.
 
 - Record page: «Imprimir o guardar PDF» prints only the record (header, footer, tabs, filters and buttons hidden), opens collapsed sections such as the National Notes for the printout, writes link targets next to their text, and adds a footer with the page URL, the release and a not-official notice. Phase 2 of the record export RFC (#311).
 

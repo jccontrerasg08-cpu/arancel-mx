@@ -13,6 +13,7 @@ export const PUBLIC_ROUTES = Object.freeze([
   { path: '/glossary', label: 'Glossary' },
   { path: '/trade-context', label: 'Trade context' },
   { path: '/trade-analytics', label: 'Trade analytics' },
+  { path: '/maps', label: 'Trade maps' },
   { path: '/documentation', label: 'Documentation' },
   { path: '/trust', label: 'Trust' },
   { path: '/records', label: 'My records' },

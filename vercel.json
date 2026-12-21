@@ -17,7 +17,7 @@
       "destination": "https://jccontrerasg08-cpu.github.io/arancel-mx/v1/:path*"
     },
     {
-      "source": "/(app(?:/.*)?|chapters|changes(?:/.*)?|data|learn|moa|wiki|glossary|trade-context|documentation|trust|records|features|releases|release-analytics|community)",
+      "source": "/(app(?:/.*)?|chapters|changes(?:/.*)?|data|learn|moa|wiki|glossary|trade-context|maps|documentation|trust|records|features|releases|release-analytics|community)",
       "destination": "/"
     }
   ],

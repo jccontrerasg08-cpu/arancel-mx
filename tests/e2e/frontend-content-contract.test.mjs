@@ -10,7 +10,7 @@ test('editorial route content is maintained as declarative source data', async (
   assert.equal(existsSync(contentPath), true, 'expected declarative frontend content');
   const { EDITORIAL_PAGES } = await import(`${contentPath}?cacheBust=${Date.now()}`);
 
-  for (const expected of ['/', '/moa', '/wiki', '/glossary', '/trade-context', '/documentation', '/trust', '/records', '/chapters', '/changes']) {
+  for (const expected of ['/', '/moa', '/wiki', '/glossary', '/trade-context', '/maps', '/documentation', '/trust', '/records', '/chapters', '/changes']) {
     assert.ok(EDITORIAL_PAGES[expected], `missing content for ${expected}`);
     assert.equal(typeof EDITORIAL_PAGES[expected].title, 'string');
     assert.ok(EDITORIAL_PAGES[expected].title.length > 0);

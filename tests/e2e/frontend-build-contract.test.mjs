@@ -63,6 +63,14 @@ test('the published site contains one trade analytics chunk', async () => {
   assert.equal(assets.filter((name) => /^trade-analytics-page-[A-Za-z0-9_-]+\.js$/.test(name)).length, 1);
 });
 
+test('the published site contains one trade maps chunk, kept out of the entry bundle', async () => {
+  const assets = await readdir(path.join(root, 'src/arancel_mx/api/static/site/assets'));
+  assert.equal(assets.filter((name) => /^trade-maps-page-[A-Za-z0-9_-]+\.js$/.test(name)).length, 1);
+  const entry = assets.find((name) => /^index-[A-Za-z0-9_-]+\.js$/.test(name));
+  const source = await readFile(path.join(root, 'src/arancel_mx/api/static/site/assets', entry), 'utf8');
+  assert.equal(source.includes('Equal Earth'), false, 'the world geometry must load only with /maps');
+});
+
 test('static-site sync script preserves the independently maintained trade desk', async () => {
   const syncScript = path.join(root, 'scripts/sync-frontend-static.mjs');
   assert.equal(existsSync(syncScript), true);

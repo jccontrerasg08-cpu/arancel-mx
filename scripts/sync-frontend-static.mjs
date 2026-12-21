@@ -38,7 +38,10 @@ const sourceFavicon = path.join(source, 'favicon.svg');
 const index = await readFile(sourceIndex, 'utf8');
 await writeFile(sourceIndex, index.replace(`/assets/${bundleName}`, `/assets/${stableBundleName}`));
 const publishedAssetNames = new Set(await readdir(sourceAssets));
-const generatedBundle = /^(?:index|glossary-page|data-page|learn-page|trade-analytics-page|dof-changes-page|dof-changes|dof-change-detail|immex-annex-section)-[A-Za-z0-9_-]{8,12}\.(?:js|css)$/;
+// Any chunk Vite emitted: a lowercase name plus its 8-character content hash (the entry keeps a 12-hex hash). Matching
+// the shape, not a list of names, means a new lazy page cannot leave its superseded copies behind. The independently
+// maintained assets (trade-desk.js, site-bridge.js, static-api.js, …) carry no hash, so they never match.
+const generatedBundle = /^(?:index-[0-9a-f]{12}\.js|[a-z][a-z0-9-]*-[A-Za-z0-9_-]{8}\.(?:js|css))$/;
 
 await mkdir(destination, { recursive: true });
 const destinationAssets = path.join(destination, 'assets');

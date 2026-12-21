@@ -7,6 +7,7 @@
     "test:e2e:cross-browser": "playwright test --project=firefox --project=webkit",
     "build:dof-changes": "node scripts/build-dof-changes.mjs",
     "build:trade-balance": "node scripts/build-trade-balance.mjs",
+    "build:trade-maps": "python3 scripts/build_trade_maps.py",
     "build:frontend": "node scripts/build-frontend.mjs && node scripts/sync-frontend-static.mjs",
     "dev:frontend": "vite"
   },

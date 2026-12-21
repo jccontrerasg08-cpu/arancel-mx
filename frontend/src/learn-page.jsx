@@ -45,6 +45,7 @@ export default function LearnPage() {
     [t('Guía MOA', 'MOA guide'), t('Un mapa de lectura del Manual de Operación Aduanera.', 'A reading map of the Customs Operation Manual.'), '/moa'],
     [t('Wiki de normatividad', 'Regulation wiki'), t('Los instrumentos oficiales, agrupados por quien los emite.', 'Official instruments, grouped by their issuer.'), '/wiki'],
     [t('Contexto comercial', 'Trade context'), t('Importaciones, exportaciones y balanza: series oficiales del INEGI.', 'Imports, exports and balance: official INEGI series.'), '/trade-context'],
+    [t('Mapas del comercio', 'Trade maps'), t('Con quién comercia México y desde qué estados: un mapa federal y uno mundial.', 'Who Mexico trades with and from which states: a federal and a world map.'), '/maps'],
     [t('Cifras del arancel', 'Tariff figures'), t('Cuántas fracciones tiene cada capítulo y datos curiosos.', 'How many fractions each chapter has, plus fun facts.'), '/data'],
     [t('Cambios en el DOF', 'DOF changes'), t('Cada decreto que modificó la Tarifa, con su fecha y sus fracciones.', 'Every decree that changed the Tariff, with its date and fractions.'), '/changes'],
     [t('Estimador de importación', 'Import estimator'), t('Aritmética sobre valores y tasas que tú declaras.', 'Arithmetic on values and rates you declare.'), '/trade'],

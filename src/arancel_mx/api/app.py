@@ -59,6 +59,7 @@ _MARKETING_PAGES = (
     "/wiki",
     "/glossary",
     "/trade-context",
+    "/maps",
 )
 # Former addresses of renamed pages; vercel.json carries the same permanent redirects.
 _MOVED_PAGES = {

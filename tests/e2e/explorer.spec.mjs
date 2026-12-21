@@ -108,7 +108,7 @@ test('reaches the import estimator from the header and every page from the foote
   await expect(estimator).toHaveAttribute('href', '/trade');
 
   const footer = page.getByRole('contentinfo');
-  const expected = { Explorar: '/app', Capítulos: '/chapters', Estimador: '/trade', 'Mis registros': '/records', 'Guía para empezar': '/learn', Glosario: '/glossary', Wiki: '/wiki', 'Guía MOA': '/moa', 'Contexto comercial': '/trade-context', Cifras: '/data', 'Cambios en el DOF': '/changes', Releases: '/releases', 'Análisis de releases': '/release-analytics', Documentación: '/documentation', Confianza: '/trust', Funciones: '/features', Comunidad: '/community' };
+  const expected = { Explorar: '/app', Capítulos: '/chapters', Estimador: '/trade', 'Mis registros': '/records', 'Guía para empezar': '/learn', Glosario: '/glossary', Wiki: '/wiki', 'Guía MOA': '/moa', 'Contexto comercial': '/trade-context', Cifras: '/data', 'Mapas del comercio': '/maps', 'Cambios en el DOF': '/changes', Releases: '/releases', 'Análisis de releases': '/release-analytics', Documentación: '/documentation', Confianza: '/trust', Funciones: '/features', Comunidad: '/community' };
   for (const [name, href] of Object.entries(expected)) {
     await expect(footer.getByRole('link', { name, exact: true }), name).toHaveAttribute('href', href);
   }
@@ -312,6 +312,12 @@ test('links the IMMEX guide and labels announced measures separately', async ({ 
   const guide = page.getByRole('region', { name: 'IMMEX e IMMEX 4.0' });
   await expect(guide.getByRole('heading', { name: 'Programa IMMEX vigente' })).toBeVisible();
   await expect(guide.getByRole('heading', { name: 'Medidas anunciadas de IMMEX 4.0' })).toBeVisible();
+  // IMMEX 4.0 is a proposal until the DOF publishes it: no deadline or evaluation period may read as law in force.
+  const status = guide.getByTestId('immex40-status');
+  await expect(status).toContainText('no una norma vigente');
+  await expect(status.getByRole('link', { name: 'Histórico del DOF en SNICE' })).toHaveAttribute('href', 'https://www.snice.gob.mx/cs/avi/snice/historicos.dof.html');
+  await expect(guide).not.toContainText('Evaluación semestral de riesgo');
+  await expect(guide).toContainText('no fija ninguno de estos plazos');
   await expect(guide.getByRole('link', { name: 'Decreto de la Ventanilla Única' })).toHaveAttribute('href', /\/5786598$/);
   await expect(guide.getByRole('link', { name: 'Consultar fracción y NICO' })).toHaveAttribute('href', '/app');
   await page.reload();
