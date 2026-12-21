@@ -502,6 +502,7 @@ h1,h2,h3 { text-wrap:balance; }
 /* Notas nacionales en la ficha. */
 .national-notes details { border:1px solid var(--line); border-radius:.7rem; background:var(--panel); padding:.8rem 1rem; }
 .national-notes summary { cursor:pointer; font-weight:700; }
+.scian-list { display:grid; gap:.35rem; margin:.4rem 0; padding-left:0; list-style:none; }
 .national-notes__group h3 { margin:1rem 0 .4rem; font-size:1rem; }
 .national-notes__list { display:grid; gap:.6rem; margin:0; padding-left:0; list-style:none; }
 .national-notes__list li { border-left:3px solid var(--line); padding:.2rem 0 .2rem .8rem; }
