@@ -17,7 +17,9 @@ const HOUR = 3_600_000;
 // runs, so only a gap well beyond the cadence is reported as stalled.
 export const WATCHED_WORKFLOWS = [
   { file: 'official-data-pipeline.yml', es: 'Pipeline de datos oficiales', en: 'Official data pipeline', cadence: ['4 veces al día', '4 times a day'], staleAfter: 24 },
-  { file: 'source-monitor.yml', es: 'Monitor de fuentes', en: 'Source monitor', cadence: ['diario', 'daily'], staleAfter: 48 },
+  // The monitor ends green when DOF discovery is incomplete and says so in a warning annotation
+  // (scripts/monitor_sources.py, discovery_warning); `degradedWarning` is the start of that message.
+  { file: 'source-monitor.yml', es: 'Monitor de fuentes', en: 'Source monitor', cadence: ['diario', 'daily'], staleAfter: 48, degradedWarning: 'DOF discovery is ' },
   { file: 'published-bundle-canary.yml', es: 'Canario de la release publicada', en: 'Published release canary', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'nom-annex-canary.yml', es: 'Canario del Anexo NOM e IMMEX', en: 'NOM and IMMEX annex canary', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'pypi-freshness.yml', es: 'Frescura del paquete en PyPI', en: 'PyPI package freshness', cadence: ['diario', 'daily'], staleAfter: 48 },
@@ -54,23 +56,36 @@ export function parseDofCandidates(issues) {
   return candidates.sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number);
 }
 
-// Classify the newest run of one workflow: ok, failed, running, stale (no recent run) or unknown.
-export function workflowState(workflow, run, now = Date.now()) {
+// Classify the newest run of one workflow: ok, degraded (green with an incompleteness warning), failed,
+// running, stale (no recent run) or unknown.
+export function workflowState(workflow, run, now = Date.now(), warning = null) {
   if (!run) return { ...workflow, state: 'unknown', url: runsUrl(workflow.file) };
   const createdAt = run.created_at || null;
   const ageHours = createdAt ? (now - Date.parse(createdAt)) / HOUR : Number.POSITIVE_INFINITY;
   let state;
   if (run.status !== 'completed') state = 'running';
-  else if (run.conclusion === 'success') state = 'ok';
+  else if (run.conclusion === 'success') state = warning ? 'degraded' : 'ok';
   else if (['failure', 'timed_out', 'startup_failure'].includes(run.conclusion)) state = 'failed';
   else state = 'unknown';
   // Unfinished runs too: every job times out within 30 minutes, so one still queued or running past the
   // threshold is stuck (for example waiting for a runner), not progressing.
   if (ageHours > workflow.staleAfter) state = 'stale';
-  return { ...workflow, state, conclusion: run.conclusion ?? null, createdAt, url: runsUrl(workflow.file) };
+  return {
+    ...workflow, state, conclusion: run.conclusion ?? null, createdAt, url: runsUrl(workflow.file),
+    ...(state === 'degraded' ? { warning } : {}),
+  };
 }
 
-// Anonymous GitHub API calls share 60 requests an hour per IP address, and /trust alone makes about seven.
+// The warning annotation a green run left, if its message starts with `prefix`. One request for the run's
+// check runs, and one more only for a check run that has annotations.
+export function matchingWarning(annotations, prefix) {
+  if (!Array.isArray(annotations)) return null;
+  const found = annotations.find((item) => item?.annotation_level === 'warning' && typeof item.message === 'string' && item.message.startsWith(prefix));
+  return found ? found.message : null;
+}
+
+// Anonymous GitHub API calls share 60 requests an hour per IP address, and /trust alone makes about ten
+// (one per job, plus one or two for the source monitor's warnings).
 // Successful answers are kept for the browser session so reloads and route changes do not spend that
 // budget; failures are never stored. Without sessionStorage (private mode, blocked storage) it just fetches.
 export const CACHE_TTL_MS = 10 * 60_000;
@@ -127,10 +142,27 @@ async function latestAutomaticRun(fetchImpl, file, signal, store) {
   return found.filter(Boolean).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
 }
 
+async function degradedWarning(fetchImpl, workflow, run, signal, store) {
+  if (!workflow.degradedWarning || run?.status !== 'completed' || run.conclusion !== 'success' || !Number.isInteger(run.check_suite_id)) return null;
+  const suite = await getJson(fetchImpl, `${API}/check-suites/${run.check_suite_id}/check-runs`, signal, { store });
+  for (const checkRun of suite?.check_runs ?? []) {
+    if (!Number.isInteger(checkRun?.id) || !(checkRun.output?.annotations_count > 0)) continue;
+    const warning = matchingWarning(await getJson(fetchImpl, `${API}/check-runs/${checkRun.id}/annotations`, signal, { store }), workflow.degradedWarning);
+    if (warning) return warning;
+  }
+  return null;
+}
+
+async function latestAutomaticState(fetchImpl, workflow, signal, store) {
+  const run = await latestAutomaticRun(fetchImpl, workflow.file, signal, store);
+  return { run, warning: await degradedWarning(fetchImpl, workflow, run, signal, store) };
+}
+
 // A failed request leaves that row as unavailable, not unknown: "no automatic run" and "could not ask"
-// are different answers, and only the first one is about the job.
+// are different answers, and only the first one is about the job. That includes the warning lookup: a
+// green row is only shown as passing once its warnings could be read.
 export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal, now = Date.now(), store } = {}) {
-  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => latestAutomaticRun(fetchImpl, workflow.file, signal, store)));
+  const results = await Promise.allSettled(WATCHED_WORKFLOWS.map((workflow) => latestAutomaticState(fetchImpl, workflow, signal, store)));
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
   return WATCHED_WORKFLOWS.map((workflow, index) => {
     const result = results[index];
@@ -138,6 +170,6 @@ export async function loadWorkflowStatus({ fetchImpl = globalThis.fetch, signal,
       if (result.reason?.name === 'AbortError') throw result.reason;
       return { ...workflow, state: 'unavailable', url: runsUrl(workflow.file) };
     }
-    return workflowState(workflow, result.value, now);
+    return workflowState(workflow, result.value.run, now, result.value.warning);
   });
 }

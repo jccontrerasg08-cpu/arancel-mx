@@ -56,3 +56,19 @@ def test_warning_names_the_actual_cause_of_incomplete_discovery():
         {"status": "degraded", "failures": [], "unclassified_untitled_notes": [5807516]}
     )
     assert untitled == "DOF discovery is degraded: 1 untitled notes lack index-heading evidence."
+
+
+def test_trust_page_recognises_the_incomplete_discovery_warning():
+    """/trust marks a green run as incomplete by the start of this warning (frontend/src/automation-feed.js)."""
+    import re
+    from pathlib import Path
+
+    feed = Path(__file__).resolve().parents[2] / "frontend" / "src" / "automation-feed.js"
+    prefix = re.search(r"degradedWarning: '([^']+)'", feed.read_text(encoding="utf-8")).group(1)
+    for report in (
+        {"status": "degraded", "unclassified_untitled_notes": [1, 2]},
+        {"status": "degraded", "failures": [{"date": "2026-12-21"}]},
+        {"status": "failed"},
+    ):
+        assert monitor.discovery_warning(report).startswith(prefix)
+    assert monitor.discovery_warning({"status": "ok"}) is None

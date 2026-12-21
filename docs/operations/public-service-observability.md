@@ -74,6 +74,8 @@ Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferenci
 
 Sólo ese job tiene `issues: write`, además de `actions: read`. Una corrida manual es ensayo (`dry_run`) salvo que se desmarque. La etiqueta `automation-alert` está separada de `data-alert` para que la recuperación del pipeline no cierre avisos de los canarios. `/trust` muestra el mismo estado con los mismos umbrales (`frontend/src/automation-feed.js`; una prueba mantiene iguales ambas listas), junto con la última corrida del propio vigilante.
 
+`/trust` añade un estado que el vigilante no usa: **Incompleto**. El monitor de fuentes termina en verde aunque el descubrimiento del DOF quede incompleto (notas sin título sin evidencia del índice, fechas de SIDOF ilegibles o relleno pendiente), y lo dice en una advertencia `DOF discovery is …` (`discovery_warning` en `scripts/monitor_sources.py`). Para esa tarea, `/trust` lee las anotaciones de la corrida (una consulta más, y otra sólo si hay anotaciones) y la muestra como incompleta en vez de correcta. Si no puede leerlas, la fila queda como no disponible. Una prueba (`tests/automation/test_monitor_sources.py`) mantiene igual el inicio del mensaje en los dos lados. El vigilante no abre avisos por este estado: la evidencia del índice la resuelve el pipeline oficial.
+
 Para ensayarlo: *Actions → Automation watchdog → Run workflow* con `dry_run` marcado. Imprime el estado de cada tarea y las acciones que tomaría.
 
 ### Lo que sigue siendo humano a propósito

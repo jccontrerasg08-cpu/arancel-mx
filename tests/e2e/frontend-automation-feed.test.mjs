@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CACHE_TTL_MS, loadDofCandidates, loadWorkflowStatus, newestAutomaticRun, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
+import { CACHE_TTL_MS, loadDofCandidates, loadWorkflowStatus, matchingWarning, newestAutomaticRun, parseDofCandidates, WATCHED_WORKFLOWS, workflowState } from '../../frontend/src/automation-feed.js';
 
 const issue = (overrides = {}) => ({
   number: 336,
@@ -152,4 +152,52 @@ test('a cached answer expires, and a corrupt or unusable store falls back to the
   const broken = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceeded'); } };
   assert.equal((await loadDofCandidates({ fetchImpl, store: broken })).length, 1);
   assert.equal(calls, 4);
+});
+
+const WARNING = 'DOF discovery is degraded: 17 untitled notes lack index-heading evidence.';
+const monitorRun = { event: 'schedule', status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z', check_suite_id: 77 };
+
+function monitorApi({ annotations = [], annotationsCount = annotations.length, refuse = '' } = {}) {
+  const urls = [];
+  const fetchImpl = (url) => {
+    urls.push(url);
+    if (refuse && url.includes(refuse)) return respond({}, false);
+    if (url.includes('/check-suites/77/check-runs')) return respond({ check_runs: [{ id: 501, output: { annotations_count: annotationsCount } }] });
+    if (url.includes('/check-runs/501/annotations')) return respond(annotations);
+    if (url.includes('source-monitor')) return respond({ workflow_runs: [monitorRun] });
+    return respond({ workflow_runs: [{ event: 'schedule', status: 'completed', conclusion: 'success', created_at: '2026-12-20T10:00:00Z' }] });
+  };
+  return { urls, fetchImpl };
+}
+
+const monitorRow = (status) => status.find((item) => item.file === 'source-monitor.yml');
+
+test('a green monitor run that warned about incomplete DOF discovery is shown as degraded', async () => {
+  const api = monitorApi({ annotations: [{ annotation_level: 'warning', message: WARNING }] });
+  const row = monitorRow(await loadWorkflowStatus({ now, fetchImpl: api.fetchImpl, store: null }));
+  assert.equal(row.state, 'degraded');
+  assert.equal(row.warning, WARNING);
+  assert.equal(api.urls.filter((url) => url.includes('/check-')).length, 2);
+});
+
+test('a monitor run without that warning stays passing, asking for annotations only when there are any', async () => {
+  const clean = monitorApi();
+  assert.equal(monitorRow(await loadWorkflowStatus({ now, fetchImpl: clean.fetchImpl, store: null })).state, 'ok');
+  assert.ok(!clean.urls.some((url) => url.includes('/annotations')));
+
+  const other = monitorApi({ annotations: [{ annotation_level: 'warning', message: 'Node.js 20 actions are deprecated.' }, { annotation_level: 'notice', message: WARNING }] });
+  assert.equal(monitorRow(await loadWorkflowStatus({ now, fetchImpl: other.fetchImpl, store: null })).state, 'ok');
+});
+
+test('a monitor row whose warnings could not be read is unavailable, not passing', async () => {
+  const refused = monitorApi({ annotations: [{ annotation_level: 'warning', message: WARNING }], refuse: '/annotations' });
+  assert.equal(monitorRow(await loadWorkflowStatus({ now, fetchImpl: refused.fetchImpl, store: null })).state, 'unavailable');
+});
+
+test('only the source monitor is checked for warnings, and only on a green run', () => {
+  assert.deepEqual(WATCHED_WORKFLOWS.filter((item) => item.degradedWarning).map((item) => item.file), ['source-monitor.yml']);
+  const monitor = WATCHED_WORKFLOWS.find((item) => item.degradedWarning);
+  assert.equal(workflowState(monitor, { ...monitorRun, conclusion: 'failure' }, now, WARNING).state, 'failed');
+  assert.equal(workflowState(monitor, { ...monitorRun, created_at: '2026-12-01T00:00:00Z' }, now, WARNING).state, 'stale');
+  assert.equal(matchingWarning({ message: 'not a list' }, 'DOF'), null);
 });
