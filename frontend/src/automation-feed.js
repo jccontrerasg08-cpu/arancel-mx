@@ -17,7 +17,7 @@ const HOUR = 3_600_000;
 // runs, so only a gap well beyond the cadence is reported as stalled.
 export const WATCHED_WORKFLOWS = [
   { file: 'official-data-pipeline.yml', es: 'Pipeline de datos oficiales', en: 'Official data pipeline', cadence: ['4 veces al día', '4 times a day'], staleAfter: 24 },
-  { file: 'source-monitor.yml', es: 'Monitor de fuentes', en: 'Source monitor', cadence: ['cada 30 min', 'every 30 min'], staleAfter: 12 },
+  { file: 'source-monitor.yml', es: 'Monitor de fuentes', en: 'Source monitor', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'published-bundle-canary.yml', es: 'Canario de la release publicada', en: 'Published release canary', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'nom-annex-canary.yml', es: 'Canario del Anexo NOM e IMMEX', en: 'NOM and IMMEX annex canary', cadence: ['diario', 'daily'], staleAfter: 48 },
   { file: 'pypi-freshness.yml', es: 'Frescura del paquete en PyPI', en: 'PyPI package freshness', cadence: ['diario', 'daily'], staleAfter: 48 },

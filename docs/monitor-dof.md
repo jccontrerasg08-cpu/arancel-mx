@@ -1,6 +1,6 @@
 # Vigilancia y publicación de cambios
 
-El [panel de GitHub Actions](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/source-monitor.yml) se actualiza en los minutos 08 y 38 de cada hora. GitHub puede retrasar las ejecuciones. Consulta el resumen de la corrida y descarga el artefacto `official-monitor` para ver el texto del transitorio, las filas y el SHA-256 de cada documento. La retención es de siete días. El registro histórico de descubrimiento del pipeline oficial se mantiene por separado.
+El [panel de GitHub Actions](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/source-monitor.yml) se actualiza una vez al día, a las 13:17 UTC (07:17 en la Ciudad de México). GitHub puede retrasar las ejecuciones. Consulta el resumen de la corrida y descarga el artefacto `official-monitor` para ver el texto del transitorio, las filas y el SHA-256 de cada documento. La retención es de siete días. El registro histórico de descubrimiento del pipeline oficial se mantiene por separado.
 
 ## Qué se comprueba
 

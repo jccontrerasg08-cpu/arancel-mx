@@ -53,7 +53,7 @@ class Job:
 # Keep in step with WATCHED_WORKFLOWS in frontend/src/automation-feed.js.
 JOBS: tuple[Job, ...] = (
     Job("official-data-pipeline.yml", "Official data pipeline", 24, alert_on_failure=False),
-    Job("source-monitor.yml", "Source monitor", 12),
+    Job("source-monitor.yml", "Source monitor", 48),
     Job("published-bundle-canary.yml", "Published release canary", 48),
     Job("nom-annex-canary.yml", "NOM and IMMEX annex canary", 48),
     Job("pypi-freshness.yml", "PyPI package freshness", 48),
