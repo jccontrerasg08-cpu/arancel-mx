@@ -442,3 +442,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `e61dbff`, head `9053ff4`: `/moa` links seven Ley Aduanera articles with checked summaries, plus VUCEM.
 - Evidence: Playwright explorer spec 83 passed; summaries checked against a hash-verified copy of the official text.
 - Next action: owner's yes for PR 2.
+
+## 2026-12-22 00:00 UTC: PR 3, legal basis per line on /trade
+
+- PR #462 merged as `1ae60e9` under the owner's Allow card for PRs 2 to 7.
+- Branch `j/intelligent-gates-zzooj5`, base `1ae60e9`: each `/trade` line cites its legal basis; notes on prevalidation, LA 86-A and LA 90 carry no amounts.
+- Evidence: Playwright trade-desk, trade-tools, cross-browser and explorer specs 124 passed.
+- Next action: merge on green CI.
