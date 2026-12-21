@@ -435,3 +435,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `f5ecd97`, head `e7bce54`: `/learn` notes SIAVI is historical since February 2022 (SNICE notice checked live).
 - Evidence: Playwright Learn test passed; route-page unit tests 4 passed; public site tests 36 passed.
 - Next action: owner's yes for PR 1.
+
+## 2026-12-21 23:50 UTC: PR 2, Ley Aduanera articles on /moa
+
+- PR #461 merged as `e61dbff` with the owner's explicit approval.
+- Branch `j/intelligent-gates-zzooj5`, base `e61dbff`, head `9053ff4`: `/moa` links seven Ley Aduanera articles with checked summaries, plus VUCEM.
+- Evidence: Playwright explorer spec 83 passed; summaries checked against a hash-verified copy of the official text.
+- Next action: owner's yes for PR 2.

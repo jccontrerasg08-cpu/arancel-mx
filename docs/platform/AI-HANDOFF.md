@@ -223,3 +223,11 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Not verified (DOF, SAT and Cámara de Diputados blocked here): DTA 8 and 1.76 al millar (already on `/trade`), $461.61, $452.66, $330 prevalidation and LFD articles 73-G, 73-H, 86-C, 195, 195-K-7, 194-N-3. No new fee is shown until confirmed against the official text.
 
 **Next action:** Juca's yes for PR 1; then PR 2.
+
+## 18. Ley Aduanera articles on /moa (2026-12-21)
+
+- PR #461 (SIAVI note) merged as `e61dbff` with Juca's explicit approval.
+- PR 2 of the approved seven: branch `j/intelligent-gates-zzooj5`, base `e61dbff`, head `9053ff4`. `/moa` lists Ley Aduanera articles 16-A, 35, 36, 36-A, 40, 59-A and 90 with summaries, linking the official PDF, plus VUCEM.
+- Evidence: each summary was checked against a copy of the Cámara de Diputados PDF whose SHA-256 (`43927095…41d`) matches the owner's archive manifest (retrieved 2026-08-13; last reform DOF 19-11-2025). A reform after that date would not show here; `diputados.gob.mx` is blocked from this session. Playwright explorer spec 83 passed.
+
+**Next action:** Juca's yes for PR 2; then PR 3 (legal basis per line on `/trade`).

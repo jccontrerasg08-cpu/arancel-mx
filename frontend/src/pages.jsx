@@ -11,7 +11,9 @@ import {
   editorialPage,
   FALLBACK_CHAPTERS,
   FALLBACK_SECTIONS,
+  LAW_ARTICLES_CHECKED,
   MOA_GROUPS,
+  MOA_LAW_ARTICLES,
   OFFICIAL_LINKS,
   WIKI_REFERENCES,
 } from './content.js';
@@ -533,7 +535,7 @@ export function ChangesPage() {
   const { language } = useLocale();
   return <Suspense fallback={<p className="status" role="status">{localize(language, 'Cargando los cambios publicados en el DOF…', 'Loading the changes published in the DOF…')}</p>}><DofChangesPage /></Suspense>;
 }
-export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamMoa}>Abrir Manual de ANAM</External><External href={OFFICIAL_LINKS.anamMoaPdf}>Ver documento enlazado por ANAM</External><External href={OFFICIAL_LINKS.anamMoaNotice}>Leer aviso oficial</External></div></PageHero><section className="card-grid">{MOA_GROUPS.map(([number, title, description, href]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente oficial</External></article>)}</section><section className="source-strip"><h2>Marco jurídico y versión</h2><External href={OFFICIAL_LINKS.law}>Ley Aduanera</External><External href={OFFICIAL_LINKS.anamNormativity}>Normatividad ANAM</External></section></>;
+export function MoaPage() { return <><PageHero page={EDITORIAL_PAGES['/moa']}><div className="hero-actions"><External href={OFFICIAL_LINKS.anamMoa}>Abrir Manual de ANAM</External><External href={OFFICIAL_LINKS.anamMoaPdf}>Ver documento enlazado por ANAM</External><External href={OFFICIAL_LINKS.anamMoaNotice}>Leer aviso oficial</External></div></PageHero><section className="card-grid">{MOA_GROUPS.map(([number, title, description, href]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p><External href={href}>Abrir fuente oficial</External></article>)}</section><section className="source-strip" aria-labelledby="moa-law-heading"><h2 id="moa-law-heading">Artículos de la Ley Aduanera</h2><p>Estos artículos enmarcan el despacho que describe el manual. El resumen orienta la lectura; el texto vigente es el de la Cámara de Diputados (última reforma revisada: DOF 19-11-2025, consultada el <time dateTime={LAW_ARTICLES_CHECKED}>21 de diciembre de 2026</time>).</p><ul className="moa-law-articles">{MOA_LAW_ARTICLES.map(([article, title, summary]) => <li key={article}><strong>Artículo {article}. {title}.</strong> {summary} <External href={OFFICIAL_LINKS.law}>{`Leer el artículo ${article}`}</External></li>)}</ul><p>Los pedimentos, sus anexos y la información del valor se transmiten por los sistemas que señala el SAT; la Ventanilla Digital Mexicana de Comercio Exterior (VUCEM) es la plataforma oficial de trámites de comercio exterior. <External href={OFFICIAL_LINKS.vucem}>Abrir VUCEM</External></p></section><section className="source-strip"><h2>Marco jurídico y versión</h2><External href={OFFICIAL_LINKS.law}>Ley Aduanera</External><External href={OFFICIAL_LINKS.anamNormativity}>Normatividad ANAM</External></section></>;
 }
 
 function ImmexGuide() {
