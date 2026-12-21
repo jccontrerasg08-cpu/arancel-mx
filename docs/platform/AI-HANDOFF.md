@@ -194,3 +194,13 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Unresolved risks: today's DOF check has not run, so a publication from today is not yet detected. The watchdog cannot report skipped schedules because it is scheduled too.
 
 **Next action:** confirm `source-monitor.yml` runs on its next schedule (13:17 UTC tomorrow) or get Juca's go-ahead for a manual run today.
+
+## 15. Incomplete DOF discovery on /trust (2026-12-21)
+
+- PR #456 merged as `448a871` with Juca's explicit approval; production checked (Vercel deploy and every check on main green, `/maps` 33 paths, `/trust` loads; the only browser errors were the anonymous GitHub API rate limit).
+- With Juca's go-ahead, `source-monitor.yml` ran by hand (run 50859885491, 17:37 UTC) because GitHub skipped the 13:17 schedule: success, 0 DOF candidates, SNICE home page changed, discovery degraded with 17 untitled notes lacking index-heading evidence. `/trust` still said "Correcto": the monitor reports this only as a warning annotation.
+- Branch `j/intelligent-gates-zzooj5`, base `448a871`, head `b4a1acb` (code and tests; the commit after it touches only notes). `/trust` reads the source monitor's warning annotations and shows **Incompleto** when one starts with `DOF discovery is `; unreadable warnings make the row unavailable. Juca asked for this piece.
+- Evidence: `node --test tests/e2e/frontend-automation-feed.test.mjs` 13 passed; Playwright `automation-panels.spec.mjs` 5 passed; `pytest tests/automation tests/test_workflow_hardening.py` 147 passed; site and distribution tests 34 passed; the bundle rebuilds with no diff.
+- Unresolved risks: up to two more anonymous API requests per `/trust` visit (about ten in all). A day with one untitled note will show as incomplete until the official pipeline's index evidence is folded into the monitor; the watchdog does not alert on this state.
+
+**Next action:** decide whether the monitor should use the official pipeline's index-heading evidence so a resolved untitled note stops marking discovery incomplete.
