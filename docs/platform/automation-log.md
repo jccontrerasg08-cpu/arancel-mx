@@ -332,3 +332,9 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: the operational `source_registry.json`, runtime wiring, workflows, dependencies.
 - Safety: no release, deployment, source activation, legal publication, secret or permission change.
 - Next action: official source fixtures and the compatibility adapter (P1), with source evidence.
+
+## 2026-12-21 01:15 UTC: #444 merged; number formatting per language
+
+- PR #444 squash-merged as `012a339` after the owner's explicit approval, with CI green, Codex clean and no open threads. Production serves the new bundle: `/maps` renders 33 map shapes with no console errors, and `/wiki#immex` shows the status note (Chromium check, 2026-12-21).
+- Normalization pass on the frontend text: product name, TIGIE, LIGIE and NICO are already used consistently. Fixed: the trade-analytics ranking always printed USD in Spanish style, percentages kept the Spanish space before % in English, and one caption said "mdd" instead of "millones de dólares".
+- Not checked against the official source: SAT and DOF are blocked here; ANAM refuses automated access.
