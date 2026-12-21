@@ -382,3 +382,26 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Gaps closed: `sources/registry.py` 93.6% → 100% (HTTPS and allowlist rejections), `pipeline/build.py` 85.9% → 89.0% (publishable gate), `release/package.py` 80.5% → 87.0% (21 manifest, artifact and SHA256SUMS checks).
 - Unresolved risks: bundle and consumer certification rejection paths still untested; one unreachable check in `release/package.py`.
 - Next action: confirm the first daily source-monitor run; then negative tests for `certification/bundle.py`.
+
+## 2026-12-21 13:45 UTC: source-archive certification checks
+
+- PR #451 merged as `274a0ab` with the owner's explicit approval. Main: Vercel production deploy and all 8 checks green; `/maps` renders 33 paths; `/trust` lists the source monitor as daily and passing. The browser check logged 403 "rate limit exceeded" from the anonymous GitHub API (60 requests/hour per IP, spent by this session's checks); the page shows those jobs as "No disponible", as designed.
+- Branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `b7405f2`.
+- `tests/certification/test_source_archive_gates.py`: 14 cases, each one defect in the official-sources archive. `pytest tests/certification`: 89 passed; `certification/bundle.py` 86.0% from those tests alone (83.1% before on the full suite).
+- First daily `source-monitor.yml` run (13:17 UTC) not started by 13:33 UTC; to be confirmed.
+- Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
+
+## 2026-12-21 14:05 UTC: consumer certification checks
+
+- PR #455, branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `f05ac3a` (tests; the commit after it touches only notes).
+- `tests/certification/test_consumer_gates.py`: 15 cases, one per `certify_duckdb` rejection that had no test. `certification/consumer.py` 81.3% → 98.0%; the remaining line 76 is unreachable.
+- Codex review on `721c858` failed: the reviewer reported its usage limit. CodeRabbit skips this repository (under 10 stars). No automated review exists for PR #455.
+- Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
+
+## 2026-12-21 14:50 UTC: download certification checks; skipped schedules
+
+- PR #455, base `274a0ab`, head `7bca888` (tests; the commit after it touches only notes).
+- `tests/certification/test_download_gates.py`: 16 cases. `certification/bundle.py` 86.0% → 92% from the certification tests alone; 120 certification tests pass. Two checks are unreachable and documented.
+- The first daily `source-monitor.yml` run (13:17 UTC) had not started at 14:30 UTC. GitHub skipped most scheduled runs in the repository after 07:10 UTC; no code change can fix that.
+- Official data pipeline run 50740295842 (06:06) failed closed with `source_network`: SNICE read timeout. Data alert #449 is open; SNICE also timed out from this session at 14:31 UTC.
+- Next action: recheck the schedules and SNICE at 16:33 UTC; then the amendment-provenance branches in `certification/bundle.py`.

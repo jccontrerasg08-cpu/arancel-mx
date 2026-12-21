@@ -174,4 +174,14 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `cbb017a` (tests; the commits after it touch only notes). `docs/platform/test-coverage-boundaries.md` maps each boundary to its code, tests and coverage. A coverage run found fail-closed checks that no test exercised (registry HTTPS and allowlist, the build's publishable gate, 21 checks in `verify_release`); each now has a negative test. Total 89.9% → 90.3%.
 - Unresolved risks: `certification/bundle.py` and `certification/consumer.py` (81-83%) still have untested rejection paths; `release/package.py` has one unreachable check (line 168); frontend and workflow YAML coverage is not measured.
 
-**Next action:** confirm the first daily `source-monitor.yml` run at 13:17 UTC passed; then add negative tests for the source-archive checks in `certification/bundle.py`.
+#451 merged with the owner's approval on 2026-12-21 as `274a0ab`; main checks and the production deploy passed.
+
+## 13. Source-archive certification checks (2026-12-21)
+
+- Branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `b7405f2` (tests; the commit after it touches only notes). `tests/certification/test_source_archive_gates.py` gives each source-archive rejection in `certify_bundle` a negative test (14 cases); `certification/bundle.py` reaches 86.0% from the certification tests alone (83.1% before, full suite).
+- Same PR, head `f05ac3a` (tests; the commit after it touches only notes): `tests/certification/test_consumer_gates.py` gives each `certify_duckdb` rejection a negative test (15 cases); `certification/consumer.py` 81.3% → 98.0%. Line 76 cannot be reached (the count check requires exactly one row first).
+- Same PR, head `7bca888` (tests; the commit after it touches only notes): `tests/certification/test_download_gates.py`, 16 cases for the CSV/JSON/DuckDB download and `manifest.source_documents` checks; `certification/bundle.py` 86.0% → 92%. Two checks there are unreachable (documented in `test-coverage-boundaries.md`).
+- 14:30 UTC: the first daily `source-monitor.yml` run (13:17) had not started. GitHub skipped most scheduled runs repo-wide after 07:10 UTC (pipeline 11:17, canaries 09:41 and 12:47, watchdog 13:19). The watchdog is itself scheduled, so it cannot report that gap. The 06:06 pipeline run failed closed on a SNICE read timeout (data alert #449); SNICE also timed out from this session at 14:31.
+- Unresolved risks: amendment-provenance branches in `certification/bundle.py` untested. Codex could not review PR #455 (usage limit). The first daily `source-monitor.yml` run (13:17 UTC) had not started at 13:33 UTC; GitHub runs schedules late.
+
+**Next action:** confirm the first daily source-monitor run passed; then negative tests for the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
