@@ -27,7 +27,8 @@ export const formatMillions = (value, language, { sign = false } = {}) => {
   return sign && value > 0 ? `+${text}` : text;
 };
 
-export const formatPercent = (ratio, language) => `${(ratio * 100).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { maximumFractionDigits: 0 })} %`;
+// Spanish separates the % sign with a space (RAE); English does not.
+export const formatPercent = (ratio, language) => `${(ratio * 100).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { maximumFractionDigits: 0 })}${language === 'en' ? '%' : ' %'}`;
 
 // Year-over-year change of each year against the one before it (a ratio, 0.05 = +5 %); the first year has none.
 export const yearlyChanges = (years) => years.map((entry, index) => {
