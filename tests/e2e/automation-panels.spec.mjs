@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { WATCHED_WORKFLOWS } from '../../frontend/src/automation-feed.js';
+
+// Counted from the list, so adding a watched job does not break these tests.
+const JOBS = WATCHED_WORKFLOWS.length;
 
 const candidate = {
   number: 336,
@@ -45,7 +49,7 @@ test('the trust page shows each scheduled job in words', async ({ page }) => {
   await expect(panel.locator('li[data-state="failed"]')).toContainText('Canario del Anexo NOM e IMMEX');
   await expect(panel.locator('li[data-state="unavailable"]')).toContainText('Monitor de fuentes');
   await expect(panel.locator('li[data-state="unavailable"]')).toContainText('No disponible');
-  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(5);
+  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(JOBS - 2); // one failed, one unavailable
   await expect(panel.locator('li[data-state="ok"]').last()).toContainText('Vigilante de la automatización');
 });
 
@@ -64,7 +68,7 @@ test('the trust page does not claim all is well when GitHub refused some request
   await expect(panel.getByText('Ninguna tarea requiere atención.')).toHaveCount(0);
   const first = requests;
   await page.reload();
-  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(6);
+  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(JOBS - 1); // one refused
   // Only the refused request is asked again; the successful answers come from the session.
   expect(requests - first).toBe(1);
 });
