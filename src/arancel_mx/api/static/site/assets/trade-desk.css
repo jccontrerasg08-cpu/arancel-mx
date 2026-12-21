@@ -281,3 +281,7 @@ a { color: inherit; }
 :root[data-theme='dark'] .trade-result__eyebrow,
 :root[data-theme='dark'] .trade-resource__number,
 :root[data-theme='dark'] .trade-resource a { color: var(--trade-teal-dark); }
+.trade-breakdown__basis { display: block; margin-top: 2px; font-size: .72rem; font-weight: 400; }
+.trade-breakdown__basis .trade-source { color: var(--trade-muted); }
+.trade-result__notes { margin: 0 0 16px; padding-left: 1.1rem; color: var(--trade-muted); font-size: .8rem; }
+.trade-result__notes li + li { margin-top: 6px; }

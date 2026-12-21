@@ -1,6 +1,7 @@
 // Style: estimador evidence-first; el resultado breve y la fuente son primarios, el expediente se revela bajo demanda.
 import { createStaticApi } from './static-api.js';
 import {
+  LEGAL_BASIS,
   buildPedimentoChecklist,
   calculateCustomsValue,
   calculateImportEstimate,
@@ -148,7 +149,7 @@ function renderEstimate(estimate, customsValue) {
   if (!result) return;
   const rows = estimate.items
     .map(
-      (item) => `<div class="trade-breakdown__row"><span>${item.label}</span><strong>${money.format(item.amount)}</strong></div>`,
+      (item) => `<div class="trade-breakdown__row" data-line="${item.key}"><span>${item.label}${LEGAL_BASIS[item.key] ? `<small class="trade-breakdown__basis">${sourceLink({ ...LEGAL_BASIS[item.key].source, title: LEGAL_BASIS[item.key].text })}</small>` : ''}</span><strong>${money.format(item.amount)}</strong></div>`,
     )
     .join('');
   result.innerHTML = `
@@ -161,6 +162,11 @@ function renderEstimate(estimate, customsValue) {
     ${estimate.dtaScenario !== 'manual' ? `<p class="trade-result__caption">DTA según supuesto declarado: <strong>${DTA_SCENARIO_LABELS[estimate.dtaScenario]}</strong> · ${sourceLink(TRADE_SOURCES.dta)}</p>` : ''}
     ${estimate.iepsBase !== null ? `<p class="trade-result__caption">Base del IEPS ad valorem: <strong>${money.format(estimate.iepsBase)}</strong> · ${sourceLink(TRADE_SOURCES.importIeps)}</p>` : ''}
     <p class="trade-result__caption">Base del IVA: <strong>${money.format(estimate.ivaBase)}</strong></p>
+    <ul class="trade-result__notes" data-testid="trade-legal-notes">
+      <li>Antes del despacho, cada pedimento se prevalida (Ley Aduanera, artículo 16-A) y causa un pago por pedimento que fija la regla 1.8.3 de las RGCE. Este escenario no lo incluye. ${sourceLink(TRADE_SOURCES.costs)}</li>
+      <li>Si declaras un valor inferior al precio estimado que publica la Secretaría de Hacienda, el artículo 86-A, fracción I, de la Ley Aduanera obliga a garantizar las contribuciones de la diferencia en una cuenta aduanera de garantía. Este escenario no lo calcula. ${sourceLink(TRADE_SOURCES.customsLaw)}</li>
+      <li>El régimen aduanero (artículo 90 de la Ley Aduanera) cambia qué contribuciones se pagan: confirma el tuyo antes de usar estas cifras.</li>
+    </ul>
     <p class="trade-disclaimer">${estimate.disclaimer}</p>
   `;
 }
