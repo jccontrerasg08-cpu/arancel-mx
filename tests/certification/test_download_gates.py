@@ -245,3 +245,83 @@ def test_certify_bundle_rejects_duckdb_missing_a_downloaded_record(tmp_path: Pat
 
     with pytest.raises(ValueError, match="public DuckDB row count mismatch: view=4 manifest=5"):
         certify_bundle(release)
+
+
+def _add_identity(**fields: str) -> Callable[[dict], None]:
+    def edit(manifest: dict) -> None:
+        extra = dict(manifest["source_identity"][0])
+        extra.update(fields)
+        manifest["source_identity"].append(extra)
+
+    return edit
+
+
+def _set_first_identity(**fields: str) -> Callable[[dict], None]:
+    def edit(manifest: dict) -> None:
+        manifest["source_identity"][0].update(fields)
+
+    return edit
+
+
+def _drop_key(key: str) -> Callable[[dict], None]:
+    def edit(manifest: dict) -> None:
+        manifest.pop(key)
+
+    return edit
+
+
+def _set_key(key: str, value: object) -> Callable[[dict], None]:
+    def edit(manifest: dict) -> None:
+        manifest[key] = value
+
+    return edit
+
+
+# A missing or invalid effective_as_of never reaches the amendment checks: the
+# DuckDB release gate runs first and requires it to equal the database's date.
+PROVENANCE_BREAKS: list[tuple[str, Callable[[dict], None], str]] = [
+    (
+        "effective_as_of missing",
+        _drop_key("effective_as_of"),
+        "public DuckDB release metadata mismatch",
+    ),
+    (
+        "effective_as_of not a date",
+        _set_key("effective_as_of", "2026-13-40"),
+        "public DuckDB release metadata mismatch",
+    ),
+    (
+        "unregistered amendment role",
+        _add_identity(document_role="amendment_0000000", dataset_key="dof_amendment_0000000"),
+        "manifest.source_identity contains an unregistered amendment role",
+    ),
+    (
+        "registered amendment under the wrong dataset key",
+        _add_identity(document_role="amendment_5788992", dataset_key="ligie"),
+        "manifest.source_identity amendment provenance mismatch",
+    ),
+    (
+        "source registry version drift",
+        _set_first_identity(registry_version="other-registry"),
+        "manifest.source_identity registry_version mismatch",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("edit_manifest", "message"),
+    [(fn, msg) for _, fn, msg in PROVENANCE_BREAKS],
+    ids=[name for name, _, _ in PROVENANCE_BREAKS],
+)
+def test_certify_bundle_rejects_inconsistent_source_provenance(
+    tmp_path: Path, edit_manifest: Callable[[dict], None], message: str
+):
+    release = _bundle(tmp_path)
+    path = release / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    edit_manifest(manifest)
+    path.write_text(_dump(manifest), encoding="utf-8")
+    _write_publication_checksums(release)
+
+    with pytest.raises(ValueError, match=message):
+        certify_bundle(release)
