@@ -366,7 +366,7 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 
 ## 2026-12-21 08:00 UTC: source monitor once a day
 
-- Base `a94bfe9`, branch `j/intelligent-gates-zzooj5`, PR #450.
+- Branch `j/intelligent-gates-zzooj5`, PR #450, base `a94bfe9`, head `ed3bd3f` (the code change; later commits on the PR touch only these notes).
 - PR #447 merged as `a94bfe9` with Juca's explicit approval; production checked (Vercel deploy and every check on main green, `/maps` and `/trust` with 0 browser errors, manual `source-monitor.yml` run 50741951914 green on the new code).
 - Juca asked for the source monitor to run once a day. Schedule `17 13 * * *` (07:17 Mexico City); every run is now a full scan, since the full-scan interval is 6 hours. Stale threshold 12 h → 48 h in the watchdog and `/trust`, like the other daily jobs.
 - Also added the missing `trade-maps-freshness.yml` row to the watchdog table in `docs/operations/public-service-observability.md`.

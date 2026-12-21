@@ -163,7 +163,7 @@ Merged since, each with the owner's explicit approval and a production check: #4
 
 ## 11. Automation cadence (2026-12-21)
 
-- PR #450 (branch `j/intelligent-gates-zzooj5`, base `a94bfe9`) moves `source-monitor.yml` from every 30 minutes to once a day at 13:17 UTC (07:17 Mexico City), at the owner's request. Every daily run is a full scan. The watchdog and `/trust` stale threshold is 48 h.
+- PR #450 (branch `j/intelligent-gates-zzooj5`, base `a94bfe9`, head `ed3bd3f` (the code change; later commits on the PR touch only these notes)) moves `source-monitor.yml` from every 30 minutes to once a day at 13:17 UTC (07:17 Mexico City), at the owner's request. Every daily run is a full scan. The watchdog and `/trust` stale threshold is 48 h.
 - Unresolved risks: GitHub runs schedules late on low-activity repositories (the 30-minute schedule ran every 3-4 h); a DOF day that fails is now retried once a day instead of every run. SAT, DOF and ANAM hosts remain unreachable from the agent environment, so the Anexo 22 PDF, the DOF note and the ANAM glossary are unverified.
 - Owner decisions still open: legal review of the DOF candidate issues (#418, #391, #366, #343, #342, #336); Dependabot auto-merge; write permission for automatic `/maps` refresh PRs.
 
