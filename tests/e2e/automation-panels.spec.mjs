@@ -72,3 +72,22 @@ test('the trust page does not claim all is well when GitHub refused some request
   // Only the refused request is asked again; the successful answers come from the session.
   expect(requests - first).toBe(1);
 });
+
+test('the trust page shows a green monitor run that warned about incomplete DOF discovery as incomplete', async ({ page }) => {
+  const recent = new Date(Date.now() - 3_600_000).toISOString();
+  await page.route('https://api.github.com/repos/*/*/actions/workflows/**', (route) => {
+    const suite = route.request().url().includes('source-monitor') ? { check_suite_id: 77 } : {};
+    return route.fulfill({ json: { workflow_runs: [{ event: 'schedule', status: 'completed', conclusion: 'success', created_at: recent, ...suite }] } });
+  });
+  await page.route('https://api.github.com/repos/*/*/check-suites/77/check-runs', (route) => route.fulfill({ json: { check_runs: [{ id: 501, output: { annotations_count: 1 } }] } }));
+  await page.route('https://api.github.com/repos/*/*/check-runs/501/annotations', (route) => route.fulfill({ json: [{ annotation_level: 'warning', message: 'DOF discovery is degraded: 17 untitled notes lack index-heading evidence.' }] }));
+  await page.route('https://api.github.com/repos/*/*/releases?**', (route) => route.fulfill({ json: [] }));
+  await page.goto('/trust');
+  const panel = page.getByTestId('automation-status');
+  await expect(panel.getByText(/^1 tarea requiere atención\.$/)).toBeVisible();
+  const row = panel.locator('li[data-state="degraded"]');
+  await expect(row).toContainText('Monitor de fuentes');
+  await expect(row).toContainText('Incompleto');
+  await expect(row).toContainText('el descubrimiento del DOF quedó incompleto');
+  await expect(panel.locator('li[data-state="ok"]')).toHaveCount(JOBS - 1);
+});

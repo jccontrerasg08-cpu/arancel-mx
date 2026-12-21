@@ -412,3 +412,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `9990ff2`, head `e4587b3`. Five cases for the amendment-provenance checks; `certification/bundle.py` 92% → 95%; 125 certification tests pass.
 - Schedules: today's `source-monitor.yml` run and the watchdog after 10:41 UTC still had not run at 16:33 UTC. The official data pipeline recovered at 14:39 UTC (run 50824476551); the NOM canary after it failed on a SNICE timeout.
 - Next action: confirm the source monitor runs on schedule, or run it manually with the owner's go-ahead.
+
+## 2026-12-21 18:20 UTC: incomplete DOF discovery on /trust
+
+- PR #456 merged as `448a871` with the owner's explicit approval; production checked.
+- Manual `source-monitor.yml` run 50859885491 (owner's go-ahead): success, 0 DOF candidates, 17 untitled notes without index-heading evidence (warning only).
+- Branch `j/intelligent-gates-zzooj5`, base `448a871`, head `b4a1acb`. `/trust` shows the source monitor as Incompleto when its green run carries the `DOF discovery is …` warning; unreadable warnings show as unavailable.
+- Evidence: feed unit tests 13 passed; Playwright automation panels 5 passed; automation and workflow tests 147 passed; bundle rebuild has no diff.
+- Next action: owner decision on reusing the pipeline's index evidence in the monitor.

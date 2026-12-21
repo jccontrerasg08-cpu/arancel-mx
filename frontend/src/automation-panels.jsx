@@ -48,6 +48,7 @@ export function PendingDofCandidates({ language, inventoryObservedAt }) {
 
 const STATE_LABELS = {
   ok: ['Correcto', 'Passing'],
+  degraded: ['Incompleto', 'Incomplete'],
   failed: ['Falló', 'Failed'],
   running: ['En curso', 'Running'],
   stale: ['Sin corridas recientes', 'No recent runs'],
@@ -59,7 +60,7 @@ const STATE_LABELS = {
 export function AutomationStatus({ language }) {
   const t = (spanish, english) => (language === 'en' ? english : spanish);
   const state = useLoad(loadWorkflowStatus);
-  const attention = state.kind === 'ready' ? state.data.filter((item) => item.state === 'failed' || item.state === 'stale').length : 0;
+  const attention = state.kind === 'ready' ? state.data.filter((item) => ['failed', 'stale', 'degraded'].includes(item.state)).length : 0;
   const unavailable = state.kind === 'ready' ? state.data.filter((item) => item.state === 'unavailable').length : 0;
   return <section className="legal-history" aria-labelledby="automation-heading" data-testid="automation-status">
     <h2 id="automation-heading">{t('Estado de la automatización', 'Automation status')}</h2>
@@ -74,7 +75,7 @@ export function AutomationStatus({ language }) {
       <ul className="automation-list">{state.data.map((item) => <li key={item.file} data-state={item.state}>
         <span className="automation-state">{t(...STATE_LABELS[item.state])}</span>
         <External href={item.url}>{t(item.es, item.en)}</External>
-        <span className="automation-meta">{t(...item.cadence)}{item.createdAt && <> · <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</time></>}</span>
+        <span className="automation-meta">{t(...item.cadence)}{item.state === 'degraded' && <> · {t('terminó, pero el descubrimiento del DOF quedó incompleto', 'finished, but DOF discovery was incomplete')}</>}{item.createdAt && <> · <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</time></>}</span>
       </li>)}</ul>
     </>}
   </section>;

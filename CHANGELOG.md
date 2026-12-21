@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Site
+
+- `/trust` shows the source monitor as **Incompleto** when its last automatic run ended green but warned that DOF discovery was incomplete (untitled notes without index evidence, unreadable SIDOF dates or pending backfill). If the run's warnings cannot be read, the row shows as unavailable instead of passing.
+
 ### Compatibility
 
 - Clarify the static HTTP API and independent SDK/data versions in the PyPI description; certify default latest dataset resolution before and after production publication.
