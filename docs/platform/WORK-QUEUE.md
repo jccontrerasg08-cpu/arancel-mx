@@ -50,7 +50,7 @@
 - [ ] Verified source fixtures for DOF, SNICE, SAT, Cámara de Diputados, VUCEM, INEGI and one sectoral authority. Do not label synthetic placeholders as official.
 - [ ] Compatibility adapter mapping existing operational registry entries without changing their semantics.
 - [x] Negative tests for duplicate IDs, invalid host/scheme, invalid role, malformed cadence, unknown fields and missing fallback (#433; runs in CI).
-- [ ] Add explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity.
+- [x] Add explicit negative tests for malformed nested JSON types and complete JSON Schema/validator parity (branch `claude/code-run-hm2y7y`, draft PR: 33 malformed-type cases plus structural parity of required fields, enums, ID patterns, closed objects and unique arrays; seven validator gaps closed).
 - [ ] No new source connector or publication activation.
 
 ## P2: durable evidence

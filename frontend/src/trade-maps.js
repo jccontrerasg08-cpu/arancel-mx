@@ -17,7 +17,7 @@ export function formatMoney(millions, language) {
 
 export const formatShare = (ratio, language) => (ratio === null || ratio === undefined || !Number.isFinite(ratio)
   ? '—'
-  : `${(ratio * 100).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: ratio < 0.001 ? 2 : 1, maximumFractionDigits: ratio < 0.001 ? 2 : 1 })} %`);
+  : `${(ratio * 100).toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: ratio < 0.001 ? 2 : 1, maximumFractionDigits: ratio < 0.001 ? 2 : 1 })}${language === 'en' ? '%' : ' %'}`);
 
 // Fixed, round thresholds (millions of dollars) so a legend reads in words, not as arbitrary quantiles. Mexico's partners
 // span five orders of magnitude (the United States alone is ~80 % of exports), so the steps are powers of ten.
@@ -61,7 +61,8 @@ export function divergingClass(value, steps) {
 
 // Legend rows for a magnitude scale: "Menos de 10 millones", "10 a 100 millones", …, "100 mil millones o más".
 export function magnitudeLegend(thresholds, language) {
-  const money = (value) => formatMoney(value, language);
+  // Thresholds are round numbers, so drop the ".0" formatMoney keeps for data values (10 millones, not 10.0 millones).
+  const money = (value) => formatMoney(value, language).replace(/\.0(?= )/, '');
   const rows = [{ cls: 0, label: language === 'en' ? `Under ${money(thresholds[0])}` : `Menos de ${money(thresholds[0])}` }];
   for (let index = 1; index < thresholds.length; index += 1) {
     rows.push({ cls: index, label: language === 'en' ? `${money(thresholds[index - 1])} to ${money(thresholds[index])}` : `${money(thresholds[index - 1])} a ${money(thresholds[index])}` });
@@ -162,4 +163,15 @@ export function countryName(iso2, fallback, language) {
     } catch { /* older engines: keep the source name */ }
   }
   return fallback;
+}
+
+// RFC 4180 CSV for the "download the data" links: a field with a comma, quote or line break is quoted and its quotes
+// doubled; null becomes an empty field. Values stay unrounded (millions of US dollars) so the file can be re-analysed.
+export function toCsv(header, rows) {
+  const field = (value) => {
+    if (value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value))) return '';
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return [header, ...rows].map((row) => row.map(field).join(',')).join('\r\n') + '\r\n';
 }

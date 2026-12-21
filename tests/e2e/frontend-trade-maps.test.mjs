@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  change, divergingClass, flowArc, flowWidth, formatMoney, formatShare, magnitudeClass, magnitudeLegend, measureValue,
+  change, divergingClass, flowArc, flowWidth, formatMoney, formatShare, magnitudeClass, magnitudeLegend, measureValue, toCsv,
   niceQuantileThresholds, PARTNER_THRESHOLDS, partnerFlows, partnerRank, rankPartners, stateSummary, trendPoints,
 } from '../../frontend/src/trade-maps.js';
 
@@ -27,6 +27,7 @@ test('money reads in words in both languages', () => {
   assert.equal(formatMoney(0, 'es'), '0 millones');
   assert.equal(formatMoney(null, 'es'), '—');
   assert.equal(formatShare(0.8123, 'es'), '81.2 %');
+  assert.equal(formatShare(0.8123, 'en'), '81.2%');
   assert.equal(formatShare(Number.NaN, 'en'), '—');
 });
 
@@ -42,7 +43,8 @@ test('colour classes: no data stays empty, zero is the diverging middle, steps a
   assert.equal(divergingClass(undefined, [1]), null);
   const legend = magnitudeLegend([10, 100], 'es');
   assert.deepEqual(legend.map((row) => row.cls), [0, 1, 2]);
-  assert.equal(legend[0].label, 'Menos de 10.0 millones');
+  assert.equal(legend[0].label, 'Menos de 10 millones');
+  assert.equal(magnitudeLegend([1_000, 10_000], 'en')[1].label, '1 billion to 10 billion');
   assert.equal(legend.at(-1).label, '100 millones o más');
 });
 
@@ -139,4 +141,9 @@ test('sources name the official publishers and a retrieval date', () => {
     assert.match(source.url, /^https:\/\//);
   }
   assert.match(world.retrieved, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('the CSV export quotes what RFC 4180 requires and leaves missing values empty', () => {
+  const csv = toCsv(['iso3', 'name', 'value'], [['USA', 'Estados Unidos', 552013.4], ['KOR', 'Corea, República de', null], ['X', 'say "hi"', Number.NaN]]);
+  assert.equal(csv, 'iso3,name,value\r\nUSA,Estados Unidos,552013.4\r\nKOR,"Corea, República de",\r\nX,"say ""hi""",\r\n');
 });

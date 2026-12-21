@@ -63,6 +63,7 @@ test('figures are formatted for each language with a visible sign', async () => 
   assert.equal(formatMillions(209.4, 'es', { sign: true }), '+209.4');
   assert.equal(formatMillions(1234567.8, 'en'), '1,234,567.8');
   assert.equal(formatPercent(0.776, 'es'), '78 %');
+  assert.equal(formatPercent(0.776, 'en'), '78%');
 });
 
 test('the trade context page shows the balance section and the component reads the data file', async () => {

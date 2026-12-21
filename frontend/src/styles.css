@@ -492,6 +492,7 @@ h1,h2,h3 { text-wrap:balance; }
 .state-card p { margin:0; }
 .state-card__hint { color:var(--muted); font-size:.85rem; }
 .state-exports__table summary { cursor:pointer; font-weight:700; margin-bottom:.6rem; }
+.map-download { margin:.8rem 0 0; }
 @media (max-width:700px) { .state-exports__layout { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion: no-preference) { .state-shape { transition:fill .2s ease; } }
 :root[data-theme='dark'] .trade-structure__segment--brand { color:#0b1b26; }

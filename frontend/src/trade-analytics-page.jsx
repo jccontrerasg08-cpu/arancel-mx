@@ -5,11 +5,12 @@ import { useLocale } from './locale.jsx';
 
 const BCMM_URL = 'https://www.inegi.org.mx/programas/comext/default.html';
 const wording = (language, spanish, english) => language === 'en' ? english : spanish;
-const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const moneyFormats = { es: new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }), en: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }) };
+const money = (value, language) => moneyFormats[language === 'en' ? 'en' : 'es'].format(value);
 
 function Ranking({ title, rows, field, language }) {
   const maximum = Math.max(...rows.map((row) => row.value_usd || 0), 1);
-  return <section className="data-section trade-analytics__ranking"><h2>{title}</h2>{!rows.length ? <p className="status">{wording(language, 'No hay observaciones publicadas en esta vista todavía.', 'No published observations are available in this view yet.')}</p> : <ol className="trade-analytics__bars">{rows.map((row) => <li key={[row.flow, row[field]].join('-')}><span><strong>{row[field]}</strong><small>{row.flow} · {row.rows} {wording(language, 'filas agregadas', 'aggregated rows')}</small></span><span className="data-bar" aria-hidden="true"><span style={{ width: (row.value_usd == null ? 0 : Math.max(2, (row.value_usd / maximum) * 100)) + '%' }}/></span><output>{row.value_usd == null ? wording(language, 'No disponible (confidencial o sin dato)', 'Unavailable (confidential or no data)') : money.format(row.value_usd)}</output></li>)}</ol>}</section>;
+  return <section className="data-section trade-analytics__ranking"><h2>{title}</h2>{!rows.length ? <p className="status">{wording(language, 'No hay observaciones publicadas en esta vista todavía.', 'No published observations are available in this view yet.')}</p> : <ol className="trade-analytics__bars">{rows.map((row) => <li key={[row.flow, row[field]].join('-')}><span><strong>{row[field]}</strong><small>{row.flow} · {row.rows} {wording(language, 'filas agregadas', 'aggregated rows')}</small></span><span className="data-bar" aria-hidden="true"><span style={{ width: (row.value_usd == null ? 0 : Math.max(2, (row.value_usd / maximum) * 100)) + '%' }}/></span><output>{row.value_usd == null ? wording(language, 'No disponible (confidencial o sin dato)', 'Unavailable (confidential or no data)') : money(row.value_usd, language)}</output></li>)}</ol>}</section>;
 }
 
 export default function TradeAnalyticsPage() {

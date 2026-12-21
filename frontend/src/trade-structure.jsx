@@ -10,7 +10,7 @@ function Bar({ title, parts, total, language, tones }) {
   const percent = (value) => value.toLocaleString(language === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
     <figure className="trade-structure__bar">
-      <figcaption>{title} <span>{formatMillions(total, language)} {language === 'en' ? 'M USD' : 'mdd'}</span></figcaption>
+      <figcaption>{title} <span>{formatMillions(total, language)} {language === 'en' ? 'million USD' : 'millones de dólares'}</span></figcaption>
       <div className="trade-structure__strip" role="img" aria-label={shares.map((part) => `${language === 'en' ? part.en : part.es}: ${percent(part.share)} %`).join('; ')}>
         {shares.map((part, index) => <span key={part.key} className={`trade-structure__segment trade-structure__segment--${tones[index]}`} style={{ flexGrow: part.share }}>{part.share >= 6 ? `${percent(part.share)} %` : ''}</span>)}
       </div>

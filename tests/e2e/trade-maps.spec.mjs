@@ -40,3 +40,22 @@ test('the tabs move with the arrow keys and the sources stay in view', async ({ 
   await expect(page).toHaveURL(/vista=mundo/);
   await expect(page.getByRole('link', { name: /Balanza Comercial de Mercancías de México/ })).toHaveAttribute('href', /^https:\/\//);
 });
+
+test('a copied link reopens the same map settings and the data downloads as CSV', async ({ page }) => {
+  await page.goto('/maps?vista=mundo&medida=balance&periodo=ytd&flujos=no&region=europe');
+  const world = page.getByTestId('world-map');
+  await expect(world.getByRole('button', { name: 'Balanza', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(world.getByLabel('Periodo')).toHaveValue('ytd');
+  await expect(world.getByLabel('Región')).toHaveValue('europe');
+  await expect(world.locator('.map-flow')).toHaveCount(0);
+  await world.getByLabel('Región').selectOption('world');
+  await expect(page).not.toHaveURL(/region=/);
+  await world.locator('summary').click();
+  const download = page.waitForEvent('download');
+  await world.getByRole('link', { name: 'Descargar CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^arancel-mx-socios-\d{4}-ytd\.csv$/);
+  await page.getByRole('tab', { name: 'Mapa federal' }).click();
+  await expect(page).toHaveURL(/\/maps$/);
+  await page.goto('/maps?capa=etef_yoy');
+  await expect(page.getByTestId('federal-map').locator('.map-shape[class*="div-"]')).toHaveCount(32);
+});
