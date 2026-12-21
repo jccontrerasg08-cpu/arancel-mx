@@ -174,4 +174,11 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `cbb017a` (tests; the commits after it touch only notes). `docs/platform/test-coverage-boundaries.md` maps each boundary to its code, tests and coverage. A coverage run found fail-closed checks that no test exercised (registry HTTPS and allowlist, the build's publishable gate, 21 checks in `verify_release`); each now has a negative test. Total 89.9% → 90.3%.
 - Unresolved risks: `certification/bundle.py` and `certification/consumer.py` (81-83%) still have untested rejection paths; `release/package.py` has one unreachable check (line 168); frontend and workflow YAML coverage is not measured.
 
-**Next action:** confirm the first daily `source-monitor.yml` run at 13:17 UTC passed; then add negative tests for the source-archive checks in `certification/bundle.py`.
+#451 merged with the owner's approval on 2026-12-21 as `274a0ab`; main checks and the production deploy passed.
+
+## 13. Source-archive certification checks (2026-12-21)
+
+- Branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `b7405f2` (tests; the commit after it touches only notes). `tests/certification/test_source_archive_gates.py` gives each source-archive rejection in `certify_bundle` a negative test (14 cases); `certification/bundle.py` reaches 86.0% from the certification tests alone (83.1% before, full suite).
+- Unresolved risks: the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py` and `certification/consumer.py` (81.3%) still lack negative tests. The first daily `source-monitor.yml` run (13:17 UTC) had not started at 13:33 UTC; GitHub runs schedules late.
+
+**Next action:** confirm the first daily source-monitor run passed; then negative tests for the DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.

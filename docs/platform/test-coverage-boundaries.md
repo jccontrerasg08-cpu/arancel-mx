@@ -18,7 +18,7 @@ a fetch from an official host, a release gate, a published file, a public route.
 | Build gate: release metadata must be publishable and well-formed | `pipeline/build.py` | `tests/pipeline/test_build.py`, `test_release_metadata_gate.py` | 89.0% |
 | Dataset change detection and rate validity | `pipeline/official_dataset.py`, `pipeline/rate_validity.py` | `tests/pipeline/test_official_dataset*.py`, `test_rate_validity.py` | 89.5%, 94.3% |
 | Release verification: manifest, checksums, source archive | `release/package.py`, `release/metadata.py` | `tests/release/test_package.py`, `test_manifest_gates.py`, `test_metadata.py` | 87.0%, 92.2% |
-| Publication bundle certification | `certification/bundle.py`, `certification/consumer.py` | `tests/certification/test_bundle.py`, `test_consumer.py`, `test_fault_injection.py` | 83.1%, 81.3% |
+| Publication bundle certification | `certification/bundle.py`, `certification/consumer.py` | `tests/certification/test_bundle.py`, `test_source_archive_gates.py`, `test_consumer.py`, `test_fault_injection.py` | 86.0% (certification tests alone, after #451), 81.3% |
 | Legal shadow (never publishable) | `certification/legal_shadow.py`, `pipeline/legal_replay.py`, `pipeline/semantic_reconciliation.py` | `tests/certification/test_legal_shadow.py`, `tests/test_rehearse_legal_shadow.py`, `tests/test_legal_replay_dependencies.py` | 87.3%, 92.9%, 95.2% |
 | Static data API and its OpenAPI contract | `static_api.py`, `static_openapi.py` | `tests/test_static_api.py`, `tests/test_static_openapi.py` | 94.8%, 100% |
 | FastAPI server | `api/app.py`, `api/routes.py` | `tests/api/` (also run alone in the `api-runtime` job) | 95.9%, 97.0% |
@@ -37,6 +37,6 @@ Before this pass, these fail-closed checks were never run by any test:
 ## Known gaps
 
 - Two checks in `release/package.py` cannot fire, because an earlier check rejects the same input: line 168 (`source_identity must not be empty`; `release/metadata.py` rejects an empty list first) and line 229 (`SHA256SUMS checksum is invalid`; `_checksum_lines` already requires 64 hex digits). Harmless; left as is.
-- `certification/bundle.py` (83.1%) and `certification/consumer.py` (81.3%) still have untested rejection paths for malformed source archives and DuckDB mismatches.
+- `certification/bundle.py`: the source-archive rejections are now covered by `tests/certification/test_source_archive_gates.py` (14 cases). Its DuckDB and CSV/JSON mismatch paths and `certification/consumer.py` (81.3%) still have untested rejection paths.
 - `api/repository.py` is at 45.2%: its error paths are reached only through the API tests' happy paths.
 - Coverage is not measured for the frontend or the workflow YAML; those rely on the Node, Playwright and hardening tests listed above.

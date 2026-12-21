@@ -382,3 +382,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Gaps closed: `sources/registry.py` 93.6% → 100% (HTTPS and allowlist rejections), `pipeline/build.py` 85.9% → 89.0% (publishable gate), `release/package.py` 80.5% → 87.0% (21 manifest, artifact and SHA256SUMS checks).
 - Unresolved risks: bundle and consumer certification rejection paths still untested; one unreachable check in `release/package.py`.
 - Next action: confirm the first daily source-monitor run; then negative tests for `certification/bundle.py`.
+
+## 2026-12-21 13:45 UTC: source-archive certification checks
+
+- PR #451 merged as `274a0ab` with the owner's explicit approval. Main: Vercel production deploy and all 8 checks green; `/maps` renders 33 paths; `/trust` lists the source monitor as daily and passing. The browser check logged 403 "rate limit exceeded" from the anonymous GitHub API (60 requests/hour per IP, spent by this session's checks); the page shows those jobs as "No disponible", as designed.
+- Branch `j/intelligent-gates-zzooj5`, base `274a0ab`, head `b7405f2`.
+- `tests/certification/test_source_archive_gates.py`: 14 cases, each one defect in the official-sources archive. `pytest tests/certification`: 89 passed; `certification/bundle.py` 86.0% from those tests alone (83.1% before on the full suite).
+- First daily `source-monitor.yml` run (13:17 UTC) not started by 13:33 UTC; to be confirmed.
+- Next action: DuckDB and CSV/JSON mismatch paths in `certification/bundle.py`.
