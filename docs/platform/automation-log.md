@@ -373,3 +373,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Evidence: `pytest tests/automation tests/test_workflow_hardening.py` 146 passed; `node --test tests/e2e/frontend-automation-feed.test.mjs` 9 passed; Playwright `automation-panels.spec.mjs` 4 passed; the static bundle rebuilds with no diff.
 - Unresolved risks: a failed DOF day is retried once a day instead of every run; GitHub may still run the schedule late.
 - Next action: after merge, confirm the first daily run at 13:17 UTC passes.
+
+## 2026-12-21 09:40 UTC: test coverage of the critical boundaries
+
+- PR #450 merged by the owner as `3972595`; production checked (`/trust` lists the monitor as daily and passing; `/maps` 0 errors; every check on main green).
+- Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `cbb017a` (tests; the commits after it touch only notes).
+- P0 item closed: `docs/platform/test-coverage-boundaries.md`. Full suite with `--cov-branch`: 1782 passed, 89.94% before; 1813 passed, 90.32% after.
+- Gaps closed: `sources/registry.py` 93.6% → 100% (HTTPS and allowlist rejections), `pipeline/build.py` 85.9% → 89.0% (publishable gate), `release/package.py` 80.5% → 87.0% (21 manifest, artifact and SHA256SUMS checks).
+- Unresolved risks: bundle and consumer certification rejection paths still untested; one unreachable check in `release/package.py`.
+- Next action: confirm the first daily source-monitor run; then negative tests for `certification/bundle.py`.

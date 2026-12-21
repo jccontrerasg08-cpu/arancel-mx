@@ -167,4 +167,11 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Unresolved risks: GitHub runs schedules late on low-activity repositories (the 30-minute schedule ran every 3-4 h); a DOF day that fails is now retried once a day instead of every run. SAT, DOF and ANAM hosts remain unreachable from the agent environment, so the Anexo 22 PDF, the DOF note and the ANAM glossary are unverified.
 - Owner decisions still open: legal review of the DOF candidate issues (#418, #391, #366, #343, #342, #336); Dependabot auto-merge; write permission for automatic `/maps` refresh PRs.
 
-**Next action:** after #450 merges, confirm the first daily `source-monitor.yml` run at 13:17 UTC passes. Then take the next P0 item in `WORK-QUEUE.md` (map test coverage to each critical boundary).
+#450 was merged by the owner on 2026-12-21 as `3972595`; production checked (`/trust` shows the monitor as daily and passing).
+
+## 12. Test coverage of the critical boundaries (2026-12-21)
+
+- Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `cbb017a` (tests; the commits after it touch only notes). `docs/platform/test-coverage-boundaries.md` maps each boundary to its code, tests and coverage. A coverage run found fail-closed checks that no test exercised (registry HTTPS and allowlist, the build's publishable gate, 21 checks in `verify_release`); each now has a negative test. Total 89.9% → 90.3%.
+- Unresolved risks: `certification/bundle.py` and `certification/consumer.py` (81-83%) still have untested rejection paths; `release/package.py` has one unreachable check (line 168); frontend and workflow YAML coverage is not measured.
+
+**Next action:** confirm the first daily `source-monitor.yml` run at 13:17 UTC passed; then add negative tests for the source-archive checks in `certification/bundle.py`.

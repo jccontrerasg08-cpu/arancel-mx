@@ -128,3 +128,32 @@ def test_registry_json_excludes_sat_wco_and_unofficial_tigie_hosts() -> None:
     ).lower()
     present = [fragment for fragment in FORBIDDEN_REGISTRY_FRAGMENTS if fragment in text]
     assert present == []
+
+
+def _registry_with(tmp_path, **overrides):
+    import json
+
+    from importlib.resources import files
+
+    payload = json.loads(files("arancel_mx.sources").joinpath("source_registry.json").read_text(encoding="utf-8"))
+    payload["sources"]["ligie"].update(overrides)
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def test_registry_rejects_a_plain_http_canonical_page(tmp_path):
+    entry = load_source_registry()["ligie"]
+    insecure = entry.canonical_page.replace("https://", "http://", 1)
+    with pytest.raises(ValueError, match="must use HTTPS"):
+        load_source_registry(_registry_with(tmp_path, canonical_page=insecure))
+
+
+def test_registry_rejects_a_canonical_page_outside_the_allowlist(tmp_path):
+    with pytest.raises(ValueError, match="host is not allowed"):
+        load_source_registry(_registry_with(tmp_path, canonical_page="https://example.com/ligie.html"))
+
+
+def test_registry_rejects_a_direct_document_outside_the_allowlist(tmp_path):
+    with pytest.raises(ValueError, match="host is not allowed"):
+        load_source_registry(_registry_with(tmp_path, direct_documents={"ligie_snapshot": "https://example.com/x.xlsx"}))
