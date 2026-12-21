@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Automation
+
+- The source monitor checks untitled SIDOF notes against the public DOF index with the same function the official pipeline uses, so a confirmed section heading no longer marks DOF discovery incomplete. An unreachable index leaves discovery incomplete and is named in the warning; it is not retried and does not fail the run.
+
 ### Site
 
 - `/trust` shows the source monitor as **Incompleto** when its last automatic run ended green but warned that DOF discovery was incomplete (untitled notes without index evidence, unreadable SIDOF dates or pending backfill). If the run's warnings cannot be read, the row shows as unavailable instead of passing.

@@ -420,3 +420,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `448a871`, head `b4a1acb`. `/trust` shows the source monitor as Incompleto when its green run carries the `DOF discovery is …` warning; unreadable warnings show as unavailable.
 - Evidence: feed unit tests 13 passed; Playwright automation panels 5 passed; automation and workflow tests 147 passed; bundle rebuild has no diff.
 - Next action: owner decision on reusing the pipeline's index evidence in the monitor.
+
+## 2026-12-21 19:05 UTC: source monitor uses DOF index evidence
+
+- PR #457 merged as `e10255d` with the owner's explicit approval; production checked (`/trust` shows the monitor as incomplete for the 07:10 UTC run).
+- Branch `j/intelligent-gates-zzooj5`, base `e10255d`, head `c160216`. The monitor verifies untitled SIDOF notes with `fetch_index_headings`; index failures are named, not retried.
+- Evidence: related tests 174 passed; ruff and mypy clean. Live check pending (`dof.gob.mx` blocked here).
+- Next action: confirm on the next monitor run on main.

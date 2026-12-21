@@ -4,7 +4,7 @@ El [panel de GitHub Actions](https://github.com/jccontrerasg08-cpu/arancel-mx/ac
 
 ## Qué se comprueba
 
-El monitor consulta tres días de ediciones SIDOF y reintenta fechas pendientes. Cada seis horas compara las páginas de SNICE, Economía, SAT y Cámara de Diputados. Un cambio de una página puede ser editorial. El monitor no importa por sí solo anexos fiscales, permisos ni cupos. La alerta de una fuente inaccesible conserva la última huella conocida. Una nota nueva que requiere revisión genera un asunto deduplicado en la siguiente corrida de producción.
+El monitor consulta tres días de ediciones SIDOF y reintenta fechas pendientes. Las notas de SIDOF sin título suelen ser encabezados de dependencia: el monitor las comprueba contra el índice público del DOF (`dof.gob.mx`) con la misma función que usa el pipeline oficial (`fetch_index_headings`), y un encabezado confirmado deja de contar como nota sin clasificar. Si el índice no responde, el descubrimiento queda incompleto (advertencia y estado **Incompleto** en `/trust`), pero esa fecha no se reintenta ni hace fallar la corrida; solo se reintentan las fechas de SIDOF ilegibles. Cada seis horas compara las páginas de SNICE, Economía, SAT y Cámara de Diputados. Un cambio de una página puede ser editorial. El monitor no importa por sí solo anexos fiscales, permisos ni cupos. La alerta de una fuente inaccesible conserva la última huella conocida. Una nota nueva que requiere revisión genera un asunto deduplicado en la siguiente corrida de producción.
 
 El monitor extrae las filas y los transitorios mediante reglas locales. La tarea programada no solicita permisos de inferencia ni envía documentos a un modelo. El panel conserva la evidencia para revisión jurídica.
 

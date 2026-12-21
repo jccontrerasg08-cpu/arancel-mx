@@ -72,3 +72,34 @@ def test_trust_page_recognises_the_incomplete_discovery_warning():
     ):
         assert monitor.discovery_warning(report).startswith(prefix)
     assert monitor.discovery_warning({"status": "ok"}) is None
+
+
+def _scan_with(monkeypatch, report):
+    seen = {}
+
+    def fake_watch(*args, **kwargs):
+        seen.update(kwargs)
+        return report
+
+    monkeypatch.setattr(monitor, "watch", fake_watch)
+    monkeypatch.setattr(monitor, "official_pages", lambda year: {})
+    now = datetime(2026, 12, 21, tzinfo=monitor.MEXICO_CITY)
+    return monitor.scan({}, now, True), seen
+
+
+def test_monitor_checks_untitled_notes_against_the_dof_index(monkeypatch):
+    _report, seen = _scan_with(monkeypatch, {"days_checked": ["2026-12-21"], "failures": []})
+    assert seen["verify_index"] is monitor.fetch_index_headings
+
+
+def test_an_unreachable_dof_index_is_not_retried_but_still_named(monkeypatch):
+    index_failure = {"date": "2026-12-21", "edition": "MAT", "source": "DOF index", "error": "ReadTimeout"}
+    report, _seen = _scan_with(monkeypatch, {
+        "days_checked": ["2026-12-21", "2026-12-20"],
+        "failures": [index_failure, {"date": "2026-12-19", "error": "ConnectionError"}],
+        "status": "degraded",
+    })
+    assert report["retry"] == ["2026-12-19"]
+    assert monitor.discovery_warning(report) == (
+        "DOF discovery is degraded: 1 SIDOF dates could not be read; 1 DOF index pages could not be read."
+    )

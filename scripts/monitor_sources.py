@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
+from arancel_mx.sources.dof_index import fetch_index_headings
 from arancel_mx.sources.http import build_official_session, fetch_official_document
 from arancel_mx.sources.registry import load_source_registry
 from scripts.dof_review import dashboard, investigate
@@ -31,11 +32,15 @@ def scan(previous: dict, now: datetime, full: bool) -> dict:
     from datetime import date
 
     retries = [date.fromisoformat(day) for day in previous.get("retry", [])]
+    # An untitled SIDOF note is usually a section heading. The official pipeline confirms that against the
+    # public DOF index with the same function; a confirmed heading no longer counts as unclassified.
     report = watch(_fetch_day_from_sidof, today=now.date(), days=3, client=None,
-                   retry_days=retries[:3])
-    # Failed attempts go to the back, so a persistent outage cannot starve later dates.
+                   retry_days=retries[:3], verify_index=fetch_index_headings)
+    # Failed attempts go to the back, so a persistent outage cannot starve later dates. Only unreadable SIDOF
+    # dates are retried: an unreachable DOF index leaves discovery incomplete (a warning), not failed.
     pending = [d.isoformat() for d in retries[3:] if d.isoformat() not in report["days_checked"]]
-    report["retry"] = list(dict.fromkeys(pending + [f["date"] for f in report["failures"]]))
+    sidof_failures = [f for f in report["failures"] if f.get("source", "SIDOF") == "SIDOF"]
+    report["retry"] = list(dict.fromkeys(pending + [f["date"] for f in sidof_failures]))
     report["sources"] = dict(previous.get("sources", {}))
     report["changed"] = []
     report["unavailable"] = []
@@ -73,8 +78,12 @@ def discovery_warning(report: dict) -> str | None:
     if status == "ok":
         return None
     reasons = []
-    if report.get("failures"):
-        reasons.append(f"{len(report['failures'])} SIDOF dates could not be read")
+    failures = report.get("failures") or []
+    sidof = [item for item in failures if item.get("source", "SIDOF") == "SIDOF"]
+    if sidof:
+        reasons.append(f"{len(sidof)} SIDOF dates could not be read")
+    if len(failures) > len(sidof):
+        reasons.append(f"{len(failures) - len(sidof)} DOF index pages could not be read")
     if report.get("unclassified_untitled_notes"):
         reasons.append(
             f"{len(report['unclassified_untitled_notes'])} untitled notes lack index-heading evidence"
