@@ -2,7 +2,7 @@
 
 Measured 2026-12-21 at base `3972595` with
 `python -m pytest tests --ignore=tests/e2e --deselect tests/test_documented_urls.py --ignore=tests/package/test_sdist_rebuild.py --cov=arancel_mx --cov-branch`
-(1813 passed). Total line and branch coverage: 90.3%. CI enforces at least 87%
+(1813 passed; three `SHA256SUMS` cases added after the run bring the suite to 1816). Total line and branch coverage: 90.3%. CI enforces at least 87%
 (`[tool.coverage.report] fail_under` in `pyproject.toml`, `test` job in `ci.yml`).
 The figures are a dated snapshot; rerun the command to refresh them.
 
@@ -32,11 +32,11 @@ Before this pass, these fail-closed checks were never run by any test:
 
 - `sources/registry.py`: rejecting a plain-HTTP URL and a host outside the entry's allowlist. Now covered by three tests in `tests/sources/test_registry.py`.
 - `pipeline/build.py` (`_validated_release_metadata`): rejecting non-publishable reconciliation (including the string `"true"`), a non-list `source_identity`, an unknown NOM annex status and non-object metadata sections. Now covered by `tests/pipeline/test_release_metadata_gate.py`.
-- `release/package.py` (`verify_release`): 18 manifest and artifact checks, including validation status, schema version, row and level counts, non-empty reconciliation errors, a malformed artifact digest and a tampered artifact. Now covered by `tests/release/test_manifest_gates.py`.
+- `release/package.py` (`verify_release`): 21 manifest, artifact and SHA256SUMS checks, including validation status, schema version, row and level counts, non-empty reconciliation errors, a malformed artifact digest, a tampered artifact, and a wrong, malformed or duplicate `SHA256SUMS` entry with the manifest intact. Now covered by `tests/release/test_manifest_gates.py`.
 
 ## Known gaps
 
-- `release/package.py` line 168 (`source_identity must not be empty`) cannot fire: `release/metadata.py` rejects an empty list first. Harmless; left as is.
+- Two checks in `release/package.py` cannot fire, because an earlier check rejects the same input: line 168 (`source_identity must not be empty`; `release/metadata.py` rejects an empty list first) and line 229 (`SHA256SUMS checksum is invalid`; `_checksum_lines` already requires 64 hex digits). Harmless; left as is.
 - `certification/bundle.py` (83.1%) and `certification/consumer.py` (81.3%) still have untested rejection paths for malformed source archives and DuckDB mismatches.
 - `api/repository.py` is at 45.2%: its error paths are reached only through the API tests' happy paths.
 - Coverage is not measured for the frontend or the workflow YAML; those rely on the Node, Playwright and hardening tests listed above.

@@ -171,7 +171,7 @@ Merged since, each with the owner's explicit approval and a production check: #4
 
 ## 12. Test coverage of the critical boundaries (2026-12-21)
 
-- Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `440bb10`. `docs/platform/test-coverage-boundaries.md` maps each boundary to its code, tests and coverage. A coverage run found fail-closed checks that no test exercised (registry HTTPS and allowlist, the build's publishable gate, 18 checks in `verify_release`); each now has a negative test. Total 89.9% → 90.3%.
+- Branch `j/intelligent-gates-zzooj5`, base `3972595`, head `cbb017a` (tests; the commits after it touch only notes). `docs/platform/test-coverage-boundaries.md` maps each boundary to its code, tests and coverage. A coverage run found fail-closed checks that no test exercised (registry HTTPS and allowlist, the build's publishable gate, 21 checks in `verify_release`); each now has a negative test. Total 89.9% → 90.3%.
 - Unresolved risks: `certification/bundle.py` and `certification/consumer.py` (81-83%) still have untested rejection paths; `release/package.py` has one unreachable check (line 168); frontend and workflow YAML coverage is not measured.
 
 **Next action:** confirm the first daily `source-monitor.yml` run at 13:17 UTC passed; then add negative tests for the source-archive checks in `certification/bundle.py`.
