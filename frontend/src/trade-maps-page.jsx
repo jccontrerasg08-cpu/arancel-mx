@@ -10,7 +10,7 @@ import worldGeometry from './world-map.json';
 import {
   change, countryName, divergingClass, flowArc, flowWidth, formatMoney, formatShare, magnitudeClass, magnitudeLegend,
   measureValue, mexicoFlows, niceQuantileThresholds, PARTNER_THRESHOLDS, partnerFlows, partnerRank, rankPartners,
-  stateSummary, trendPoints, WORLD_THRESHOLDS,
+  stateSummary, toCsv, trendPoints, WORLD_THRESHOLDS,
 } from './trade-maps.js';
 
 // Official chapter names come from the current tariff release, so a chapter here reads exactly as in the explorer.
@@ -34,6 +34,26 @@ const stateShapes = new Map(stateGeometry.states.map((shape) => [shape.cve_ent, 
 const centroid = new Map([...worldGeometry.countries.filter((item) => item.iso3).map((item) => [item.iso3, item.c]), ...worldGeometry.points.map((item) => [item.iso3, item.c])]);
 const MEXICO = 'MEX';
 const LAST_YEAR = worldData.years.length - 1;
+
+// Every control lives in the query string, so a copied link reopens the same view (as Our World in Data's charts do).
+// Unknown values fall back to the default, and the default itself is left out of the URL to keep links short.
+function useParam(key, fallback, allowed) {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get(key);
+  const value = raw !== null && allowed.includes(raw) ? raw : fallback;
+  // `clear` drops other keys in the same update; two separate updates in one event could overwrite each other.
+  const set = (next, clear = []) => setParams((current) => {
+    const copy = new URLSearchParams(current);
+    if (next === fallback) copy.delete(key); else copy.set(key, next);
+    for (const other of clear) copy.delete(other);
+    return copy;
+  }, { replace: true, flushSync: true }); // flushSync: a controlled checkbox or select must not flash its old value
+  return [value, set];
+}
+const FEDERAL_MEASURES = ['etef', 'etef_yoy', 'customs_exports', 'customs_imports', 'customs_balance'];
+const WORLD_REGIONS = ['world', 'north_america', 'latin_america', 'europe', 'asia_pacific'];
+const PERIOD_KEYS = [...worldData.years.map(String), 'ytd'];
+const VIEW_KEYS = ['sel', 'capa', 'lente', 'medida', 'periodo', 'medida_mundial', 'region', 'flujos'];
 
 function useT() {
   const { language } = useLocale();
@@ -59,6 +79,13 @@ function Segmented({ label, options, value, onChange }) {
   return <div className="state-modes" role="group" aria-label={label}>
     {options.map(([key, text]) => <button key={key} type="button" className="state-modes__button" aria-pressed={value === key} onClick={() => onChange(key)}>{text}</button>)}
   </div>;
+}
+
+// "Download the data" link, as Our World in Data and Datawrapper offer under every chart. The BOM makes Excel read
+// the accents as UTF-8.
+function CsvLink({ filename, header, rows, label }) {
+  const href = `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${toCsv(header, rows)}`)}`;
+  return <p className="map-download"><a className="button" href={href} download={filename}>{label}</a></p>;
 }
 
 function Legend({ title, rows, kind, extra }) {
@@ -127,7 +154,7 @@ const STATE_MEASURES = ['etef', 'etef_yoy', 'customs_exports', 'customs_imports'
 
 function FederalMap({ selected, onSelect, chapterNames }) {
   const { language, t } = useT();
-  const [measure, setMeasure] = useState('etef');
+  const [measure, setMeasure] = useParam('capa', 'etef', FEDERAL_MEASURES);
   const tooltip = useTooltip();
   const { quarters, states } = statesData;
   const year = statesData.customs_year;
@@ -213,6 +240,9 @@ function FederalMap({ selected, onSelect, chapterNames }) {
           return <tr key={state.cve_ent}><td>{item.rank}</td><th scope="row">{stateShapes.get(state.cve_ent).name}</th><td className="is-numeric">{formatMoney(item.latest, language)}</td><td className={`is-numeric ${item.yoy >= 0 ? 'is-surplus' : 'is-deficit'}`}>{item.yoy === null ? '—' : `${item.yoy >= 0 ? '+' : '−'}${formatShare(Math.abs(item.yoy), language)}`}</td><td className="is-numeric">{formatMoney(state.customs.exports, language)}</td><td className="is-numeric">{formatMoney(state.customs.imports, language)}</td></tr>;
         })}</tbody>
       </table></div>
+      <CsvLink filename={`arancel-mx-estados-${quarters.at(-1)}.csv`} label={t('Descargar CSV', 'Download CSV')}
+        header={['cve_ent', t('estado', 'state'), `etef_${quarters.at(-1)}_musd`, 'etef_cambio_anual', `aduanas_exportaciones_${year}_musd`, `aduanas_importaciones_${year}_musd`]}
+        rows={[...states].sort((a, b) => summaries.get(a.cve_ent).rank - summaries.get(b.cve_ent).rank).map((state) => [state.cve_ent, stateShapes.get(state.cve_ent).name, summaries.get(state.cve_ent).latest, summaries.get(state.cve_ent).yoy, state.customs.exports, state.customs.imports])} />
     </details>
   </div>;
 }
@@ -221,12 +251,16 @@ function FederalMap({ selected, onSelect, chapterNames }) {
 // World map: Mexico's trade with each partner (INEGI BCMM), or each economy's own trade (World Bank, WTO data).
 function WorldMap({ selected, onSelect, chapterNames }) {
   const { language, t } = useT();
-  const [lens, setLens] = useState('mexico');
-  const [measure, setMeasure] = useState('total');
-  const [period, setPeriod] = useState(LAST_YEAR);
-  const [worldMeasure, setWorldMeasure] = useState('exports');
-  const [region, setRegion] = useState('world');
-  const [flows, setFlows] = useState(true);
+  const [lens, setLens] = useParam('lente', 'mexico', ['mexico', 'world']);
+  const [measure, setMeasure] = useParam('medida', 'total', ['total', 'exports', 'imports', 'balance']);
+  const [periodKey, setPeriodKey] = useParam('periodo', String(worldData.years.at(-1)), PERIOD_KEYS);
+  const period = periodKey === 'ytd' ? 'ytd' : worldData.years.map(String).indexOf(periodKey);
+  const setPeriod = (value) => setPeriodKey(value === 'ytd' ? 'ytd' : String(worldData.years[value]));
+  const [worldMeasure, setWorldMeasure] = useParam('medida_mundial', 'exports', ['exports', 'imports']);
+  const [region, setRegion] = useParam('region', 'world', WORLD_REGIONS);
+  const [flowsKey, setFlowsKey] = useParam('flujos', 'si', ['si', 'no']);
+  const flows = flowsKey === 'si';
+  const setFlows = (checked) => setFlowsKey(checked ? 'si' : 'no');
   const tooltip = useTooltip();
   const periodLabel = (value) => (value === 'ytd' ? t(`${worldData.ytd_period.year} (ene–${monthName(worldData.ytd_period.through_month, 'es')})`, `${worldData.ytd_period.year} (Jan–${monthName(worldData.ytd_period.through_month, 'en')})`) : String(worldData.years[value]));
   const ranked = useMemo(() => rankPartners(worldData.partners, period, measure), [period, measure]);
@@ -287,7 +321,7 @@ function WorldMap({ selected, onSelect, chapterNames }) {
   return <div className="trade-map" data-testid="world-map">
     <h2>{lens === 'mexico' ? t('¿Con quién comercia México?', 'Who does Mexico trade with?') : t('¿Cuánto comercia cada país?', 'How much does each country trade?')}</h2>
     <div className="trade-map__controls">
-      <Segmented label={t('Qué muestra el mapa', 'What the map shows')} value={lens} onChange={(value) => { setLens(value); onSelect(null); }} options={[['mexico', t('México con el mundo', 'Mexico and the world')], ['world', t('Comercio de cada país', 'Each country’s trade')]]} />
+      <Segmented label={t('Qué muestra el mapa', 'What the map shows')} value={lens} onChange={(value) => setLens(value, ['sel'])} options={[['mexico', t('México con el mundo', 'Mexico and the world')], ['world', t('Comercio de cada país', 'Each country’s trade')]]} />
       {lens === 'mexico'
         ? <>
           <Segmented label={t('Medida', 'Measure')} value={measure} onChange={setMeasure} options={[['total', t('Comercio total', 'Total trade')], ['exports', t('Exportaciones', 'Exports')], ['imports', t('Importaciones', 'Imports')], ['balance', t('Balanza', 'Balance')]]} />
@@ -356,6 +390,13 @@ function WorldMap({ selected, onSelect, chapterNames }) {
           <tbody>{worldRanked.map((item, index) => <tr key={item.iso3} className={item.iso3 === MEXICO ? 'is-highlight' : undefined}><td>{index + 1}</td><th scope="row">{name(item.iso3, language)}</th><td className="is-numeric">{formatMoney(item[worldMeasure], language)}</td><td className="is-numeric">{item[`${worldMeasure}_year`]}</td><td className="is-numeric">{world ? formatShare(item[worldMeasure] / world[worldMeasure], language) : '—'}</td></tr>)}</tbody>
         </>}
       </table></div>
+      {lens === 'mexico'
+        ? <CsvLink filename={`arancel-mx-socios-${period === 'ytd' ? `${worldData.ytd_period.year}-ytd` : worldData.years[period]}.csv`} label={t('Descargar CSV', 'Download CSV')}
+          header={['iso3', t('pais', 'country'), 'exportaciones_musd', 'importaciones_musd', 'balanza_musd']}
+          rows={ranked.map((item) => { const f = partnerFlows(item.partner, period); return [item.partner.iso3, name(item.partner.iso3, language), f.exports, f.imports, f.exports - f.imports]; })} />
+        : <CsvLink filename={`arancel-mx-economias-${worldMeasure}.csv`} label={t('Descargar CSV', 'Download CSV')}
+          header={['iso3', t('economia', 'economy'), `${worldMeasure}_musd`, t('anio', 'year')]}
+          rows={worldRanked.map((item) => [item.iso3, name(item.iso3, language), item[worldMeasure], item[`${worldMeasure}_year`]])} />}
     </details>
   </div>;
 }
@@ -410,8 +451,8 @@ export function TradeMapsPage() {
     <section className="data-section trade-maps" aria-label={t('Mapas', 'Maps')}>
       <div className="map-tabs" role="tablist" aria-label={t('Elige un mapa', 'Pick a map')}>
         {tabs.map(([key, text]) => <button key={key} id={`${tabsId}-${key}`} type="button" role="tab" aria-selected={view === key} aria-controls={`${tabsId}-panel`} tabIndex={view === key ? 0 : -1} className="map-tabs__tab"
-          onClick={() => setQuery({ vista: key === 'federal' ? null : key, sel: null })}
-          onKeyDown={(event) => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const next = view === 'federal' ? 'mundo' : 'federal'; setQuery({ vista: next === 'federal' ? null : next, sel: null }); document.getElementById(`${tabsId}-${next}`)?.focus(); } }}>{text}</button>)}
+          onClick={() => setQuery({ vista: key === 'federal' ? null : key, ...Object.fromEntries(VIEW_KEYS.map((key) => [key, null])) })}
+          onKeyDown={(event) => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const next = view === 'federal' ? 'mundo' : 'federal'; setQuery({ vista: next === 'federal' ? null : next, ...Object.fromEntries(VIEW_KEYS.map((key) => [key, null])) }); document.getElementById(`${tabsId}-${next}`)?.focus(); } }}>{text}</button>)}
       </div>
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${view}`}>
         {view === 'federal'

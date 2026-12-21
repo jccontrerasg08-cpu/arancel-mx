@@ -338,3 +338,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #444 squash-merged as `012a339` after the owner's explicit approval, with CI green, Codex clean and no open threads. Production serves the new bundle: `/maps` renders 33 map shapes with no console errors, and `/wiki#immex` shows the status note (Chromium check, 2026-12-21).
 - Normalization pass on the frontend text: product name, TIGIE, LIGIE and NICO are already used consistently. Fixed: the trade-analytics ranking always printed USD in Spanish style, percentages kept the Spanish space before % in English, and one caption said "mdd" instead of "millones de dólares".
 - Not checked against the official source: SAT and DOF are blocked here; ANAM refuses automated access.
+
+## 2026-12-21 01:45 UTC: /maps links keep every setting; CSV download
+
+- Production check of `/maps` (Chromium, desktop and iPhone 13):
+  - clicking, hovering, the keyboard and direct links work;
+  - there is no horizontal overflow on mobile and no console error.
+- Gap found: only the tab and the selection were in the URL. A shared link lost the layer, measure, period, region and flows.
+- Following Our World in Data and Datawrapper:
+  - every control is now in the query string, and defaults are left out;
+  - each table gets an RFC 4180 CSV download, with a UTF-8 BOM, raw millions of USD and ISO/INEGI codes.
+- Legend thresholds read "10 millones", not "10.0 millones". English percentages drop the Spanish space.
+- Spot check against the source: Jalisco ETEF 2025-T2 10,219.3 and 2026-T2 23,585.1 million USD. These match DataMéxico's `inegi_foreign_trade_state` cube, fetched 2026-12-21.
