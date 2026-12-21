@@ -32,7 +32,7 @@
 **Acceptance:**
 - [x] Inventory every producer and consumer of the operational source registry: `docs/platform/source-registry-consumers.md`, kept in step by `tests/sources/test_registry_consumers.py`.
 - [ ] Inventory legal instrument ledgers, manifests, DuckDB, public API, static pages, workflows and release consumers.
-- [ ] Map test coverage to each critical boundary.
+- [x] Map test coverage to each critical boundary: `docs/platform/test-coverage-boundaries.md` (measured 2026-12-21, total 90.3%); untested fail-closed checks in the registry, build gate and release verification now have tests.
 - [ ] Characterize registry behavior and preserve existing runtime contract.
 - [ ] Refresh main/PR/workflow state and record evidence.
 

@@ -1,0 +1,42 @@
+# Test coverage of the critical boundaries
+
+Measured 2026-12-21 at base `3972595` with
+`python -m pytest tests --ignore=tests/e2e --deselect tests/test_documented_urls.py --ignore=tests/package/test_sdist_rebuild.py --cov=arancel_mx --cov-branch`
+(1813 passed). Total line and branch coverage: 90.3%. CI enforces at least 87%
+(`[tool.coverage.report] fail_under` in `pyproject.toml`, `test` job in `ci.yml`).
+The figures are a dated snapshot; rerun the command to refresh them.
+
+A boundary is a place where bad input must be refused rather than passed on:
+a fetch from an official host, a release gate, a published file, a public route.
+
+| Boundary | Code | Tests | Coverage |
+|---|---|---|---|
+| Official fetch: HTTPS only, registered hosts, bounded size, redirects and retries | `sources/http.py` | `tests/sources/test_http.py` | 91.2% |
+| Operational source registry: HTTPS and per-entry host allowlist | `sources/registry.py` | `tests/sources/test_registry.py`, `tests/sources/test_registry_consumers.py` | 100% |
+| Capture evidence and DOF ledger (append-only, crash-safe) | `sources/capture.py`, `sources/dof_ledger.py`, `sources/legal_evidence.py`, `sources/sidof_note.py` | `tests/sources/test_capture.py`, `test_dof_ledger.py`, `test_legal_evidence.py`, `tests/test_legal_shadow_sidof_captures.py` | 86.7%, 95.9%, 95.2%, 88.5% |
+| Capture and reconciliation: a non-publishable report stops the release | `pipeline/official_sources.py`, `pipeline/reconcile.py` | `tests/pipeline/test_official_sources.py`, `test_reconcile.py` | 93.5%, 94.0% |
+| Build gate: release metadata must be publishable and well-formed | `pipeline/build.py` | `tests/pipeline/test_build.py`, `test_release_metadata_gate.py` | 89.0% |
+| Dataset change detection and rate validity | `pipeline/official_dataset.py`, `pipeline/rate_validity.py` | `tests/pipeline/test_official_dataset*.py`, `test_rate_validity.py` | 89.5%, 94.3% |
+| Release verification: manifest, checksums, source archive | `release/package.py`, `release/metadata.py` | `tests/release/test_package.py`, `test_manifest_gates.py`, `test_metadata.py` | 87.0%, 92.2% |
+| Publication bundle certification | `certification/bundle.py`, `certification/consumer.py` | `tests/certification/test_bundle.py`, `test_consumer.py`, `test_fault_injection.py` | 83.1%, 81.3% |
+| Legal shadow (never publishable) | `certification/legal_shadow.py`, `pipeline/legal_replay.py`, `pipeline/semantic_reconciliation.py` | `tests/certification/test_legal_shadow.py`, `tests/test_rehearse_legal_shadow.py`, `tests/test_legal_replay_dependencies.py` | 87.3%, 92.9%, 95.2% |
+| Static data API and its OpenAPI contract | `static_api.py`, `static_openapi.py` | `tests/test_static_api.py`, `tests/test_static_openapi.py` | 94.8%, 100% |
+| FastAPI server | `api/app.py`, `api/routes.py` | `tests/api/` (also run alone in the `api-runtime` job) | 95.9%, 97.0% |
+| Consumer dataset integrity | `consumer/integrity.py`, `consumer/dataset.py` | `tests/consumer/` | 89.1%, 100% |
+| Workflows: pinned actions, least privilege, pipefail | `.github/workflows/` | `tests/test_workflow_hardening.py`, `tests/package/test_action_pinning.py`, `tests/certification/test_workflow_contract.py` | not measured (YAML) |
+| Public site and frontend | `frontend/src/` | `tests/e2e/*.test.mjs` (Node), `tests/e2e/*.spec.mjs` (Playwright; `browser-smoke`, `cross-browser` jobs) | not measured |
+
+## Gaps found and closed in this pass
+
+Before this pass, these fail-closed checks were never run by any test:
+
+- `sources/registry.py`: rejecting a plain-HTTP URL and a host outside the entry's allowlist. Now covered by three tests in `tests/sources/test_registry.py`.
+- `pipeline/build.py` (`_validated_release_metadata`): rejecting non-publishable reconciliation (including the string `"true"`), a non-list `source_identity`, an unknown NOM annex status and non-object metadata sections. Now covered by `tests/pipeline/test_release_metadata_gate.py`.
+- `release/package.py` (`verify_release`): 18 manifest and artifact checks, including validation status, schema version, row and level counts, non-empty reconciliation errors, a malformed artifact digest and a tampered artifact. Now covered by `tests/release/test_manifest_gates.py`.
+
+## Known gaps
+
+- `release/package.py` line 168 (`source_identity must not be empty`) cannot fire: `release/metadata.py` rejects an empty list first. Harmless; left as is.
+- `certification/bundle.py` (83.1%) and `certification/consumer.py` (81.3%) still have untested rejection paths for malformed source archives and DuckDB mismatches.
+- `api/repository.py` is at 45.2%: its error paths are reached only through the API tests' happy paths.
+- Coverage is not measured for the frontend or the workflow YAML; those rely on the Node, Playwright and hardening tests listed above.
