@@ -257,3 +257,12 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Not automated yet: refreshing the snapshot. `trade-maps-freshness.yml` could run this builder next to `build_trade_maps.py`.
 
 **Next action:** merge on green CI; then PR 6 (duckdb-wasm on `/data`).
+
+## 22. SCIAN trade freshness (2026-12-22)
+
+- PR #466 merged as `409cccd` on green CI.
+- Branch `j/intelligent-gates-zzooj5`, base `409cccd`, head `e35770c`. `scripts/build_scian_trade.py --check` reads DataMéxico's month list and fails when a newer complete year exists; `trade-maps-freshness.yml` runs it after the maps check and fails if either is stale. Read only.
+- Evidence: `--check` live returned "committed 2025; latest complete 2025" (exit 0); workflow and automation tests 152 passed.
+- PR 6 (duckdb-wasm) waits for Juca's choice: CDN with a wider CSP, self-hosting (~36 MB per bundle), or skipping it.
+
+**Next action:** merge on green CI; PR 7 assessment.

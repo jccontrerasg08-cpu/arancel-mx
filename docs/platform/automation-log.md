@@ -463,3 +463,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `c94d086`, head `047c1b4`: `/trade-analytics` ranks 2025 trade by SCIAN class with stated coverage.
 - Evidence: `tests/test_scian_trade.py` 2 passed; Playwright `scian-trade.spec.mjs` and `explorer.spec.mjs` 84 passed; node unit tests 164 passed; ruff and mypy clean.
 - Next action: merge on green CI.
+
+## 2026-12-22 01:00 UTC: SCIAN trade freshness check
+
+- PR #466 merged as `409cccd` on green CI.
+- Branch `j/intelligent-gates-zzooj5`, base `409cccd`, head `e35770c`: weekly freshness job also checks the SCIAN trade year.
+- Evidence: live check exit 0; 152 tests passed.
+- Next action: merge on green CI; owner decision on PR 6.
