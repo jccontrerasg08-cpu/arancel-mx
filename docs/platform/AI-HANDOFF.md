@@ -275,3 +275,9 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - PR 6 (duckdb-wasm): waiting for the owner's choice (CDN + wider CSP, self-host ~36 MB per bundle, or skip). Asked in session_012CqQSHzgupqQifaXjPPWE8.
 
 **Next action:** merge PR 7 on green CI; PR 6 after the owner's choice.
+
+## 24. PR 6 closed without code (2026-12-22)
+
+- PR #468 merged as `af08df0` on green CI; production verified (10 article links and the SNICE treaty link on `/moa`, 0 page errors).
+- PR 6 (duckdb-wasm on `/data`): the owner chose between CDN loading and not doing it ("haz lo mejor de entre la 1 y 3"). Decision: not doing it. `/data` already computes its figures in the browser; the console would add a third-party CDN to the CSP (or a ~36 MB binary) for no new answer.
+- The seven-PR plan is closed: 1–5 and 7 (reduced) merged, 6 declined. Open follow-ups: TLC preference matrix and SAT classification criteria (Anexo 6) wait for verified sources.
