@@ -63,7 +63,7 @@ export function ScianSection({ code, language }) {
   }, [eligible]);
   if (!eligible) return null;
   let body;
-  if (state.kind === 'loading') body = <p className="field-hint" role="status">{copy.loading}</p>;
+  if (state.kind === 'loading') body = <p className="field-hint" aria-busy="true">{copy.loading}</p>;
   else if (state.kind === 'failed') body = <p className="field-hint">{copy.failed}</p>;
   else {
     const result = scianFor(state.crosswalk, digits);

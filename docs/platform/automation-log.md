@@ -470,3 +470,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `409cccd`, head `e35770c`: weekly freshness job also checks the SCIAN trade year.
 - Evidence: live check exit 0; 152 tests passed.
 - Next action: merge on green CI; owner decision on PR 6.
+
+## 2026-12-22 01:30 UTC: PR 7 (reduced) and a record-page timing fix
+
+- PR #467 merged as `3221cd1` on green CI.
+- Branch `j/intelligent-gates-zzooj5`, base `3221cd1`, head `5279afd`: LA 47, 48, 49 bis on /moa; SNICE treaty link; SCIAN loading hint no longer a second status region.
+- Evidence: `explorer.spec.mjs` + `scian-trade.spec.mjs` 85 passed three runs in a row (before the fix: 2 failed); node unit tests 164 passed; public-site contracts 22 passed.
+- Next action: merge on green CI; PR 6 waits for the owner.
