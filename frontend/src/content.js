@@ -52,6 +52,7 @@ export const OFFICIAL_LINKS = {
   nico: 'https://www.snice.gob.mx/cs/avi/snice/ligie.nico2022.html',
   law: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf',
   vucem: 'https://www.ventanillaunica.gob.mx/vucem/index.html',
+  sniceTreaties: 'https://www.snice.gob.mx/cs/avi/snice/tratados.html',
   inegi: 'https://cuentame.inegi.org.mx/explora/economia/comercio_exterior/',
   github: 'https://github.com/jccontrerasg08-cpu/arancel-mx',
   releases: 'https://github.com/jccontrerasg08-cpu/arancel-mx/releases',
@@ -191,6 +192,9 @@ export const MOA_LAW_ARTICLES = [
   ['36', 'Pedimento', 'Quien destina mercancías a un régimen aduanero transmite a la autoridad un pedimento electrónico, en los términos de las reglas del SAT.'],
   ['36-A', 'Anexos del pedimento', 'Enumera la información que se transmite como anexo electrónico o digital del pedimento.'],
   ['40', 'Quién promueve el despacho', 'Los trámites del despacho los promueven los importadores o exportadores, o los agentes y agencias aduanales que actúan por ellos.'],
+  ['47', 'Consulta de clasificación arancelaria', 'Antes de la operación, importadores, exportadores, agentes y agencias aduanales, confederaciones, cámaras o asociaciones pueden consultar al SAT la fracción y el NICO cuando una mercancía podría clasificarse en más de una o cuando desconocen su clasificación.'],
+  ['48', 'Resolución y criterios de clasificación', 'Para resolver, la autoridad puede pedir la opinión del Consejo de Clasificación Arancelaria. Los dictámenes en que se apoye se publican como criterios de clasificación dentro de los 30 días siguientes a la resolución, y esta se dicta en un plazo de hasta tres meses desde que el expediente está integrado.'],
+  ['49 bis', 'Resoluciones anticipadas de los tratados', 'Las resoluciones o criterios anticipados previstos en los tratados de los que México es Parte se tramitan ante el SAT conforme a sus reglas. Artículo adicionado en la reforma publicada en el DOF el 19 de noviembre de 2025.'],
   ['59-A', 'Información del valor', 'Antes del despacho, se transmite electrónicamente la información del valor y, en su caso, de la comercialización de las mercancías.'],
   ['90', 'Regímenes aduaneros', 'Enumera los regímenes a los que pueden destinarse las mercancías: definitivos, temporales, depósito fiscal, tránsito de mercancías, elaboración, transformación o reparación en recinto fiscalizado, y recinto fiscalizado estratégico.'],
 ];
