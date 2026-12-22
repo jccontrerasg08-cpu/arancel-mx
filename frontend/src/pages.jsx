@@ -25,6 +25,7 @@ import { datasetTag, recordCitation } from './citation.js';
 import { highlightSegments } from './highlight.js';
 import { nomAnnexState } from './nom-state.js';
 import { NationalNotesSection } from './national-notes-section.jsx';
+import { ScianSection } from './scian-section.jsx';
 import { asExampleFicha, exampleRecordFor, formatCode, searchExampleRecords, VERIFIED_EXAMPLES } from './verified-examples.js';
 import { displayRate, parentFraction, selectPrimarySearchResults } from './tariff.js';
 import { createStaticApi } from './static-api.js';
@@ -406,7 +407,7 @@ export function RecordPage() {
               {publishedNicoCodes && !publishedNicoCodes.has(qualifier.nico) && <p className="field-hint">{localize(language, 'Citado en el anexo. Sin coincidencia en el catálogo NICO de este corte.', 'Cited in the annex. No matching entry in the NICO catalogue for this release.')}</p>}
             </li>)}
           </ul>}
-          {source && <p className="nom-list__source"><External href={source.source_url}>{copy.nomSource}</External> · {copy.nomPage} {item.annex_page}</p>}</li>; })}</ul></div>)}</section>}{nomState === 'not_listed' && <p data-testid="nom-none" className="field-hint">{copy.nomNone}</p>}{nomState === 'not_listed_carried' && <p data-testid="nom-none-carried" className="field-hint">{copy.nomNoneCarried} {regulations.annex.carried_from}.</p>}{nomState === 'unavailable' && <p data-testid="nom-unavailable" className="field-hint">{copy.nomUnavailable}</p>}{nomState === 'unknown' && <p data-testid="nom-unknown" className="field-hint">{copy.nomUnknown}</p>}<NationalNotesSection notes={state.nationalNotes ?? null} code={normalizedRecordCode} language={language} />
+          {source && <p className="nom-list__source"><External href={source.source_url}>{copy.nomSource}</External> · {copy.nomPage} {item.annex_page}</p>}</li>; })}</ul></div>)}</section>}{nomState === 'not_listed' && <p data-testid="nom-none" className="field-hint">{copy.nomNone}</p>}{nomState === 'not_listed_carried' && <p data-testid="nom-none-carried" className="field-hint">{copy.nomNoneCarried} {regulations.annex.carried_from}.</p>}{nomState === 'unavailable' && <p data-testid="nom-unavailable" className="field-hint">{copy.nomUnavailable}</p>}{nomState === 'unknown' && <p data-testid="nom-unknown" className="field-hint">{copy.nomUnknown}</p>}<NationalNotesSection notes={state.nationalNotes ?? null} code={normalizedRecordCode} language={language} /><ScianSection code={normalizedRecordCode} language={language} />
     {priorPermit && <section id="record-prior-permit" aria-labelledby="record-permit-title">
       <h2 id="record-permit-title">{priorPermit.title}</h2>
       <p>{priorPermit.text}</p>

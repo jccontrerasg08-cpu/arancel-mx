@@ -239,3 +239,11 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Checked against hash-verified copies: LA 16-A, 64, 65, 80, 86-A, 90 and RGCE rule 1.8.3 (which sets $350 per pedimento: $330 aprovechamiento + $20 to the prevalidator, each plus IVA; not shown). Not checked: the LIVA article (no copy available), LFD 49 fractions and fees.
 
 **Next action:** merge when CI passes; then PR 4 (SCIAN on the record page).
+
+## 20. SCIAN class on the record page (2026-12-22)
+
+- PR #463 merged as `0928758` on green CI (owner's Allow card for PRs 2 to 7).
+- PR 4: branch `j/intelligent-gates-zzooj5`, base `0928758`. `frontend/src/scian-section.jsx` imports the packaged `src/arancel_mx/sources/scian_2025.json` lazily (a ~45 kB gzip chunk) on 8- and 10-digit record pages. Exact code first; an 8-digit fraction without its own row lists its NICO's classes with counts; otherwise it says the code is not in the table.
+- The crosswalk keeps its SHA-256 test (`tests/test_scian_crosswalk.py`). INEGI's table is the 2025 update; its classes are SCIAN 2023.
+
+**Next action:** merge on green CI; then PR 5 (SCIAN × INEGI trade balance).

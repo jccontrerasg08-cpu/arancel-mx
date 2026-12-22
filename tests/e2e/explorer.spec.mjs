@@ -571,6 +571,16 @@ test('shows the National Notes of the chapter and flags the ones that cite the h
   await expect(notes.getByRole('link', { name: /Notas Nacionales publicadas en el DOF/ })).toHaveAttribute('href', /^https:\/\/dof\.gob\.mx\//);
 });
 
+test('shows the INEGI SCIAN class of a fraction from its NICO, as a statistical correlation', async ({ page }) => {
+  await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: 'Ex.' }]);
+  await page.goto('/app/record/85171301');
+  const scian = page.getByTestId('scian');
+  await expect(scian.getByRole('heading', { name: 'Clases SCIAN de los NICO de esta fracción' })).toBeVisible();
+  await expect(page.getByTestId('scian-classes')).toContainText('334220');
+  await expect(scian).toContainText('no es una clasificación arancelaria ni regulatoria');
+  await expect(scian.getByRole('link', { name: /tabla de correlación TIGIE-SCIAN/ })).toHaveAttribute('href', /^https:\/\/www\.inegi\.org\.mx\/contenidos\/app\/tigie\//);
+});
+
 test('says the release has no National Notes for a chapter instead of hiding the section', async ({ page }) => {
   await serveStaticRecords(page, [{ code: '85171301', description: 'Teléfonos móviles.', igi: 'Ex.' }]);
   await page.route('**/data/v1/sections.json', (route) => route.fulfill({ json: [{ numeral: 'XVI', title: 'Máquinas y aparatos', chapter_from: '84', chapter_to: '85' }] }));

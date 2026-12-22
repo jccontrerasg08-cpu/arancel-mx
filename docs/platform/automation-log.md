@@ -449,3 +449,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `1ae60e9`: each `/trade` line cites its legal basis; notes on prevalidation, LA 86-A and LA 90 carry no amounts.
 - Evidence: Playwright trade-desk, trade-tools, cross-browser and explorer specs 124 passed.
 - Next action: merge on green CI.
+
+## 2026-12-22 00:15 UTC: PR 4, SCIAN class on the record page
+
+- PR #463 merged as `0928758` on green CI.
+- Branch `j/intelligent-gates-zzooj5`, base `0928758`: record pages show INEGI's SCIAN 2023 class from the packaged crosswalk.
+- Evidence: Playwright full e2e 144 passed locally before rebase; node unit tests 164 passed.
+- Next action: merge on green CI.
