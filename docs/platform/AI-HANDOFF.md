@@ -266,3 +266,12 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - PR 6 (duckdb-wasm) waits for Juca's choice: CDN with a wider CSP, self-hosting (~36 MB per bundle), or skipping it.
 
 **Next action:** merge on green CI; PR 7 assessment.
+
+## 23. Classification consultations on /moa; PR 6 waits (2026-12-22)
+
+- PR #467 merged as `3221cd1` on green CI.
+- PR 7, reduced: branch `j/intelligent-gates-zzooj5`, base `3221cd1`, head `5279afd`. LA 47, 48 and 49 bis on `/moa` from `ladua.txt` (SHA-256 `43927095…41d`); SNICE treaty link. Also fixes a timing bug from #464: the SCIAN loading hint had `role="status"`, colliding with the record status in two Playwright tests.
+- Not done, and why: a per-fraction TLC preference matrix needs verified preferential rates; SNICE's treaty page renders only T-MEC without scripts, and SAT and DOF are unreachable here. SAT classification criteria themselves (RGCE Anexo 6) were not copied: no verified copy.
+- PR 6 (duckdb-wasm): waiting for the owner's choice (CDN + wider CSP, self-host ~36 MB per bundle, or skip). Asked in session_012CqQSHzgupqQifaXjPPWE8.
+
+**Next action:** merge PR 7 on green CI; PR 6 after the owner's choice.
