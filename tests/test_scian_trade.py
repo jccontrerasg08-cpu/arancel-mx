@@ -53,3 +53,9 @@ def test_published_snapshot_is_consistent() -> None:
         classes = data["flows"][flow]["classes"]
         assert classes == sorted(classes, key=lambda item: (-item[2], item[0]))
         assert sum(item[2] for item in classes) <= coverage["assigned"] + 0.1
+
+
+def test_latest_complete_year_needs_all_twelve_months() -> None:
+    months = [202400 + m for m in range(1, 13)] + [202500 + m for m in range(1, 13)] + [202601, 202602]
+    assert module.latest_complete_year(months) == 2025
+    assert module.latest_complete_year([202601, 202602]) is None

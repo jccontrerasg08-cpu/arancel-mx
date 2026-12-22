@@ -1,5 +1,6 @@
 name: Trade maps freshness
-# Weekly: compares the periods behind /maps with what INEGI, Economía and the World Bank have published.
+# Weekly: compares the periods behind /maps and the SCIAN trade ranking on /trade-analytics with what INEGI,
+# Economía and the World Bank have published.
 # It only reads; when a source is newer the job fails and the automation watchdog opens an alert issue.
 on:
   schedule:
@@ -29,10 +30,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt"
+          status=0
+          python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt" || status=1
+          python -I scripts/build_scian_trade.py --check | tee -a "$RUNNER_TEMP/freshness.txt" || status=1
+          exit "$status"
       - name: Job summary
         if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
-          { echo '### /maps data periods'; echo '```'; cat "$RUNNER_TEMP/freshness.txt" 2>/dev/null || echo 'No output: the check did not run.'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### /maps and SCIAN trade data periods'; echo '```'; cat "$RUNNER_TEMP/freshness.txt" 2>/dev/null || echo 'No output: the check did not run.'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
