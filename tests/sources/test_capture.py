@@ -1,6 +1,6 @@
 import json
 
-from arancel_mx.sources.capture import capture_document
+from arancel_mx.sources.capture import atomic_write_bytes, capture_document
 
 
 META = {
@@ -35,3 +35,12 @@ def test_identical_capture_ignores_retrieved_at_drift(tmp_path):
     assert first.sha256 == second.sha256
     assert first.metadata["retrieved_at"] == "2026-08-09T12:00:00Z"
     assert second.metadata["retrieved_at"] == "2026-08-09T12:00:00Z"
+
+
+def test_atomic_write_bytes_leaves_only_complete_destination(tmp_path):
+    destination = tmp_path / "evidence" / "source.pdf"
+
+    atomic_write_bytes(destination, b"official-document")
+
+    assert destination.read_bytes() == b"official-document"
+    assert sorted(path.name for path in destination.parent.iterdir()) == ["source.pdf"]
