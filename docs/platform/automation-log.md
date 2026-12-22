@@ -477,3 +477,9 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `3221cd1`, head `5279afd`: LA 47, 48, 49 bis on /moa; SNICE treaty link; SCIAN loading hint no longer a second status region.
 - Evidence: `explorer.spec.mjs` + `scian-trade.spec.mjs` 85 passed three runs in a row (before the fix: 2 failed); node unit tests 164 passed; public-site contracts 22 passed.
 - Next action: merge on green CI; PR 6 waits for the owner.
+
+## 2026-12-22 00:45 UTC: PR 6 declined; seven-PR plan closed
+
+- PR #468 merged as `af08df0`; production verified.
+- PR 6 (duckdb-wasm) not built, per the owner's choice between CDN and not doing it: `/data` already answers in the browser.
+- Next action: TLC matrix and Anexo 6 only when verified sources are reachable.
