@@ -23,6 +23,16 @@ test('serves a trade desk with an itemized import orientation', async ({ page })
   await expect(page.getByTestId('import-result')).toContainText('IGI estimado');
   await expect(page.getByTestId('import-result')).toContainText('$285.28');
   await expect(page.getByTestId('import-result')).toContainText(/orientativo/i);
+  const result = page.getByTestId('import-result');
+  await expect(result.locator('[data-line="customs_value"] .trade-source')).toHaveText('Fundamento: Ley Aduanera, artículos 64 y 65 (base gravable)');
+  await expect(result.locator('[data-line="igi"] .trade-source')).toHaveAttribute('href', 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf');
+  await expect(result.locator('[data-line="dta"] .trade-source')).toHaveText('Fundamento: Ley Federal de Derechos, artículo 49');
+  await expect(result.locator('[data-line="iva"] .trade-source')).toHaveAttribute('href', 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf');
+  const notes = page.getByTestId('trade-legal-notes');
+  await expect(notes).toContainText('artículo 16-A');
+  await expect(notes).toContainText('artículo 86-A, fracción I');
+  await expect(notes).toContainText('artículo 90');
+  await expect(notes).not.toContainText('$');
 });
 
 test('shows the declared import inputs in the ad valorem IEPS and IVA bases', async ({ page }) => {
@@ -40,7 +50,7 @@ test('shows the declared import inputs in the ad valorem IEPS and IVA bases', as
   await expect(result).toContainText(/Base del IEPS ad valorem:.*1,140\.00/);
   await expect(result).toContainText(/Base del IVA:.*1,254\.00/);
   await expect(result).toContainText('$454.64');
-  await expect(result.getByRole('link', { name: /ley del ieps, artículo 14/i })).toHaveAttribute('href', /LIEPS\.pdf$/);
+  await expect(result.locator('.trade-result__caption').getByRole('link', { name: /ley del ieps, artículo 14/i })).toHaveAttribute('href', /LIEPS\.pdf$/);
 });
 
 test('uses a declared IMMEX DTA scenario and shows the official basis', async ({ page }) => {
@@ -51,7 +61,7 @@ test('uses a declared IMMEX DTA scenario and shows the official basis', async ({
   const result = page.getByTestId('import-result');
   await expect(result).toContainText('DTA estimado');
   await expect(result).toContainText('$176.00');
-  await expect(result.getByRole('link', { name: /ley federal de derechos, artículo 49/i })).toHaveAttribute('href', /LFD\.pdf$/);
+  await expect(result.locator('.trade-result__caption').getByRole('link', { name: /ley federal de derechos, artículo 49/i })).toHaveAttribute('href', /LFD\.pdf$/);
 });
 
 test('renders a trusted DTA scenario label even when the option text is tampered with', async ({ page }) => {

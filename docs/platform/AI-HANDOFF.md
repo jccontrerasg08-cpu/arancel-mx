@@ -231,3 +231,11 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Evidence: each summary was checked against a copy of the Cámara de Diputados PDF whose SHA-256 (`43927095…41d`) matches the owner's archive manifest (retrieved 2026-08-13; last reform DOF 19-11-2025). A reform after that date would not show here; `diputados.gob.mx` is blocked from this session. Playwright explorer spec 83 passed.
 
 **Next action:** Juca's yes for PR 2; then PR 3 (legal basis per line on `/trade`).
+
+## 19. Legal basis per line on /trade (2026-12-21)
+
+- PR #462 merged as `1ae60e9`. Juca's Allow card (23:48 UTC) authorizes merging each of PRs 3 to 7 once CI passes and there is no conflict, with no unverified legal figures.
+- PR 3: branch `j/intelligent-gates-zzooj5`, base `1ae60e9`. `assets/trade-tools.js` exports `LEGAL_BASIS`; `assets/trade-desk.js` renders it under each line and adds three notes without amounts. Tests in `tests/e2e/trade-desk.spec.mjs`; older link lookups are scoped to the result captions.
+- Checked against hash-verified copies: LA 16-A, 64, 65, 80, 86-A, 90 and RGCE rule 1.8.3 (which sets $350 per pedimento: $330 aprovechamiento + $20 to the prevalidator, each plus IVA; not shown). Not checked: the LIVA article (no copy available), LFD 49 fractions and fees.
+
+**Next action:** merge when CI passes; then PR 4 (SCIAN on the record page).

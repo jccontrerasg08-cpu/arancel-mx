@@ -10,6 +10,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Site
 
+- `/trade` shows the legal basis of each line of the estimate (Ley Aduanera arts. 64, 65 and 80; LFD art. 49; LIEPS art. 14; the Ley del IVA without an article until its text is checked) and adds notes, with no figures, on prevalidation (LA 16-A, RGCE rule 1.8.3), the guarantee for a value below the estimated price (LA 86-A, fr. I) and the customs regime (LA 90).
 - `/moa` links the Ley Aduanera articles that frame customs clearance (16-A, 35, 36, 36-A, 40, 59-A and 90), each with a short summary checked against the Cámara de Diputados text (last reform DOF 19-11-2025), plus VUCEM.
 - `/learn` explains that the classic SIAVI is a historical reference: SNICE's notice says it stopped updating in February 2022, with data through November 2021. The notice is listed among the official sources.
 - `/trust` shows the source monitor as **Incompleto** when its last automatic run ended green but warned that DOF discovery was incomplete (untitled notes without index evidence, unreadable SIDOF dates or pending backfill). If the run's warnings cannot be read, the row shows as unavailable instead of passing.

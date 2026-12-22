@@ -16,6 +16,16 @@ export const TRADE_SOURCES = Object.freeze({
     url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LIEPS.pdf',
     updated: '2026-11-26',
   }),
+  customsLaw: Object.freeze({
+    title: 'Ley Aduanera — Cámara de Diputados',
+    url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LAdua.pdf',
+    updated: '2026-12-21',
+  }),
+  vat: Object.freeze({
+    title: 'Ley del IVA — Cámara de Diputados',
+    url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf',
+    updated: '2026-12-21',
+  }),
   dta: Object.freeze({
     title: 'Ley Federal de Derechos, artículo 49 — Cámara de Diputados',
     url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LFD.pdf',
@@ -46,6 +56,17 @@ export const TRADE_SOURCES = Object.freeze({
     url: 'https://www.gob.mx/cms/uploads/attachment/file/465786/05ESPProcedimientosdeorigen.pdf',
     updated: SOURCE_DATE,
   }),
+});
+
+// Legal basis shown under each line of the estimate. Ley Aduanera articles were checked against the
+// Cámara de Diputados text (last reform DOF 19-11-2025). The LFD and LIEPS articles are the ones this
+// page already cited; the Ley del IVA is linked without an article until its text is checked here.
+export const LEGAL_BASIS = Object.freeze({
+  customs_value: Object.freeze({ text: 'Fundamento: Ley Aduanera, artículos 64 y 65 (base gravable)', source: TRADE_SOURCES.customsLaw }),
+  igi: Object.freeze({ text: 'Fundamento: Ley Aduanera, artículo 80, con la tasa de la Tarifa', source: TRADE_SOURCES.customsLaw }),
+  dta: Object.freeze({ text: 'Fundamento: Ley Federal de Derechos, artículo 49', source: TRADE_SOURCES.dta }),
+  ieps: Object.freeze({ text: 'Fundamento: Ley del IEPS, artículo 14', source: TRADE_SOURCES.importIeps }),
+  iva: Object.freeze({ text: 'Fundamento: Ley del IVA, importación de bienes', source: TRADE_SOURCES.vat }),
 });
 
 const OFFICIAL_REFERENCE_HOSTS = Object.freeze({
