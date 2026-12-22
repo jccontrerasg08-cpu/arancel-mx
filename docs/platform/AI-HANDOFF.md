@@ -247,3 +247,13 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - The crosswalk keeps its SHA-256 test (`tests/test_scian_crosswalk.py`). INEGI's table is the 2025 update; its classes are SCIAN 2023.
 
 **Next action:** merge on green CI; then PR 5 (SCIAN × INEGI trade balance).
+
+## 21. Trade by SCIAN class on /trade-analytics (2026-12-22)
+
+- PR #464 merged as `c94d086` on green CI (owner's Allow card for PRs 2 to 7).
+- PR 5: branch `j/intelligent-gates-zzooj5`, base `c94d086`, head `047c1b4`. `scripts/build_scian_trade.py` reads DataMéxico `economy_foreign_trade_nat` (drilldown HS6, Flow; year 2025, all 12 months present) and the packaged crosswalk; writes `frontend/src/scian-trade.json`; `frontend/src/scian-trade-section.jsx` renders it.
+- Checks: HS6 totals equal the HS2 totals for 2025 (imports 594.7, exports 614.6 billion USD), so no confidential value is lost at HS6 in this cube. Coverage 2025: exports 66.9 % assigned, 32.7 % ambiguous, 0.4 % unmatched; imports 67.8 % / 31.0 % / 1.2 %.
+- Not shown: subsector rollups (would assign 84 %) because official SCIAN subsector names are not in the packaged table; `api.datamexico.org` was unreachable, the `www.economia.gob.mx/apidatamexico` mirror worked.
+- Not automated yet: refreshing the snapshot. `trade-maps-freshness.yml` could run this builder next to `build_trade_maps.py`.
+
+**Next action:** merge on green CI; then PR 6 (duckdb-wasm on `/data`).

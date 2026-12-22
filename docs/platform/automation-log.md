@@ -456,3 +456,10 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `0928758`: record pages show INEGI's SCIAN 2023 class from the packaged crosswalk.
 - Evidence: Playwright full e2e 144 passed locally before rebase; node unit tests 164 passed.
 - Next action: merge on green CI.
+
+## 2026-12-22 00:40 UTC: PR 5, trade by SCIAN class
+
+- PR #464 merged as `c94d086` on green CI.
+- Branch `j/intelligent-gates-zzooj5`, base `c94d086`, head `047c1b4`: `/trade-analytics` ranks 2025 trade by SCIAN class with stated coverage.
+- Evidence: `tests/test_scian_trade.py` 2 passed; Playwright `scian-trade.spec.mjs` and `explorer.spec.mjs` 84 passed; node unit tests 164 passed; ruff and mypy clean.
+- Next action: merge on green CI.
