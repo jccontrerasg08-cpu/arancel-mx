@@ -10,7 +10,7 @@ charset-normalizer==3.5.2
 coverage==7.17.0
 duckdb==2.0.0
 et-xmlfile==2.0.0
-fastapi==0.165.2
+fastapi==0.168.1
 filelock==4.3.0
 httpx2==2.18.1
 idna==3.20
