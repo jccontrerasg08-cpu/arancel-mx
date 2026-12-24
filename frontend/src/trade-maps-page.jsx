@@ -190,7 +190,7 @@ function FederalMap({ selected, onSelect, chapterNames }) {
     : magnitudeLegend(thresholds, language);
   const hint = measure.startsWith('customs')
     ? t(`Registros aduaneros de ${year} por entidad del exportador o importador (Secretaría de Economía).`, `${year} customs records by the exporter's or importer's state (Ministry of Economy).`)
-    : t(`INEGI, Exportaciones por Entidad Federativa: el estado donde se produjo la mercancía, ${quarters.at(-1)}.`, `INEGI state exports: the state where the goods were produced, ${quarters.at(-1)}.`);
+    : t(`INEGI, Exportaciones por Entidad Federativa: el estado donde se produjo la mercancía, ${quarters.at(-1)}. Cifras preliminares; los estados no suman el total nacional de la balanza comercial.`, `INEGI state exports: the state where the goods were produced, ${quarters.at(-1)}. Preliminary figures; the states do not add up to the national trade balance total.`);
   return <div className="trade-map" data-testid="federal-map">
     <h2>{t('¿Desde qué estados exporta México?', 'Which states does Mexico export from?')}</h2>
     <div className="trade-map__controls"><Segmented label={t('Qué mide el mapa', 'What the map measures')} options={options} value={measure} onChange={setMeasure} /></div>
@@ -441,10 +441,10 @@ export function TradeMapsPage() {
       <h1>{t('Mapas del comercio exterior de México.', 'Maps of Mexico’s foreign trade.')}</h1>
       <p>{t('Cuánto vende y compra México, a quién, desde qué estados y en qué capítulos de la tarifa, con cifras oficiales y la fuente a la vista.', 'How much Mexico sells and buys, to whom, from which states and in which tariff chapters, with official figures and the source in view.')}</p>
       <div className="metric-grid map-metrics">
-        <article><strong>{formatMoney(mexico.exports, language)}</strong><span>{t(`exportaciones de mercancías, ${year}`, `merchandise exports, ${year}`)}</span></article>
-        <article><strong>{formatMoney(mexico.imports, language)}</strong><span>{t(`importaciones, ${year}`, `imports, ${year}`)}</span></article>
-        <article><strong className={mexico.exports - mexico.imports >= 0 ? 'is-surplus' : 'is-deficit'}>{formatMoney(mexico.exports - mexico.imports, language)}</strong><span>{t(`balanza, ${year}`, `balance, ${year}`)}</span></article>
-        <article><strong>{formatShare(usShare, language)}</strong><span>{t(`del comercio total es con ${name(top[0]?.partner.iso3, language)}`, `of total trade is with ${name(top[0]?.partner.iso3, language)}`)}</span></article>
+        <article><strong>{formatMoney(mexico.exports, language)}</strong><span>{t(`dólares en exportaciones de mercancías, ${year}`, `US dollars of merchandise exports, ${year}`)}</span></article>
+        <article><strong>{formatMoney(mexico.imports, language)}</strong><span>{t(`dólares en importaciones de mercancías, ${year}`, `US dollars of merchandise imports, ${year}`)}</span></article>
+        <article><strong className={mexico.exports - mexico.imports >= 0 ? 'is-surplus' : 'is-deficit'}>{formatMoney(mexico.exports - mexico.imports, language)}</strong><span>{mexico.exports - mexico.imports >= 0 ? t(`dólares de superávit comercial, ${year}`, `US dollars of trade surplus, ${year}`) : t(`dólares de déficit comercial, ${year}`, `US dollars of trade deficit, ${year}`)}</span></article>
+        <article><strong>{formatShare(usShare, language)}</strong><span>{t(`del comercio total de ${year} fue con ${name(top[0]?.partner.iso3, language)}`, `of total ${year} trade was with ${name(top[0]?.partner.iso3, language)}`)}</span></article>
       </div>
       <p className="disclaimer">{t(`En ${worldData.ytd_period.year}, de enero a ${monthName(worldData.ytd_period.through_month, 'es')}: exportaciones ${formatMoney(ytd.exports, language)} (${change(ytd.exports, ytd.exportsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.exports, ytd.exportsBefore)), language)}) e importaciones ${formatMoney(ytd.imports, language)} (${change(ytd.imports, ytd.importsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.imports, ytd.importsBefore)), language)}) frente a los mismos meses de ${worldData.ytd_period.year - 1}.`, `In ${worldData.ytd_period.year}, January to ${monthName(worldData.ytd_period.through_month, 'en')}: exports ${formatMoney(ytd.exports, language)} (${change(ytd.exports, ytd.exportsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.exports, ytd.exportsBefore)), language)}) and imports ${formatMoney(ytd.imports, language)} (${change(ytd.imports, ytd.importsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.imports, ytd.importsBefore)), language)}) against the same months of ${worldData.ytd_period.year - 1}.`)}</p>
     </section>
