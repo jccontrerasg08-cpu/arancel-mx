@@ -94,7 +94,7 @@ jobs:
           walk(coverage, "")
           PY
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Retain shadow evidence
         if: always()
