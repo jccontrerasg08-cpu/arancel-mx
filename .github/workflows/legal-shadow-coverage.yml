@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: '43 15 * * *'
   workflow_dispatch:
+  # Same-repository pushes that change this file run it once, so a branch can test it before merge.
+  push:
+    paths:
+      - .github/workflows/legal-shadow-coverage.yml
 
 permissions:
   contents: read
