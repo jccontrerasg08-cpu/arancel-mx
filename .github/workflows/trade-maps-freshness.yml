@@ -1,7 +1,9 @@
 name: Trade maps freshness
 # Weekly: compares the periods behind /maps and the SCIAN trade ranking on /trade-analytics with what INEGI,
 # Economía and the World Bank have published.
-# It only reads; when a source is newer the job fails and the automation watchdog opens an alert issue.
+# When a source is newer the check fails (the automation watchdog opens an alert issue) and the refresh job rebuilds
+# the data, runs the tests and opens or updates a draft PR from the bot/trade-maps-refresh branch. Nothing is merged
+# or published: the owner reviews and merges. PRs opened with this token do not start CI; push to the branch to run it.
 on:
   schedule:
     - cron: '41 14 * * 1'
@@ -40,3 +42,64 @@ jobs:
         run: |
           set -euo pipefail
           { echo '### /maps and SCIAN trade data periods'; echo '```'; cat "$RUNNER_TEMP/freshness.txt" 2>/dev/null || echo 'No output: the check did not run.'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  refresh:
+    needs: freshness
+    if: ${{ always() && needs.freshness.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Only this job writes: it pushes the bot branch and opens or updates its draft PR.
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: bot/trade-maps-refresh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -c requirements/production-build.txt -e ".[dev]"
+          npm ci
+      - name: Rebuild the map and SCIAN trade data and the static site
+        run: |
+          python -I scripts/build_trade_maps.py
+          python -I scripts/build_scian_trade.py
+          npm run build:frontend
+      - name: Test the refreshed data
+        run: |
+          python -m pytest -q tests/test_build_trade_maps_script.py tests/test_scian_trade.py tests/test_trade_analytics.py tests/test_external_trade_coverage.py
+          node --test tests/e2e/*.test.mjs
+      - name: Open or update the draft PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'The sources answered with no data change; nothing to propose.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -qm "Datos de mapas y comercio por SCIAN actualizados desde INEGI, Economía y Banco Mundial"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" push --force "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          owner=${GITHUB_REPOSITORY%%/*}
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$BRANCH" --jq 'length')
+          if [[ "$open" == 0 ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title='Datos de mapas actualizados (automático)' \
+              -f head="$BRANCH" -f base=main -F draft=true \
+              -f body='La revisión semanal encontró datos oficiales nuevos. Este borrador trae los JSON de /maps y del comercio por SCIAN regenerados y el sitio estático reconstruido; las pruebas de datos pasaron en el job. El CI completo no corre solo en PRs abiertos por GitHub Actions: haz push a esta rama para correrlo. Revisa las cifras y fusiona solo si estás de acuerdo.'
+          else
+            echo 'The draft PR already exists; the branch was updated.'
+          fi

@@ -298,3 +298,9 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Verification against live sources (Economía's DataMéxico mirror of INEGI): 2025 exports 664,719.5 and imports 663,969.1 million USD, US 551,975.9 / 249,796.7, Chihuahua ETEF 2026-Q2 49,027.5 (+87.3% on 26,177.8) all equal the committed JSON. World Bank WDI 2025 exports 664.8 billion agree; WDI imports 683.0 billion differ because the WTO series values imports differently, not an error.
 - Changes (presentation only, no data): headline labels say dollars, surplus/deficit and the year of the US share; sticky map on wide screens; active flow keeps the accent color.
 - Evidence: map e2e 4 passed, node tests 164 passed, screenshots checked.
+
+## 27. Trade maps data: weekly draft PR (2026-12-24)
+
+- Owner's Allow: "haz que la revisión semanal de los datos del mapa abra un PR en borrador con los datos ya actualizados, dándole permiso de escritura solo a ese flujo. Usa la versión simple, sin token ni clave secreta nueva."
+- `trade-maps-freshness.yml` keeps its read-only check. A new `refresh` job runs only when the check fails. It holds `contents: write` and `pull-requests: write`, rebuilds the JSON and the static site, runs the data tests and node tests, then force-pushes `bot/trade-maps-refresh` and opens a draft PR if none is open.
+- Limits: a PR opened with `GITHUB_TOKEN` does not start CI, so push to the branch before merging. If the repository setting "Allow GitHub Actions to create and approve pull requests" is off, the PR step fails until the owner turns it on (not readable from the agent).
