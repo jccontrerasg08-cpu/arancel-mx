@@ -59,6 +59,7 @@ JOBS: tuple[Job, ...] = (
     Job("pypi-freshness.yml", "PyPI package freshness", 48),
     Job("lighthouse-weekly.yml", "Lighthouse audit", 24 * 9),
     Job("trade-maps-freshness.yml", "Trade maps freshness", 24 * 9),
+    Job("legal-shadow-coverage.yml", "Legal shadow coverage", 48),
 )
 
 

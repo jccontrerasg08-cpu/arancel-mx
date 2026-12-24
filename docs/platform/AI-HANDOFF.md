@@ -304,3 +304,22 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Owner's Allow: "haz que la revisión semanal de los datos del mapa abra un PR en borrador con los datos ya actualizados, dándole permiso de escritura solo a ese flujo. Usa la versión simple, sin token ni clave secreta nueva."
 - `trade-maps-freshness.yml` keeps its read-only check. A new `refresh` job runs only when the check fails. It holds `contents: write` and `pull-requests: write`, rebuilds the JSON and the static site, runs the data tests and node tests, then force-pushes `bot/trade-maps-refresh` and opens a draft PR if none is open.
 - Limits: a PR opened with `GITHUB_TOKEN` does not start CI, so push to the branch before merging. If the repository setting "Allow GitHub Actions to create and approve pull requests" is off, the PR step fails until the owner turns it on (not readable from the agent).
+
+## 28. Whole-repository audit (2026-12-24)
+
+Owner's request: "audita todo el repositorio, variables, código, seguridad, flow, misión, visión, arquitectura y decisión de todo, hay que reforzar y robustizar".
+
+Verified:
+- Tests: 1884 passed. Two failures are this container only: `test_sdist_rebuild` (local venv without pip) and `test_documented_urls` (dof.gob.mx and contributor-covenant.org blocked here). Both pass in CI.
+- `ruff` clean; `npm audit --omit=dev` 0 vulnerabilities; no Dependabot alerts open; no secrets in tracked files.
+- Security headers in production: strict CSP without inline scripts, HSTS preload, `frame-ancestors 'none'`, nosniff, referrer and permissions policies.
+- Workflows: no repository secrets used anywhere; write permissions only at job level with a stated reason; actions pinned by SHA; no `pull_request_target`.
+- Mission and architecture docs agree with the code: GitHub-first, static `/data/v1` on Pages, Neon only in historical ADRs, no hosted `/v1`.
+
+Fixed in this step:
+- `legal-shadow-coverage.yml` (#473) was not watched: a failure would raise no alert. Added to the watchdog `JOBS` and to `WATCHED_WORKFLOWS` on /trust.
+
+For the owner (not changed here):
+- Vercel keeps `ARANCEL_MX_GITHUB_TOKEN`, `ARANCEL_MX_API_DATASET` and `ARANCEL_MX_API_CACHE_DIR`, used only by the retired hosted `/v1`; the Vercel functions read only `INEGI_TOKEN`. Recommended: delete the three and revoke that GitHub token.
+- `api/trade_analytics.py` is live at `/api/trade_analytics` but no document lists it and the frontend does not call it (the page imports the snapshot). Decide: document it as a second bounded exception or remove it.
+- Open PRs from others: #454 (Vite, dependabot) and #474 (owner's). Not touched.
