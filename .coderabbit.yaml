@@ -1,5 +1,0 @@
-# CodeRabbit (free for public repositories). Work arrives as draft PRs, so review drafts too.
-reviews:
-  auto_review:
-    enabled: true
-    drafts: true

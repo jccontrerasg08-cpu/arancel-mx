@@ -333,5 +333,5 @@ For the owner (not changed here):
   - #391 (RGCE annexes) and #418 (SENER permits) are outside the dataset scope.
   - These are scope decisions, not legal readings.
 - #416 parity: live `meta.json` hashes equal the GitHub release asset digests for `data-2026.12.23.r0001`, and PyPI freshness passes daily. Item C (PyPI page links) is fixed in the README and ships with the next package release, which needs the owner's approval.
-- `.coderabbit.yaml` enables free reviews on draft PRs.
+- CodeRabbit does not review this repository automatically (it reports fewer than 10 stars), so a `drafts: true` setting has no effect. A review can still be started by hand from its comment on each PR.
 
