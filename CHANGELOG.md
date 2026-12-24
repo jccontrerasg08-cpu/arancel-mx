@@ -6,6 +6,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ### Automation
 
+- New read-only `legal-shadow-coverage.yml`: every day it certifies, in shadow mode, that the last week of DOF editions, indices and SIDOF responses was discovered completely; a gap or a tariff candidate without reviewed operations fails the job. Publishes nothing.
 - The weekly trade-maps freshness job also checks the SCIAN trade ranking on `/trade-analytics`: `build_scian_trade.py --check` fails when DataMéxico has a newer complete year, and the watchdog raises the alert.
 - The source monitor checks untitled SIDOF notes against the public DOF index with the same function the official pipeline uses, so a confirmed section heading no longer marks DOF discovery incomplete. An unreachable index leaves discovery incomplete and is named in the warning; it is not retried and does not fail the run.
 

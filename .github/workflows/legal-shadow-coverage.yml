@@ -1,0 +1,107 @@
+name: Legal shadow coverage
+# Daily, read only: checks that the last week of DOF publications was discovered completely before any legal
+# operation could be certified. It archives the DOF edition catalog, the index of each edition and the original
+# SIDOF responses, then runs the shadow certification with an empty batch. A missing edition, an unverified
+# index, an untitled note or a tariff candidate without reviewed operations makes the job fail.
+# It publishes nothing, creates no issues and keeps `publishable: false`.
+on:
+  schedule:
+    - cron: '43 15 * * *'
+  workflow_dispatch:
+  # Same-repository pushes that change this file run it once, so a branch can test it before merge.
+  push:
+    paths:
+      - .github/workflows/legal-shadow-coverage.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legal-shadow-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      EVIDENCE_DIR: out/evidence
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Install pinned runtime
+        run: python -m pip install -c requirements/production-build.txt -e .
+
+      - name: Discover the last week with archived evidence
+        id: watch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          # The first and last days of the catalog can be partial, so watch and certify only days strictly inside it.
+          start=$(TZ=America/Mexico_City date -d '5 days ago' +%F)
+          end=$(TZ=America/Mexico_City date -d '2 days ago' +%F)
+          printf 'WINDOW_START=%s\nWINDOW_END=%s\n' "$start" "$end" >> "$GITHUB_ENV"
+          python -m scripts.watch_dof --dry-run --verify-index-headings --today "$end" --days 4 \
+            --edition-catalog-dir "$EVIDENCE_DIR" --sidof-evidence-dir "$EVIDENCE_DIR" \
+            --ledger out/dof-ledger.jsonl --result out/dof-watch.json
+
+      - name: Certify discovery coverage in shadow mode
+        id: rehearse
+        if: always() && steps.watch.outcome != 'skipped' && hashFiles('out/dof-watch.json') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          catalog=$(python -c 'import json; print(json.load(open("out/dof-watch.json"))["edition_catalog"]["sha256"])')
+          printf '[]\n' > out/empty.json
+          python -m scripts.rehearse_legal_shadow --baseline out/empty.json --operations out/empty.json \
+            --evidence-dir "$EVIDENCE_DIR" --as-of "$WINDOW_END" \
+            --discovery-report out/dof-watch.json --discovery-window "$WINDOW_START" "$WINDOW_END" \
+            --edition-catalog-sha256 "$catalog" --discovery-ledger out/dof-ledger.jsonl \
+            --require-index-coverage --require-sidof-captures > out/shadow-report.json
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '### Legal shadow coverage'
+            echo '```'
+            python - <<'PY' || echo 'No report: the check did not run.'
+          import json
+          report = json.load(open("out/shadow-report.json"))
+          coverage = report.get("discovery_coverage", {})
+          print("discovery coverage matches:", coverage.get("matches"))
+          print("publishable:", report.get("publishable"))
+          print("days checked:", len(coverage.get("days_checked", [])), "candidates:", coverage.get("candidate_note_ids", []))
+          gaps = ("missing", "without", "unclassified", "failures", "mismatch", "unexpected", "incomplete")
+
+          def walk(node, path):
+              for key, value in (node.items() if isinstance(node, dict) else []):
+                  if isinstance(value, dict):
+                      walk(value, f"{path}{key}.")
+                  elif value and isinstance(value, (list, int)) and not isinstance(value, bool) and any(g in key for g in gaps):
+                      print(f"{path}{key}: {value}")
+
+          walk(coverage, "")
+          PY
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain shadow evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legal-shadow-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
