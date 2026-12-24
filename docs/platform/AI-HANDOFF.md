@@ -321,5 +321,6 @@ Fixed in this step:
 
 For the owner (not changed here):
 - Vercel keeps `ARANCEL_MX_GITHUB_TOKEN`, `ARANCEL_MX_API_DATASET` and `ARANCEL_MX_API_CACHE_DIR`, used only by the retired hosted `/v1`; the Vercel functions read only `INEGI_TOKEN`. Recommended: delete the three and revoke that GitHub token.
-- `api/trade_analytics.py` is live at `/api/trade_analytics` but no document lists it and the frontend does not call it (the page imports the snapshot). Decide: document it as a second bounded exception or remove it.
+- `api/trade_analytics.py` was live at `/api/trade_analytics`, undocumented and unused by the frontend. The owner chose to remove it (follow-up PR); `/api/trade_balance` is the only Vercel function.
+- CHANGELOG stopped at 0.3.0 while PyPI serves 0.3.8: added 0.3.6, 0.3.7 and 0.3.8 headings with PyPI dates and tag compare links, without inventing their contents.
 - Open PRs from others: #454 (Vite, dependabot) and #474 (owner's). Not touched.
