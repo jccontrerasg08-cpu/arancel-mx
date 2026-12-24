@@ -5,7 +5,7 @@ import { editorialPage, OFFICIAL_LINKS } from './content.js';
 import { CountUp } from './count-up.jsx';
 import { computeStats } from './data-stats.js';
 import { useLocale } from './locale.jsx';
-import { DATA_BASE } from './data-base.js';
+import { DATA_BASE } from './pages.jsx';
 import ReleaseDiffPanel from './release-diff-panel.jsx';
 import { formatCode } from './verified-examples.js';
 

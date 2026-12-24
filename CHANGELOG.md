@@ -4,7 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
-- Faster first load: the home page no longer downloads every other page. `HomePage` moved to `home-page.jsx` and `DATA_BASE` to `data-base.js`, so `pages.jsx` loads on first visit to another page. Main bundle 153.9 → 123.5 kB gzip; Lighthouse on `/` (median of 3 local runs) 74 → 78, first contentful paint 3.8 → 3.2 s.
+- Reverted #483 (home page split). Measured locally with gzip and Lighthouse 12.8.2, the home page gained 74 → 78, but `/app` lost 98 → 84–86: LCP 2.1 → 3.0 s and CLS 0.03 → 0.18. The explorer waited for a second chunk after the main bundle, and the «Cargando…» fallback moved the footer.
 
 - `/trade` and the 404 page load Google Fonts without blocking the first paint, as the other pages already did (Lighthouse estimated 1.9 s of render-blocking on `/trade`). The inline `onload` is the one already allowed by hash in the CSP.
 
