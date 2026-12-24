@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Trade maps freshness: when INEGI, Economía or the World Bank publish newer data, a refresh job rebuilds the map and SCIAN trade data, tests it and opens or updates a draft PR from `bot/trade-maps-refresh`. Nothing is merged or published automatically.
+
 - Maps page: the headline figures say they are US dollars, name the surplus or deficit, and give the year of the US share; on wide screens the map stays in view while its side panel scrolls; the selected partner's flow keeps the accent color instead of a thick black stroke. Figures re-checked against INEGI (BCMM, ETEF) and the World Bank.
 
 ### Automation
