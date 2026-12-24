@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Legal phase 02: `scripts/legal_review_checklist.py` writes a review checklist for the three LIGIE decree fixtures (fraction, unit, IGI/IGE before and after, page), for a reviewer the owner designates to mark against the official PDFs.
+
 - Removed the undocumented Vercel function `/api/trade_analytics`. The trade analytics page already reads the committed snapshot; `/api/trade_balance` stays as the only Vercel function.
 
 - Automation watchdog and /trust now watch the daily legal shadow coverage check, so its failure opens an alert issue.
