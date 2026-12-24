@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Maps page: the headline figures say they are US dollars, name the surplus or deficit, and give the year of the US share; on wide screens the map stays in view while its side panel scrolls; the selected partner's flow keeps the accent color instead of a thick black stroke. Figures re-checked against INEGI (BCMM, ETEF) and the World Bank.
+
 ### Automation
 
 - New read-only `legal-shadow-coverage.yml`: every day it certifies, in shadow mode, that the last week of DOF editions, indices and SIDOF responses was discovered completely; a gap or a tariff candidate without reviewed operations fails the job. Publishes nothing.

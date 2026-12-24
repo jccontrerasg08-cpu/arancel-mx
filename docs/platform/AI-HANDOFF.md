@@ -291,3 +291,10 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Remaining for "terminar": operation extraction with historical coverage (phase 02), historical field reconciliation against verified cuts (03), joining the shadow report to the bundle gate, and the independent, attributed human legal review (04), which automation cannot replace by the project's own rules.
 
 **Next action:** owner's yes to merge #473; then wire it into the watchdog.
+
+## 26. Trade maps review (2026-12-24)
+
+- Owner handed the maps work to this session ("Pasárselo"): best presentation, every figure verified against official sources, draft PR, no merge without his yes.
+- Verification against live sources (Economía's DataMéxico mirror of INEGI): 2025 exports 664,719.5 and imports 663,969.1 million USD, US 551,975.9 / 249,796.7, Chihuahua ETEF 2026-Q2 49,027.5 (+87.3% on 26,177.8) all equal the committed JSON. World Bank WDI 2025 exports 664.8 billion agree; WDI imports 683.0 billion differ because the WTO series values imports differently, not an error.
+- Changes (presentation only, no data): headline labels say dollars, surplus/deficit and the year of the US share; sticky map on wide screens; active flow keeps the accent color.
+- Evidence: map e2e 4 passed, node tests 164 passed, screenshots checked.
