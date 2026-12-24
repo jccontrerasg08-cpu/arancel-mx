@@ -15,10 +15,10 @@
 [![CI](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/workflows/ci.yml/badge.svg)](https://github.com/jccontrerasg08-cpu/arancel-mx/actions)
 [![PyPI](https://img.shields.io/pypi/v/arancel-mx?logo=pypi)](https://pypi.org/project/arancel-mx/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&style=flat-square)](https://www.python.org)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/LICENSE)
 [![DuckDB](https://img.shields.io/badge/DuckDB-embedded-FFF000?logo=duckdb&logoColor=000)](https://duckdb.org/)
 
-**[Abrir hub](https://arancel-mx.vercel.app/)** · **[Documentación API](https://arancel-mx.vercel.app/documentation)** · **[Últimos datos](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Documentación](docs/README.md)**
+**[Abrir hub](https://arancel-mx.vercel.app/)** · **[Documentación API](https://arancel-mx.vercel.app/documentation)** · **[Últimos datos](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Documentación](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/README.md)**
 
 </div>
 
@@ -78,7 +78,7 @@ arancel-mx data verify --dataset data-YYYY.MM.DD
 arancel-mx lookup 85171301 --dataset data-YYYY.MM.DD
 ```
 
-Ejemplos en el repositorio: [examples/quickstart_duckdb.py](examples/quickstart_duckdb.py) (API Python) y [examples/sql_chapter_audit.py](examples/sql_chapter_audit.py) (SQL de sólo lectura sobre el DuckDB local).
+Ejemplos en el repositorio: [examples/quickstart_duckdb.py](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/examples/quickstart_duckdb.py) (API Python) y [examples/sql_chapter_audit.py](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/examples/sql_chapter_audit.py) (SQL de sólo lectura sobre el DuckDB local).
 
 
 **Descargas directas:** [DuckDB](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.duckdb) · [CSV](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.csv) · [JSON](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.json) · [Manifest](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/manifest.json) · [SHA256SUMS](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/SHA256SUMS)
@@ -100,7 +100,7 @@ curl "https://arancel-mx.vercel.app/data/v1/meta.json"
 curl "https://arancel-mx.vercel.app/data/v1/records/85.json"
 ```
 
-Para formatos, caché, modo offline y selección explícita de dataset, sigue el [inicio rápido](docs/consumer-quickstart.md) y la [referencia CLI](docs/consumer-cli.md).
+Para formatos, caché, modo offline y selección explícita de dataset, sigue el [inicio rápido](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/consumer-quickstart.md) y la [referencia CLI](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/consumer-cli.md).
 
 ## Por qué confiar
 
@@ -124,34 +124,34 @@ GitHub Release inmutable
   <img src="docs/assets/pipeline.svg" alt="Pipeline de fuentes oficiales a una release verificable" width="900" />
 </p>
 
-GitHub Actions construye y publica; GitHub guarda la release y sirve su API estática; Vercel sólo sirve el sitio. La **release verificada sigue siendo la fuente de verdad** ([arquitectura](docs/architecture.md)).
+GitHub Actions construye y publica; GitHub guarda la release y sirve su API estática; Vercel sólo sirve el sitio. La **release verificada sigue siendo la fuente de verdad** ([arquitectura](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/architecture.md)).
 
-Profundiza en [roles de fuentes oficiales](docs/official-source-roles.md), [fuentes y reconciliación](docs/sources.md), [modelo de datos](docs/data-model.md) y [proceso de release](docs/release-process.md).
+Profundiza en [roles de fuentes oficiales](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/official-source-roles.md), [fuentes y reconciliación](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/sources.md), [modelo de datos](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/data-model.md) y [proceso de release](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/release-process.md).
 
 ## Documentación
 
 | Necesidad | Documento |
 |---|---|
-| Instalar, descargar y consultar | [Inicio rápido](docs/consumer-quickstart.md) · [CLI](docs/consumer-cli.md) |
-| Integrar archivos, Python o HTTP | [Consumo externo](docs/external-consumption.md) |
-| Entender HS → fracción MX → NICO | [Guía NICO/LIGIE](docs/nico-ligie-guide.md) |
-| Entender procedencia y promoción de fuentes | [Roles oficiales](docs/official-source-roles.md) · [Fuentes](docs/sources.md) · [Promoción SNICE_DOCS](docs/source-promotion.md) |
-| Consultar el contexto oficial de comercio exterior sin mezclarlo con la tarifa | [Mapa de cobertura oficial de comercio exterior](docs/research/external-trade-coverage-map.md) |
-| Entender el proyecto y sus fronteras | [Visión del proyecto](docs/project-overview.md) · [Arquitectura](docs/architecture.md) |
-| Navegar toda la documentación | **[Centro de documentación](docs/README.md)** |
+| Instalar, descargar y consultar | [Inicio rápido](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/consumer-quickstart.md) · [CLI](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/consumer-cli.md) |
+| Integrar archivos, Python o HTTP | [Consumo externo](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/external-consumption.md) |
+| Entender HS → fracción MX → NICO | [Guía NICO/LIGIE](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/nico-ligie-guide.md) |
+| Entender procedencia y promoción de fuentes | [Roles oficiales](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/official-source-roles.md) · [Fuentes](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/sources.md) · [Promoción SNICE_DOCS](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/source-promotion.md) |
+| Consultar el contexto oficial de comercio exterior sin mezclarlo con la tarifa | [Mapa de cobertura oficial de comercio exterior](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/research/external-trade-coverage-map.md) |
+| Entender el proyecto y sus fronteras | [Visión del proyecto](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/project-overview.md) · [Arquitectura](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/architecture.md) |
+| Navegar toda la documentación | **[Centro de documentación](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/README.md)** |
 
 ## Alcance
 
 `arancel-mx` es una capa técnica y pública de datos para LIGIE/NICO, procedencia y consumo reproducible. No pretende ser un sistema completo de comercio exterior. **No clasifica mercancías. No constituye asesoría legal.**
 
-El código se distribuye bajo [Apache-2.0](LICENSE). Para colaborar consulta [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) y [TERMS.md](TERMS.md).
+El código se distribuye bajo [Apache-2.0](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/LICENSE). Para colaborar consulta [CONTRIBUTING.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/CONTRIBUTING.md), [SECURITY.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/SECURITY.md), [CODE_OF_CONDUCT.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/CODE_OF_CONDUCT.md) y [TERMS.md](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/TERMS.md).
 
-**[Hub](https://arancel-mx.vercel.app/)** · **[Documentación API](https://arancel-mx.vercel.app/documentation)** · **[Releases](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Docs](docs/README.md)** · **[English](README.en.md)**
+**[Hub](https://arancel-mx.vercel.app/)** · **[Documentación API](https://arancel-mx.vercel.app/documentation)** · **[Releases](https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest)** · **[Docs](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/README.md)** · **[English](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/README.en.md)**
 
 
 
 ### Plataforma nacional: objetivo y estado
 
-El producto operativo actual sigue centrado en LIGIE/NICO. La evolución hacia una plataforma nacional de legislación y comercio exterior mexicano es un objetivo por fases, no una afirmación de cobertura nacional ya implementada. El estado verificable, los PRs, los límites legales y la cola de trabajo están en el [estado de implementación](docs/platform/CURRENT-STATUS.md), junto con el [diseño de la plataforma](docs/platform/README.md) y la [auditoría documental](docs/platform/MARKDOWN-AUDIT.md).
+El producto operativo actual sigue centrado en LIGIE/NICO. La evolución hacia una plataforma nacional de legislación y comercio exterior mexicano es un objetivo por fases, no una afirmación de cobertura nacional ya implementada. El estado verificable, los PRs, los límites legales y la cola de trabajo están en el [estado de implementación](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/platform/CURRENT-STATUS.md), junto con el [diseño de la plataforma](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/platform/README.md) y la [auditoría documental](https://github.com/jccontrerasg08-cpu/arancel-mx/blob/main/docs/platform/MARKDOWN-AUDIT.md).
 
 Las releases actuales tienen controles técnicos de captura, validación, integridad y procedencia. No equivalen a una certificación jurídica independiente y exhaustiva de cada instrumento. La publicación jurídica automática permanece bloqueada hasta demostrar inventario por instrumento, revisión independiente, replay, reconciliación semántica, certificación ligada a evidencia y gates fail-closed para todas las rutas de publicación.

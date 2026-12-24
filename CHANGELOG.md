@@ -4,6 +4,9 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- README links are absolute GitHub URLs, so they also work on the PyPI project page (0.3.8 shows them broken). The PyPI page changes only with the next package release.
+- CodeRabbit (free for public repositories) now reviews draft PRs too (`.coderabbit.yaml`).
+
 - Removed the undocumented Vercel function `/api/trade_analytics`. The trade analytics page already reads the committed snapshot; `/api/trade_balance` stays as the only Vercel function.
 
 - Automation watchdog and /trust now watch the daily legal shadow coverage check, so its failure opens an alert issue.

@@ -324,3 +324,14 @@ For the owner (not changed here):
 - `api/trade_analytics.py` was live at `/api/trade_analytics`, undocumented and unused by the frontend. The owner chose to remove it (follow-up PR); `/api/trade_balance` is the only Vercel function.
 - CHANGELOG stopped at 0.3.0 while PyPI serves 0.3.8: added 0.3.6, 0.3.7 and 0.3.8 headings with PyPI dates and tag compare links, without inventing their contents.
 - Open PRs from others: #454 (Vite, dependabot) and #474 (owner's). Not touched.
+
+## 29. Owner's improvement round (2026-12-24)
+
+- Six old `dof-candidate` issues closed with evidence:
+  - #336 was already in the verified record (#378).
+  - #342, #343 and #366 are compensatory duties: closed by scope and listed on D4 #301 as future fixtures.
+  - #391 (RGCE annexes) and #418 (SENER permits) are outside the dataset scope.
+  - These are scope decisions, not legal readings.
+- #416 parity: live `meta.json` hashes equal the GitHub release asset digests for `data-2026.12.23.r0001`, and PyPI freshness passes daily. Item C (PyPI page links) is fixed in the README and ships with the next package release, which needs the owner's approval.
+- `.coderabbit.yaml` enables free reviews on draft PRs.
+
