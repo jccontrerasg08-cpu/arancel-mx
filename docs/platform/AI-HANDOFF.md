@@ -281,3 +281,13 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - PR #468 merged as `af08df0` on green CI; production verified (10 article links and the SNICE treaty link on `/moa`, 0 page errors).
 - PR 6 (duckdb-wasm on `/data`): the owner chose between CDN loading and not doing it ("haz lo mejor de entre la 1 y 3"). Decision: not doing it. `/data` already computes its figures in the browser; the console would add a third-party CDN to the CSP (or a ~36 MB binary) for no new answer.
 - The seven-PR plan is closed: 1–5 and 7 (reduced) merged, 6 declined. Open follow-ups: TLC preference matrix and SAT classification criteria (Anexo 6) wait for verified sources.
+
+## 25. Legal automation: daily shadow coverage in Actions (2026-12-24)
+
+- Owner's request (relayed with his words): "continúa desarrollando hasta terminar la automatización jurídica". Limits he set: least new code, free plans only, draft PRs, no legal merge or publication without his yes.
+- State found: production discovery is healthy (pipeline run `51451019309`: status ok, 0 failures, no backfill, 0 untitled notes, 114 index headings verified). #472 (FastAPI) was already merged as `ad88846` and deployed.
+- This step: branch `j/intelligent-gates-zzooj5`, base `ad88846`, head `eb5e811`. New `legal-shadow-coverage.yml` runs the existing `scripts.rehearse_legal_shadow` daily with an empty batch and full coverage requirements. No Python changes.
+- Not verified live: SIDOF and the DOF catalog are blocked from the agent container, and a manual dispatch needs the owner's yes. The first scheduled run after merge, or a dispatch on the branch, is the live test.
+- Remaining for "terminar": operation extraction with historical coverage (phase 02), historical field reconciliation against verified cuts (03), joining the shadow report to the bundle gate, and the independent, attributed human legal review (04), which automation cannot replace by the project's own rules.
+
+**Next action:** owner's yes to dispatch it on the branch or to merge; then wire it into the watchdog.

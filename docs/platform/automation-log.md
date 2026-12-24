@@ -483,3 +483,9 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #468 merged as `af08df0`; production verified.
 - PR 6 (duckdb-wasm) not built, per the owner's choice between CDN and not doing it: `/data` already answers in the browser.
 - Next action: TLC matrix and Anexo 6 only when verified sources are reachable.
+
+## 2026-12-24 05:30 UTC: legal shadow coverage workflow
+
+- Branch `j/intelligent-gates-zzooj5`, base `ad88846`, head `eb5e811`: daily read-only shadow certification of DOF discovery coverage.
+- Evidence: workflow hardening and automation tests 149 passed; empty-batch rehearsal offline exit 0 with `publishable: false`. Live run pending (SIDOF blocked here).
+- Next action: owner's yes to dispatch or merge.

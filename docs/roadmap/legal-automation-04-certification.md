@@ -12,7 +12,7 @@ Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gat
 | Operaciones | Operaciones canónicas con SHA-256, fuente y vigencia | Modelo y extracción parcial. Faltan tipos y cobertura histórica |
 | Reconciliación | Diferencias por campo e intervalo con denominador explícito | El ensayo puede comparar una referencia suministrada con el estado de DuckDB |
 | Aplicación | Estado candidato y resultado por operación | Transacciones en el ensayo. El orden por dependencias se prueba en el borrador #392 |
-| Certificación | Evidencia de cobertura, hashes y resultado bloqueante | La certificación del bundle oficial sigue operativa. Falta unirla con la validación legal independiente |
+| Certificación | Evidencia de cobertura, hashes y resultado bloqueante | La certificación del bundle oficial sigue operativa. `legal-shadow-coverage.yml` certifica a diario, en sombra, la cobertura de descubrimiento de la última semana. Falta unirla con la validación legal independiente |
 | Publicación | Release inmutable autorizada | El pipeline oficial sigue su ruta vigente. El ensayo legal permanece aislado |
 | Verificación y restauración | Identidad pública comprobada y evidencia de recuperación | El canario verifica SHA-256 del sitio. Falta ensayar la restauración del flujo legal completo |
 
@@ -154,3 +154,13 @@ evidencia y una operación explícita en el replay.
 ## Estado de integración actual
 
 El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).
+
+## Ensayo diario en Actions
+
+`legal-shadow-coverage.yml` corre cada día a las 15:43 UTC y también a mano. Descubre los últimos siete días con
+`--edition-catalog-dir` y `--sidof-evidence-dir`, y ejecuta el ensayo con lote vacío sobre los días estrictamente
+interiores al catálogo (de hace cinco a hace dos días, hora de la Ciudad de México), con
+`--require-index-coverage` y `--require-sidof-captures`. El job falla si falta una edición, un índice verificado o
+una captura, si queda una nota sin título o si aparece un candidato arancelario sin operaciones revisadas. Conserva
+el reporte y la evidencia como artefacto por 30 días. Es solo lectura: no publica, no crea issues y el reporte
+conserva `publishable: false`. Un resultado verde acredita la cobertura del periodo, no la interpretación jurídica.
