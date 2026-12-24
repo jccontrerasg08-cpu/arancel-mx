@@ -29,3 +29,6 @@ export const ROUTE_ALIASES = Object.freeze({ '/product': '/app', '/moa-guide': '
 
 // The estimator has its own HTML entry point and needs document navigation.
 export const STANDALONE_ROUTES = new Set(['/trade']);
+
+// Keys of PAGE_COMPONENTS in pages.jsx, in the same order (checked by tests/e2e/frontend-router-contract.test.mjs).
+export const PAGE_PATHS = ['/', '/app', '/app/record/:code', '/chapters', '/changes', '/moa', '/moa-guide', '/wiki', '/trade-context', '/documentation', '/trust', '/records', '/trade', '/features', '/releases', '/community'];

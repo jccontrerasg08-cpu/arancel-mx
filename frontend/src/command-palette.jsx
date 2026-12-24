@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { findPaletteCommands } from './palette-commands.js';
 import { useLocale } from './locale.jsx';
-import { DATA_BASE } from './pages.jsx';
+import { DATA_BASE } from './data-base.js';
 import { createStaticApi } from './static-api.js';
 import { selectPrimarySearchResults } from './tariff.js';
 import { formatCode, searchExampleRecords, VERIFIED_EXAMPLES } from './verified-examples.js';

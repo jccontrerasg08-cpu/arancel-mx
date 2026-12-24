@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Faster first load: the home page no longer downloads every other page. `HomePage` moved to `home-page.jsx` and `DATA_BASE` to `data-base.js`, so `pages.jsx` loads on first visit to another page. Main bundle 153.9 → 123.5 kB gzip; Lighthouse on `/` (median of 3 local runs) 74 → 78, first contentful paint 3.8 → 3.2 s.
+
 - `/trade` and the 404 page load Google Fonts without blocking the first paint, as the other pages already did (Lighthouse estimated 1.9 s of render-blocking on `/trade`). The inline `onload` is the one already allowed by hash in the CSP.
 
 - Legal phase 02: `scripts/legal_review_checklist.py` writes a review checklist for the three LIGIE decree fixtures (fraction, unit, IGI/IGE before and after, page), for a reviewer the owner designates to mark against the official PDFs.
