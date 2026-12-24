@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `/trade` and the 404 page load Google Fonts without blocking the first paint, as the other pages already did (Lighthouse estimated 1.9 s of render-blocking on `/trade`). The inline `onload` is the one already allowed by hash in the CSP.
+
 - Legal phase 02: `scripts/legal_review_checklist.py` writes a review checklist for the three LIGIE decree fixtures (fraction, unit, IGI/IGE before and after, page), for a reviewer the owner designates to mark against the official PDFs.
 
 - Removed the undocumented Vercel function `/api/trade_analytics`. The trade analytics page already reads the committed snapshot; `/api/trade_balance` stays as the only Vercel function.
