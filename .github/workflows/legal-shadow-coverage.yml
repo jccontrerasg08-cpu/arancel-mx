@@ -46,7 +46,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$EVIDENCE_DIR"
-          python -m scripts.watch_dof --dry-run --verify-index-headings --days 7 \
+          # The first and last days of the catalog can be partial, so watch and certify only days strictly inside it.
+          start=$(TZ=America/Mexico_City date -d '5 days ago' +%F)
+          end=$(TZ=America/Mexico_City date -d '2 days ago' +%F)
+          printf 'WINDOW_START=%s\nWINDOW_END=%s\n' "$start" "$end" >> "$GITHUB_ENV"
+          python -m scripts.watch_dof --dry-run --verify-index-headings --today "$end" --days 4 \
             --edition-catalog-dir "$EVIDENCE_DIR" --sidof-evidence-dir "$EVIDENCE_DIR" \
             --ledger out/dof-ledger.jsonl --result out/dof-watch.json
 
@@ -58,12 +62,9 @@ jobs:
           set -euo pipefail
           catalog=$(python -c 'import json; print(json.load(open("out/dof-watch.json"))["edition_catalog"]["sha256"])')
           printf '[]\n' > out/empty.json
-          # The first and last days of the catalog can be partial, so certify the days strictly inside it.
-          start=$(TZ=America/Mexico_City date -d '5 days ago' +%F)
-          end=$(TZ=America/Mexico_City date -d '2 days ago' +%F)
           python -m scripts.rehearse_legal_shadow --baseline out/empty.json --operations out/empty.json \
-            --evidence-dir "$EVIDENCE_DIR" --as-of "$end" \
-            --discovery-report out/dof-watch.json --discovery-window "$start" "$end" \
+            --evidence-dir "$EVIDENCE_DIR" --as-of "$WINDOW_END" \
+            --discovery-report out/dof-watch.json --discovery-window "$WINDOW_START" "$WINDOW_END" \
             --edition-catalog-sha256 "$catalog" --discovery-ledger out/dof-ledger.jsonl \
             --require-index-coverage --require-sidof-captures > out/shadow-report.json
 
