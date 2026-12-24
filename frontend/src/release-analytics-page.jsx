@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { OFFICIAL_LINKS } from './content.js';
 import { useLocale } from './locale.jsx';
-import { DATA_BASE } from './data-base.js';
+import { DATA_BASE } from './pages.jsx';
 import { CHECK_LABELS, EVENT_KIND, LEVELS, loadReleaseAnalytics, RELEASE_DIFF_EVENTS } from './release-analytics.js';
 
 const LEVEL_LABELS = { hs2: ['Capítulo', 'Chapter'], hs4: ['Partida', 'Heading'], hs6: ['Subpartida', 'Subheading'], fraccion8: ['Fracción', 'Fraction'], nico10: ['NICO', 'NICO'] };

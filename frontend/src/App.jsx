@@ -9,13 +9,7 @@ import { LocaleProvider, useLocale } from './locale.jsx';
 import { applyPageMeta, DEFAULT_SUMMARY, recordMetaFor } from './page-meta.js';
 import { routeMeta } from './marketing-copy.js';
 import { STANDALONE_ROUTES } from './routes.js';
-import { HomePage } from './home-page.jsx';
-import { PAGE_PATHS } from './routes.js';
-
-// PAGE_COMPONENTS in pages.jsx is the route manifest. Only the home page is in the first download;
-// every other page loads from pages.jsx on first visit. PAGE_PATHS must list the manifest's keys.
-const loadPages = () => import('./pages.jsx');
-const PAGE_COMPONENTS = Object.fromEntries(PAGE_PATHS.map((path) => [path, path === '/' ? HomePage : lazy(() => loadPages().then((pages) => ({ default: pages.PAGE_COMPONENTS[path] })))]));
+import { PAGE_COMPONENTS } from './pages.jsx';
 import brandLogo from '../../src/arancel_mx/api/static/site/assets/arancel-mx-logo.svg';
 
 const GlossaryPage = lazy(() => import('./glossary-page.jsx'));
@@ -158,7 +152,7 @@ function RoutedPage({ Component }) {
       locale: language === 'en' && localizedRoute ? 'en_US' : 'es_MX',
     });
   }, [copy.home, language, location.pathname]);
-  return <main id="main-content" tabIndex="-1"><Suspense fallback={<p className="status" role="status">{language === 'en' ? 'Loading…' : 'Cargando…'}</p>}><Component /></Suspense></main>;
+  return <main id="main-content" tabIndex="-1"><Component /></main>;
 }
 
 // A data router (rather than <BrowserRouter>) is what lets <Link viewTransition> animate navigation.
