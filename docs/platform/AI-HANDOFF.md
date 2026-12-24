@@ -287,7 +287,7 @@ Merged since, each with the owner's explicit approval and a production check: #4
 - Owner's request (relayed with his words): "continúa desarrollando hasta terminar la automatización jurídica". Limits he set: least new code, free plans only, draft PRs, no legal merge or publication without his yes.
 - State found: production discovery is healthy (pipeline run `51451019309`: status ok, 0 failures, no backfill, 0 untitled notes, 114 index headings verified). #472 (FastAPI) was already merged as `ad88846` and deployed.
 - This step: branch `j/intelligent-gates-zzooj5`, base `ad88846`, head `eb5e811`. New `legal-shadow-coverage.yml` runs the existing `scripts.rehearse_legal_shadow` daily with an empty batch and full coverage requirements. No Python changes.
-- Not verified live: SIDOF and the DOF catalog are blocked from the agent container, and a manual dispatch needs the owner's yes. The first scheduled run after merge, or a dispatch on the branch, is the live test.
+- Live test (owner: "Probarlo"): dispatch is impossible before merge (the file must be on main), so a `push` trigger limited to this file runs it on the branch. Run `51517550196` failed: certification rejected watched days outside the window. Fixed by watching exactly the window (`--today END --days 4`). Run `51517898774` succeeded: 4 days, 0 failures, 0 candidates, 49 index headings, coverage `matches: True`, `publishable: False`.
 - Remaining for "terminar": operation extraction with historical coverage (phase 02), historical field reconciliation against verified cuts (03), joining the shadow report to the bundle gate, and the independent, attributed human legal review (04), which automation cannot replace by the project's own rules.
 
-**Next action:** owner's yes to dispatch it on the branch or to merge; then wire it into the watchdog.
+**Next action:** owner's yes to merge #473; then wire it into the watchdog.

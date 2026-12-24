@@ -157,7 +157,7 @@ El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no a
 
 ## Ensayo diario en Actions
 
-`legal-shadow-coverage.yml` corre cada día a las 15:43 UTC y también a mano. Descubre los últimos siete días con
+`legal-shadow-coverage.yml` corre cada día a las 15:43 UTC, a mano y al cambiar su propio archivo. Descubre solo los días de la ventana con
 `--edition-catalog-dir` y `--sidof-evidence-dir`, y ejecuta el ensayo con lote vacío sobre los días estrictamente
 interiores al catálogo (de hace cinco a hace dos días, hora de la Ciudad de México), con
 `--require-index-coverage` y `--require-sidof-captures`. El job falla si falta una edición, un índice verificado o

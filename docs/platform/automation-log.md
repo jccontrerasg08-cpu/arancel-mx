@@ -489,3 +489,8 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Branch `j/intelligent-gates-zzooj5`, base `ad88846`, head `eb5e811`: daily read-only shadow certification of DOF discovery coverage.
 - Evidence: workflow hardening and automation tests 149 passed; empty-batch rehearsal offline exit 0 with `publishable: false`. Live run pending (SIDOF blocked here).
 - Next action: owner's yes to dispatch or merge.
+
+## 2026-12-24 05:55 UTC: legal shadow coverage verified live on the branch
+
+- Owner said "Probarlo". Runs on branch `j/intelligent-gates-zzooj5`: `51517550196` failure (watched days outside the window), `51517898774` success after aligning the watcher to the window: coverage matches, 0 candidates, 49 index headings, `publishable: false`.
+- Next action: owner's yes to merge #473.
