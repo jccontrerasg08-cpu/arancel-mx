@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Removed the undocumented Vercel function `/api/trade_analytics`. The trade analytics page already reads the committed snapshot; `/api/trade_balance` stays as the only Vercel function.
+
 - Automation watchdog and /trust now watch the daily legal shadow coverage check, so its failure opens an alert issue.
 
 - Trade maps freshness: when INEGI, Economía or the World Bank publish newer data, a refresh job rebuilds the map and SCIAN trade data, tests it and opens or updates a draft PR from `bot/trade-maps-refresh`. Nothing is merged or published automatically.
@@ -238,6 +240,19 @@ All notable changes to the Python package are documented here. Dataset releases 
 - Dependabot no longer requests repository labels that do not exist.
 - Documented-URL checks wait 1.5s then 3s between connection retries, then retry only the URLs that failed the first pass.
 - Package certification retries the exact TestPyPI candidate for up to 10 minutes on each Ubuntu, Windows, and macOS runner before resolving runtime dependencies solely from PyPI. A credential-free sparse checkout now supplies only the versioned certification helper to each otherwise clean runner; it is executed by absolute path and is never installed or added to `PYTHONPATH`. This replaces the insufficient global Simple-index substring check, which could observe the candidate before independent pip clients could resolve it.
+
+## [0.3.8] - 2026-12-14
+
+- Same-day dataset revisions (`data-YYYY.MM.DD.rNNNN`) are supported. See [package release](docs/package-release.md). Full list of changes: [`pkg-v0.3.7...pkg-v0.3.8`](https://github.com/jccontrerasg08-cpu/arancel-mx/compare/pkg-v0.3.7...pkg-v0.3.8).
+
+## [0.3.7] - 2026-08-21
+
+- Full list of changes: [`pkg-v0.3.6...pkg-v0.3.7`](https://github.com/jccontrerasg08-cpu/arancel-mx/compare/pkg-v0.3.6...pkg-v0.3.7).
+
+## [0.3.6] - 2026-08-21
+
+- First 0.3.x release on PyPI after 0.3.0. Full list of changes: [`pkg-v0.3.0...pkg-v0.3.6`](https://github.com/jccontrerasg08-cpu/arancel-mx/compare/pkg-v0.3.0...pkg-v0.3.6).
+- `0.3.1` to `0.3.5` were tagged but are not on PyPI; `0.3.3` to `0.3.5` exist only on TestPyPI and must not be reused (see [package release](docs/package-release.md)).
 
 ## [0.3.0] - 2026-08-13
 
