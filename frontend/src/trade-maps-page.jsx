@@ -190,7 +190,7 @@ function FederalMap({ selected, onSelect, chapterNames }) {
     : magnitudeLegend(thresholds, language);
   const hint = measure.startsWith('customs')
     ? t(`Registros aduaneros de ${year} por entidad del exportador o importador (Secretaría de Economía).`, `${year} customs records by the exporter's or importer's state (Ministry of Economy).`)
-    : t(`INEGI, Exportaciones por Entidad Federativa: el estado donde se produjo la mercancía, ${quarters.at(-1)}.`, `INEGI state exports: the state where the goods were produced, ${quarters.at(-1)}.`);
+    : t(`INEGI, Exportaciones por Entidad Federativa: el estado donde se produjo la mercancía, ${quarters.at(-1)}. Cifras preliminares; los estados no suman el total nacional de la balanza comercial.`, `INEGI state exports: the state where the goods were produced, ${quarters.at(-1)}. Preliminary figures; the states do not add up to the national trade balance total.`);
   return <div className="trade-map" data-testid="federal-map">
     <h2>{t('¿Desde qué estados exporta México?', 'Which states does Mexico export from?')}</h2>
     <div className="trade-map__controls"><Segmented label={t('Qué mide el mapa', 'What the map measures')} options={options} value={measure} onChange={setMeasure} /></div>
