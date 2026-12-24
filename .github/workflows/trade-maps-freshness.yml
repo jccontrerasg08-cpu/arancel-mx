@@ -1,9 +1,8 @@
 name: Trade maps freshness
 # Weekly: compares the periods behind /maps and the SCIAN trade ranking on /trade-analytics with what INEGI,
 # Economía and the World Bank have published.
-# When a source is newer the check fails (the automation watchdog opens an alert issue) and the refresh job rebuilds
-# the data, runs the tests and opens or updates a draft PR from the bot/trade-maps-refresh branch. Nothing is merged
-# or published: the owner reviews and merges. PRs opened with this token do not start CI; push to the branch to run it.
+# A refresh PR is opened only when both source checks completed and explicitly reported newer data.
+# Transport, parsing and other unexpected failures remain failures without granting the refresh job write access.
 on:
   schedule:
     - cron: '41 14 * * 1'
@@ -21,6 +20,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      refresh_required: ${{ steps.compare.outputs.refresh_required }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -29,13 +30,41 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compare published periods with the committed map data
+        id: compare
         shell: bash
         run: |
           set -euo pipefail
-          status=0
-          python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt" || status=1
-          python -I scripts/build_scian_trade.py --check | tee -a "$RUNNER_TEMP/freshness.txt" || status=1
-          exit "$status"
+          map_status=0
+          scian_status=0
+          python -I scripts/build_trade_maps.py --check > "$RUNNER_TEMP/maps-check.txt" 2>&1 || map_status=$?
+          python -I scripts/build_scian_trade.py --check > "$RUNNER_TEMP/scian-check.txt" 2>&1 || scian_status=$?
+          cat "$RUNNER_TEMP/maps-check.txt" "$RUNNER_TEMP/scian-check.txt" > "$RUNNER_TEMP/freshness.txt"
+          cat "$RUNNER_TEMP/freshness.txt"
+
+          map_new=false
+          scian_new=false
+          unexpected_failure=false
+          if grep -Fq "New official data is published" "$RUNNER_TEMP/maps-check.txt"; then
+            map_new=true
+          elif [[ "$map_status" -ne 0 ]]; then
+            unexpected_failure=true
+          fi
+          if grep -Fq "Newer data:" "$RUNNER_TEMP/scian-check.txt"; then
+            scian_new=true
+          elif [[ "$scian_status" -ne 0 ]]; then
+            unexpected_failure=true
+          fi
+
+          refresh_required=false
+          if [[ "$unexpected_failure" == false && ( "$map_new" == true || "$scian_new" == true ) ]]; then
+            refresh_required=true
+          fi
+          printf '{"refresh_required":"%s"}\n' "$refresh_required" > "$RUNNER_TEMP/refresh-output.json"
+          python -m scripts.workflow_outputs --values-json "$RUNNER_TEMP/refresh-output.json"
+
+          if [[ "$unexpected_failure" == true || "$refresh_required" == true ]]; then
+            exit 1
+          fi
       - name: Job summary
         if: ${{ !cancelled() }}
         shell: bash
@@ -45,7 +74,7 @@ jobs:
 
   refresh:
     needs: freshness
-    if: ${{ always() && needs.freshness.result == 'failure' }}
+    if: ${{ always() && needs.freshness.outputs.refresh_required == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Only this job writes: it pushes the bot branch and opens or updates its draft PR.
