@@ -54,22 +54,20 @@ def parse_entry_into_force(document_text: str, published: date) -> EntryIntoForc
     text = transitory_text(document_text)
     if not text:
         return None
-    found = [
-        (rule, start)
-        for rule, pattern, start in (
-            ("día siguiente a la publicación", _NEXT_DAY, lambda m: published + timedelta(days=1)),
-            ("día de la publicación", _SAME_DAY, lambda m: published),
-            ("a los N días de la publicación", _AFTER_DAYS, lambda m: published + timedelta(days=_number(m.group(1)))),
-        )
-        for m in [pattern.search(text)]
-        if m
-        for start in [start(m)]
-    ]
+    found: list[tuple[str, date]] = []
+    if _NEXT_DAY.search(text):
+        found.append(("día siguiente a la publicación", published + timedelta(days=1)))
+    if _SAME_DAY.search(text):
+        found.append(("día de la publicación", published))
+    days = _AFTER_DAYS.search(text)
+    if days:
+        found.append(("a los N días de la publicación", published + timedelta(days=_number(days.group(1)))))
     if len(found) != 1:
         return None
     rule, start = found[0]
-    terms = _TERM_YEARS.findall(text)
+    terms: list[str] = _TERM_YEARS.findall(text)
     if len(terms) > 1:
         return None
-    end = _add_years(start, _number(terms[0])) if terms else None
-    return EntryIntoForce(start, end, rule + (f"; vigencia de {terms[0]} años" if terms else ""), text)
+    if not terms:
+        return EntryIntoForce(start, None, rule, text)
+    return EntryIntoForce(start, _add_years(start, _number(terms[0])), f"{rule}; vigencia de {terms[0]} años", text)
