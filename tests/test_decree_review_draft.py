@@ -7,6 +7,8 @@ from arancel_mx.parsers.decree_transitory import transitory_text
 from scripts.decree_review_draft import cell, render_document, write_drafts
 from scripts.legal_review_checklist import DECREES, rows_with_pages
 
+NO_CAPTURE = lambda note, published: None  # noqa: E731 - no network in tests
+
 FIXTURE = DECREES / "LIGIE_2022_tarifa16_13oct26.pdf"
 
 
@@ -65,14 +67,14 @@ def test_untrusted_dof_text_cannot_break_the_table_or_inject_html() -> None:
 def test_writes_one_draft_per_tariff_decree_and_never_overwrites_a_reviewed_one(tmp_path: Path) -> None:
     document = fixture_document()
     monitor = {"documents": {"5770001": document, "1": {**document, "note": 1, "rows": []}}}
-    first = write_drafts(monitor, tmp_path, open_release=Release)
+    first = write_drafts(monitor, tmp_path, open_release=Release, load_capture=NO_CAPTURE)
     assert [path.name for path in first] == [f"2026-10-13-nota-5770001-{document['sha256'][:8]}.md"]
     first[0].write_text("segunda lectura hecha", encoding="utf-8")
-    assert write_drafts(monitor, tmp_path, open_release=Release) == []
+    assert write_drafts(monitor, tmp_path, open_release=Release, load_capture=NO_CAPTURE) == []
     assert first[0].read_text(encoding="utf-8") == "segunda lectura hecha"
     changed = {"documents": {"5770001": {**document, "sha256": "f" * 64}}}
-    assert [path.name for path in write_drafts(changed, tmp_path, open_release=Release)] == ["2026-10-13-nota-5770001-ffffffff.md"]
-    assert write_drafts({}, tmp_path, open_release=Release) == []
+    assert [path.name for path in write_drafts(changed, tmp_path, open_release=Release, load_capture=NO_CAPTURE)] == ["2026-10-13-nota-5770001-ffffffff.md"]
+    assert write_drafts({}, tmp_path, open_release=Release, load_capture=NO_CAPTURE) == []
 
 
 class NicoRecord:
@@ -109,4 +111,4 @@ def test_nico_agreement_becomes_a_draft_with_additions_and_suppressions(tmp_path
     assert "| supresión | SUPRIMIDO | no existe | ya no está |" in text
     assert "| supresión | SUPRIMIDO | Contenedores | sigue en la release |" in text
     assert "| alta | Los demás. | no existe | no existe |" in text
-    assert write_drafts({"documents": {"5804791": document}}, tmp_path, open_release=Release)
+    assert write_drafts({"documents": {"5804791": document}}, tmp_path, open_release=Release, load_capture=NO_CAPTURE)
