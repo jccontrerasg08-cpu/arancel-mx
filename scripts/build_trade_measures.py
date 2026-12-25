@@ -1,0 +1,110 @@
+"""Link trade-remedy notes of the DOF (antidumping, countervailing duties, safeguards) to the tariff fractions they cite.
+
+Discovery comes from the independent daily capture dof-diff-lab publishes (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``):
+each note's title, official URL, ``text_sha256`` and the tariff items its body cites. This writes
+``frontend/src/trade-measures.json`` for the record page, which shows each note next to the fractions it cites,
+apart from the general IGI/IGE rate and marked as not certified.
+
+It never copies a duty amount: no figure here was checked against the official copy, so the page shows the link to
+the DOF and the fingerprint of the capture, not the duty. It does not decide whether a duty is in force, nor which
+goods or origins of a fraction it covers: the resolution itself says that.
+
+    python -m scripts.build_trade_measures --start 2026-09-01 --end 2026-12-24
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import date, timedelta
+import json
+from pathlib import Path
+import re
+from typing import Any, Callable, Iterable
+import unicodedata
+
+from scripts.decree_review_draft import download_day
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "frontend/src/trade-measures.json"
+_REMEDY = re.compile(r"antidumping|dumping|cuotas? compensatorias?|subvenci|salvaguarda")
+_ORIGIN = re.compile(r"originari[oa]s? de (?:la |el |los |las )?(.+?)(?:, independientemente|\.$|$)", re.I)
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().casefold()
+
+
+def classify(title: str) -> dict[str, str] | None:
+    """Procedure, stage and origin read from the title alone; None when the note is not a trade remedy."""
+    folded = _fold(title)
+    if not _REMEDY.search(folded):
+        return None
+    if folded.startswith("aviso"):
+        procedure = "aviso"
+    elif "examen de vigencia" in folded:
+        procedure = "examen de vigencia"
+    elif "revision" in folded:
+        procedure = "revisión"
+    elif "salvaguarda" in folded:
+        procedure = "salvaguarda"
+    elif "subvenci" in folded:
+        procedure = "investigación antisubvenciones"
+    else:
+        procedure = "investigación antidumping"
+    stage = next((label for word, label in (("inicio", "inicio"), ("preliminar", "preliminar"), ("final", "final")) if word in folded), "")
+    origin = _ORIGIN.search(" ".join(title.split()))
+    return {"procedure": procedure, "stage": stage, "origin": origin.group(1).strip() if origin else ""}
+
+
+def measures(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    found = []
+    for row in rows:
+        title = " ".join(str(row.get("title", "")).split())
+        kind = classify(title)
+        fractions = sorted({item.replace(".", "") for item in row.get("tariff_items") or [] if re.fullmatch(r"\d{4}\.\d{2}\.\d{2}", item)})
+        if kind is None or not fractions:
+            continue
+        found.append({
+            "note": str(row.get("code")), "published": str(row.get("publication_date")), "title": title,
+            "url": str(row.get("url", "")), "textSha256": str(row.get("text_sha256", "")), **kind, "fractions": fractions,
+        })
+    return found
+
+
+def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]] | None] = download_day) -> dict[str, Any]:
+    days, missing, found = 0, [], []
+    for offset in range((end - start).days + 1):
+        day = start + timedelta(days=offset)
+        rows = load_day(day)
+        if rows is None:
+            missing.append(day.isoformat())
+            continue
+        days += 1
+        found += measures(rows)
+    found.sort(key=lambda m: (m["published"], m["note"]))
+    by_fraction: dict[str, list[int]] = {}
+    for index, measure in enumerate(found):
+        for fraction in measure["fractions"]:
+            by_fraction.setdefault(fraction, []).append(index)
+    return {
+        "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
+        "period": {"start": start.isoformat(), "end": end.isoformat(), "daysWithCapture": days},
+        "certified": False,
+        "measures": found,
+        "byFraction": dict(sorted(by_fraction.items())),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--start", type=date.fromisoformat, required=True)
+    parser.add_argument("--end", type=date.fromisoformat, required=True)
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args()
+    result = build(args.start, args.end)
+    args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(result['measures'])} measures, {len(result['byFraction'])} fractions, {result['period']['daysWithCapture']} days")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

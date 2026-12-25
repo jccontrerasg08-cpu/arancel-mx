@@ -1,0 +1,37 @@
+from datetime import date
+
+from scripts.build_trade_measures import build, classify
+
+
+def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
+    assert classify(
+        "Resolución preliminar del procedimiento administrativo de investigación antidumping sobre las importaciones "
+        "de cables de acero originarias de la Federación de Malasia y la República Socialista de Vietnam, "
+        "independientemente del país de procedencia."
+    ) == {"procedure": "investigación antidumping", "stage": "preliminar",
+          "origin": "Federación de Malasia y la República Socialista de Vietnam"}
+    assert classify("Resolución por la que se declara el inicio del procedimiento administrativo de examen de vigencia "
+                    "de la cuota compensatoria impuesta a las importaciones de ferrosilicomanganeso originarias de la "
+                    "República de la India, independientemente del país de procedencia.")["procedure"] == "examen de vigencia"
+    assert classify("Aviso sobre la vigencia de cuotas compensatorias.") == {"procedure": "aviso", "stage": "", "origin": ""}
+    assert classify("Acuerdo que modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de Exportación.") is None
+
+
+def test_build_links_each_remedy_to_its_fractions_and_skips_the_rest():
+    days = {
+        date(2026, 11, 30): [
+            {"code": "5805846", "publication_date": "2026-11-30", "url": "https://dof.gob.mx/nota_detalle.php?codigo=5805846",
+             "text_sha256": "a" * 64, "tariff_items": ["6911.10.01", "6912.00.01", "6912.00.01", "69.11"],
+             "title": "Resolución final de la investigación antidumping sobre las importaciones de vajillas originarias de "
+                      "la República Popular China, independientemente del país de procedencia."},
+            {"code": "2", "title": "Resolución antidumping sin fracciones citadas", "tariff_items": []},
+            {"code": "3", "title": "Acuerdo de NICO", "tariff_items": ["3917.40.01"]},
+        ],
+    }
+    result = build(date(2026, 11, 29), date(2026, 11, 30), load_day=days.get)
+    assert result["certified"] is False
+    assert result["period"] == {"start": "2026-11-29", "end": "2026-11-30", "daysWithCapture": 1}
+    [measure] = result["measures"]
+    assert measure["note"] == "5805846" and measure["fractions"] == ["69111001", "69120001"]
+    assert result["byFraction"] == {"69111001": [0], "69120001": [0]}
+    assert not any(key in measure for key in ("duty", "rate", "amount"))
