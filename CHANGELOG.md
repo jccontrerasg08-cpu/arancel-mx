@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- The «Cargando…» of deferred pages (`/learn`, `/data`, `/maps`, …) now takes the screen height, so the footer no longer appears near the top and then drops. CLS with the weekly report's script: `/maps` 0.243 → 0, `/learn` 0–0.243 → 0, `/data` 0.09 → 0.018; loaded pages render pixel-identical.
+
 - The rest of the site gets the same font fallback as `/trade`: `Arial, 'Liberation Sans'` before `system-ui, sans-serif` in `styles.css` (body, `--display`, carousel controls) and `site-brand.css`. With DejaVu as the system font, CLS on `/app` drops from 0.065–0.072 to 0.047–0.048 and on `/` from 0.013–0.019 to 0–0.002. The rest of `/app`'s shift comes from late-arriving content, not fonts.
 
 - `/trade` no longer jumps while its fonts load. On Linux, the font stack's generic fallback resolved to the wide DejaVu Sans, and swapping to DM Sans and Fredoka reflowed the hero (CLS 0.321 on the weekly runner). `Arial, "Liberation Sans"` now come before the generic fonts. In a simulation with DejaVu as the system font, CLS drops from 0.321 to 0.032; after load the page renders pixel-identical.
