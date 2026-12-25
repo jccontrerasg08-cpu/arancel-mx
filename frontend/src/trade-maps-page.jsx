@@ -3,10 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { useLocale } from './locale.jsx';
 import { createStaticApi } from './static-api.js';
-import stateGeometry from './state-map.json';
-import statesData from './trade-maps-states.json';
-import worldData from './trade-maps-world.json';
-import worldGeometry from './world-map.json';
 import {
   change, countryName, divergingClass, flowArc, flowWidth, formatMoney, formatShare, magnitudeClass, magnitudeLegend,
   measureValue, mexicoFlows, niceQuantileThresholds, PARTNER_THRESHOLDS, partnerFlows, partnerRank, rankPartners,
@@ -15,6 +11,9 @@ import {
 
 // Official chapter names come from the current tariff release, so a chapter here reads exactly as in the explorer.
 const dataClient = createStaticApi({ base: '/data/v1' });
+// Filled by setTradeMapsData() before the page renders: App.jsx downloads the JSON alongside this module.
+let stateGeometry, statesData, worldData, worldGeometry, iso2ByIso3, partnersByIso3, economiesByIso3, stateShapes, centroid, LAST_YEAR, PERIOD_KEYS;
+
 function useChapterNames() {
   const [names, setNames] = useState(new Map());
   useEffect(() => {
@@ -27,13 +26,17 @@ function useChapterNames() {
   return names;
 }
 
-const iso2ByIso3 = new Map([...worldGeometry.countries, ...worldGeometry.points].filter((item) => item.iso3).map((item) => [item.iso3, item.iso2]));
-const partnersByIso3 = new Map(worldData.partners.map((partner) => [partner.iso3, partner]));
-const economiesByIso3 = new Map(worldData.world.economies.map((economy) => [economy.iso3, economy]));
-const stateShapes = new Map(stateGeometry.states.map((shape) => [shape.cve_ent, shape]));
-const centroid = new Map([...worldGeometry.countries.filter((item) => item.iso3).map((item) => [item.iso3, item.c]), ...worldGeometry.points.map((item) => [item.iso3, item.c])]);
+export function setTradeMapsData(data) {
+  ({ stateGeometry, statesData, worldData, worldGeometry } = data);
+  iso2ByIso3 = new Map([...worldGeometry.countries, ...worldGeometry.points].filter((item) => item.iso3).map((item) => [item.iso3, item.iso2]));
+  partnersByIso3 = new Map(worldData.partners.map((partner) => [partner.iso3, partner]));
+  economiesByIso3 = new Map(worldData.world.economies.map((economy) => [economy.iso3, economy]));
+  stateShapes = new Map(stateGeometry.states.map((shape) => [shape.cve_ent, shape]));
+  centroid = new Map([...worldGeometry.countries.filter((item) => item.iso3).map((item) => [item.iso3, item.c]), ...worldGeometry.points.map((item) => [item.iso3, item.c])]);
+  LAST_YEAR = worldData.years.length - 1;
+  PERIOD_KEYS = [...worldData.years.map(String), 'ytd'];
+}
 const MEXICO = 'MEX';
-const LAST_YEAR = worldData.years.length - 1;
 
 // Every control lives in the query string, so a copied link reopens the same view (as Our World in Data's charts do).
 // Unknown values fall back to the default, and the default itself is left out of the URL to keep links short.
@@ -52,7 +55,6 @@ function useParam(key, fallback, allowed) {
 }
 const FEDERAL_MEASURES = ['etef', 'etef_yoy', 'customs_exports', 'customs_imports', 'customs_balance'];
 const WORLD_REGIONS = ['world', 'north_america', 'latin_america', 'europe', 'asia_pacific'];
-const PERIOD_KEYS = [...worldData.years.map(String), 'ytd'];
 const VIEW_KEYS = ['sel', 'capa', 'lente', 'medida', 'periodo', 'medida_mundial', 'region', 'flujos'];
 
 function useT() {

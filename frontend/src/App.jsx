@@ -17,7 +17,11 @@ const DataPage = lazy(() => import('./data-page.jsx'));
 const ReleaseAnalyticsPage = lazy(() => import('./release-analytics-page.jsx'));
 const LearnPage = lazy(() => import('./learn-page.jsx'));
 const TradeAnalyticsPage = lazy(() => import('./trade-analytics-page.jsx'));
-const TradeMapsPage = lazy(() => import('./trade-maps-page.jsx'));
+// The map's JSON downloads run alongside the page's code instead of inside it.
+const TradeMapsPage = lazy(() => Promise.all([
+  import('./trade-maps-page.jsx'),
+  import('./trade-maps-data.js').then((module) => module.loadTradeMapsData()),
+]).then(([page, data]) => { page.setTradeMapsData(data); return page; }));
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
 
 function ThemeToggle() {
