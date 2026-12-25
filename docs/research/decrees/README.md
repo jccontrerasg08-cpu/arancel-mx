@@ -24,9 +24,17 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    dudosa, con su cita, y lista lo que el documento trae y el borrador no, un conteo distinto o otro transitorio.
    Luego sube el cambio a la misma rama. No usa API, llaves ni servicios de pago, y ese push
    también corre el CI.
-4. **Firma.** La persona revisora contrasta cada fila con el documento oficial, marca «Correcto» y anota su nombre y
-   la fecha en la línea **Revisor / Fecha**. Después fusiona el PR. **Fusionar el PR es la firma del revisor:**
-   GitHub registra quién lo fusionó y cuándo.
+4. **Firma en dos toques.** La persona revisora contrasta el borrador con el documento oficial y, desde la app de
+   GitHub, toca «Ready for review» y «Squash and merge». **Fusionar el PR es la firma del revisor:** GitHub registra
+   quién lo fusionó y cuándo. Si la segunda lectura corroboró todas las filas, no hay que editar nada. Una fila que
+   «discrepa», «dudosa» o quedó sin segunda lectura necesita una nota en «Correcto (persona)» con lo que dice el
+   documento; mientras falte, el job `test` del CI falla y GitHub no deja fusionar (`scripts/review_signoff.py`).
+   Un borrador con la segunda lectura «Pendiente.» tampoco se puede fusionar. La misma regla vale para la lista de
+   la fase 02 ([prellenada](../legal-review-prefill.md)). «Approve» no hace falta: el ruleset de `main` pide 0
+   aprobaciones y GitHub no deja aprobar un PR propio.
+   La línea **Revisor / Fecha** la llena `python -m scripts.review_signoff sign` con el usuario que fusionó y la fecha
+   del merge. Anotarla en `main` automáticamente tras el merge está pendiente de una decisión del propietario: el
+   ruleset de `main` exige PR para todo cambio, así que un flujo no puede escribir ahí sin una excepción nueva.
 
 ## Cobertura comprobada (2026-12-25)
 

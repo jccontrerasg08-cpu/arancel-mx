@@ -43,3 +43,25 @@ test('shows availability without claiming zero changes when the index is unpubli
   await expect(section.getByText('La comparación de releases aún no está publicada.')).toBeVisible();
   await expect(section.getByText(/no se encontraron cambios/i)).toHaveCount(0);
 });
+
+test('a comparison that never answers does not hide the figures for long', async ({ page }) => {
+  await page.route('**/data/v1/diffs/index.json', () => {}); // never fulfilled
+  await page.goto('/data');
+  await expect(page.getByRole('region', { name: 'Cifras principales' })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('region', { name: 'Cambios entre releases' }).getByText('Cargando comparación…')).toBeVisible();
+});
+
+test('a comparison that arrives first waits for the figures, so both appear together', async ({ page }) => {
+  let releaseStats;
+  const statsHeld = new Promise((resolve) => { releaseStats = resolve; });
+  await page.route('**/data/v1/diffs/index.json', (route) => route.fulfill({ status: 404 }));
+  await page.route('**/data/v1/meta.json', async (route) => { await statsHeld; await route.continue(); });
+  await page.goto('/data');
+  const section = page.getByRole('region', { name: 'Cambios entre releases' });
+  await expect(section.getByText('Cargando comparación…')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(section.getByText('La comparación de releases aún no está publicada.')).toHaveCount(0);
+  releaseStats();
+  await expect(section.getByText('La comparación de releases aún no está publicada.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Cifras principales' })).toBeVisible();
+});
