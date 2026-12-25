@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -75,7 +76,13 @@ def test_wheel_excludes_repository_and_dataset_payloads(distributions: tuple[Pat
     forbidden_suffixes = (".duckdb", ".csv", ".xlsx", ".xls", ".pdf", ".tar.gz")
     assert not any(name.startswith(forbidden_prefixes) for name in names)
     assert not any(name.lower().endswith(forbidden_suffixes) for name in names)
-    json_files = [name for name in names if name.endswith(".json")]
+    # /maps downloads its figures and geometry as these four hashed site assets (they used to ship inside its JS chunk).
+    map_assets = re.compile(
+        r"arancel_mx/api/static/site/assets/(world-map|state-map|trade-maps-world|trade-maps-states)-[A-Za-z0-9_-]{8}\.json"
+    )
+    site_json = sorted(name for name in names if map_assets.fullmatch(name))
+    assert [map_assets.fullmatch(name).group(1) for name in site_json] == ["state-map", "trade-maps-states", "trade-maps-world", "world-map"]
+    json_files = [name for name in names if name.endswith(".json") and name not in site_json]
     assert sorted(json_files) == [
         "arancel_mx/sources/description_corrections.json",
         "arancel_mx/sources/dof_amendments.json",
