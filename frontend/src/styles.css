@@ -78,6 +78,8 @@ label { display:block; margin-bottom:.45rem; font-size:.86rem; font-weight:700; 
 input { width:min(100%,38rem); min-height:2.8rem; border:1px solid var(--line); border-radius:.5rem; background:var(--surface); color:var(--ink); padding:.6rem .75rem; }
 .inline-form input { flex:1 1 15rem; }
 .status { min-height:1.5rem; margin:.75rem 0 0; }
+/* A deferred page's «Cargando…» is the only child of main: it holds the screen so the footer does not show up and then drop (CLS). */
+#main-content > .status:only-child { min-height:100vh; }
 .result-list { display:grid; gap:.75rem; }
 .result-list>article { display:flex; align-items:center; justify-content:space-between; gap:1rem; border:1px solid var(--line); border-radius:.7rem; background:var(--panel); padding:1.1rem; }
 .result-list h2,.result-list h3,.result-list p { margin-bottom:.2rem; }
