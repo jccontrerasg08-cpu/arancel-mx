@@ -1,0 +1,83 @@
+name: Borrador de revisión de decretos
+# After the DOF monitor runs, turn each new tariff decree it found into a review draft on the bot branch and keep
+# one draft PR open for it. Merging that PR is the reviewer's signature. This workflow never merges, never
+# publishes data and never marks anything as certified.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Vigilancia de fuentes oficiales"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: decree-review-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # only this job may write review drafts to the bot/decree-review branch
+      pull-requests: write # only this job may open the draft review PR; it never merges
+      actions: read # download the monitor's evidence artifact
+    steps:
+      - name: Check out drafts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install draft dependencies
+        run: python -m pip install -c requirements/production-build.txt -e .
+      - name: Download the latest monitor evidence from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=official-monitor&per_page=100" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at).workflow_run.id // empty')"
+          if [[ -z "$run" ]]; then
+            echo "No monitor evidence to review"
+            exit 0
+          fi
+          gh run download "$run" -n official-monitor -D out
+      - name: Write drafts and open the review PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bot/decree-review
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(python -m scripts.decree_review_draft --monitor out/monitor.json)
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "No new or changed tariff decrees"
+            exit 0
+          fi
+          main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          open="$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq 'length')"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$main" > /dev/null
+          elif [[ "$open" == "0" ]]; then
+            # With no open review PR, the bot branch holds only work already merged or rejected: start it from main again.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" -f sha="$main" -F force=true > /dev/null
+          fi
+          for file in "${files[@]}"; do
+            # Never overwrite a draft on the bot branch: it may already hold the second reading or the reviewer's marks.
+            if gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$BRANCH" > /dev/null 2>&1; then
+              echo "Draft already on $BRANCH: $file"
+              continue
+            fi
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$file" -f message="Borrador de revisión: $file" -f branch="$BRANCH" -f content="$(base64 -w0 "$file")" > /dev/null
+            echo "Draft written: $file"
+          done
+          if [[ "$open" == "0" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Revisión de decretos arancelarios nuevos" -f head="$BRANCH" -f base=main -F draft=true \
+              -f body="Borradores generados por el flujo de revisión de decretos a partir del monitor del DOF. Cada archivo en docs/research/decrees trae la evidencia, la entrada en vigor y la comparación con la release. Falta la segunda lectura (IA), que hace una sesión de Claude Code cuando se le pide; su push también corre el CI, que no arranca con PRs abiertos por el token del flujo. Fusionar este PR es la firma del revisor. No cambia datos ni certifica nada." > /dev/null
+          fi

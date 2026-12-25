@@ -13,9 +13,11 @@ _NUMBERS = {"un": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "se
 _NUMBER = r"(\d+|" + "|".join(_NUMBERS) + r")"
 _HEADING = re.compile(r"\bTRANSITORIOS?\b", re.IGNORECASE)
 _END = re.compile(r"Ciudad de México|Dado en")
-_NEXT_DAY = re.compile(r"entra(?:rá)? en vigor al día siguiente (?:al|de) (?:su|la) publicación", re.IGNORECASE)
+_NEXT_DAY = re.compile(r"entra(?:rá)? en vigor (?:al|el) día siguiente (?:al de|al|de) (?:su|la) publicación", re.IGNORECASE)
 _SAME_DAY = re.compile(r"entra(?:rá)? en vigor (?:el|al) día de su publicación", re.IGNORECASE)
 _AFTER_DAYS = re.compile(r"entra(?:rá)? en vigor a los " + _NUMBER + r" días (?:naturales )?(?:de|siguientes a) su publicación", re.IGNORECASE)
+# A second date for part of the decree, or a count in business days, needs a person: one date would be wrong.
+_EXCEPTION = re.compile(r"con excepción|salvo|excepto|días hábiles", re.IGNORECASE)
 _TERM_YEARS = re.compile(r"vigencia de " + _NUMBER + r" años contados a partir de su entrada en vigor", re.IGNORECASE)
 
 
@@ -52,7 +54,7 @@ def transitory_text(document_text: str) -> str | None:
 def parse_entry_into_force(document_text: str, published: date) -> EntryIntoForce | None:
     """Return the entry into force for one unambiguous formula, or None when a person must read it."""
     text = transitory_text(document_text)
-    if not text:
+    if not text or _EXCEPTION.search(text):
         return None
     found: list[tuple[str, date]] = []
     if _NEXT_DAY.search(text):
