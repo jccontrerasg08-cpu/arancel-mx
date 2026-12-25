@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `/maps` shows its title and figures as soon as the 29 KB figures file arrives, without waiting for the 70 KB of map geometry, which loads in parallel. With real slow-4G throttling, LCP on `/maps` drops from 2652 to 2228 ms (median of 5); `/app` and `/` unchanged. The map, its sources and every view render pixel-identical once loaded.
+
+- `/maps` downloads its geometry and figures as four JSON files in parallel with the page code, instead of inside one 286 kB JavaScript chunk: JS on `/maps` drops from 262 to 166 KiB. `/app` and `/` load exactly the same files as before. The static-site sync now also removes superseded generated JSON files.
+
 - The weekly Lighthouse report also measures `/data` and `/maps`, the two heaviest pages. Run locally against production first: both get 100 on accessibility, best practices and SEO, so the report's gates still hold.
 
 - The «Cargando…» of deferred pages (`/learn`, `/data`, `/maps`, …) now takes the screen height, so the footer no longer appears near the top and then drops. CLS with the weekly report's script: `/maps` 0.243 → 0, `/learn` 0–0.243 → 0, `/data` 0.09 → 0.018; loaded pages render pixel-identical.

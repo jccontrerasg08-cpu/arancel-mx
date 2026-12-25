@@ -11,13 +11,20 @@ import { routeMeta } from './marketing-copy.js';
 import { STANDALONE_ROUTES } from './routes.js';
 import { PAGE_COMPONENTS } from './pages.jsx';
 import brandLogo from '../../src/arancel_mx/api/static/site/assets/arancel-mx-logo.svg';
+import { loadTradeMapsFigures, loadTradeMapsGeometry } from './trade-maps-data.js';
 
 const GlossaryPage = lazy(() => import('./glossary-page.jsx'));
 const DataPage = lazy(() => import('./data-page.jsx'));
 const ReleaseAnalyticsPage = lazy(() => import('./release-analytics-page.jsx'));
 const LearnPage = lazy(() => import('./learn-page.jsx'));
 const TradeAnalyticsPage = lazy(() => import('./trade-analytics-page.jsx'));
-const TradeMapsPage = lazy(() => import('./trade-maps-page.jsx'));
+// The map's figures and geometry download alongside the page's code (the loader is in the main bundle, so no extra
+// round trip); the page waits only for the figures.
+const TradeMapsPage = lazy(() => {
+  loadTradeMapsGeometry().catch(() => {});
+  return Promise.all([import('./trade-maps-page.jsx'), loadTradeMapsFigures()])
+    .then(([page, figures]) => { page.setTradeMapsFigures(figures); return page; });
+});
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
 
 function ThemeToggle() {
