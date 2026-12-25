@@ -103,3 +103,28 @@ def test_duckdb_replay_rolls_back_on_a_failed_precondition() -> None:
         assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
     finally:
         connection.close()
+
+def test_duckdb_replay_rolls_back_when_the_independent_postcondition_disagrees(monkeypatch: pytest.MonkeyPatch) -> None:
+    import arancel_mx.pipeline.semantic_reconciliation as reconciliation
+
+    connection = duckdb.connect(":memory:")
+    parent = TariffState("39174001", "Accesorios.", "Kg", "7", "Ex.")
+    added = LegalTransition(
+        "5804791:3917400101", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        None, TariffState("3917400101", "De polipropileno.", "Kg", "7", "Ex."),
+    )
+    # Simulate a disagreement in the independent pure replay after DuckDB has applied the batch.
+    monkeypatch.setattr(reconciliation, "replay_transitions", lambda *args, **kwargs: (parent,))
+    try:
+        with pytest.raises(ValueError, match="differs from the independently validated shadow result"):
+            replay_transitions_duckdb(
+                connection, [parent], [added],
+                baseline_on=date(2026, 11, 24), as_of=date(2026, 11, 25),
+            )
+        rows = connection.execute(
+            "SELECT code, description, unit, igi, ige FROM legal_shadow_state ORDER BY code"
+        ).fetchall()
+        assert rows == [("39174001", "Accesorios.", "Kg", "7", "Ex.")]
+        assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
+    finally:
+        connection.close()
