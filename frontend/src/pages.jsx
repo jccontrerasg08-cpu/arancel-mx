@@ -33,6 +33,7 @@ import { createStaticApi } from './static-api.js';
 const REPOSITORY = 'https://github.com/jccontrerasg08-cpu/arancel-mx';
 const RECORDS_KEY = 'arancel-mx-research-records';
 const ImmexAnnexSection = lazy(() => import('./immex-annex-section.jsx'));
+const TradeMeasuresSection = lazy(() => import('./trade-measures-section.jsx'));
 // INEGI statistics (and the 47 kB state map) are only used on /trade-context, so they load with that page.
 const TradeBalance = lazy(() => import('./trade-balance.jsx').then((module) => ({ default: module.TradeBalance })));
 const TradeStructure = lazy(() => import('./trade-structure.jsx').then((module) => ({ default: module.TradeStructure })));
@@ -415,6 +416,7 @@ export function RecordPage() {
     </section>}
     {!state.fallback && hasSupportedEstimateCode && <Suspense fallback={null}>
       <ImmexAnnexSection code={normalizedRecordCode} language={language} />
+      <TradeMeasuresSection code={normalizedRecordCode} language={language} />
     </Suspense>}
     {nicoChildren && <section id="record-nico" aria-labelledby="record-nico-title">
       <h2 id="record-nico-title">{localize(language, 'NICO en este corte', 'NICO in this release')}</h2>
