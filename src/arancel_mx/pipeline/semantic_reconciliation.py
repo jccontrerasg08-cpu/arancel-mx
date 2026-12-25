@@ -157,3 +157,94 @@ def reconcile_verified_transitions(
         baseline, operations, baseline_on=baseline_on, as_of=as_of
     )
     return compare_snapshots(expected, observed)
+
+
+def replay_transitions_duckdb(
+    connection: object,
+    baseline: Iterable[TariffState],
+    transitions: Iterable[LegalTransition],
+    *,
+    baseline_on: date,
+    as_of: date,
+) -> tuple[TariffState, ...]:
+    """Replay a validated batch inside a real DuckDB transaction.
+
+    The caller supplies an isolated connection. A failed precondition, SQL error,
+    or postcondition mismatch rolls back the entire batch. This is a shadow
+    candidate table, never the published dataset.
+    """
+    baseline_rows = tuple(baseline)
+    operations = tuple(transitions)
+    expected = replay_transitions(
+        baseline_rows, operations, baseline_on=baseline_on, as_of=as_of
+    )
+    execute = getattr(connection, "execute")
+    executemany = getattr(connection, "executemany")
+    execute(
+        "CREATE TEMP TABLE legal_shadow_state ("
+        "code VARCHAR PRIMARY KEY, description VARCHAR NOT NULL, unit VARCHAR, "
+        "igi VARCHAR, ige VARCHAR)"
+    )
+    execute(
+        "CREATE TEMP TABLE legal_shadow_applied ("
+        "operation_id VARCHAR PRIMARY KEY, source_sha256 VARCHAR NOT NULL)"
+    )
+    if baseline_rows:
+        executemany(
+            "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?)",
+            [(r.code, r.description, r.unit, r.igi, r.ige) for r in baseline_rows],
+        )
+    execute("BEGIN TRANSACTION")
+    try:
+        for op in sorted(operations, key=lambda item: (item.effective_on, item.sequence)):
+            if op.effective_on > as_of:
+                continue
+            prior = execute(
+                "SELECT source_sha256 FROM legal_shadow_applied WHERE operation_id = ?",
+                [op.operation_id],
+            ).fetchone()
+            if prior is not None:
+                if prior[0] != op.source_sha256:
+                    raise ValueError(f"Operation identity reused with different evidence: {op.operation_id}")
+                continue
+            row = op.before or op.after
+            if row is None:
+                raise ValueError("Missing transition row")
+            current_row = execute(
+                "SELECT code, description, unit, igi, ige FROM legal_shadow_state WHERE code = ?",
+                [row.code],
+            ).fetchone()
+            current = TariffState(*current_row) if current_row is not None else None
+            if current != op.before:
+                raise ValueError(f"Legal precondition mismatch: {op.operation_id}")
+            if op.after is None:
+                execute("DELETE FROM legal_shadow_state WHERE code = ?", [row.code])
+            elif op.before is None:
+                execute(
+                    "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?)",
+                    [op.after.code, op.after.description, op.after.unit, op.after.igi, op.after.ige],
+                )
+            else:
+                execute(
+                    "UPDATE legal_shadow_state SET description = ?, unit = ?, igi = ?, ige = ? WHERE code = ?",
+                    [op.after.description, op.after.unit, op.after.igi, op.after.ige, op.after.code],
+                )
+            execute(
+                "INSERT INTO legal_shadow_applied VALUES (?, ?)",
+                [op.operation_id, op.source_sha256],
+            )
+        actual_rows = execute(
+            "SELECT code, description, unit, igi, ige FROM legal_shadow_state ORDER BY code"
+        ).fetchall()
+        actual = tuple(TariffState(*row) for row in actual_rows)
+        _index(actual)
+        codes = {row.code for row in actual}
+        if any(len(code) == 10 and code[:8] not in codes for code in codes):
+            raise ValueError("Orphan NICO after DuckDB replay")
+        if actual != expected:
+            raise ValueError("DuckDB replay differs from the independently validated shadow result")
+        execute("COMMIT")
+    except Exception:
+        execute("ROLLBACK")
+        raise
+    return actual
