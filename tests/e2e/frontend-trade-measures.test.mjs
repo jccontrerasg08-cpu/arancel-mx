@@ -9,10 +9,11 @@ test('trade measures stay uncertified, link to the DOF and carry no duty figures
   assert.ok(data.measures.length);
   for (const m of data.measures) {
     assert.match(m.url, /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+/);
+    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit'].includes(m.kind), m.kind);
     assert.match(m.published, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(m.textSha256, /^[a-f\d]{64}$/);
     assert.ok(m.fractions.every((f) => /^\d{8}$/.test(f)));
-    assert.deepEqual(Object.keys(m).sort(), ['fractions', 'note', 'origin', 'procedure', 'published', 'stage', 'textSha256', 'title', 'url']);
+    assert.deepEqual(Object.keys(m).sort(), ['fractions', 'kind', 'note', 'origin', 'procedure', 'published', 'stage', 'textSha256', 'title', 'url']);
   }
   for (const [fraction, indexes] of Object.entries(data.byFraction)) {
     assert.match(fraction, /^\d{8}$/);
@@ -26,4 +27,12 @@ test('the antidumping resolutions the daily monitor missed are linked to their f
     assert.ok(index >= 0, note);
     for (const fraction of data.measures[index].fractions) assert.ok(data.byFraction[fraction].includes(index));
   }
+});
+
+test('estimated prices, quotas and permits from the captures are linked too', () => {
+  const kinds = Object.fromEntries(data.measures.map((m) => [m.note, m.kind]));
+  assert.equal(kinds['5805250'], 'estimated_price');
+  assert.equal(kinds['5799245'], 'quota');
+  assert.equal(kinds['5800055'], 'permit');
+  assert.equal(kinds['5797809'], 'countervailing_duty');
 });
