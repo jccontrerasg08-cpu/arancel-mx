@@ -128,3 +128,32 @@ def test_body_citations_list_notes_whose_title_the_filter_misses():
     from datetime import datetime
     assert "1 notas que citan fracciones sin título arancelario" in format_summary(report, datetime(2026, 12, 1))
     assert "Ninguna en los días revisados." in citations_table({"cited_in_body": []})
+
+
+def test_sidof_fallback_lists_the_captured_tariff_notes_of_days_sidof_did_not_answer():
+    from datetime import date
+
+    from scripts.monitor_sources import citations_table, sidof_fallback
+
+    captured = {
+        date(2026, 11, 24): [
+            {"code": "5804791", "title": "Acuerdo que modifica al diverso por el que se dan a conocer los Números de "
+             "Identificación Comercial (NICO) y sus tablas de correlación.", "tariff_items": ["3917.40.01"],
+             "url": "https://dof.gob.mx/nota_detalle.php?codigo=5804791"},
+            {"code": "5805846", "title": "Resolución final antidumping", "tariff_items": ["6911.10.01"]},
+            {"code": "1", "title": "Aviso de deslinde", "tariff_items": []},
+        ],
+    }
+    failures = [
+        {"date": "2026-11-24", "error": "ConnectionError"},
+        {"date": "2026-11-25", "source": "SIDOF", "error": "timeout"},
+        {"date": "2026-11-24", "edition": "MAT", "source": "DOF index", "error": "x"},
+    ]
+    result = sidof_fallback(failures, load_day=captured.get)
+    assert [n["code"] for n in result["sidof_fallback"]] == ["5804791", "5805846"]
+    assert result["sidof_fallback_missing_days"] == ["2026-11-25"]
+    table = citations_table({"cited_in_body": [], **result})
+    assert "Respaldo para días que SIDOF no respondió" in table and "no se abre issue ni borrador" in table
+    assert "Sin captura tampoco: 2026-11-25." in table
+    assert sidof_fallback([], load_day=captured.get) == {"sidof_fallback": [], "sidof_fallback_missing_days": []}
+    assert "Respaldo" not in citations_table({"cited_in_body": [], "sidof_fallback": [], "sidof_fallback_missing_days": []})
