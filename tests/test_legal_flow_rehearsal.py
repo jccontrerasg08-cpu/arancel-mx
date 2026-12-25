@@ -172,3 +172,55 @@ def test_duckdb_replay_rolls_back_when_batch_metadata_is_invalid(
         assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
     finally:
         connection.close()
+
+
+RATE_PDF = Path("tests/fixtures/pdf/decrees/LIGIE_2022_tarifa16_13oct26.pdf")
+
+
+def rate_sources(tmp_path: Path, digest: str | None = None) -> Path:
+    raw = RATE_PDF.read_bytes()
+    (tmp_path / "dof-tariff-decree.pdf").write_bytes(raw)
+    capture = [{"filename": "dof-tariff-decree.pdf", "published_at": "2026-10-13", "source_url": "https://example.invalid/d.pdf",
+                "sha256": digest or hashlib.sha256(raw).hexdigest()}]
+    (tmp_path / "source_capture.json").write_text(json.dumps(capture))
+    return tmp_path
+
+
+class RateRelease:
+    class info:  # noqa: N801 - mirrors Dataset.info
+        dataset_version = "2026.10.12"
+
+    def lookup(self, code: str) -> object:
+        if code != "98030001":
+            raise KeyError(code)
+        return type("Record", (), {"igi_text": "10", "ige_text": "Ex."})()
+
+
+def test_rate_decree_runs_every_step_on_its_kept_pdf(tmp_path: Path) -> None:
+    from scripts.legal_flow_rehearsal import rehearse_rates, render_rates
+
+    before = [("98030001", "Partes.", "Kg", "10", "Ex.", None), ("9803000100", "Partes.", "Kg", "10", "Ex.", "fraccion8"),
+              ("01011001", "Caballos.", "Cbza", "Ex.", "Ex.", None)]
+    after = [(c, d, u, "Ex." if c.startswith("9803") else i, e, s) for c, d, u, i, e, s in before]
+    snapshots = {"data-2026.10.12": (date(2026, 10, 12), before), "data-2026.10.19": (date(2026, 10, 19), after)}
+    result = rehearse_rates(rate_sources(tmp_path), load=snapshots.__getitem__, open_release=lambda tag: RateRelease())
+    assert (result.rows, result.effective_from, result.transitions, result.observed_changes, result.unexplained) == (
+        1, date(2026, 10, 14), 2, 2, ())
+    assert result.second_reading == {"corroborada": 1, "discrepa": 0, "dudosa": 0}
+    assert result.draft_name == f"2026-10-13-nota-5800977-{result.sha256[:8]}.md"
+    text = render_rates(result)
+    assert "5 días después de la entrada en vigor (2026-10-14)" in text and "Nada publicado" in text
+
+    stale = dict(snapshots, **{"data-2026.10.19": (date(2026, 10, 19), before)})
+    assert rehearse_rates(rate_sources(tmp_path), load=stale.__getitem__, open_release=lambda tag: RateRelease()).unexplained == (
+        "98030001 igi", "9803000100 igi")
+    tampered = tmp_path / "tampered"
+    tampered.mkdir()
+    with pytest.raises(ValueError, match="SHA-256"):
+        rehearse_rates(rate_sources(tampered, "0" * 64), load=snapshots.__getitem__, open_release=lambda tag: RateRelease())
+
+
+def test_committed_report_includes_the_rate_decree() -> None:
+    text = REPORT.read_text(encoding="utf-8")
+    assert "## Segundo ensayo: decreto con cambio de tasas" in text
+    assert "2 cambio(s) publicados, 0 sin explicar" in text and "1 corroboradas, 0 discrepan, 0 dudosas" in text
