@@ -1,0 +1,32 @@
+# Estado de la automatización jurídica (2026-12-25)
+
+Resumen corto de las cuatro fases. El detalle de cada una está en su documento:
+[01](legal-automation-01-discovery.md), [02](legal-automation-02-legal-operations.md),
+[03](legal-automation-03-semantic-reconciliation.md) y [04](legal-automation-04-certification.md).
+Este corte no reemplaza [CURRENT-STATUS](../platform/CURRENT-STATUS.md); refresca GitHub antes de actuar.
+
+**La publicación jurídica automática sigue bloqueada.** Todo lo de las fases 02 a 04 corre en sombra:
+`legal_shadow.py` fija `publishable` y `release_gate_passed` en `false`. Cada release declara
+`legal_certification.status = not_certified` en `meta.json`.
+
+## Estado por fase
+
+| Fase | Qué funciona hoy (evidencia) | Qué falta | Qué depende de una persona |
+| --- | --- | --- | --- |
+| 01 Descubrimiento | El monitor del DOF consulta SIDOF y lleva un registro con cadena verificable. `legal-shadow-coverage.yml` comprueba cada día, en sombra, ediciones, índices y capturas de la última semana: sus 2 corridas en `main` de este corte salieron bien. | Captura durable del PDF firmado de cada decreto. Cobertura de notas fuera de los índices visibles. | Lanzar la inicialización del registro de producción (`bootstrap_ledger`) es una ejecución manual del flujo oficial. |
+| 02 Operaciones | El extractor lee las tablas de los 3 decretos de prueba: 20 filas con fracción, descripción, unidad, IGI, IGE y página. El modelo `LegalOperation` y la evidencia por SHA-256 existen. | Artículos y transitorios. Operaciones de NICO, tasas escalonadas, abrogaciones y correcciones. Cobertura histórica más allá de 3 decretos. | **La anotación independiente:** una persona designada marca las 20 filas de [la lista de revisión](../research/legal-review-checklist.md). Sin ella la fase no cumple su aceptación. Para acortarla, [la lista prellenada](../research/legal-review-prefill.md) compara tres lecturas (extractor, segunda lectura de las imágenes de página y release posterior): 20 de 20 filas corroboradas. Corroborar no es firmar. |
+| 03 Reconciliación | El replay aplica operaciones en DuckDB con transacciones, huellas e idempotencia, y compara campos y NICO contra una referencia. **Nuevo:** [la comparación con releases posteriores](../research/decree-snapshot-check.md) da 20 de 20 filas coincidentes en la primera release posterior a cada decreto y en `data-2026.12.24.r0002`. El replay del decreto de octubre de 2026 sobre `data-2026.10.12` explica los 2 cambios publicados en `data-2026.10.19` (fracción y NICO), con 0 sin explicación. | Replay de los decretos de 2025, que no tienen release anterior legible. Leer transitorios (hoy la fecha de publicación hace de entrada en vigor). Replay histórico contra la anotación independiente de la fase 02. Casos de conflicto, bajas con NICO dependientes y vencimiento de tasas temporales. | Depende de la anotación de la fase 02. |
+| 04 Certificación | La certificación técnica del bundle oficial opera (manifiesto, SHA-256, estructura) y el canario verifica el sitio publicado. El ensayo legal en sombra emite un informe que no autoriza publicar. | Unir la cobertura diaria con la validación legal. Ensayar la restauración del flujo legal completo. Proteger con la compuerta la ruta `no_change`, que hoy puede materializar Pages. | Revisión jurídica autenticada y atribuida. Cambiar el flujo de publicación para añadir la compuerta. Autorizar producción. |
+
+## Lo que una coincidencia demuestra y lo que no
+
+- La comparación con releases posteriores muestra que el dataset publicado lleva el valor que leyó el extractor.
+  No demuestra que el extractor leyó todas las filas ni que el valor esté vigente. Eso exige la revisión humana.
+- Un resultado verde del ensayo diario acredita la cobertura de descubrimiento del periodo, no la interpretación jurídica.
+- Ningún modelo de lenguaje, OCR ni heurística es autoridad jurídica en ninguna fase.
+
+## Orden para avanzar
+
+1. Una persona designada marca la lista de revisión (fase 02). Es el único paso que destraba las fases 02 y 03.
+2. Con esa anotación, el replay histórico de los 3 decretos se compara contra ella (fase 03), sin intervención manual.
+3. El propietario decide la compuerta del flujo de publicación y quién firma la revisión jurídica (fase 04).

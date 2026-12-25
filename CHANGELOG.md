@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `scripts/decree_snapshot_check.py` compares what the extractor reads in each test decree with published releases (phase 03, comparison with later snapshots): 20 of 20 rows match the first release after each decree and `data-2026.12.24.r0002`. It also replays the October 2026 decree on `data-2026.10.12` with the shadow replay engine and compares every fraction and NICO with `data-2026.10.19`: the 2 published changes are explained, 0 are not. Corroboration only, never a legal finding. The phase 02 checklist is pre-filled from three readings of each row (the extractor, a second reading transcribed from page images, and the first later release): 20 of 20 rows corroborated, none certified; the reviewer's signature is still required. New short status of the four legal-automation phases (`docs/roadmap/legal-automation-status.md`) and a proposal, not implemented, for agent access (`docs/roadmap/agent-access-proposal.md`).
+
 - `/llms.txt` tells AI agents where the static data API, its OpenAPI contract, the manifest and per-chapter provenance live, and how to cite: release, generation date and official source with SHA-256; nothing is presented as legally in force while `legal_certification.status` is not `certified`. A test keeps every link on a public route or a file of the OpenAPI contract and keeps the citation rules.
 
 - `/maps` shows its title and figures as soon as the 29 KB figures file arrives, without waiting for the 70 KB of map geometry, which loads in parallel. With real slow-4G throttling, LCP on `/maps` drops from 2652 to 2228 ms (median of 5); `/app` and `/` unchanged. The map, its sources and every view render pixel-identical once loaded.
