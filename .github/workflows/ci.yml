@@ -26,6 +26,9 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          # Two commits: on a pull request HEAD is GitHub's merge commit and HEAD^1 is the base, so the
+          # signature gate below can list exactly the review documents this PR changes.
+          fetch-depth: 2
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -49,6 +52,16 @@ jobs:
         env:
           ARANCEL_MX_SKIP_URL_CHECKS: "1"
         run: python -m pytest -q --cov=arancel_mx --cov-report=term-missing
+
+      - name: Signature gate for legal review documents
+        # Merging a review document's PR is the reviewer's signature. A row the second reading did not corroborate
+        # needs a note in «Correcto (persona)», and a draft whose second reading is pending cannot be merged.
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --name-only --diff-filter=AM HEAD^1 HEAD -- 'docs/research/decrees/*.md' docs/research/legal-review-prefill.md > review-docs.txt
+          cat review-docs.txt
+          python -m scripts.review_signoff check $(cat review-docs.txt)
+          rm review-docs.txt
 
       - name: Build distributions
         run: python -m build
