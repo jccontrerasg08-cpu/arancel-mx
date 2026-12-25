@@ -1,0 +1,44 @@
+{
+  "method": "Segunda lectura independiente del extractor: cada página del PDF se renderizó como imagen (PyMuPDF, 110 dpi) y un modelo de lenguaje (Claude, en la sesión de desarrollo, sin API ni servicio de pago) transcribió a mano la tabla y el transitorio a partir de la imagen. No usa el texto que lee el extractor. Es apoyo para la revisión humana, nunca autoridad jurídica.",
+  "read_on": "2026-12-25",
+  "decrees": {
+    "LIGIE_2022_ref01_21jul25.pdf": {
+      "transitory": {"page": 2, "text": "Único. El presente Decreto entrará en vigor a los 180 días de su publicación en el Diario Oficial de la Federación."},
+      "other_changes": "Artículo Único (pág. 1): además de reformar y adicionar los códigos, adiciona una nota 4 al Capítulo 03; no es una fila de la tabla.",
+      "rows": [
+        {"page": 2, "code": "0301.99.01", "description": "Depredadores, en sus estados de alevines, juveniles, adultos y material reproductivo (germoplasma).", "unit": "Prohibida", "igi": "Prohibida", "ige": "Prohibida"},
+        {"page": 2, "code": "0302.89.01", "description": "Totoabas en vida libre.", "unit": "Kg", "igi": "15", "ige": "Prohibida"},
+        {"page": 2, "code": "0302.89.02", "description": "Totoabas de manejo intensivo", "unit": "Kg", "igi": "15", "ige": "Ex"},
+        {"page": 2, "code": "0302.99.03", "description": "De Totoabas en vida libre.", "unit": "Kg", "igi": "15", "ige": "Prohibida"},
+        {"page": 2, "code": "0302.99.04", "description": "Totoabas de manejo intensivo (excluyendo huevas y lechas)", "unit": "Kg", "igi": "15", "ige": "Ex"},
+        {"page": 2, "code": "0303.89.01", "description": "Totoabas en vida libre.", "unit": "Kg", "igi": "15", "ige": "Prohibida"},
+        {"page": 2, "code": "0303.89.02", "description": "Totoabas de manejo intensivo", "unit": "Kg", "igi": "15", "ige": "Ex"},
+        {"page": 2, "code": "0303.99.03", "description": "De Totoabas en vida libre.", "unit": "Kg", "igi": "15", "ige": "Prohibida"},
+        {"page": 2, "code": "0303.99.04", "description": "De Totoabas de manejo intensivo (excluyendo huevas y lechas)", "unit": "Kg", "igi": "15", "ige": "Ex"},
+        {"page": 2, "code": "0304.89.01", "description": "Totoabas en vida libre", "unit": "Kg", "igi": "15", "ige": "Prohibida"},
+        {"page": 2, "code": "0304.89.02", "description": "Totoabas de manejo intensivo", "unit": "Kg", "igi": "15", "ige": "Ex"}
+      ]
+    },
+    "LIGIE_2022_tarifa13_10nov25.pdf": {
+      "transitory": {"page": 2, "text": "Único. El presente decreto entra en vigor al día siguiente de su publicación en el Diario Oficial de la Federación."},
+      "other_changes": "",
+      "rows": [
+        {"page": 2, "code": "1701.12.05", "description": "De remolacha.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "1701.13.01", "description": "Azúcar de caña mencionado en la Nota 2 de subpartida de este Capítulo.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "1701.14.91", "description": "Los demás azúcares de caña.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "1701.91.04", "description": "Con adición de aromatizante o colorante.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "1701.99.99", "description": "Los demás.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "1702.90.01", "description": "Azúcar líquida refinada y azúcar invertido.", "unit": "Kg", "igi": "210.44", "ige": "Ex."},
+        {"page": 2, "code": "1806.10.01", "description": "Con un contenido de azúcar superior o igual al 90%, en peso.", "unit": "Kg", "igi": "156", "ige": "Ex."},
+        {"page": 2, "code": "2106.90.05", "description": "Jarabes aromatizados o con adición de colorantes.", "unit": "Kg", "igi": "156", "ige": "Ex."}
+      ]
+    },
+    "LIGIE_2022_tarifa16_13oct26.pdf": {
+      "transitory": {"page": 2, "text": "ÚNICO. El presente decreto entra en vigor al día siguiente de su publicación en el Diario Oficial de la Federación y tendrá una vigencia de cinco años contados a partir de su entrada en vigor."},
+      "other_changes": "Artículo Único: modifica temporalmente el arancel a la importación.",
+      "rows": [
+        {"page": 2, "code": "9803.00.01", "description": "Partes y componentes para el ensamble de automóviles cuando se trate de empresas de la industria automotriz terminal que cuenten con autorización de depósito fiscal para ensamble y fabricación de vehículos conforme a la Ley Aduanera, siempre que se ajusten a los lineamientos que establezca la Secretaría de Economía.", "unit": "Kg", "igi": "Ex.", "ige": "Ex."}
+      ]
+    }
+  }
+}
