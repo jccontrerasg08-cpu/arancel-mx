@@ -53,9 +53,9 @@ test('glossary data is deferred into its own published chunk', async () => {
   assert.match(glossarySource, new RegExp(`from["']\\./${mainBundle}["']`));
 });
 
-test('static-site sync removes superseded generated CSS bundles', async () => {
+test('static-site sync removes superseded generated CSS bundles and JSON files', async () => {
   const source = await readFile(path.join(root, 'scripts/sync-frontend-static.mjs'), 'utf8');
-  assert.match(source, /\(\?:js\|css\)/);
+  assert.match(source, /\(\?:js\|css\|json\)/);
 });
 
 test('the published site contains one trade analytics chunk', async () => {
@@ -69,6 +69,12 @@ test('the published site contains one trade maps chunk, kept out of the entry bu
   const entry = assets.find((name) => /^index-[A-Za-z0-9_-]+\.js$/.test(name));
   const source = await readFile(path.join(root, 'src/arancel_mx/api/static/site/assets', entry), 'utf8');
   assert.equal(source.includes('Equal Earth'), false, 'the world geometry must load only with /maps');
+  for (const file of ['world-map', 'state-map', 'trade-maps-world', 'trade-maps-states']) {
+    assert.equal(assets.filter((name) => new RegExp(`^${file}-[A-Za-z0-9_-]{8}\\.json$`).test(name)).length, 1, `${file}.json ships as its own file`);
+  }
+  const page = assets.find((name) => /^trade-maps-page-[A-Za-z0-9_-]+\.js$/.test(name));
+  const pageSource = await readFile(path.join(root, 'src/arancel_mx/api/static/site/assets', page), 'utf8');
+  assert.equal(pageSource.includes('Equal Earth'), false, 'the maps chunk downloads the geometry instead of embedding it');
 });
 
 test('static-site sync script preserves the independently maintained trade desk', async () => {
