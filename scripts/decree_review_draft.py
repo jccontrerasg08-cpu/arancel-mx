@@ -40,15 +40,20 @@ CAPTURE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/downl
 CAPTURE_COLUMN = "Captura independiente (dof-diff-lab)"
 
 
-def download_capture(note: int, published: date) -> dict[str, Any] | None:
-    """The note as dof-diff-lab captured it on its publication day, or None when that release or note does not exist."""
+def download_day(published: date) -> list[dict[str, Any]] | None:
+    """Every note dof-diff-lab captured for one DOF day, or None when that release or day does not exist yet."""
     url = CAPTURE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat())
     try:
         with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
             lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
     except (urllib.error.URLError, OSError):
         return None
-    return next((row for row in map(json.loads, filter(None, lines)) if str(row.get("code")) == str(note)), None)
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def download_capture(note: int, published: date) -> dict[str, Any] | None:
+    """The note as dof-diff-lab captured it on its publication day, or None when that release or note does not exist."""
+    return next((row for row in download_day(published) or [] if str(row.get("code")) == str(note)), None)
 
 
 def _norm(text: object) -> str:

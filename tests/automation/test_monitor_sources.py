@@ -103,3 +103,28 @@ def test_an_unreachable_dof_index_is_not_retried_but_still_named(monkeypatch):
     assert monitor.discovery_warning(report) == (
         "DOF discovery is degraded: 1 SIDOF dates could not be read; 1 DOF index pages could not be read."
     )
+
+
+def test_body_citations_list_notes_whose_title_the_filter_misses():
+    from datetime import date
+
+    from scripts.monitor_sources import body_citations, citations_table, format_summary
+
+    captured = {
+        date(2026, 11, 30): [
+            {"code": "5805846", "title": "Resolución final de la investigación antidumping sobre vajillas | <b>",
+             "url": "https://dof.gob.mx/nota_detalle.php?codigo=5805846", "tariff_items": ["6911.10.01"], "text_sha256": "a" * 64},
+            {"code": "5804791", "title": "Acuerdo que modifica al diverso por el que se dan a conocer los Números de "
+             "Identificación Comercial (NICO) y sus tablas de correlación.", "tariff_items": ["3917.40.01"]},
+            {"code": "1", "title": "Aviso de deslinde", "tariff_items": []},
+        ],
+    }
+    result = body_citations(["2026-11-30", "2026-12-01", "2026-11-30"], load_day=captured.get)
+    assert [(n["date"], n["code"], n["tariff_items"]) for n in result["cited_in_body"]] == [("2026-11-30", "5805846", ["6911.10.01"])]
+    assert result["capture_missing_days"] == ["2026-12-01"]
+    table = citations_table(result)
+    assert "\\| &lt;b&gt;" in table and "Sin captura todavía: 2026-12-01." in table
+    report = {"candidates": [], "changed": [], "unavailable": [], "retry": [], **result}
+    from datetime import datetime
+    assert "1 notas que citan fracciones sin título arancelario" in format_summary(report, datetime(2026, 12, 1))
+    assert "Ninguna en los días revisados." in citations_table({"cited_in_body": []})
