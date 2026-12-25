@@ -54,3 +54,15 @@ Release posterior usada en todas las tablas: `data-2026.12.24.r0002`.
 | `98030001` | Ex. / Ex. | 10 / Ex. | Ex. / Ex. | coincide | Ex. / Ex. | coincide |
 
 **Frente a `data-2026.12.24.r0002`:** 20 coinciden, 0 difieren, 0 no existen.
+
+## Replay: release anterior + decreto frente a la release posterior
+
+Aplica cada tasa que leyó el extractor a la release anterior al decreto (la fracción y los NICO que toman sus tasas de ella) con el motor de replay en sombra, y compara **todas** las fracciones y NICO del resultado con la primera release posterior. Un cambio entre releases que el decreto no explica queda listado.
+
+Supuesto: la fecha de publicación hace de fecha de entrada en vigor, porque los transitorios todavía no se leen (fase 02). Los decretos sin release anterior legible no se pueden reproducir.
+
+| Decreto | Release anterior → posterior | Cambios entre releases | Transiciones del decreto | Sin explicación | Fracciones del decreto que no existían |
+|---|---|---|---|---|---|
+| LIGIE_2022_ref01_21jul25.pdf | sin release anterior | — | — | no se puede reproducir | — |
+| LIGIE_2022_tarifa13_10nov25.pdf | sin release anterior | — | — | no se puede reproducir | — |
+| LIGIE_2022_tarifa16_13oct26.pdf | `data-2026.10.12` → `data-2026.10.19` | 2 | 2 | 0 | 0 |

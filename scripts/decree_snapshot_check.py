@@ -6,18 +6,25 @@ the value the extractor read; a difference is listed for review, not resolved: a
 rate that expired or an extraction error can all explain it. This is the "comparison with later snapshots"
 of phase 03. It corroborates; it is never a legal finding and does not replace the human checklist.
 
+It also replays each decree that has a readable release before it: the rates the extractor read are applied to
+that release with the shadow replay engine, and every fraction and NICO of the result is compared with the release
+after it, so a change between the two releases that the decree does not explain is listed.
+
     python -m scripts.decree_snapshot_check --current data-2026.12.24.r0002 --out docs/research/decree-snapshot-check.md
 """
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
+import hashlib
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from scripts.legal_review_checklist import DECREES, ROOT, rows_with_pages
 
 from arancel_mx import Dataset
+from arancel_mx.pipeline.semantic_reconciliation import Difference, LegalTransition, TariffState, compare_snapshots, replay_transitions
 
 # Fixture -> (publication date in the DOF, last release before it or None, first release after it). The 2025
 # decrees predate every release; data-2026.08.10 uses schema 1, which this package no longer opens, so the first
@@ -107,12 +114,103 @@ def render(current: str, open_release: Callable[[str], object] = Dataset.version
     return "\n".join(lines) + "\n"
 
 
+# Current fractions and NICOs of a release, with where each NICO takes its rates from.
+SNAPSHOT_SQL = (
+    "SELECT code, description, unit_name, igi_text, ige_text, values_from_level FROM arancel_mx "
+    "WHERE is_current AND level IN ('fraccion8', 'nico10') ORDER BY code"
+)
+Row = tuple[str, str, str | None, str | None, str | None, str | None]
+
+
+def load_snapshot(tag: str) -> tuple[date, list[Row]]:
+    with Dataset.version(tag).connect() as connection:
+        effective = connection.execute("SELECT effective_as_of FROM dataset_release").fetchone()[0]
+        return effective, connection.execute(SNAPSHOT_SQL).fetchall()
+
+
+def decree_transitions(
+    name: str, digest: str, effective_on: date, decree_rows: Sequence[tuple[int, object]], baseline: Sequence[Row]
+) -> tuple[list[LegalTransition], list[str]]:
+    """Turn each rate the extractor read into transitions for the fraction and the NICOs that inherit its rates.
+
+    Returns the transitions and the codes the decree names that the baseline does not have (reported, never guessed).
+    """
+    state = {row[0]: row for row in baseline}
+    transitions: list[LegalTransition] = []
+    missing: list[str] = []
+    for page, row in decree_rows:
+        if row.code not in state:
+            missing.append(row.code)
+            continue
+        targets = [row.code] + [code for code, *_, source in baseline if code[:8] == row.code and len(code) == 10 and source == "fraccion8"]
+        for code in targets:
+            before = TariffState(*state[code][:5])
+            after = replace(before, igi=row.igi, ige=row.ige)
+            if after != before:
+                transitions.append(
+                    LegalTransition(f"{name}:{code}", effective_on, len(transitions), digest, f"{name}#page={page}", before, after)
+                )
+    return transitions, missing
+
+
+@dataclass(frozen=True)
+class Replay:
+    observed_changes: int
+    unexplained: tuple[Difference, ...]
+    missing: tuple[str, ...]
+    transitions: int
+
+
+def replay_decree(name: str, published: str, before: str, after: str, load: Callable[[str], tuple[date, list[Row]]] = load_snapshot) -> Replay:
+    """Apply the decree to the release before it and compare the whole result with the release after it."""
+    (baseline_on, baseline), (as_of, observed) = load(before), load(after)
+    states = lambda rows: [TariffState(*row[:5]) for row in rows]  # noqa: E731
+    path = DECREES / name
+    # The transitories are not read yet (phase 02): the publication date stands in for the effective date.
+    transitions, missing = decree_transitions(name, hashlib.sha256(path.read_bytes()).hexdigest(), date.fromisoformat(published), rows_with_pages(path), baseline)
+    expected = replay_transitions(states(baseline), transitions, baseline_on=baseline_on, as_of=as_of)
+    return Replay(
+        observed_changes=len(compare_snapshots(states(baseline), states(observed))),
+        unexplained=compare_snapshots(expected, states(observed)),
+        missing=tuple(missing),
+        transitions=len(transitions),
+    )
+
+
+def render_replay(load: Callable[[str], tuple[date, list[Row]]] = load_snapshot) -> str:
+    lines = [
+        "",
+        "## Replay: release anterior + decreto frente a la release posterior",
+        "",
+        "Aplica cada tasa que leyó el extractor a la release anterior al decreto (la fracción y los NICO que toman sus tasas de ella) con el motor de replay en sombra, y compara **todas** las fracciones y NICO del resultado con la primera release posterior. Un cambio entre releases que el decreto no explica queda listado.",
+        "",
+        "Supuesto: la fecha de publicación hace de fecha de entrada en vigor, porque los transitorios todavía no se leen (fase 02). Los decretos sin release anterior legible no se pueden reproducir.",
+        "",
+        "| Decreto | Release anterior → posterior | Cambios entre releases | Transiciones del decreto | Sin explicación | Fracciones del decreto que no existían |",
+        "|---|---|---|---|---|---|",
+    ]
+    details: list[str] = []
+    for name, (published, before, after) in FIXTURES.items():
+        if before is None:
+            lines.append(f"| {name} | sin release anterior | — | — | no se puede reproducir | — |")
+            continue
+        result = replay_decree(name, published, before, after, load)
+        lines.append(
+            f"| {name} | `{before}` → `{after}` | {result.observed_changes} | {result.transitions} | {len(result.unexplained)} | {len(result.missing)} |"
+        )
+        details += [f"- {name}: `{item.code}` {item.field}: esperado {cell(item.expected)}, publicado {cell(item.observed)}" for item in result.unexplained]
+        details += [f"- {name}: `{code}` no existe en `{before}`" for code in result.missing]
+    if details:
+        lines += ["", "Diferencias para revisión:", "", *details]
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--current", required=True, help="Published release to compare against, e.g. data-2026.12.24.r0002")
     parser.add_argument("--out", type=Path, default=ROOT / "docs/research/decree-snapshot-check.md")
     args = parser.parse_args()
-    args.out.write_text(render(args.current), encoding="utf-8")
+    args.out.write_text(render(args.current) + render_replay(), encoding="utf-8")
     print(args.out)
     return 0
 
