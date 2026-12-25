@@ -19,8 +19,10 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    de escritura, y nunca fusiona ni publica.
 3. **Segunda lectura (IA).** La pide una persona a una sesión de Claude Code, por ejemplo:
    «haz la segunda lectura del decreto de `<archivo>`». La sesión lee el documento oficial por un método distinto
-   al monitor (imágenes de página o el PDF) y llena la columna «Segunda lectura (IA)» con «coincide» o con lo que
-   dice el documento. Luego sube el cambio a la misma rama. No usa API, llaves ni servicios de pago, y ese push
+   al monitor (imágenes de página), guarda lo leído en `<borrador>.second-reading.json` y corre
+   `python -m scripts.decree_second_reading <borrador>.md`. El script marca cada fila como corroborada, discrepa o
+   dudosa, con su cita, y lista lo que el documento trae y el borrador no, un conteo distinto o otro transitorio.
+   Luego sube el cambio a la misma rama. No usa API, llaves ni servicios de pago, y ese push
    también corre el CI.
 4. **Firma.** La persona revisora contrasta cada fila con el documento oficial, marca «Correcto» y anota su nombre y
    la fecha en la línea **Revisor / Fecha**. Después fusiona el PR. **Fusionar el PR es la firma del revisor:**
@@ -35,7 +37,7 @@ Se pasaron por el mismo código del flujo las tres reformas del DOF que guarda `
 |---|---|---|---|
 | 5788992 | 2026-05-29 | Reglas de NOM en la frontera | Sin tablas de tasas ni de NICO: no genera borrador. |
 | 5799697 | 2026-09-28 | Reglas de NOM en la frontera | Sin tablas de tasas ni de NICO: no genera borrador. Su transitorio tiene una excepción con otra fecha, en días hábiles: el parser responde «no reconocida». |
-| 5804791 | 2026-11-24 | Acuerdo de NICO | [Borrador](2026-11-24-nota-5804791-5d9cec4b.md): 11 altas con la misma descripción en la release y 4 supresiones que ya no están, 15 de 15. Entrada en vigor 2026-11-25. Falta la segunda lectura y la firma. |
+| 5804791 | 2026-11-24 | Acuerdo de NICO | [Borrador](2026-11-24-nota-5804791-5d9cec4b.md): 11 altas con la misma descripción en la release y 4 supresiones que ya no están, 15 de 15. Entrada en vigor 2026-11-25. Segunda lectura: 15 corroboradas, 0 discrepan, 0 dudosas. Falta la firma. |
 
 ## Reglas
 

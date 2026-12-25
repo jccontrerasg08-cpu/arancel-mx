@@ -119,8 +119,9 @@ def render_document(document: dict[str, Any], release_tag: str, lookup: Callable
         "## Segunda lectura (IA)",
         "",
         "Pendiente. Pídela a una sesión de Claude Code: «haz la segunda lectura del decreto de "
-        f"`{file_name(document)}`». La sesión lee el documento oficial por un método distinto al monitor, llena la columna "
-        "con «coincide» o con lo que dice el documento, y lo sube a esta misma rama. Sin API ni llaves.",
+        f"`{file_name(document)}`». La sesión lee el documento oficial desde imágenes de página, guarda lo leído en "
+        f"`{Path(file_name(document)).with_suffix('.second-reading.json').name}` y corre `python -m scripts.decree_second_reading` "
+        "para llenar la columna (corroborada, discrepa o dudosa, con su cita). Lo sube a esta misma rama. Sin API ni llaves.",
         "",
         "## Firma",
         "",
