@@ -175,9 +175,6 @@ def replay_transitions_duckdb(
     """
     baseline_rows = tuple(baseline)
     operations = tuple(transitions)
-    expected = replay_transitions(
-        baseline_rows, operations, baseline_on=baseline_on, as_of=as_of
-    )
     execute = getattr(connection, "execute")
     executemany = getattr(connection, "executemany")
     execute(
@@ -241,6 +238,11 @@ def replay_transitions_duckdb(
         codes = {row.code for row in actual}
         if any(len(code) == 10 and code[:8] not in codes for code in codes):
             raise ValueError("Orphan NICO after DuckDB replay")
+        # The pure replay runs last, as an independent check of what DuckDB wrote; if it ran first, a bad
+        # precondition would fail before any write and the rollback would never be exercised.
+        expected = replay_transitions(
+            baseline_rows, operations, baseline_on=baseline_on, as_of=as_of
+        )
         if actual != expected:
             raise ValueError("DuckDB replay differs from the independently validated shadow result")
         execute("COMMIT")

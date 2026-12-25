@@ -80,15 +80,20 @@ def test_duckdb_replay_commits_the_whole_nico_batch() -> None:
 def test_duckdb_replay_rolls_back_on_a_failed_precondition() -> None:
     connection = duckdb.connect(":memory:")
     baseline = [TariffState("39174001", "Accesorios.", "Kg", "7", "Ex.")]
+    # The first operation is valid and is written; the second fails, so the rollback must undo the first.
+    added = LegalTransition(
+        "5804791:3917400101", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        None, TariffState("3917400101", "De polipropileno.", "Kg", "7", "Ex."),
+    )
     operation = LegalTransition(
-        "5804791:39174001", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        "5804791:39174001", date(2026, 11, 25), 1, "a" * 64, "sidof:5804791",
         TariffState("39174001", "texto incorrecto", "Kg", "7", "Ex."),
         TariffState("39174001", "texto corregido", "Kg", "7", "Ex."),
     )
     try:
         with pytest.raises(ValueError, match="precondition mismatch"):
             replay_transitions_duckdb(
-                connection, baseline, [operation],
+                connection, baseline, [added, operation],
                 baseline_on=date(2026, 11, 24), as_of=date(2026, 11, 25),
             )
         rows = connection.execute(
