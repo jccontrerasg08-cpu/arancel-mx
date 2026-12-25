@@ -330,4 +330,5 @@ For the owner (not changed here):
 - Performance: Lighthouse 12.8.2 on production gave `/` 88 and `/trade` 89 here (77 and 72 on the weekly runner). `/trade` and `404.html`, maintained by hand, loaded Google Fonts as a render-blocking stylesheet (estimated 1.9 s on `/trade`); they now use the same preload + `onload` + `<noscript>` pattern as the generated pages. Next opportunity on `/`: about 86 KiB of unused JavaScript in the main bundle (`pages.jsx` is imported eagerly).
 - #483 reverted: lazy-loading `pages.jsx` cut 29 kB from `/` but slowed `/app` (Lighthouse 98 → 85, CLS 0.18 from the Suspense fallback). Any future split must measure `/app` and `/` together, and keep the explorer in the first download or preload its chunk.
 - `scripts/lighthouse-check.mjs` now writes a second table (`details()`/`detailTable()`) to the job summary. It is still report-only: performance never fails the run.
+- Font stacks in hand-maintained CSS list a metric-close fallback (`Arial, "Liberation Sans"`) before the generic families: on Linux, `sans-serif` and `system-ui` resolve to DejaVu Sans, which is much wider than DM Sans and causes layout shift on swap.
 

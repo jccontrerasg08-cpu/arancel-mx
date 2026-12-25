@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `/trade` no longer jumps while its fonts load. On Linux, the font stack's generic fallback resolved to the wide DejaVu Sans, and swapping to DM Sans and Fredoka reflowed the hero (CLS 0.321 on the weekly runner). `Arial, "Liberation Sans"` now come before the generic fonts. In a simulation with DejaVu as the system font, CLS drops from 0.321 to 0.032; after load the page renders pixel-identical.
+
 - The weekly Lighthouse report adds a performance detail table per page: LCP, CLS, TBT, JS and total KiB, and the render-blocking files with their cost, so a drop like the one from #483 shows its cause.
 
 - Reverted #483 (home page split). Measured locally with gzip and Lighthouse 12.8.2, the home page gained 74 → 78, but `/app` lost 98 → 84–86: LCP 2.1 → 3.0 s and CLS 0.03 → 0.18. The explorer waited for a second chunk after the main bundle, and the «Cargando…» fallback moved the footer.
