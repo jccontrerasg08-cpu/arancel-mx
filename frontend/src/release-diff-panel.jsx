@@ -8,7 +8,9 @@ import { formatCode } from './verified-examples.js';
 
 const PAGE_SIZE = 25;
 
-export default function ReleaseDiffPanel({ base }) {
+// `hold` keeps the loading line while the host page is still loading, and `onSettled` tells the host when this panel has
+// its final content: the host shows both in the same render, so neither pushes the other once visible (CLS).
+export default function ReleaseDiffPanel({ base, hold = false, onSettled }) {
   const { language } = useLocale();
   const english = language === 'en';
   const t = (es, en) => (english ? en : es);
@@ -21,11 +23,12 @@ export default function ReleaseDiffPanel({ base }) {
     const controller = new AbortController();
     setState({ kind: 'loading' });
     loadReleaseDiff(base, { signal: controller.signal })
-      .then((result) => { if (!controller.signal.aborted) setState(result); })
-      .catch(() => { if (!controller.signal.aborted) setState({ kind: 'error' }); });
+      .then((result) => { if (!controller.signal.aborted) { setState(result); onSettled?.(); } })
+      .catch(() => { if (!controller.signal.aborted) { setState({ kind: 'error' }); onSettled?.(); } });
     return () => controller.abort();
   }, [base, attempt]);
 
+  const kind = hold ? 'loading' : state.kind;
   const changes = state.report?.changes ?? [];
   const visible = event ? changes.filter((change) => change.event === event) : changes;
   const options = new Set(changes.map((change) => change.event));
@@ -37,10 +40,10 @@ export default function ReleaseDiffPanel({ base }) {
 
   return <section className="data-section" aria-labelledby="release-diff-heading">
     <h2 id="release-diff-heading">{t('Cambios entre releases', 'Changes between releases')}</h2>
-    {state.kind === 'loading' && <p aria-live="polite">{t('Cargando comparación…', 'Loading comparison…')}</p>}
-    {state.kind === 'unavailable' && <p>{t('La comparación de releases aún no está publicada.', 'The release comparison has not been published yet.')}</p>}
-    {state.kind === 'error' && <><p role="alert">{t('No se pudo cargar la comparación.', 'The comparison could not be loaded.')}</p><button className="button secondary" type="button" onClick={() => setAttempt((count) => count + 1)}>{t('Reintentar comparación', 'Retry comparison')}</button></>}
-    {state.kind === 'ready' && <>
+    {kind === 'loading' && <p aria-live="polite">{t('Cargando comparación…', 'Loading comparison…')}</p>}
+    {kind === 'unavailable' && <p>{t('La comparación de releases aún no está publicada.', 'The release comparison has not been published yet.')}</p>}
+    {kind === 'error' && <><p role="alert">{t('No se pudo cargar la comparación.', 'The comparison could not be loaded.')}</p><button className="button secondary" type="button" onClick={() => setAttempt((count) => count + 1)}>{t('Reintentar comparación', 'Retry comparison')}</button></>}
+    {kind === 'ready' && <>
       <p>{t('Anterior', 'Previous')} {release(state.from)} <span aria-hidden="true">→</span> {t('Posterior', 'Later')} {release(state.to)}</p>
       <p>{t('Las dos releases se verificaron al publicar la comparación. Consulta el DOF para confirmar la fecha en que surte efecto un cambio normativo.', 'Both releases were verified when the comparison was published. Consult the DOF to confirm when a legal change takes effect.')} <Link to="/changes">{t('Ver decretos', 'See decrees')}</Link></p>
       {changes.length === 0 && <p>{t('No se encontraron cambios en los registros arancelarios comparados.', 'No changes were found in the tariff records compared.')}</p>}
