@@ -10,6 +10,9 @@ the DOF and the fingerprint of the capture, not the duty. It does not decide whe
 goods or origins of a fraction it covers: the resolution itself says that.
 
     python -m scripts.build_trade_measures --start 2026-09-01 --end 2026-12-24
+    python -m scripts.build_trade_measures --end 2027-01-04   # start where the current file starts
+
+The weekly workflow rebuilds the whole period, so a day dof-diff-lab captured late is picked up on the next run.
 """
 from __future__ import annotations
 
@@ -96,11 +99,13 @@ def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--start", type=date.fromisoformat, required=True)
+    parser.add_argument("--start", type=date.fromisoformat, default=None,
+                        help="First day; defaults to the start of the period already in --out")
     parser.add_argument("--end", type=date.fromisoformat, required=True)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    result = build(args.start, args.end)
+    start = args.start or date.fromisoformat(json.loads(args.out.read_text(encoding="utf-8"))["period"]["start"])
+    result = build(start, args.end)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(result['measures'])} measures, {len(result['byFraction'])} fractions, {result['period']['daysWithCapture']} days")
     return 0
