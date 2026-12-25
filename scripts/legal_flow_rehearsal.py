@@ -33,7 +33,7 @@ from scripts.decree_snapshot_check import Row, load_snapshot
 from arancel_mx import Dataset
 from arancel_mx.parsers.decree_transitory import parse_entry_into_force
 from arancel_mx.pipeline.dof_extract import extract
-from arancel_mx.pipeline.semantic_reconciliation import LegalTransition, TariffState, compare_snapshots, replay_transitions
+from arancel_mx.pipeline.semantic_reconciliation import LegalTransition, TariffState, compare_snapshots, replay_transitions_duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/research/legal-flow-rehearsal.md"
@@ -96,7 +96,16 @@ def rehearse(sources: Path, load: Callable[[str], tuple[date, list[Row]]] = load
         raise ValueError("The transitory needs a person; the replay does not assume a date")
     operations = transitions(evidence, force.effective_from, baseline)
     states = lambda rows: [TariffState(*row[:5]) for row in rows]  # noqa: E731
-    expected = replay_transitions(states(baseline), operations, baseline_on=baseline_on, as_of=observed_on)
+    import duckdb
+
+    connection = duckdb.connect(":memory:")
+    try:
+        expected = replay_transitions_duckdb(
+            connection, states(baseline), operations,
+            baseline_on=baseline_on, as_of=observed_on,
+        )
+    finally:
+        connection.close()
     return Rehearsal(
         sha256=evidence["sha256"], published=published, rows=len(evidence["rows"]), effective_from=force.effective_from,
         draft_name=draft.name, second_reading=counts, baseline=(BASELINE, baseline_on), observed=(OBSERVED, observed_on),
