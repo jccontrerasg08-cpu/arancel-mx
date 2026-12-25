@@ -87,6 +87,29 @@ def body_citations(days: list[str], load_day: Callable[[date], list[dict] | None
     return {"cited_in_body": notes, "capture_missing_days": missing}
 
 
+def sidof_fallback(failures: list[dict], load_day: Callable[[date], list[dict] | None] = download_day) -> dict:
+    """When SIDOF cannot be read for a day, list that day's tariff notes from dof-diff-lab's independent capture.
+
+    A note counts when its title passes the SIDOF filter or its body cites tariff items. This is evidence that tells
+    a person what was published while SIDOF was down; it opens no issue and writes no review draft, because a draft
+    is built only from the official document and its SHA-256. The day stays in the retry list."""
+    days = sorted({item["date"] for item in failures if item.get("source", "SIDOF") == "SIDOF" and "date" in item})
+    notes, missing = [], []
+    for day in days:
+        rows = load_day(date.fromisoformat(day))
+        if rows is None:
+            missing.append(day)
+            continue
+        notes += [
+            {"date": day, "code": str(row.get("code")), "title": " ".join(str(row.get("title", "")).split())[:300],
+             "url": str(row.get("url", "")), "tariff_items": list(row.get("tariff_items") or [])[:20],
+             "text_sha256": str(row.get("text_sha256", ""))}
+            for row in rows
+            if is_tariff_relevant(str(row.get("title", ""))) or row.get("tariff_items")
+        ]
+    return {"sidof_fallback": notes, "sidof_fallback_missing_days": missing}
+
+
 def format_summary(report: dict, now: datetime) -> str:
     unresolved = report.get("unclassified_untitled_notes", [])
     status = report.get("status", "unknown")
@@ -95,6 +118,7 @@ def format_summary(report: dict, now: datetime) -> str:
         f"{len(unresolved)} notas sin título sin evidencia de índice · "
         f"{len(report['candidates'])} candidatos · "
         f"{len(report.get('cited_in_body', []))} notas que citan fracciones sin título arancelario · "
+        f"{len(report.get('sidof_fallback', []))} notas de respaldo para días sin SIDOF · "
         f"cambios {report['changed']} · "
         f"sin respuesta {report['unavailable']} · fechas pendientes {report['retry']}"
     )
@@ -118,6 +142,20 @@ def citations_table(report: dict) -> str:
         ]
     if report.get("capture_missing_days"):
         lines += ["", f"Sin captura todavía: {', '.join(report['capture_missing_days'])}."]
+    fallback = report.get("sidof_fallback", [])
+    if fallback or report.get("sidof_fallback_missing_days"):
+        lines += ["", "### Respaldo para días que SIDOF no respondió (captura de dof-diff-lab)", "",
+                  "Evidencia para leer, no fuente oficial: el día sigue en reintento y no se abre issue ni borrador.", ""]
+        if fallback:
+            lines += ["| Fecha | Nota | Título | Fracciones citadas |", "|---|---|---|---|"]
+            lines += [
+                f"| {r['date']} | [{_cell(r['code'])}]({_cell(r['url'])}) | {_cell(r['title'][:160])} | {_cell(', '.join(r['tariff_items'][:6]))} |"
+                for r in fallback
+            ]
+        else:
+            lines.append("Ninguna nota arancelaria en la captura de esos días.")
+        if report.get("sidof_fallback_missing_days"):
+            lines += ["", f"Sin captura tampoco: {', '.join(report['sidof_fallback_missing_days'])}."]
     return "\n".join(lines) + "\n"
 
 
@@ -153,6 +191,7 @@ def main() -> int:
     report = scan(previous, now, full)
     report.update(investigate(report["candidates"], previous, now.date()))
     report.update(body_citations(report["days_checked"]))
+    report.update(sidof_fallback(report.get("failures") or []))
     report["full_scan"] = now.isoformat() if full else last
     path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
     summary = format_summary(report, now)
