@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- The record page lists the countervailing-duty resolutions (antidumping, reviews, sunset reviews) published in the DOF whose text cites the fraction, with procedure, stage, origin, date, DOF link and text fingerprint. Discovered from dof-diff-lab's daily capture by `scripts/build_trade_measures.py` into `frontend/src/trade-measures.json` (19 resolutions, 93 fractions, 2026-09-01 to 2026-12-24). Marked not certified, kept apart from the IGI/IGE rate, and no duty figure is copied: the official resolution sets the duty, the product, the origin and whether it is in force.
+
 - The daily source monitor now lists DOF notes whose body cites tariff items but whose title the SIDOF filter does not flag, read from dof-diff-lab's public daily capture (`texto-AAAA-MM`, read-only, no key). From 2 Sep to 24 Dec 2026 that capture found 31 such citing notes; 15 (antidumping resolutions, export regulations, the price-guarantee annex) were invisible to the title filter. They appear in the run summary and `out/monitor.json` as evidence for a person; they open no issue and change no exit code.
 
 - Each decree review draft now checks its rows against the independent capture of the same DOF note kept by dof-diff-lab (public `texto-AAAA-MM` release assets, read-only, no key): «coincide», «difiere» quoting the capture, or «no encontrada», with the capture's `text_sha256`. A row that differs blocks the two-tap signature like «discrepa»; a missing release or note is stated and blocks nothing. Note 5804791 matches 15 of 15 rows.
