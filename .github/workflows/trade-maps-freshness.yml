@@ -2,8 +2,10 @@ name: Trade maps freshness
 # Weekly: compares the periods behind /maps and the SCIAN trade ranking on /trade-analytics with what INEGI,
 # Economía and the World Bank have published.
 # When a source is newer the check fails (the automation watchdog opens an alert issue) and the refresh job rebuilds
-# the data, runs the tests and opens or updates a draft PR from the bot/trade-maps-refresh branch. Nothing is merged
-# or published: the owner reviews and merges. PRs opened with this token do not start CI; push to the branch to run it.
+# the data. Only an explicit «newer data» message starts the refresh; a network or parsing error fails the check
+# without entering the job that can write. The refresh job runs the tests and opens or updates a draft PR from the
+# bot/trade-maps-refresh branch. Nothing is merged or published: the owner reviews and merges. PRs opened with this
+# token do not start CI; push to the branch to run it.
 on:
   schedule:
     - cron: '41 14 * * 1'
@@ -21,6 +23,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      newer: ${{ steps.compare.outputs.newer }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -29,12 +33,16 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compare published periods with the committed map data
+        id: compare
         shell: bash
         run: |
           set -euo pipefail
           status=0
           python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt" || status=1
           python -I scripts/build_scian_trade.py --check | tee -a "$RUNNER_TEMP/freshness.txt" || status=1
+          # The refresh job (write access) runs on the scripts' own «newer data» messages, not on any failure such as
+          # a timeout or a malformed answer from a source.
+          python -m scripts.workflow_diagnostics freshness-outputs --log "$RUNNER_TEMP/freshness.txt"
           exit "$status"
       - name: Job summary
         if: ${{ !cancelled() }}
@@ -45,7 +53,7 @@ jobs:
 
   refresh:
     needs: freshness
-    if: ${{ always() && needs.freshness.result == 'failure' }}
+    if: ${{ always() && needs.freshness.outputs.newer == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Only this job writes: it pushes the bot branch and opens or updates its draft PR.
