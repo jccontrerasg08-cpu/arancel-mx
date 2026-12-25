@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- The daily source monitor now lists DOF notes whose body cites tariff items but whose title the SIDOF filter does not flag, read from dof-diff-lab's public daily capture (`texto-AAAA-MM`, read-only, no key). From 2 Sep to 24 Dec 2026 that capture found 31 such citing notes; 15 (antidumping resolutions, export regulations, the price-guarantee annex) were invisible to the title filter. They appear in the run summary and `out/monitor.json` as evidence for a person; they open no issue and change no exit code.
+
 - Each decree review draft now checks its rows against the independent capture of the same DOF note kept by dof-diff-lab (public `texto-AAAA-MM` release assets, read-only, no key): «coincide», «difiere» quoting the capture, or «no encontrada», with the capture's `text_sha256`. A row that differs blocks the two-tap signature like «discrepa»; a missing release or note is stated and blocks nothing. Note 5804791 matches 15 of 15 rows.
 
 - The trade-orientation source registry test now runs in CI with `node --test` (Playwright skipped it silently) and expects `customsLaw` and `vat`. The weekly trade-maps refresh job, which can write, now starts only on the scripts' explicit «newer data» message, not on any failed check (new `freshness-outputs` command in `scripts.workflow_diagnostics`, the reviewed boundary for workflow outputs). Taken from the ChatGPT drafts #474 and #477, simplified.
