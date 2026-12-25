@@ -158,6 +158,17 @@ def write_github_output(values: Mapping[str, str], path: Path) -> None:
         stream.write(payload)
 
 
+FRESHNESS_SIGNALS = ("New official data is published", "Newer data:")
+
+
+def summarize_freshness(text: str) -> dict[str, str]:
+    """``newer=true`` only when a trade-map check printed its own newer-data line.
+
+    A network or parsing failure also fails the check, but must not start the refresh job that can write."""
+    newer = any(line.startswith(FRESHNESS_SIGNALS) for line in text.splitlines())
+    return {"newer": "true" if newer else "false"}
+
+
 def write_failure_result(
     path: Path,
     *,
@@ -205,6 +216,13 @@ def build_parser() -> argparse.ArgumentParser:
     publisher.add_argument("--result", type=Path, required=True)
     publisher.add_argument("--output", default=None)
 
+    freshness = commands.add_parser(
+        "freshness-outputs",
+        help="tell the trade-map refresh job whether a source reported newer data",
+    )
+    freshness.add_argument("--log", type=Path, required=True)
+    freshness.add_argument("--output", default=None)
+
     failure = commands.add_parser(
         "write-failure",
         help="write a bounded failure diagnostics file for a workflow stage",
@@ -234,6 +252,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 dataset_version=args.dataset_version,
                 artifact_name=args.artifact_name,
             )
+        elif args.command == "freshness-outputs":
+            values = summarize_freshness(args.log.read_text(encoding="utf-8", errors="replace") if args.log.exists() else "")
         else:
             values = summarize_publisher(load_result(args.result))
         write_github_output(values, _output_path(args.output, os.environ))

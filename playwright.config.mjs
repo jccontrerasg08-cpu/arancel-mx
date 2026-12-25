@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // node:test file, not a Playwright spec: CI runs it with node --test (frontend contract step).
+  testIgnore: /trade-tools[.]spec[.]mjs/,
   fullyParallel: !process.env.CI,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
