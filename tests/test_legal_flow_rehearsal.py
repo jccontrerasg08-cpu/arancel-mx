@@ -128,3 +128,47 @@ def test_duckdb_replay_rolls_back_when_the_independent_postcondition_disagrees(m
         assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
     finally:
         connection.close()
+
+
+@pytest.mark.parametrize(
+    ("second", "message"),
+    [
+        (
+            LegalTransition(
+                "5804791:3917400102", date(2026, 11, 25), 0, "b" * 64, "sidof:5804791",
+                None, TariffState("3917400102", "Otra alta.", "Kg", "7", "Ex."),
+            ),
+            "Ambiguous legal ordering",
+        ),
+        (
+            LegalTransition(
+                "5804791:3917400102", date(2026, 11, 25), 1, "not-a-sha256", "sidof:5804791",
+                None, TariffState("3917400102", "Otra alta.", "Kg", "7", "Ex."),
+            ),
+            "Invalid evidence hash",
+        ),
+    ],
+)
+def test_duckdb_replay_rolls_back_when_batch_metadata_is_invalid(
+    second: LegalTransition, message: str
+) -> None:
+    connection = duckdb.connect(":memory:")
+    parent = TariffState("39174001", "Accesorios.", "Kg", "7", "Ex.")
+    first = LegalTransition(
+        "5804791:3917400101", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        None, TariffState("3917400101", "De polipropileno.", "Kg", "7", "Ex."),
+    )
+    # DuckDB writes the first operation before the independent validator rejects the batch.
+    try:
+        with pytest.raises(ValueError, match=message):
+            replay_transitions_duckdb(
+                connection, [parent], [first, second],
+                baseline_on=date(2026, 11, 24), as_of=date(2026, 11, 25),
+            )
+        rows = connection.execute(
+            "SELECT code, description, unit, igi, ige FROM legal_shadow_state ORDER BY code"
+        ).fetchall()
+        assert rows == [("39174001", "Accesorios.", "Kg", "7", "Ex.")]
+        assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
+    finally:
+        connection.close()
