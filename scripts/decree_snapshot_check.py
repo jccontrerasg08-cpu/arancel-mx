@@ -18,12 +18,16 @@ import argparse
 from dataclasses import dataclass, replace
 from datetime import date
 import hashlib
+import json
 from pathlib import Path
 from typing import Callable, Sequence
 
 from scripts.legal_review_checklist import DECREES, ROOT, rows_with_pages
 
+import pymupdf
+
 from arancel_mx import Dataset
+from arancel_mx.parsers.decree_transitory import EntryIntoForce, parse_entry_into_force
 from arancel_mx.pipeline.semantic_reconciliation import Difference, LegalTransition, TariffState, compare_snapshots, replay_transitions
 
 # Fixture -> (publication date in the DOF, last release before it or None, first release after it). The 2025
@@ -153,6 +157,16 @@ def decree_transitions(
     return transitions, missing
 
 
+def entry_into_force(name: str, published: str) -> EntryIntoForce:
+    """Read the decree's transitory; stop when its formula is not one the parser knows."""
+    with pymupdf.open(DECREES / name) as document:
+        text = " ".join(page.get_text() for page in document)
+    force = parse_entry_into_force(text, date.fromisoformat(published))
+    if force is None:
+        raise ValueError(f"{name}: the transitory needs a person; no entry into force was assumed")
+    return force
+
+
 @dataclass(frozen=True)
 class Replay:
     observed_changes: int
@@ -166,8 +180,8 @@ def replay_decree(name: str, published: str, before: str, after: str, load: Call
     (baseline_on, baseline), (as_of, observed) = load(before), load(after)
     states = lambda rows: [TariffState(*row[:5]) for row in rows]  # noqa: E731
     path = DECREES / name
-    # The transitories are not read yet (phase 02): the publication date stands in for the effective date.
-    transitions, missing = decree_transitions(name, hashlib.sha256(path.read_bytes()).hexdigest(), date.fromisoformat(published), rows_with_pages(path), baseline)
+    force = entry_into_force(name, published)
+    transitions, missing = decree_transitions(name, hashlib.sha256(path.read_bytes()).hexdigest(), force.effective_from, rows_with_pages(path), baseline)
     expected = replay_transitions(states(baseline), transitions, baseline_on=baseline_on, as_of=as_of)
     return Replay(
         observed_changes=len(compare_snapshots(states(baseline), states(observed))),
@@ -184,7 +198,7 @@ def render_replay(load: Callable[[str], tuple[date, list[Row]]] = load_snapshot)
         "",
         "Aplica cada tasa que leyó el extractor a la release anterior al decreto (la fracción y los NICO que toman sus tasas de ella) con el motor de replay en sombra, y compara **todas** las fracciones y NICO del resultado con la primera release posterior. Un cambio entre releases que el decreto no explica queda listado.",
         "",
-        "Supuesto: la fecha de publicación hace de fecha de entrada en vigor, porque los transitorios todavía no se leen (fase 02). Los decretos sin release anterior legible no se pueden reproducir.",
+        "La fecha de entrada en vigor sale del transitorio de cada decreto (`parse_entry_into_force`). Si el transitorio no usa una fórmula conocida, el replay se detiene. Los decretos sin release anterior legible no se pueden reproducir.",
         "",
         "| Decreto | Release anterior → posterior | Cambios entre releases | Transiciones del decreto | Sin explicación | Fracciones del decreto que no existían |",
         "|---|---|---|---|---|---|",
@@ -205,12 +219,33 @@ def render_replay(load: Callable[[str], tuple[date, list[Row]]] = load_snapshot)
     return "\n".join(lines) + "\n"
 
 
+SECOND_READING = ROOT / "docs/research/legal-review-second-reading.json"
+
+
+def render_entry_into_force(second_reading: Path = SECOND_READING) -> str:
+    reading = json.loads(second_reading.read_text(encoding="utf-8"))["decrees"]
+    lines = [
+        "",
+        "## Entrada en vigor leída del transitorio",
+        "",
+        "El parser reconoce pocas fórmulas literales y se detiene ante cualquier otra. «Fin» es el primer día en que la tasa ya no aplica. Los días se cuentan como naturales desde la publicación y los años desde la entrada en vigor; esas reglas de cómputo las confirma la persona que firma la lista.",
+        "",
+        "| Decreto | Publicación | En vigor desde | Fin | Fórmula | ¿Coincide con la segunda lectura? |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name, (published, _before, _after) in FIXTURES.items():
+        force = entry_into_force(name, published)
+        same = " ".join(force.text.split()) == " ".join(reading[name]["transitory"]["text"].split())
+        lines.append(f"| {name} | {published} | {force.effective_from} | {force.effective_to or '—'} | {force.rule} | {'sí' if same else '**no**'} |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--current", required=True, help="Published release to compare against, e.g. data-2026.12.24.r0002")
     parser.add_argument("--out", type=Path, default=ROOT / "docs/research/decree-snapshot-check.md")
     args = parser.parse_args()
-    args.out.write_text(render(args.current) + render_replay(), encoding="utf-8")
+    args.out.write_text(render(args.current) + render_entry_into_force() + render_replay(), encoding="utf-8")
     print(args.out)
     return 0
 

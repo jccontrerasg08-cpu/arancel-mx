@@ -87,3 +87,9 @@ def test_replay_report_marks_decrees_without_a_previous_release() -> None:
     text = render_replay(lambda tag: releases(after)("before" if tag == "data-2026.10.12" else "after"))
     assert text.count("no se puede reproducir") == 2
     assert f"| {DECREE} | `data-2026.10.12` → `data-2026.10.19` | 2 | 2 | 0 | 0 |" in text
+
+
+def test_committed_report_lists_the_entry_into_force_of_every_decree() -> None:
+    text = Path("docs/research/decree-snapshot-check.md").read_text(encoding="utf-8")
+    assert "| LIGIE_2022_tarifa16_13oct26.pdf | 2026-10-13 | 2026-10-14 | 2031-10-14 |" in text
+    assert text.count("| sí |") == len(FIXTURES)
