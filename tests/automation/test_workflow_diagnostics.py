@@ -205,3 +205,18 @@ def test_write_failure_command_emits_a_bounded_result_file(tmp_path: Path):
         "failure_category": "previous_release_lookup",
         "message": "lookup failed again",
     }
+
+
+def test_freshness_outputs_start_the_refresh_only_on_a_newer_data_line(tmp_path):
+    from scripts.workflow_diagnostics import main, summarize_freshness
+
+    assert summarize_freshness("New official data is published; run `npm run build:trade-maps`\n  x") == {"newer": "true"}
+    assert summarize_freshness("maps up to date\nNewer data: run python3 scripts/build_scian_trade.py --year 2026") == {"newer": "true"}
+    assert summarize_freshness("Traceback (most recent call last):\nURLError: timed out") == {"newer": "false"}
+    assert summarize_freshness("error: the source said «Newer data:» inside a message") == {"newer": "false"}
+    log, output = tmp_path / "freshness.txt", tmp_path / "out"
+    log.write_text("Newer data: run it\n", encoding="utf-8")
+    assert main(["freshness-outputs", "--log", str(log), "--output", str(output)]) == 0
+    assert output.read_text(encoding="utf-8") == "newer=true\n"
+    assert main(["freshness-outputs", "--log", str(tmp_path / "missing.txt"), "--output", str(output)]) == 0
+    assert output.read_text(encoding="utf-8") == "newer=true\nnewer=false\n"

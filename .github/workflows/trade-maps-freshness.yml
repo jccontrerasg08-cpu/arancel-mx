@@ -4,7 +4,8 @@ name: Trade maps freshness
 # When a source is newer the check fails (the automation watchdog opens an alert issue) and the refresh job rebuilds
 # the data. Only an explicit «newer data» message starts the refresh; a network or parsing error fails the check
 # without entering the job that can write. The refresh job runs the tests and opens or updates a draft PR from the
-# bot/trade-maps-refresh branch. Nothing is merged or published: the owner reviews and merges. PRs opened with this token do not start CI; push to the branch to run it.
+# bot/trade-maps-refresh branch. Nothing is merged or published: the owner reviews and merges. PRs opened with this
+# token do not start CI; push to the branch to run it.
 on:
   schedule:
     - cron: '41 14 * * 1'
@@ -39,11 +40,9 @@ jobs:
           status=0
           python -I scripts/build_trade_maps.py --check | tee "$RUNNER_TEMP/freshness.txt" || status=1
           python -I scripts/build_scian_trade.py --check | tee -a "$RUNNER_TEMP/freshness.txt" || status=1
-          # Literal true/false only: the refresh job (write access) runs on the scripts' own «newer data» messages,
-          # not on any failure such as a timeout or a malformed answer from a source.
-          newer=false
-          if grep -Eq '^(New official data is published|Newer data:)' "$RUNNER_TEMP/freshness.txt"; then newer=true; fi
-          echo "newer=$newer" >> "$GITHUB_OUTPUT"
+          # The refresh job (write access) runs on the scripts' own «newer data» messages, not on any failure such as
+          # a timeout or a malformed answer from a source.
+          python -m scripts.workflow_diagnostics freshness-outputs --log "$RUNNER_TEMP/freshness.txt"
           exit "$status"
       - name: Job summary
         if: ${{ !cancelled() }}

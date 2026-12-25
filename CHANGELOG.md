@@ -4,7 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
-- The trade-orientation source registry test now runs in CI with `node --test` (Playwright skipped it silently) and expects `customsLaw` and `vat`. The weekly trade-maps refresh job, which can write, now starts only on the scripts' explicit «newer data» message, not on any failed check. Taken from the ChatGPT drafts #474 and #477, simplified.
+- The trade-orientation source registry test now runs in CI with `node --test` (Playwright skipped it silently) and expects `customsLaw` and `vat`. The weekly trade-maps refresh job, which can write, now starts only on the scripts' explicit «newer data» message, not on any failed check (new `freshness-outputs` command in `scripts.workflow_diagnostics`, the reviewed boundary for workflow outputs). Taken from the ChatGPT drafts #474 and #477, simplified.
 
 - `scripts/decree_second_reading.py` fills a review draft's second-reading column from an independent transcription (`<draft>.second-reading.json`, read from page images in a Claude Code session, no API). Each row becomes corroborated, discrepant or doubtful, with its quote. It also lists operations the document has and the draft lacks, a count that differs from the one the document states, and a different transitory. The draft for SIDOF note 5804791 is read: 15 of 15 corroborated, and the document states 11 additions and 4 suppressions, like the draft. The reviewer's column and signature stay empty; nothing is certified.
 
