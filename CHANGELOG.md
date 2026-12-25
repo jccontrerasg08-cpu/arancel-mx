@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `/llms.txt` tells AI agents where the static data API, its OpenAPI contract, the manifest and per-chapter provenance live, and how to cite: release, generation date and official source with SHA-256; nothing is presented as legally in force while `legal_certification.status` is not `certified`. A test keeps every link on a public route or a file of the OpenAPI contract and keeps the citation rules.
+
 - The weekly Lighthouse report also measures `/data` and `/maps`, the two heaviest pages. Run locally against production first: both get 100 on accessibility, best practices and SEO, so the report's gates still hold.
 
 - The «Cargando…» of deferred pages (`/learn`, `/data`, `/maps`, …) now takes the screen height, so the footer no longer appears near the top and then drops. CLS with the weekly report's script: `/maps` 0.243 → 0, `/learn` 0–0.243 → 0, `/data` 0.09 → 0.018; loaded pages render pixel-identical.

@@ -1,0 +1,27 @@
+# arancel-mx
+
+> Tarifa arancelaria de México (LIGIE/TIGIE y NICO) como datos abiertos, de solo lectura y versionados por release.
+> Es una fuente de datos técnica, no certificada jurídicamente: el Diario Oficial de la Federación (DOF) es la
+> publicación oficial. Mexican tariff schedule as open, read-only, versioned data; not legally certified.
+
+## Datos
+
+- [Contrato OpenAPI](https://arancel-mx.vercel.app/data/v1/openapi.json): todos los archivos JSON de la API estática y su forma.
+- [Release servida](https://arancel-mx.vercel.app/data/v1/meta.json): `dataset_version`, integridad técnica (`release_verified`) y `legal_certification.status`.
+- [Manifiesto](https://arancel-mx.vercel.app/data/v1/manifest.json): fecha de generación (`generated_at`) y SHA-256 de cada archivo de la release.
+- [Capítulos](https://arancel-mx.vercel.app/data/v1/chapters.json) y registros por capítulo en `/data/v1/records/{capítulo}.json` (dos dígitos, 01-98).
+- Procedencia por capítulo en `/data/v1/provenance/{capítulo}.json`: autoridad, título, URL y SHA-256 de cada fuente oficial.
+- [Cambios entre releases](https://arancel-mx.vercel.app/data/v1/diffs/index.json).
+
+## Reglas para citar
+
+- Cita siempre la release (`dataset_version`), su fecha (`generated_at` del manifiesto) y la fuente oficial con su URL y SHA-256 (`provenance`).
+- `release_verified` es integridad técnica (manifiesto, SHA-256, estructura), no una certificación jurídica.
+- Si `legal_certification.status` no es `certified`, no presentes ningún valor como vigente en sentido jurídico. Di: «según la release X, generada el Y, con fuente Z; el DOF es la publicación oficial».
+- `is_current` y `validity_basis: observed_snapshot` describen lo observado en esa release, no una vigencia certificada.
+- Para una operación real, remite al DOF y a la autoridad aduanera.
+
+## Opcional
+
+- [Documentación](https://arancel-mx.vercel.app/documentation): guía de uso del sitio, la API estática y el paquete de Python.
+- [Confianza y estado](https://arancel-mx.vercel.app/trust): monitoreo de fuentes y certificación.
