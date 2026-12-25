@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- `/llms.txt` tells AI agents where the static data API, its OpenAPI contract, the manifest and per-chapter provenance live, and how to cite: release, generation date and official source with SHA-256; nothing is presented as legally in force while `legal_certification.status` is not `certified`. A test keeps every link on a public route or a file of the OpenAPI contract and keeps the citation rules.
+
 - `/maps` shows its title and figures as soon as the 29 KB figures file arrives, without waiting for the 70 KB of map geometry, which loads in parallel. With real slow-4G throttling, LCP on `/maps` drops from 2652 to 2228 ms (median of 5); `/app` and `/` unchanged. The map, its sources and every view render pixel-identical once loaded.
 
 - `/maps` downloads its geometry and figures as four JSON files in parallel with the page code, instead of inside one 286 kB JavaScript chunk: JS on `/maps` drops from 262 to 166 KiB. `/app` and `/` load exactly the same files as before. The static-site sync now also removes superseded generated JSON files.
