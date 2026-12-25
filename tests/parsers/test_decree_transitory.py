@@ -15,6 +15,8 @@ SIGNATURE = " Dado en la residencia del Poder Ejecutivo Federal."
         ("ÚNICO. El presente decreto entra en vigor al día siguiente de su publicación en el Diario Oficial de la Federación.", date(2026, 10, 14), None),
         ("Único. El presente Decreto entrará en vigor a los 180 días de su publicación en el Diario Oficial de la Federación.", date(2027, 4, 11), None),
         ("Único. El presente decreto entra en vigor el día de su publicación en el Diario Oficial de la Federación.", PUBLISHED, None),
+        # SIDOF note 5804791 (NICO agreement, 2026-11-24) uses this wording.
+        ("ÚNICO.- El presente Acuerdo entra en vigor el día siguiente al de su publicación en el Diario Oficial de la Federación.", date(2026, 10, 14), None),
         (
             "ÚNICO. El presente decreto entra en vigor al día siguiente de su publicación en el Diario Oficial de la Federación y tendrá una vigencia de cinco años contados a partir de su entrada en vigor.",
             date(2026, 10, 14),
@@ -35,6 +37,9 @@ def test_known_formulas_give_exact_dates(transitory: str, start: date, end: date
         # "treinta" is outside the small list of number words: a person reads it rather than a guess.
         "Único. El presente Decreto entrará en vigor a los treinta días naturales siguientes a su publicación.",
         "Primero. Entra en vigor al día siguiente de su publicación. Segundo. Entra en vigor el día de su publicación.",
+        # SIDOF note 5799697 (2026-09-28): one date for most of the agreement, another for two NOMs.
+        "UNICO.- El presente Acuerdo entrará en vigor al día siguiente de su publicación en el Diario Oficial de la Federación, con excepción de lo relativo a las NOM-221-SCFI-2017 y NOM-221/2-SCFI-2018, cuya entrada en vigor será a los 30 días hábiles siguientes al de su publicación en el citado medio de difusión oficial.",
+        "Único. Entra en vigor a los 10 días hábiles de su publicación.",
         "Único. Entra en vigor al día siguiente de su publicación y tendrá una vigencia de dos años contados a partir de su entrada en vigor, prorrogable por una vigencia de un años contados a partir de su entrada en vigor.",
     ],
 )

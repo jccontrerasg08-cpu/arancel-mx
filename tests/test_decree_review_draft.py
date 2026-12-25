@@ -73,3 +73,40 @@ def test_writes_one_draft_per_tariff_decree_and_never_overwrites_a_reviewed_one(
     changed = {"documents": {"5770001": {**document, "sha256": "f" * 64}}}
     assert [path.name for path in write_drafts(changed, tmp_path, open_release=Release)] == ["2026-10-13-nota-5770001-ffffffff.md"]
     assert write_drafts({}, tmp_path, open_release=Release) == []
+
+
+class NicoRecord:
+    def __init__(self, description: str) -> None:
+        self.description = description
+
+
+def nico_lookup(code: str) -> NicoRecord:
+    known = {"3917400101": "De polipropileno (P.P.).", "3917400199": "Otra cosa", "8609000100": "Contenedores"}
+    if code not in known:
+        raise KeyError(code)
+    return NicoRecord(known[code])
+
+
+def test_nico_agreement_becomes_a_draft_with_additions_and_suppressions(tmp_path: Path) -> None:
+    # Shape of SIDOF note 5804791 (2026-11-24) as the monitor reads it: no rate table, only NICO rows.
+    document = {
+        "note": 5804791, "published_at": "2026-11-24", "title": "ACUERDO por el que se modifican los NICO",
+        "url": "https://sidof.segob.gob.mx/notas/docFuente/5804791", "sha256": "5d9cec4b" + "0" * 56,
+        "transitory": "ÚNICO.- El presente Acuerdo entra en vigor el día siguiente al de su publicación en el Diario Oficial de la Federación.",
+        "rows": [
+            {"code": "3917400101", "operation": "nico", "cells": ["3917.40.01", "01", "De polipropileno (P.P.)."]},
+            {"code": "3917400199", "operation": "nico", "cells": ["3917.40.01", "99", "Los demás."]},
+            {"code": "3917400100", "operation": "suppress", "cells": ["3917.40.01", "00", "SUPRIMIDO"]},
+            {"code": "8609000100", "operation": "suppress", "cells": ["8609.00.01", "00", "SUPRIMIDO"]},
+            {"code": "9503000599", "operation": "nico", "cells": ["9503.00.05", "99", "Los demás."]},
+        ],
+    }
+    text = render_document(document, "data-2026.12.25", nico_lookup)
+    assert "2026-11-25 — día siguiente a la publicación" in text
+    assert "IGI / IGE del decreto" not in text
+    assert "| 1 | `3917.40.01` | `01` | alta | De polipropileno (P.P.). | De polipropileno (P.P.). | coincide | pendiente | ☐ |" in text
+    assert "| alta | Los demás. | Otra cosa | otra descripción |" in text
+    assert "| supresión | SUPRIMIDO | no existe | ya no está |" in text
+    assert "| supresión | SUPRIMIDO | Contenedores | sigue en la release |" in text
+    assert "| alta | Los demás. | no existe | no existe |" in text
+    assert write_drafts({"documents": {"5804791": document}}, tmp_path, open_release=Release)

@@ -8,12 +8,13 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
 1. **Detección.** `source-monitor.yml` consulta SIDOF a diario y guarda la evidencia de cada nota en el artefacto
    `official-monitor`: número de nota, título, SHA-256 del documento oficial, filas de tabla y texto del transitorio.
 2. **Borrador.** Cuando el monitor termina bien en `main`, `decree-review-draft.yml` corre
-   `python -m scripts.decree_review_draft`. Por cada documento con filas de tasas escribe
+   `python -m scripts.decree_review_draft`. Por cada documento con filas de tasas o de NICO escribe
    `docs/research/decrees/<fecha>-nota-<nota>-<inicio del SHA-256>.md`, con:
    - la URL oficial y su SHA-256;
    - la entrada en vigor leída del transitorio, o «No reconocida» cuando la fórmula no es una de las conocidas;
    - cada fila junto al IGI e IGE de la última release publicada.
 
+   Para un acuerdo de NICO, el borrador trae cada alta o supresión junto a lo que muestra la release.
    Los sube a la rama fija `bot/decree-review` y abre ahí un solo PR en borrador. Ese es el único job con permisos
    de escritura, y nunca fusiona ni publica.
 3. **Segunda lectura (IA).** La pide una persona a una sesión de Claude Code, por ejemplo:
@@ -24,6 +25,17 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
 4. **Firma.** La persona revisora contrasta cada fila con el documento oficial, marca «Correcto» y anota su nombre y
    la fecha en la línea **Revisor / Fecha**. Después fusiona el PR. **Fusionar el PR es la firma del revisor:**
    GitHub registra quién lo fusionó y cuándo.
+
+## Cobertura comprobada (2026-12-25)
+
+Se pasaron por el mismo código del flujo las tres reformas del DOF que guarda `official-sources.tar.gz` de
+`data-2026.12.25`. Cada una se verificó contra su SHA-256 en `source_capture.json`.
+
+| Nota SIDOF | Publicación | Qué es | Resultado |
+|---|---|---|---|
+| 5788992 | 2026-05-29 | Reglas de NOM en la frontera | Sin tablas de tasas ni de NICO: no genera borrador. |
+| 5799697 | 2026-09-28 | Reglas de NOM en la frontera | Sin tablas de tasas ni de NICO: no genera borrador. Su transitorio tiene una excepción con otra fecha, en días hábiles: el parser responde «no reconocida». |
+| 5804791 | 2026-11-24 | Acuerdo de NICO | [Borrador](2026-11-24-nota-5804791-5d9cec4b.md): 11 altas con la misma descripción en la release y 4 supresiones que ya no están, 15 de 15. Entrada en vigor 2026-11-25. Falta la segunda lectura y la firma. |
 
 ## Reglas
 
