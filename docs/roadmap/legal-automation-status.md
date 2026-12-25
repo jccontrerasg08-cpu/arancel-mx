@@ -22,6 +22,17 @@ Este corte no reemplaza [CURRENT-STATUS](../platform/CURRENT-STATUS.md); refresc
 
 [`decree-review-draft.yml`](../../.github/workflows/decree-review-draft.yml) convierte en un borrador cada decreto con tasas que encuentra el monitor. El borrador lleva la fuente con su SHA-256, la entrada en vigor leída del transitorio y la comparación con la release, y llega en un PR en borrador en `bot/decree-review`. La segunda lectura con IA la hace una sesión de Claude Code cuando se le pide, sin API. Fusionar ese PR es la firma del revisor. También cubre los acuerdos de NICO: el de la nota 5804791 (2026-11-24) ya tiene su borrador, con 15 de 15 operaciones corroboradas por `data-2026.12.25`. El detalle está en [los borradores de revisión](../research/decrees/README.md).
 
+## Ensayo en sombra del flujo completo (fase 04)
+
+[El ensayo](../research/legal-flow-rehearsal.md) recorre, para la nota 5804791, todos los pasos que seguirá cada decreto nuevo, sin publicar nada:
+- detección con SHA-256 verificado;
+- entrada en vigor el 2026-11-25;
+- borrador;
+- segunda lectura: 15 de 15 corroboradas;
+- replay: 15 cambios publicados, 0 sin explicar.
+
+Hallazgo: la primera release con el acuerdo es `data-2026.12.12`, 17 días después de su entrada en vigor.
+
 ## Lo que una coincidencia demuestra y lo que no
 
 - La comparación con releases posteriores muestra que el dataset publicado lleva el valor que leyó el extractor.
