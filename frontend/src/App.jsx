@@ -11,17 +11,20 @@ import { routeMeta } from './marketing-copy.js';
 import { STANDALONE_ROUTES } from './routes.js';
 import { PAGE_COMPONENTS } from './pages.jsx';
 import brandLogo from '../../src/arancel_mx/api/static/site/assets/arancel-mx-logo.svg';
+import { loadTradeMapsFigures, loadTradeMapsGeometry } from './trade-maps-data.js';
 
 const GlossaryPage = lazy(() => import('./glossary-page.jsx'));
 const DataPage = lazy(() => import('./data-page.jsx'));
 const ReleaseAnalyticsPage = lazy(() => import('./release-analytics-page.jsx'));
 const LearnPage = lazy(() => import('./learn-page.jsx'));
 const TradeAnalyticsPage = lazy(() => import('./trade-analytics-page.jsx'));
-// The map's JSON downloads run alongside the page's code instead of inside it.
-const TradeMapsPage = lazy(() => Promise.all([
-  import('./trade-maps-page.jsx'),
-  import('./trade-maps-data.js').then((module) => module.loadTradeMapsData()),
-]).then(([page, data]) => { page.setTradeMapsData(data); return page; }));
+// The map's figures and geometry download alongside the page's code (the loader is in the main bundle, so no extra
+// round trip); the page waits only for the figures.
+const TradeMapsPage = lazy(() => {
+  loadTradeMapsGeometry().catch(() => {});
+  return Promise.all([import('./trade-maps-page.jsx'), loadTradeMapsFigures()])
+    .then(([page, figures]) => { page.setTradeMapsFigures(figures); return page; });
+});
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
 
 function ThemeToggle() {

@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Suspense, use, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useLocale } from './locale.jsx';
 import { createStaticApi } from './static-api.js';
+import { loadTradeMapsGeometry } from './trade-maps-data.js';
 import {
   change, countryName, divergingClass, flowArc, flowWidth, formatMoney, formatShare, magnitudeClass, magnitudeLegend,
   measureValue, mexicoFlows, niceQuantileThresholds, PARTNER_THRESHOLDS, partnerFlows, partnerRank, rankPartners,
@@ -11,8 +12,10 @@ import {
 
 // Official chapter names come from the current tariff release, so a chapter here reads exactly as in the explorer.
 const dataClient = createStaticApi({ base: '/data/v1' });
-// Filled by setTradeMapsData() before the page renders: App.jsx downloads the JSON alongside this module.
-let stateGeometry, statesData, worldData, worldGeometry, iso2ByIso3, partnersByIso3, economiesByIso3, stateShapes, centroid, LAST_YEAR, PERIOD_KEYS;
+// App.jsx downloads the JSON alongside this module. The figures arrive before the page renders (setTradeMapsFigures);
+// the geometry may arrive later, so anything that draws a map reads it through useGeometry().
+let stateGeometry, statesData, worldData, worldGeometry, partnersByIso3, economiesByIso3, stateShapes, centroid, LAST_YEAR, PERIOD_KEYS;
+let iso2ByIso3 = new Map();
 
 function useChapterNames() {
   const [names, setNames] = useState(new Map());
@@ -26,15 +29,34 @@ function useChapterNames() {
   return names;
 }
 
-export function setTradeMapsData(data) {
-  ({ stateGeometry, statesData, worldData, worldGeometry } = data);
-  iso2ByIso3 = new Map([...worldGeometry.countries, ...worldGeometry.points].filter((item) => item.iso3).map((item) => [item.iso3, item.iso2]));
+export function setTradeMapsFigures(figures) {
+  worldData = figures;
   partnersByIso3 = new Map(worldData.partners.map((partner) => [partner.iso3, partner]));
   economiesByIso3 = new Map(worldData.world.economies.map((economy) => [economy.iso3, economy]));
-  stateShapes = new Map(stateGeometry.states.map((shape) => [shape.cve_ent, shape]));
-  centroid = new Map([...worldGeometry.countries.filter((item) => item.iso3).map((item) => [item.iso3, item.c]), ...worldGeometry.points.map((item) => [item.iso3, item.c])]);
   LAST_YEAR = worldData.years.length - 1;
   PERIOD_KEYS = [...worldData.years.map(String), 'ytd'];
+}
+
+// Suspends until the geometry is in; sets the lookups derived from it once.
+function useGeometry() {
+  const geometry = use(loadTradeMapsGeometry());
+  if (worldGeometry !== geometry.worldGeometry) {
+    ({ stateGeometry, statesData, worldGeometry } = geometry);
+    iso2ByIso3 = new Map([...worldGeometry.countries, ...worldGeometry.points].filter((item) => item.iso3).map((item) => [item.iso3, item.iso2]));
+    stateShapes = new Map(stateGeometry.states.map((shape) => [shape.cve_ent, shape]));
+  centroid = new Map([...worldGeometry.countries.filter((item) => item.iso3).map((item) => [item.iso3, item.c]), ...worldGeometry.points.map((item) => [item.iso3, item.c])]);
+  }
+}
+
+// A country's display name needs its ISO-2 code from the geometry; until then it reads the source name.
+function GeoName({ iso3, language, children }) {
+  useGeometry();
+  return children(name(iso3, language));
+}
+
+function WithGeometry({ children }) {
+  useGeometry();
+  return children;
 }
 const MEXICO = 'MEX';
 
@@ -436,6 +458,7 @@ export function TradeMapsPage() {
   const top = rankPartners(worldData.partners, LAST_YEAR, 'total');
   const usShare = (top[0]?.value ?? 0) / (mexico.exports + mexico.imports);
   const year = worldData.years.at(-1);
+  const shareLabel = (partnerName) => t(`del comercio total de ${year} fue con ${partnerName}`, `of total ${year} trade was with ${partnerName}`);
   const tabs = [['federal', t('Mapa federal', 'Federal map')], ['mundo', t('Mapa mundial', 'World map')]];
   return <>
     <section className="page-hero">
@@ -446,7 +469,7 @@ export function TradeMapsPage() {
         <article><strong>{formatMoney(mexico.exports, language)}</strong><span>{t(`dólares en exportaciones de mercancías, ${year}`, `US dollars of merchandise exports, ${year}`)}</span></article>
         <article><strong>{formatMoney(mexico.imports, language)}</strong><span>{t(`dólares en importaciones de mercancías, ${year}`, `US dollars of merchandise imports, ${year}`)}</span></article>
         <article><strong className={mexico.exports - mexico.imports >= 0 ? 'is-surplus' : 'is-deficit'}>{formatMoney(mexico.exports - mexico.imports, language)}</strong><span>{mexico.exports - mexico.imports >= 0 ? t(`dólares de superávit comercial, ${year}`, `US dollars of trade surplus, ${year}`) : t(`dólares de déficit comercial, ${year}`, `US dollars of trade deficit, ${year}`)}</span></article>
-        <article><strong>{formatShare(usShare, language)}</strong><span>{t(`del comercio total de ${year} fue con ${name(top[0]?.partner.iso3, language)}`, `of total ${year} trade was with ${name(top[0]?.partner.iso3, language)}`)}</span></article>
+        <article><strong>{formatShare(usShare, language)}</strong><span><Suspense fallback={shareLabel(name(top[0]?.partner.iso3, language))}><GeoName iso3={top[0]?.partner.iso3} language={language}>{shareLabel}</GeoName></Suspense></span></article>
       </div>
       <p className="disclaimer">{t(`En ${worldData.ytd_period.year}, de enero a ${monthName(worldData.ytd_period.through_month, 'es')}: exportaciones ${formatMoney(ytd.exports, language)} (${change(ytd.exports, ytd.exportsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.exports, ytd.exportsBefore)), language)}) e importaciones ${formatMoney(ytd.imports, language)} (${change(ytd.imports, ytd.importsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.imports, ytd.importsBefore)), language)}) frente a los mismos meses de ${worldData.ytd_period.year - 1}.`, `In ${worldData.ytd_period.year}, January to ${monthName(worldData.ytd_period.through_month, 'en')}: exports ${formatMoney(ytd.exports, language)} (${change(ytd.exports, ytd.exportsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.exports, ytd.exportsBefore)), language)}) and imports ${formatMoney(ytd.imports, language)} (${change(ytd.imports, ytd.importsBefore) >= 0 ? '+' : '−'}${formatShare(Math.abs(change(ytd.imports, ytd.importsBefore)), language)}) against the same months of ${worldData.ytd_period.year - 1}.`)}</p>
     </section>
@@ -457,12 +480,14 @@ export function TradeMapsPage() {
           onKeyDown={(event) => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const next = view === 'federal' ? 'mundo' : 'federal'; setQuery({ vista: next === 'federal' ? null : next, ...Object.fromEntries(VIEW_KEYS.map((key) => [key, null])) }); document.getElementById(`${tabsId}-${next}`)?.focus(); } }}>{text}</button>)}
       </div>
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${view}`}>
-        {view === 'federal'
-          ? <FederalMap selected={selection} onSelect={(value) => setQuery({ sel: value })} chapterNames={chapterNames} />
-          : <WorldMap selected={selection?.toUpperCase()} onSelect={(value) => setQuery({ sel: value })} chapterNames={chapterNames} />}
+        <Suspense fallback={<p className="status map-loading" role="status">{t('Cargando mapa…', 'Loading map…')}</p>}><WithGeometry>
+          {view === 'federal'
+            ? <FederalMap selected={selection} onSelect={(value) => setQuery({ sel: value })} chapterNames={chapterNames} />
+            : <WorldMap selected={selection?.toUpperCase()} onSelect={(value) => setQuery({ sel: value })} chapterNames={chapterNames} />}
+        </WithGeometry></Suspense>
       </div>
     </section>
-    <Sources />
+    <Suspense fallback={null}><WithGeometry><Sources /></WithGeometry></Suspense>
   </>;
 }
 
