@@ -48,6 +48,8 @@ READING = ROOT / "docs/research/decrees/2026-11-24-nota-5804791-5d9cec4b.second-
 RATE_NOTE, RATE_FILE, RATE_FIXTURE = 5800977, "dof-tariff-decree.pdf", "LIGIE_2022_tarifa16_13oct26.pdf"
 RATE_BASELINE, RATE_OBSERVED = "data-2026.10.12", "data-2026.10.19"  # last release before it, first after it
 RATE_READING = ROOT / "docs/research/legal-review-second-reading.json"
+# The rehearsal's drafts are temporary and only feed the second reading: they never download the independent capture.
+NO_CAPTURE: Callable[[int, date], None] = lambda note, published: None  # noqa: E731
 
 
 @dataclass(frozen=True)
@@ -98,7 +100,7 @@ def rehearse(sources: Path, load: Callable[[str], tuple[date, list[Row]]] = load
     published = date.fromisoformat(evidence["published_at"])
     force = parse_entry_into_force("TRANSITORIO " + evidence["transitory"], published)
     with tempfile.TemporaryDirectory() as tmp:
-        [draft] = write_drafts({"documents": {str(NOTE): evidence}}, Path(tmp), open_release=lambda: open_release(BASELINE))
+        [draft] = write_drafts({"documents": {str(NOTE): evidence}}, Path(tmp), open_release=lambda: open_release(BASELINE), load_capture=NO_CAPTURE)
         _, counts = fill(draft.read_text(encoding="utf-8"), json.loads(READING.read_text(encoding="utf-8")))
     (baseline_on, baseline), (observed_on, observed), (previous_on, previous) = load(BASELINE), load(OBSERVED), load(PREVIOUS)
     if force is None:
@@ -167,7 +169,7 @@ def rehearse_rates(
         ],
     }
     with tempfile.TemporaryDirectory() as tmp:
-        [draft] = write_drafts({"documents": {str(RATE_NOTE): document}}, Path(tmp), open_release=lambda: open_release(RATE_BASELINE))
+        [draft] = write_drafts({"documents": {str(RATE_NOTE): document}}, Path(tmp), open_release=lambda: open_release(RATE_BASELINE), load_capture=NO_CAPTURE)
         reading = rate_reading(draft.name, capture["sha256"], json.loads(RATE_READING.read_text(encoding="utf-8")))
         _, counts = fill(draft.read_text(encoding="utf-8"), reading)
     (baseline_on, baseline), (observed_on, observed) = load(RATE_BASELINE), load(RATE_OBSERVED)

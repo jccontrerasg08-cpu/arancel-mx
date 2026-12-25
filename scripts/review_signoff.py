@@ -4,7 +4,8 @@ A review document is a decree draft (``docs/research/decrees/*.md``) or the phas
 (``docs/research/legal-review-prefill.md``). Merging its PR is the reviewer's signature.
 
 * ``blockers(text)`` lists what must be resolved before that merge: a second reading still pending, or a row the
-  second reading marked "discrepa" or "dudosa" (or did not read) whose «Correcto (persona)» cell has no note.
+  second reading marked "discrepa" or "dudosa" (or did not read), or that differs from dof-diff-lab's independent
+  capture, whose «Correcto (persona)» cell has no note.
   A document whose rows are all corroborated has no blockers, so it can be merged without editing anything.
 * ``sign(text, by=..., on=..., pr=...)`` fills the «Revisor» and «Fecha» line with the GitHub user who merged
   and the merge date, taken from the merge event. It never runs before a merge and never decides anything.
@@ -26,6 +27,7 @@ PLACEHOLDER = "**Revisor:** ____________________  **Fecha:** __________"
 PENDING = re.compile(r"^## Segunda lectura \(IA\)\s*\n\s*Pendiente\.", re.MULTILINE)
 STATUS_COLUMNS = ("Estado", "Segunda lectura (IA)")
 PERSON_COLUMN = "Correcto (persona)"
+CAPTURE_COLUMN = "Captura independiente (dof-diff-lab)"
 STATUSES = ("corroborada", "discrepa", "dudosa")
 
 
@@ -55,11 +57,18 @@ def blockers(text: str) -> list[str]:
             continue
         if set("".join(cells)) <= set("-: "):
             continue
+        if PERSON_COLUMN not in header or len(cells) != len(header):
+            continue
+        note = cells[header.index(PERSON_COLUMN)].replace("☐", "").replace("☑", "").strip()
+        if CAPTURE_COLUMN in header:
+            # Independent capture: only a row that differs blocks; «no encontrada» is reported, not blocking.
+            if cells[header.index(CAPTURE_COLUMN)].startswith("difiere") and not note:
+                found.append(f"fila {cells[0]}: difiere de la captura independiente y sin nota en «{PERSON_COLUMN}»")
+            continue
         status_at = next((header.index(name) for name in STATUS_COLUMNS if name in header), None)
-        if status_at is None or PERSON_COLUMN not in header or len(cells) != len(header):
+        if status_at is None:
             continue
         status = _status(cells[status_at])
-        note = cells[header.index(PERSON_COLUMN)].replace("☐", "").replace("☑", "").strip()
         if status != "corroborada" and not note:
             found.append(f"fila {cells[0]}: {status} y sin nota en «{PERSON_COLUMN}»")
     return found

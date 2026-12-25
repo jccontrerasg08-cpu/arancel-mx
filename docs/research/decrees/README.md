@@ -24,6 +24,13 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    dudosa, con su cita, y lista lo que el documento trae y el borrador no, un conteo distinto o otro transitorio.
    Luego sube el cambio a la misma rama. No usa API, llaves ni servicios de pago, y ese push
    también corre el CI.
+3b. **Captura independiente.** Cada borrador compara sus filas con el texto de la misma nota que guarda
+   [dof-diff-lab](https://github.com/jccontrerasg08-cpu/dof-diff-lab) en sus releases públicas `texto-AAAA-MM`
+   (solo lectura, sin llave): «coincide», «difiere» con la cita de esa captura, o «no encontrada», y el
+   `text_sha256` de la captura. Es otro proyecto que baja el DOF por otro camino, así que un error de lectura de uno
+   de los dos se nota en el otro. Una fila que difiere bloquea la firma igual que «discrepa»; si la release o la
+   nota no existen todavía, el borrador lo dice y no bloquea. La nota 5804791 coincide en 15 de 15 filas
+   (`tests/test_decree_capture.py`). Ninguna de las dos capturas es autoridad jurídica: el DOF lo es.
 4. **Firma en dos toques.** La persona revisora contrasta el borrador con el documento oficial y, desde la app de
    GitHub, toca «Ready for review» y «Squash and merge». **Fusionar el PR es la firma del revisor:** GitHub registra
    quién lo fusionó y cuándo. Si la segunda lectura corroboró todas las filas, no hay que editar nada. Una fila que

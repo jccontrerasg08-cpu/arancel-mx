@@ -196,8 +196,14 @@ class RateRelease:
         return type("Record", (), {"igi_text": "10", "ige_text": "Ex."})()
 
 
-def test_rate_decree_runs_every_step_on_its_kept_pdf(tmp_path: Path) -> None:
+def test_rate_decree_runs_every_step_on_its_kept_pdf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import scripts.decree_review_draft as drafts
     from scripts.legal_flow_rehearsal import rehearse_rates, render_rates
+
+    def offline(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the rehearsal must not use the network")
+
+    monkeypatch.setattr(drafts.urllib.request, "urlopen", offline)
 
     before = [("98030001", "Partes.", "Kg", "10", "Ex.", None), ("9803000100", "Partes.", "Kg", "10", "Ex.", "fraccion8"),
               ("01011001", "Caballos.", "Cbza", "Ex.", "Ex.", None)]

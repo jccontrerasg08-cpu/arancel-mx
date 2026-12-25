@@ -9,6 +9,9 @@ official document, table rows and transitory text). For every document with tari
 - each rate row next to the IGI and IGE of the latest published release, and each NICO addition or suppression
   next to what that release shows;
 - an empty column for the second reading, which a Claude Code session fills when asked (no API, no key);
+- each row checked against the independent DOF capture kept by dof-diff-lab (public ``texto-AAAA-MM`` releases,
+  read-only, no key): coincide, difiere with the capture's words, or no encontrada, plus that capture's
+  ``text_sha256``. A missing release or note is stated and blocks nothing;
 - the reviewer line: merging the draft PR is the reviewer's signature, and GitHub records who and when.
 
 It writes evidence for review only. It never changes data, never marks anything as certified and never publishes.
@@ -19,9 +22,12 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+import gzip
 import json
 from pathlib import Path
 from typing import Any, Callable
+import urllib.error
+import urllib.request
 
 from scripts.decree_snapshot_check import read, verdict
 
@@ -30,6 +36,45 @@ from arancel_mx.parsers.decree_transitory import parse_entry_into_force, transit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "docs/research/decrees"
+CAPTURE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download/texto-{month}/{day}.jsonl.gz"
+CAPTURE_COLUMN = "Captura independiente (dof-diff-lab)"
+
+
+def download_capture(note: int, published: date) -> dict[str, Any] | None:
+    """The note as dof-diff-lab captured it on its publication day, or None when that release or note does not exist."""
+    url = CAPTURE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat())
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
+            lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
+    except (urllib.error.URLError, OSError):
+        return None
+    return next((row for row in map(json.loads, filter(None, lines)) if str(row.get("code")) == str(note)), None)
+
+
+def _norm(text: object) -> str:
+    return " ".join(str(text).split())
+
+
+def capture_verdict(capture_text: str, fraction: str, nico: str | None, description: str) -> str:
+    """Compare one draft row with the independent capture, word for word (spacing aside).
+
+    NICO rows must appear as three consecutive lines (fraction, NICO, description), as the DOF table reads. A rate row
+    needs the description within the text that follows its fraction."""
+    lines = [_norm(line) for line in capture_text.splitlines() if line.strip()]
+    want = _norm(description)
+    if nico is not None:
+        found = [i for i in range(len(lines) - 2) if lines[i] == _norm(fraction) and lines[i + 1] == _norm(nico)]
+        if not found:
+            return "no encontrada"
+        if any(lines[i + 2] == want for i in found):
+            return "coincide"
+        return f"difiere: «{cell(lines[found[0] + 2])}»"
+    starts = [i for i, line in enumerate(lines) if line.startswith(_norm(fraction))]
+    if not starts:
+        return "no encontrada"
+    if any(want in " ".join(lines[i : i + 6]) for i in starts):
+        return "coincide"
+    return f"difiere: «{cell(' '.join(lines[starts[0] : starts[0] + 2])[:200])}»"
 
 
 def cell(value: object) -> str:
@@ -66,7 +111,9 @@ def file_name(document: dict[str, Any]) -> str:
     return f"{date.fromisoformat(document['published_at']).isoformat()}-nota-{int(document['note'])}-{document['sha256'][:8]}.md"
 
 
-def render_document(document: dict[str, Any], release_tag: str, lookup: Callable[[str], object]) -> str:
+def render_document(
+    document: dict[str, Any], release_tag: str, lookup: Callable[[str], object], capture: dict[str, Any] | None = None
+) -> str:
     published = date.fromisoformat(document["published_at"])
     transitory = "TRANSITORIO " + document.get("transitory", "")
     force = parse_entry_into_force(transitory, published)
@@ -116,6 +163,7 @@ def render_document(document: dict[str, Any], release_tag: str, lookup: Callable
         "",
         "«Difiere», «no existe» o «sigue en la release» es lo esperado mientras la release aún no incluye el decreto; no es un error por sí mismo.",
         "",
+        *capture_section(document, capture),
         "## Segunda lectura (IA)",
         "",
         "Pendiente. Pídela a una sesión de Claude Code: «haz la segunda lectura del decreto de "
@@ -136,7 +184,46 @@ def render_document(document: dict[str, Any], release_tag: str, lookup: Callable
     return "\n".join(lines) + "\n"
 
 
-def write_drafts(monitor: dict[str, Any], out_dir: Path, open_release: Callable[[], object] = Dataset.latest) -> list[Path]:
+def capture_section(document: dict[str, Any], capture: dict[str, Any] | None) -> list[str]:
+    """Each row against dof-diff-lab's independent capture of the same note. Never certifies anything."""
+    published = date.fromisoformat(document["published_at"])
+    head = [f"## {CAPTURE_COLUMN}", ""]
+    if capture is None:
+        month = published.strftime("%Y-%m")
+        return head + [
+            f"Captura no disponible: la release `texto-{month}` de dof-diff-lab no tiene todavía la nota {int(document['note'])} "
+            f"del {published}. No bloquea la firma; vuelve a generar el borrador cuando exista.",
+            "",
+        ]
+    text = str(capture.get("text") or "")
+    rows = [(code, None, description) for code, description, *_ in rate_rows(document)]
+    rows += [(row["cells"][0], row["cells"][1], row["cells"][2]) for row in nico_rows(document)]
+    verdicts = [capture_verdict(text, fraction, nico, description) for fraction, nico, description in rows]
+    counts = {word: sum(v.startswith(word) for v in verdicts) for word in ("coincide", "difiere", "no encontrada")}
+    lines = head + [
+        f"Texto de la nota capturado por dof-diff-lab (`texto-{published.strftime('%Y-%m')}`, `{published}.jsonl.gz`), "
+        f"`text_sha256` `{cell(capture.get('text_sha256'))}`. Es otra captura del mismo DOF, hecha por otro proyecto y otro camino; "
+        "corrobora la transcripción, no es autoridad jurídica.",
+        "",
+        f"Resultado: {counts['coincide']} coinciden, {counts['difiere']} difieren y {counts['no encontrada']} no se encontraron. "
+        "Una fila que difiere bloquea la firma hasta tener nota en «Correcto (persona)».",
+        "",
+        f"| # | Fracción | NICO | {CAPTURE_COLUMN} | Correcto (persona) |",
+        "|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {number} | `{cell(fraction)}` | {f'`{cell(nico)}`' if nico else '—'} | {verdict} | ☐ |"
+        for number, ((fraction, nico, _), verdict) in enumerate(zip(rows, verdicts), 1)
+    ]
+    return lines + [""]
+
+
+def write_drafts(
+    monitor: dict[str, Any],
+    out_dir: Path,
+    open_release: Callable[[], object] = Dataset.latest,
+    load_capture: Callable[[int, date], dict[str, Any] | None] = download_capture,
+) -> list[Path]:
     """Write one draft per tariff decree that has none yet; return the new files.
 
     An existing draft is never rewritten: it may already hold the second reading or the reviewer's marks."""
@@ -151,7 +238,8 @@ def write_drafts(monitor: dict[str, Any], out_dir: Path, open_release: Callable[
         path = out_dir / file_name(document)
         if path.exists():
             continue
-        path.write_text(render_document(document, tag, release.lookup), encoding="utf-8")  # type: ignore[attr-defined]
+        capture = load_capture(int(document["note"]), date.fromisoformat(document["published_at"]))
+        path.write_text(render_document(document, tag, release.lookup, capture), encoding="utf-8")  # type: ignore[attr-defined]
         changed.append(path)
     return changed
 
