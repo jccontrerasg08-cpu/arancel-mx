@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- The weekly Lighthouse report also measures `/data` and `/maps`, the two heaviest pages. Run locally against production first: both get 100 on accessibility, best practices and SEO, so the report's gates still hold.
+
 - The «Cargando…» of deferred pages (`/learn`, `/data`, `/maps`, …) now takes the screen height, so the footer no longer appears near the top and then drops. CLS with the weekly report's script: `/maps` 0.243 → 0, `/learn` 0–0.243 → 0, `/data` 0.09 → 0.018; loaded pages render pixel-identical.
 
 - The rest of the site gets the same font fallback as `/trade`: `Arial, 'Liberation Sans'` before `system-ui, sans-serif` in `styles.css` (body, `--display`, carousel controls) and `site-brand.css`. With DejaVu as the system font, CLS on `/app` drops from 0.065–0.072 to 0.047–0.048 and on `/` from 0.013–0.019 to 0–0.002. The rest of `/app`'s shift comes from late-arriving content, not fonts.

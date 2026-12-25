@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const FLOORS = { accessibility: 95, 'best-practices': 90, seo: 95 };
-export const PAGES = ['/', '/app', '/learn', '/trade'];
+export const PAGES = ['/', '/app', '/learn', '/trade', '/data', '/maps'];
 
 export function evaluate(scores) {
   return Object.entries(FLOORS)
