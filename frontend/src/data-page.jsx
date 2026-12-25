@@ -35,7 +35,17 @@ export default function DataPage() {
       .catch((error) => { if (error.name !== 'AbortError') setState({ kind: 'error' }); });
     return () => controller.abort();
   }, [attempt]);
-  const stats = state.kind === 'ready' ? state.stats : null;
+  // The figures wait for the release comparison above them, and the comparison waits for the figures: both appear in one
+  // render, so the comparison growing never pushes visible figures down (it measured CLS 0.114 on /data).
+  const [diffSettled, setDiffSettled] = useState(false);
+  useEffect(() => {
+    // A slow comparison never hides the figures for long: after 3 s they show on their own.
+    if (state.kind === 'loading' || diffSettled) return undefined;
+    const timer = setTimeout(() => setDiffSettled(true), 3000);
+    return () => clearTimeout(timer);
+  }, [state.kind, diffSettled]);
+  const shown = diffSettled ? state.kind : 'loading';
+  const stats = shown === 'ready' ? state.stats : null;
   const page = editorialPage('/data', language);
 
   const tiles = useMemo(() => stats && [
@@ -68,9 +78,9 @@ export default function DataPage() {
 
   return <>
     <section className="page-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p><p className="disclaimer">{page.disclaimer}</p></section>
-    <ReleaseDiffPanel base={DATA_BASE}/>
-    {state.kind === 'loading' && <><p className="status" role="status">{t('Calculando cifras de la release verificada…', 'Computing figures from the verified release…')}</p><div className="record-skeleton" aria-hidden="true"><div><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div></div></>}
-    {state.kind === 'error' && <section className="empty-state"><h2>{t('Las cifras no están disponibles temporalmente.', 'The figures are temporarily unavailable.')}</h2><button className="button primary" type="button" onClick={() => setAttempt((current) => current + 1)}>{t('Reintentar', 'Retry')}</button></section>}
+    <ReleaseDiffPanel base={DATA_BASE} hold={state.kind === 'loading'} onSettled={() => setDiffSettled(true)}/>
+    {shown === 'loading' && <><p className="status" role="status">{t('Calculando cifras de la release verificada…', 'Computing figures from the verified release…')}</p><div className="record-skeleton" aria-hidden="true"><div><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div></div></>}
+    {shown === 'error' && <section className="empty-state"><h2>{t('Las cifras no están disponibles temporalmente.', 'The figures are temporarily unavailable.')}</h2><button className="button primary" type="button" onClick={() => setAttempt((current) => current + 1)}>{t('Reintentar', 'Retry')}</button></section>}
     {stats && <>
       <section className="stat-tiles" aria-label={t('Cifras principales', 'Key figures')}>{tiles.map(([tone, value, label]) => <article key={label} className={`metric-tile metric-tile--${tone}`}><strong><CountUp value={value} language={language}/></strong><span>{label}</span></article>)}</section>
 
