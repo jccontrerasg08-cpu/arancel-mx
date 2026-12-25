@@ -93,3 +93,9 @@ def test_committed_report_lists_the_entry_into_force_of_every_decree() -> None:
     text = Path("docs/research/decree-snapshot-check.md").read_text(encoding="utf-8")
     assert "| LIGIE_2022_tarifa16_13oct26.pdf | 2026-10-13 | 2026-10-14 | 2031-10-14 |" in text
     assert text.count("| sí |") == len(FIXTURES)
+
+
+def test_replay_stops_after_a_temporary_rate_expires_instead_of_guessing_the_next_rate() -> None:
+    snapshots = {"before": (date(2026, 10, 12), [OTHER, FRACTION, NICO]), "after": (date(2031, 10, 14), [OTHER, FRACTION, NICO])}
+    with pytest.raises(ValueError, match="temporary rate ended on 2031-10-14"):
+        replay_decree(DECREE, "2026-10-13", "before", "after", lambda tag: snapshots[tag])

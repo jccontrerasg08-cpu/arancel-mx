@@ -69,7 +69,7 @@ El parser reconoce pocas fórmulas literales y se detiene ante cualquier otra. �
 
 Aplica cada tasa que leyó el extractor a la release anterior al decreto (la fracción y los NICO que toman sus tasas de ella) con el motor de replay en sombra, y compara **todas** las fracciones y NICO del resultado con la primera release posterior. Un cambio entre releases que el decreto no explica queda listado.
 
-La fecha de entrada en vigor sale del transitorio de cada decreto (`parse_entry_into_force`). Si el transitorio no usa una fórmula conocida, el replay se detiene. Los decretos sin release anterior legible no se pueden reproducir.
+La fecha de entrada en vigor sale del transitorio de cada decreto (`parse_entry_into_force`). Si el transitorio no usa una fórmula conocida, el replay se detiene. Una tasa temporal solo se aplica antes de su fin: comparar contra una release posterior al vencimiento detiene el replay, porque qué tasa vuelve después lo decide una persona. Los decretos sin release anterior legible no se pueden reproducir.
 
 | Decreto | Release anterior → posterior | Cambios entre releases | Transiciones del decreto | Sin explicación | Fracciones del decreto que no existían |
 |---|---|---|---|---|---|
