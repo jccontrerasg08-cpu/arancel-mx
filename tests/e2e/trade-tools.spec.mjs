@@ -145,6 +145,7 @@ test('keeps an official source record for every orientation module', () => {
     [
       'classification',
       'costs',
+      'customsLaw',
       'dta',
       'importIeps',
       'pedimento',
@@ -152,6 +153,7 @@ test('keeps an official source record for every orientation module', () => {
       'tmec',
       'tmecOriginProcedures',
       'tmecOriginRules',
+      'vat',
     ],
   );
   for (const source of Object.values(TRADE_SOURCES)) {
