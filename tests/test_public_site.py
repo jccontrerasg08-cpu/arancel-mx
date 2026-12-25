@@ -371,3 +371,25 @@ def test_every_public_page_shares_with_a_png_card_that_exists() -> None:
         ), page.name
         assert '<meta name="twitter:card" content="summary_large_image"' in html, page.name
         assert '<meta name="twitter:image" content="https://arancel-mx.vercel.app/assets/arancel-mx-social.png"' in html, page.name
+
+
+def test_llms_txt_links_only_real_routes_and_files_and_warns_that_data_is_not_certified() -> None:
+    from arancel_mx.static_openapi import build_static_openapi
+
+    text = (SITE / "llms.txt").read_text(encoding="utf-8")
+    # "/records/{chapter}.json" -> ^/records/[^/]+\.json$
+    data_paths = [re.compile("^" + re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(path)) + "$") for path in build_static_openapi()["paths"]]
+    links = re.findall(r"https?://[^)\s`]+", text) + ["https://arancel-mx.vercel.app" + path for path in re.findall(r"`(/data/v1/[^`]+)`", text)]
+
+    assert links
+    for link in links:
+        assert link.startswith("https://arancel-mx.vercel.app/"), f"{link} leaves the public site"
+        path = link.removeprefix("https://arancel-mx.vercel.app")
+        if path.startswith("/data/v1/"):
+            file = path.removeprefix("/data/v1").replace("{capítulo}", "01")
+            assert any(pattern.match(file) for pattern in data_paths), f"{path} is not in the static OpenAPI contract"
+        else:
+            assert path in _public_routes(), f"{path} is not a public route"
+    for rule in ("no certificada jurídicamente", "dataset_version", "generated_at", "SHA-256", "legal_certification.status", "el DOF es la publicación oficial"):
+        assert rule in text, f"llms.txt lost the citation rule: {rule}"
+    assert "vigente en sentido jurídico" in text
