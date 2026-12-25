@@ -69,7 +69,7 @@
   background: #f8f5ea;
   border: 1px solid rgba(16, 42, 67, 0.16);
   border-radius: 12px;
-  font-family: "DM Sans", system-ui, sans-serif;
+  font-family: "DM Sans", Arial, "Liberation Sans", system-ui, sans-serif;
 }
 
 .arancel-record-panel__title { margin: 0; font-size: 1.25rem; }
