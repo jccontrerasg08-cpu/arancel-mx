@@ -1,0 +1,106 @@
+{
+  "draft": "2026-11-24-nota-5804791-5d9cec4b.md",
+  "source_url": "https://sidof.segob.gob.mx/notas/docFuente/5804791",
+  "source_sha256": "5d9cec4baa35f155696c435d8c2f6821fb26e653a16b83e889854bc8b6d5bf88",
+  "source_copy": "official-sources/dof-amendment-5804791.html dentro de official-sources.tar.gz de la release data-2026.12.25",
+  "method": "imágenes de página del documento oficial generadas con Chromium sin red (escala 2) y transcritas leyendo las imágenes en una sesión de Claude Code; sin analizador de HTML y sin API.",
+  "read_on": "2026-12-25",
+  "stated_counts": {
+    "created": 11,
+    "suppressed": 4,
+    "quote": "para crear 11 NICO, y suprimir 4 NICO"
+  },
+  "transitory": "ÚNICO.- El presente Acuerdo entra en vigor el día siguiente al de su publicación en el Diario Oficial de la Federación.",
+  "rows": [
+    {
+      "fraction": "3917.22.03",
+      "nico": "02",
+      "operation": "alta",
+      "text": "De polipropileno (P.P.), con diámetro inferior o igual a 110 mm (4 pulgadas)."
+    },
+    {
+      "fraction": "3917.22.03",
+      "nico": "03",
+      "operation": "alta",
+      "text": "De polipropileno (P.P.), con diámetro superior a 110 mm (4 pulgadas), pero inferior o igual a 640 mm (25 pulgadas)."
+    },
+    {
+      "fraction": "3917.22.03",
+      "nico": "04",
+      "operation": "alta",
+      "text": "De polipropileno cristalino aleatorio resistente a la temperatura."
+    },
+    {
+      "fraction": "3917.40.01",
+      "nico": "01",
+      "operation": "alta",
+      "text": "De polipropileno (P.P.)."
+    },
+    {
+      "fraction": "3917.40.01",
+      "nico": "99",
+      "operation": "alta",
+      "text": "Los demás."
+    },
+    {
+      "fraction": "3920.49.99",
+      "nico": "03",
+      "operation": "alta",
+      "text": "Película rígida metalizada al vacío con recubrimiento de aluminio y laqueada, en rollos, utilizada como insumo para la fabricación de productos de ornato."
+    },
+    {
+      "fraction": "8515.80.91",
+      "nico": "03",
+      "operation": "alta",
+      "text": "Para soldar por láser, manuales, de 0 a 3000 watts."
+    },
+    {
+      "fraction": "8609.00.01",
+      "nico": "01",
+      "operation": "alta",
+      "text": "Contenedores estándar de 20' y 40 ' (standard container, carga seca), conforme a la norma ISO 1496-1 : 2013 Serie 1, Parte 1."
+    },
+    {
+      "fraction": "8609.00.01",
+      "nico": "99",
+      "operation": "alta",
+      "text": "Los demás"
+    },
+    {
+      "fraction": "9503.00.05",
+      "nico": "01",
+      "operation": "alta",
+      "text": "De longitud inferior o igual a 10 cm, encapsulados, para su inserción en productos de chocolatería y/o confitería."
+    },
+    {
+      "fraction": "9503.00.05",
+      "nico": "99",
+      "operation": "alta",
+      "text": "Los demás."
+    },
+    {
+      "fraction": "3917.22.03",
+      "nico": "01",
+      "operation": "supresión",
+      "text": "SUPRIMIDO"
+    },
+    {
+      "fraction": "3917.40.01",
+      "nico": "00",
+      "operation": "supresión",
+      "text": "SUPRIMIDO"
+    },
+    {
+      "fraction": "8609.00.01",
+      "nico": "00",
+      "operation": "supresión",
+      "text": "SUPRIMIDO"
+    },
+    {
+      "fraction": "9503.00.05",
+      "nico": "00",
+      "operation": "supresión",
+      "text": "SUPRIMIDO"
+    }
+  ]
+}
