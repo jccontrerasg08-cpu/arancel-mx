@@ -126,7 +126,10 @@ def render_document(document: dict[str, Any], release_tag: str, lookup: Callable
         "## Firma",
         "",
         "Fusionar el PR de este borrador es la firma del revisor: GitHub registra quién lo fusionó y cuándo. "
-        "Antes de fusionar, el revisor contrasta cada fila con el documento oficial, marca «Correcto», revisa el transitorio y anota aquí:",
+        "Si la segunda lectura corroboró todas las filas, se fusiona sin editar nada («Ready for review» y «Squash and merge»). "
+        "Una fila que «discrepa», «dudosa» o sin segunda lectura necesita una nota en «Correcto (persona)» con lo que dice el "
+        "documento oficial; hasta entonces el CI bloquea el merge (`scripts/review_signoff.py`). La línea siguiente se llena "
+        "con quien fusionó y la fecha del merge:",
         "",
         "**Revisor:** ____________________  **Fecha:** __________",
     ]
