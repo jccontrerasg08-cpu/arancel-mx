@@ -4,8 +4,10 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import duckdb
 
 from scripts.legal_flow_rehearsal import REPORT, Rehearsal, detect, render, transitions
+from arancel_mx.pipeline.semantic_reconciliation import LegalTransition, TariffState, replay_transitions_duckdb
 
 HTML = """<html><body><p>ACUERDO que modifica al diverso por el que se dan a conocer los NICO y sus tablas.</p>
 <table><tr><td>Fracción Arancelaria</td><td>NICO</td><td>Descripción NICO</td></tr>
@@ -55,3 +57,44 @@ def test_committed_report_shows_a_clean_rehearsal() -> None:
     assert "15 corroboradas, 0 discrepan, 0 dudosas" in text
     assert "15 cambios publicados, 0 sin explicar" in text
     assert "`data-2026.12.11` (2026-12-11) tenía 0 diferencias" in text
+
+
+def test_duckdb_replay_commits_the_whole_nico_batch() -> None:
+    connection = duckdb.connect(":memory:")
+    parent = TariffState("39174001", "Accesorios.", "Kg", "7", "Ex.")
+    operation = LegalTransition(
+        "5804791:3917400101", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        None, TariffState("3917400101", "De polipropileno.", "Kg", "7", "Ex."),
+    )
+    try:
+        result = replay_transitions_duckdb(
+            connection, [parent], [operation],
+            baseline_on=date(2026, 11, 24), as_of=date(2026, 11, 25),
+        )
+        assert result == (parent, operation.after)
+        assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_duckdb_replay_rolls_back_on_a_failed_precondition() -> None:
+    connection = duckdb.connect(":memory:")
+    baseline = [TariffState("39174001", "Accesorios.", "Kg", "7", "Ex.")]
+    operation = LegalTransition(
+        "5804791:39174001", date(2026, 11, 25), 0, "a" * 64, "sidof:5804791",
+        TariffState("39174001", "texto incorrecto", "Kg", "7", "Ex."),
+        TariffState("39174001", "texto corregido", "Kg", "7", "Ex."),
+    )
+    try:
+        with pytest.raises(ValueError, match="precondition mismatch"):
+            replay_transitions_duckdb(
+                connection, baseline, [operation],
+                baseline_on=date(2026, 11, 24), as_of=date(2026, 11, 25),
+            )
+        rows = connection.execute(
+            "SELECT code, description, unit, igi, ige FROM legal_shadow_state ORDER BY code"
+        ).fetchall()
+        assert rows == [("39174001", "Accesorios.", "Kg", "7", "Ex.")]
+        assert connection.execute("SELECT count(*) FROM legal_shadow_applied").fetchone()[0] == 0
+    finally:
+        connection.close()
