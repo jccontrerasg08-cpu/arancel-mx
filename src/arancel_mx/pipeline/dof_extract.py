@@ -7,6 +7,8 @@ from html.parser import HTMLParser
 import re
 from typing import Any
 
+from arancel_mx.domain.patterns import fraction_codes
+
 
 class _Document(HTMLParser):
     def __init__(self) -> None:
@@ -80,7 +82,7 @@ def extract(note: int, published: date, title: str, raw: bytes) -> dict[str, Any
             "url": f"https://sidof.segob.gob.mx/notas/docFuente/{note}",
             "sha256": hashlib.sha256(raw).hexdigest(), "flags": flags, "rows": rows,
             "transitory": parts[1][:6000] if len(parts) == 2 else "",
-            "codes": sorted({c.replace(".", "") for c in re.findall(r"\b\d{4}\.\d{2}\.\d{2}\b", body)}),
+            "codes": sorted(set(fraction_codes(body))),
             "status": "review"}
 
 
