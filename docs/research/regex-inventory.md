@@ -48,14 +48,14 @@ Casos negativos que ambas versiones aciertan:
 
 ## Medición en el corpus
 
-Son 9,339 notas: las capturas diarias de dof-diff-lab del 2026-09-02 al 2026-12-16, más los días de 12 decretos de la Tarifa 2022-2026 y de los 3 decretos T-MEC.
+Son 9,601 notas: las capturas diarias de dof-diff-lab del 2026-09-02 al 2026-12-16, más los días de 15 decretos de la Tarifa 2022-2026 (con tarifa12, tarifa13 y tarifa14, del 2024-12-31, 2025-11-10 y 2025-12-31) y de los 3 decretos T-MEC.
 
 | Medida | Antes | Después |
 |---|---:|---:|
-| Fracciones encontradas | 32,693 | 32,692 |
+| Fracciones encontradas | 32,806 | 32,805 |
 | Diferencias | | 1 falso positivo quitado: «clave 080.889.2533.01.00» (nota 5798199) |
-| NICO reconocidos | 0 | 199 |
-| «entrará en vigor el \<fecha\>» leídas | 45 | 52 |
+| NICO reconocidos | 0 | 200 |
+| «entrará en vigor el \<fecha\>» leídas | 74 | 81 |
 
 Las 7 fechas nuevas: notas 5595803 (dos), 5676523, 5777376, 5799677, 5801266 y 5808931. Las 3 que siguen sin leerse van a revisión: años escritos en palabras (5799445, dos) y «primero de enero del año siguiente» (5724114).
 
@@ -67,4 +67,4 @@ Las 7 fechas nuevas: notas 5595803 (dos), 5676523, 5777376, 5799677, 5801266 y 5
 
 ## Fuentes que faltan
 
-Las capturas de 2024-12-31, 2025-11-10 y 2025-12-31 no están en las releases `texto-AAAA-MM` de dof-diff-lab, así que los decretos tarifa12, tarifa13 y tarifa14 no entran en el corpus. Tampoco entran tarifa01, tarifa03, tarifa05 y tarifa08: sus títulos no dicen «Tarifa», y este corte no los buscó por número de nota.
+Tarifa01, tarifa03, tarifa05 y tarifa08 no entran en el corpus: sus títulos no dicen «Tarifa», y este corte no los buscó por número de nota.
