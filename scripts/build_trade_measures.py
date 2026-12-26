@@ -1,5 +1,6 @@
 """Link trade-measure notes of the DOF to the tariff fractions they cite: countervailing duties (antidumping, reviews,
-sunset reviews, safeguards), estimated prices, quotas and import or export permits and regulations.
+sunset reviews, safeguards), estimated prices, quotas, import or export permits and regulations, and amendments to the
+NOM annex (2.4.1) of the SE foreign-trade rules.
 
 Discovery comes from the independent daily capture dof-diff-lab publishes (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``):
 each note's title, official URL, ``text_sha256`` and the tariff items its body cites. This writes
@@ -44,9 +45,23 @@ def _fold(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().casefold()
 
 
-def classify(title: str) -> dict[str, str] | None:
-    """Kind, procedure, stage and origin read from the title alone; None when the note is not a trade measure."""
+# Amendments to the SE foreign-trade rules all share one title; the annex their text names says what they change.
+_SE_RULES = re.compile(r"reglas y criterios de caracter general en materia de comercio exterior")
+_ANNEX = re.compile(r"Anexo (2\.4\.1|2\.2\.\d+)\b")
+
+
+def classify(title: str, text: str = "") -> dict[str, str] | None:
+    """Kind, procedure, stage and origin read from the title; None when the note is not a trade measure.
+
+    The text is read only for amendments to the SE foreign-trade rules, to name the annex they change."""
     folded = _fold(title)
+    if _SE_RULES.search(folded):
+        annexes = sorted(set(_ANNEX.findall(text)))
+        if "2.4.1" in annexes:
+            return {"kind": "nom", "procedure": "modificación del Anexo 2.4.1", "stage": "", "origin": ""}
+        if annexes:
+            return {"kind": "permit", "procedure": "modificación del Anexo " + " y ".join(annexes), "stage": "", "origin": ""}
+        return None
     if not _REMEDY.search(folded):
         kind = next(((kind, label) for kind, label, pattern in _OTHER if pattern.search(folded)), None)
         return None if kind is None else {"kind": kind[0], "procedure": kind[1], "stage": "", "origin": ""}
@@ -72,7 +87,7 @@ def measures(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     found = []
     for row in rows:
         title = " ".join(str(row.get("title", "")).split())
-        kind = classify(title)
+        kind = classify(title, str(row.get("text", "")))
         fractions = sorted({item.replace(".", "") for item in row.get("tariff_items") or [] if re.fullmatch(r"\d{4}\.\d{2}\.\d{2}", item)})
         if kind is None or not fractions:
             continue

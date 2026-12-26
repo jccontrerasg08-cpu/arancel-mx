@@ -43,3 +43,12 @@ def test_build_links_each_remedy_to_its_fractions_and_skips_the_rest():
     assert measure["note"] == "5805846" and measure["fractions"] == ["69111001", "69120001"]
     assert result["byFraction"] == {"69111001": [0], "69120001": [0]}
     assert not any(key in measure for key in ("duty", "rate", "amount"))
+
+
+def test_se_rules_amendments_are_typed_by_the_annex_their_text_names():
+    title = ("Acuerdo que modifica el diverso por el que la Secretaría de Economía emite reglas y criterios de carácter "
+             "general en materia de comercio exterior.")
+    assert classify(title, "…se modifica el Anexo 2.4.1 del Acuerdo…")["kind"] == "nom"
+    assert classify(title, "…los Anexos… se reforma el Anexo 2.2.1 y el Anexo 2.2.2…") == {
+        "kind": "permit", "procedure": "modificación del Anexo 2.2.1 y 2.2.2", "stage": "", "origin": ""}
+    assert classify(title, "sin anexo citado") is None

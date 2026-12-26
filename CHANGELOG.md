@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Amendments to the SE foreign-trade rules ("reglas y criterios") that cite a fraction now reach its record page, typed by the annex their text names: a change to Annex 2.4.1 shows as a NOM-annex change next to the NOM list, and a change to Annex 2.2.x as a permit. From the captures of 2026-09-01 to 2026-12-24: 1 NOM-annex amendment (5799697, 36 fractions) and 2 permit-annex amendments (5802465, 5802604). Same rules: DOF link and fingerprint, not certified, no figures copied.
+
 - Weekly workflow `trade-measures-refresh.yml` rebuilds the countervailing-duty list by fraction from dof-diff-lab's daily capture (from the period's first day to yesterday) and, when it changes, opens or updates a draft PR from `bot/trade-measures`. It never merges, certifies or copies duty figures. The automation watchdog and `/trust` watch it with a 9-day threshold.
 
 - The record page's DOF trade-measures section also lists estimated-price resolutions, quota agreements and import or export permits and regulations whose text cites the fraction (`kind` in `trade-measures.json`), with the same rules: DOF link and text fingerprint, not certified, apart from the IGI/IGE rate and no figures copied. From the captures of 2026-09-01 to 2026-12-24: 1 estimated-price resolution (7 fractions), 1 quota and 2 export regulations, next to the 19 countervailing-duty resolutions.
