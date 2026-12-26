@@ -1,0 +1,64 @@
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from scripts import compare_dof_readings as readings
+
+
+def _archive(tmp_path: Path, notes: list[tuple[int, str]], day: str = "22-12-2026") -> dict[str, str]:
+    payload = {"messageCode": 200, "response": "OK",
+               "NotasMatutinas": [{"codNota": code, "codDiario": 1, "fecha": day, "titulo": title} for code, title in notes]}
+    content = json.dumps(payload).encode("utf-8")
+    digest = hashlib.sha256(content).hexdigest()
+    (tmp_path / digest).write_bytes(content)
+    return {"date": "2026-12-22", "url": "u", "sha256": digest}
+
+
+def _record(code: str, title: str, text: str = "texto", day: str = "2026-12-22", digest: str | None = None) -> dict:
+    return {"code": code, "publication_date": day, "title": title, "text": text,
+            "text_sha256": digest or hashlib.sha256(text.encode("utf-8")).hexdigest()}
+
+
+def test_matching_differing_and_missing_notes(tmp_path):
+    receipt = _archive(tmp_path, [(1, "DECRETO  por el que"), (2, "Acuerdo A"), (3, "Aviso"), (4, "Solo SIDOF")])
+    capture = [
+        _record("1", "Decreto por el que"),  # spacing and letter case aside: matches
+        _record("2", "Acuerdo B"),  # different title
+        _record("3", "Aviso", digest="0" * 64),  # text_sha256 is not the hash of its text
+        _record("5", "Solo dof-diff-lab"),
+    ]
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: capture)
+    assert report["matches"] == 1 and report["review"] == 4
+    problems = {item["note_id"]: item["problem"] for item in report["days"][0]["review"]}
+    assert problems["2"] == "título distinto"
+    assert problems["3"].startswith("text_sha256 0000")
+    assert problems["4"].startswith("solo en SIDOF") and problems["5"] == "solo en dof-diff-lab"
+    assert "nota 2: título distinto" in readings.summary(report)
+
+
+def test_wrong_date_is_flagged_and_missing_capture_does_not_fail(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [_record("1", "Aviso", day="2026-12-23")])
+    assert report["days"][0]["review"][0]["problem"] == "fecha: SIDOF 2026-12-22, dof-diff-lab 2026-12-23"
+    empty = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: None)
+    assert empty["days_without_capture"] == ["2026-12-22"] and empty["review"] == 0
+
+
+def test_a_tampered_archive_is_an_error(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / receipt["sha256"]).write_bytes(b"{}")
+    with pytest.raises(ValueError, match="does not match its SHA-256"):
+        readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [])
+
+
+def test_main_writes_the_report_and_exits_zero_on_differences(tmp_path, monkeypatch, capsys):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / "watch.json").write_text(json.dumps({"sidof_day_captures": [receipt]}), encoding="utf-8")
+    monkeypatch.setattr(readings, "download_day", lambda day: [_record("1", "Otro")])
+    monkeypatch.setattr(readings.compare, "__defaults__", (readings.download_day,))
+    out = tmp_path / "readings.json"
+    assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["review"] == 1
+    assert "0 notas coinciden; 1 para revisión humana" in capsys.readouterr().out

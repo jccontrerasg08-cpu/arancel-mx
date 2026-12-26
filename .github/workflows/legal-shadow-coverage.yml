@@ -66,6 +66,12 @@ jobs:
             --edition-catalog-dir "$EVIDENCE_DIR" --sidof-evidence-dir "$EVIDENCE_DIR" \
             --ledger out/dof-ledger.jsonl --result out/dof-watch.json
 
+      # Note by note: number, date and title against dof-diff-lab's capture of the same day, and dof-diff-lab's
+      # text_sha256 against its own text. Differences go to the report for a person; they do not fail the run.
+      - name: Compare DOF readings note by note
+        if: always() && steps.watch.outcome != 'skipped' && hashFiles('out/dof-watch.json') != ''
+        run: python -m scripts.compare_dof_readings --watch out/dof-watch.json --evidence-dir "$EVIDENCE_DIR" --out out/dof-readings.json
+
       - name: Certify discovery coverage in shadow mode
         id: rehearse
         if: always() && steps.watch.outcome != 'skipped' && hashFiles('out/dof-watch.json') != ''
@@ -120,6 +126,9 @@ jobs:
 
           walk(coverage, "")
           PY
+            if [ -f out/dof-readings.json ]; then
+              python -c 'import json; from scripts.compare_dof_readings import summary; print(summary(json.load(open("out/dof-readings.json"))))'
+            fi
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
