@@ -1,8 +1,8 @@
 {
  "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
  "period": {
-  "start": "2026-09-01",
-  "end": "2026-12-24",
+  "start": "2026-09-02",
+  "end": "2026-12-25",
   "daysWithCapture": 81
  },
  "certified": false,
@@ -155,7 +155,7 @@
    "url": "https://dof.gob.mx/nota_detalle.php?codigo=5798810&fecha=15/09/2026",
    "textSha256": "47c4df73b64fc77a24a4e3ffe86192a092a2a5740cd414d90abba035713d04a2",
    "kind": "permit",
-   "procedure": "permiso o regulación",
+   "procedure": "regulación de STPS",
    "stage": "",
    "origin": "",
    "fractions": [
@@ -291,7 +291,7 @@
    "url": "https://dof.gob.mx/nota_detalle.php?codigo=5800055&fecha=01/10/2026",
    "textSha256": "7d52f5be09e957e515501e4936b8fac5b89713daa5db36d27a39a1dfe8e55bf0",
    "kind": "permit",
-   "procedure": "permiso o regulación",
+   "procedure": "regulación de STPS",
    "stage": "",
    "origin": "",
    "fractions": [

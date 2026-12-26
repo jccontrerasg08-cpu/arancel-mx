@@ -21,7 +21,12 @@ def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
     assert classify("Acuerdo por el que se da a conocer el cupo para importar ganado bovino en pie bajo el arancel-cupo "
                     "que se indica.")["kind"] == "quota"
     assert classify("Acuerdo Técnico por el que se incorpora el aguacate como producto sujeto al certificado laboral para "
-                    "la agroexportación.")["kind"] == "permit"
+                    "la agroexportación.") == {"kind": "permit", "procedure": "regulación de STPS", "stage": "", "origin": ""}
+    assert classify("Acuerdo que establece la clasificación y codificación de mercancías cuya importación y exportación "
+                    "está sujeta a regulación por parte de la Secretaría de Agricultura y Desarrollo Rural."
+                    )["procedure"] == "regulación de SADER"
+    assert classify("Acuerdo que establece las mercancías cuya importación está sujeta a regulación por parte de la "
+                    "Secretaría de Salud.")["procedure"] == "regulación de Salud"
     assert classify("Acuerdo que modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de Exportación.") is None
 
 
@@ -36,9 +41,10 @@ def test_build_links_each_remedy_to_its_fractions_and_skips_the_rest():
             {"code": "3", "title": "Acuerdo de NICO", "tariff_items": ["3917.40.01"]},
         ],
     }
-    result = build(date(2026, 11, 29), date(2026, 11, 30), load_day=days.get)
+    result = build(date(2026, 11, 28), date(2026, 11, 30), load_day=days.get)
     assert result["certified"] is False
-    assert result["period"] == {"start": "2026-11-29", "end": "2026-11-30", "daysWithCapture": 1}
+    # The period starts on the first day with a capture, not on the first day asked for.
+    assert result["period"] == {"start": "2026-11-30", "end": "2026-11-30", "daysWithCapture": 1}
     [measure] = result["measures"]
     assert measure["note"] == "5805846" and measure["fractions"] == ["69111001", "69120001"]
     assert result["byFraction"] == {"69111001": [0], "69120001": [0]}

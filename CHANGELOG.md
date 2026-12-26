@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Permits and regulations on the record page name the agency they come from (SADER, Salud, SEMARNAT, Energía, Defensa, STPS or SE), read from the title. `build_trade_measures` now looks for captures from 2020-01-01, where dof-diff-lab's history job is recovering the DOF, so the weekly refresh picks up older days as they are published; the period shown starts on the first day with a capture. A full run takes about five and a half minutes.
+
 - Amendments to the SE foreign-trade rules ("reglas y criterios") that cite a fraction now reach its record page, typed by the annex their text names: a change to Annex 2.4.1 shows as a NOM-annex change next to the NOM list, and a change to Annex 2.2.x as a permit. From the captures of 2026-09-01 to 2026-12-24: 1 NOM-annex amendment (5799697, 36 fractions) and 2 permit-annex amendments (5802465, 5802604). Same rules: DOF link and fingerprint, not certified, no figures copied.
 
 - Weekly workflow `trade-measures-refresh.yml` rebuilds the countervailing-duty list by fraction from dof-diff-lab's daily capture (from the period's first day to yesterday) and, when it changes, opens or updates a draft PR from `bot/trade-measures`. It never merges, certifies or copies duty figures. The automation watchdog and `/trust` watch it with a 9-day threshold.
