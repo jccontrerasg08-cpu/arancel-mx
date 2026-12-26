@@ -86,6 +86,7 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 
 ## Plataforma nacional y estado de implementación
 
+- [Mapa de cobertura de medidas de comercio exterior](roadmap/trade-measures-coverage.md): qué medidas aplican por fracción, dónde se publican, quién las cubre y qué falta.
 - [Estado operativo y de implementación](platform/CURRENT-STATUS.md): baseline, PRs, evidencia CI, límites legales y cola actual.
 - [Auditoría de documentación Markdown](platform/MARKDOWN-AUDIT.md): inventario de 83 archivos, hallazgos, documentos históricos y correcciones.
 - [Diseño de plataforma nacional](platform/README.md): alcance, arquitectura, modelo temporal, fuentes, certificación, API, SRE y roadmap.
