@@ -140,12 +140,13 @@ def _same(decree: str, published: str) -> bool:
     return decree.rstrip("%") == published.strip().rstrip("%")
 
 
-def compare(notes: dict[str, dict[str, str]], published: dict[str, tuple[str, str]],
-            as_of: date) -> tuple[list[dict[str, object]], dict[str, list[dict[str, object]]]]:
+def compare(notes: dict[str, dict[str, str]], published: dict[str, tuple[str, str]], as_of: date,
+            articles: Sequence[dict[str, object]] | None = None,
+            ) -> tuple[list[dict[str, object]], dict[str, list[dict[str, object]]]]:
     events: dict[str, list[dict[str, object]]] = defaultdict(list)
     per_article = []
     removed: dict[tuple[str, str], list[str]] = defaultdict(list)  # (group, code) -> removal dates
-    for article in ARTICLES:
+    for article in ARTICLES if articles is None else articles:
         note = notes[str(article["note"])]
         first, last = article["lines"]  # type: ignore[misc]
         if article["state"] == "quita":
@@ -213,8 +214,9 @@ def compare(notes: dict[str, dict[str, str]], published: dict[str, tuple[str, st
     return per_article, results
 
 
-def load_notes(paths: Sequence[Path]) -> dict[str, dict[str, str]]:
-    wanted = {str(a["note"]) for a in ARTICLES}
+def load_notes(paths: Sequence[Path],
+               articles: Sequence[dict[str, object]] | None = None) -> dict[str, dict[str, str]]:
+    wanted = {str(a["note"]) for a in (ARTICLES if articles is None else articles)}
     notes: dict[str, dict[str, str]] = {}
     for path in paths:
         with gzip.open(path, "rt", encoding="utf-8") as handle:
