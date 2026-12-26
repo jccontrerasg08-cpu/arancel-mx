@@ -85,7 +85,14 @@ def test_committed_layer_covers_the_whole_release_and_matches_its_report():
     assert len(rows) == len({r["fraccion"] for r in rows}) == 8183
     assert sum(r["articulos"] != "1" for r in rows) == 124
     doubtful = [r["fraccion"] for r in rows if r["estado"].startswith("dudosa")]
-    assert [p.split(":")[0] for p in blockers(markdown)] == [f"fila {f}" for f in doubtful]
+    notes = layer.person_notes(markdown)
+    without_notes = markdown
+    for fraction, note in notes.items():
+        without_notes = without_notes.replace(f" {note} |", "  |")
+    # Without the person's notes the gate blocks exactly the doubtful rows; with them, only rows still unnoted.
+    assert [p.split(":")[0] for p in blockers(without_notes)] == [f"fila {f}" for f in doubtful]
+    assert [p.split(":")[0] for p in blockers(markdown)] == [f"fila {f}" for f in doubtful if f not in notes]
+    assert set(notes) <= set(doubtful)
 
 
 def test_observation_table_quotes_the_text_and_reads_its_first_word_without_adding_a_gate_row():
@@ -102,3 +109,13 @@ def test_observation_table_quotes_the_text_and_reads_its_first_word_without_addi
 )
 def test_coverage_reading(text, start):
     assert layer.coverage(text, 4).startswith(start)
+
+
+def test_rebuild_keeps_the_notes_a_person_wrote():
+    _, first = layer.build(TEXT, ["0105.11.03", "0811.10.01"], "abc")
+    noted = first.replace("| dudosa: el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción |  |",
+                          "| dudosa: el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción | Juca: revisado |")
+    assert layer.person_notes(noted) == {"0811.10.01": "Juca: revisado"}
+    _, rebuilt = layer.build(TEXT, ["0105.11.03", "0811.10.01"], "abc", notes=layer.person_notes(noted))
+    assert rebuilt == noted
+    assert [p.split(":")[0] for p in blockers(rebuilt)] == ["fila 0105.11.03"]

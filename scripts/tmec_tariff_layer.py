@@ -138,7 +138,29 @@ def observation_table(entries: dict[str, dict[int, Entry]], descriptions: dict[s
     ]
 
 
-def report(rows: list[dict[str, str]], missing: list[str], release_sha: str, observations: list[str] | None = None) -> str:
+def person_notes(markdown: str) -> dict[str, str]:
+    """Notes a person wrote in «Correcto (persona)» of the review table, by fraction, so a rebuild keeps them."""
+    notes: dict[str, str] = {}
+    header: list[str] | None = None
+    for line in markdown.splitlines():
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+        elif "Correcto (persona)" in header and len(cells) == len(header) and FRACTION.fullmatch(cells[0]):
+            note = cells[header.index("Correcto (persona)")]
+            if note:
+                notes[cells[0]] = note
+    return notes
+
+
+def report(
+    rows: list[dict[str, str]], missing: list[str], release_sha: str, observations: list[str] | None = None,
+    notes: dict[str, str] | None = None,
+) -> str:
+    notes = notes or {}
     count = Counter(row["articulos"] for row in rows)
     doubtful = [row for row in rows if row["estado"].startswith("dudosa")]
     out = [
@@ -172,17 +194,20 @@ def report(rows: list[dict[str, str]], missing: list[str], release_sha: str, obs
         "",
         "| Fracción | Listas | Renglones | Texto tras la descripción | Estado | Correcto (persona) |",
         "|---|---|---|---|---|---|",
-        *(f"| {r['fraccion']} | {r['articulos']} | {r['renglones']} | {r['observaciones'] or '—'} | {r['estado']} |  |" for r in doubtful),
+        *(f"| {r['fraccion']} | {r['articulos']} | {r['renglones']} | {r['observaciones'] or '—'} | {r['estado']} | {notes.get(r['fraccion'], '')} |" for r in doubtful),
         "",
     ]
     return "\n".join(out)
 
 
-def build(text: str, fractions: list[str], release_sha: str, descriptions: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str]:
+def build(
+    text: str, fractions: list[str], release_sha: str, descriptions: dict[str, str] | None = None,
+    notes: dict[str, str] | None = None,
+) -> tuple[list[dict[str, str]], str]:
     entries = list_entries(text)
     rows = [classify(fraction, entries) for fraction in fractions]
     missing = sorted(set(entries) - set(fractions))
-    return rows, report(rows, missing, release_sha, observation_table(entries, descriptions or {}))
+    return rows, report(rows, missing, release_sha, observation_table(entries, descriptions or {}), notes)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,12 +217,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = checked_text(download_capture(NOTE, PUBLISHED))
     release_sha = hashlib.sha256(args.release.read_bytes()).hexdigest()
-    rows, markdown = build(text, release_fractions(args.release), release_sha, release_descriptions(args.release))
+    report_path = args.out / "tmec-tarifa.md"
+    notes = person_notes(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
+    rows, markdown = build(text, release_fractions(args.release), release_sha, release_descriptions(args.release), notes)
     with (args.out / "tmec-tarifa.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    (args.out / "tmec-tarifa.md").write_text(markdown, encoding="utf-8")
+    report_path.write_text(markdown, encoding="utf-8")
     return 0
 
 
