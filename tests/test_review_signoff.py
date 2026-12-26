@@ -84,8 +84,16 @@ def test_tmec_sample_cannot_be_signed_until_each_row_is_read_against_the_officia
     from pathlib import Path
 
     text = (Path(__file__).resolve().parents[1] / "docs/research/treaty-preferences/tmec-muestra.md").read_text(encoding="utf-8")
-    # Every row matches dof-diff-lab's capture; only the doubtful used-car row still needs a person's note.
-    assert blockers(text) == ["fila 8703.23.02: dudosa y sin nota en «Correcto (persona)»"]
+    # Every row matches dof-diff-lab's capture; only the doubtful used-car row needs a person's note.
+    header = next(line for line in text.splitlines() if line.startswith("| Fracción"))
+    note_at = [cell.strip() for cell in header.strip().strip("|").split("|")].index("Correcto (persona)")
+    rows = {line.split("|")[1].strip(): line for line in text.splitlines() if line.startswith("| 8703.23.02")}
+    cells = rows["8703.23.02"].split("|")
+    noted = cells[note_at + 1].strip()
+    cells[note_at + 1] = "  "
+    without_note = text.replace(rows["8703.23.02"], "|".join(cells))
+    assert blockers(without_note) == ["fila 8703.23.02: dudosa y sin nota en «Correcto (persona)»"]
+    assert blockers(text) == ([] if noted else blockers(without_note))
     # The CI gate reads this folder, so the sample cannot be merged by accident.
     workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "'docs/research/treaty-preferences/*.md'" in workflow
