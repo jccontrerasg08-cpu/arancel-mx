@@ -26,6 +26,21 @@
 - **Dudosas:** 42. Van en la tabla de abajo y piden nota de una persona.
 - **Fracciones del decreto que no existen en la release:** 0.
 
+## Fracciones con texto tras la descripción
+
+Texto literal de la captura (SHA-256 `caf5d95f…e0ad`). «Qué cubre» es una lectura literal por la primera palabra de ese texto, no una decisión: el estado de estas filas sigue siendo `dudosa` y lo resuelve la nota de una persona en la tabla de abajo.
+
+| Fracción | Descripción (release) | Descripción en el decreto | Artículo | Texto tras la descripción (renglón) | Qué cubre la excepción |
+|---|---|---|---|---|---|
+| 0105.11.03 | Recién nacidos, de tres días o menos. | Recién nacidos, de tres días o menos. | 4 | «Únicamente cuando no necesiten alimento durante su transporte.» (25) | Solo lo que nombra la observación está en la lista del art. 4; el resto de la fracción no está listado. |
+| 0207.60.03 | De pintada. | De pintada. | 4 | «Excepto sin trocear, congeladas.» (66) | Toda la fracción está en la lista del art. 4, salvo lo que nombra la observación. |
+| 0210.99.99 | Los demás. | Los demás. | 4 | «Excepto vísceras o labios de bovinos, salados o salpresos.» (71) | Toda la fracción está en la lista del art. 4, salvo lo que nombra la observación. |
+| 1601.00.03 | Embutidos y productos similares de carne, despojos, sangre o de insectos; preparaciones alimenticias a base de estos productos. | Embutidos y productos similares de carne, despojos, sangre o de insectos; preparaciones alimenticias a base de estos productos. | 4 | «Únicamente de gallo, gallina o pavo (gallipavo).» (156) | Solo lo que nombra la observación está en la lista del art. 4; el resto de la fracción no está listado. |
+| 1602.10.02 | Preparaciones homogeneizadas. | Preparaciones homogeneizadas. | 4 | «Únicamente de gallo, gallina o pavo (gallipavo).» (159) | Solo lo que nombra la observación está en la lista del art. 4; el resto de la fracción no está listado. |
+| 1602.20.02 | De hígado de cualquier animal. | De hígado de cualquier animal. | 4 | «Únicamente de gallo, gallina o pavo (gallipavo).» (162) | Solo lo que nombra la observación está en la lista del art. 4; el resto de la fracción no está listado. |
+| 1901.90.04 | Preparaciones a base de productos lácteos con un contenido de sólidos lácteos superior al 10%, acondicionadas en envases para la venta al por menor cuya etiqueta contenga indicaciones para la utilización directa del producto en la preparación de alimentos o postres, por ejemplo. | Preparaciones a base de productos lácteos con un contenido de sólidos lácteos superior al 10%, acondicionadas en envases para la venta al por menor cuya etiqueta contenga indicaciones para la utilización directa del producto en la preparación de | 4 | «alimentos o postres, por ejemplo.» (187) | No parece observación: empieza en minúscula y continúa la descripción. La lista del art. 4 cubriría toda la fracción. |
+| 2309.90.99 | Las demás. | Las demás. | 4 | «Únicamente alimentos preparados con un contenido de sólidos lácteos superior al 50%, en peso.» (198) | Solo lo que nombra la observación está en la lista del art. 4; el resto de la fracción no está listado. |
+
 ## Filas para revisión humana
 
 | Fracción | Listas | Renglones | Texto tras la descripción | Estado | Correcto (persona) |

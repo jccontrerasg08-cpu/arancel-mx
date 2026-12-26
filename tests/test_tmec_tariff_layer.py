@@ -86,3 +86,19 @@ def test_committed_layer_covers_the_whole_release_and_matches_its_report():
     assert sum(r["articulos"] != "1" for r in rows) == 124
     doubtful = [r["fraccion"] for r in rows if r["estado"].startswith("dudosa")]
     assert [p.split(":")[0] for p in blockers(markdown)] == [f"fila {f}" for f in doubtful]
+
+
+def test_observation_table_quotes_the_text_and_reads_its_first_word_without_adding_a_gate_row():
+    descriptions = {"0105.11.03": "Recién nacidos", "0207.14.02": "Hígados"}
+    _, markdown = layer.build(TEXT, ["0105.11.03", "0207.14.02"], "abc", descriptions)
+    assert "| 0105.11.03 | Recién nacidos | Recién nacidos. | 4 | «Únicamente cuando no necesiten alimento.» (8) | Solo lo que nombra" in markdown
+    assert "| 0207.14.02 | Hígados |" not in markdown  # no text after its description
+    assert [p.split(":")[0] for p in blockers(markdown)] == ["fila 0105.11.03"]
+
+
+@pytest.mark.parametrize(
+    ("text", "start"),
+    [("Únicamente de gallo.", "Solo lo que"), ("Excepto sin trocear.", "Toda la fracción"), ("alimentos o postres.", "No parece"), ("Otro.", "Sin regla")],
+)
+def test_coverage_reading(text, start):
+    assert layer.coverage(text, 4).startswith(start)

@@ -104,7 +104,41 @@ def release_fractions(path: Path) -> list[str]:
         return sorted({row["formatted_code"] for row in csv.DictReader(handle) if row["level"] == "fraccion8"})
 
 
-def report(rows: list[dict[str, str]], missing: list[str], release_sha: str) -> str:
+def release_descriptions(path: Path) -> dict[str, str]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return {row["formatted_code"]: row["description"] for row in csv.DictReader(handle) if row["level"] == "fraccion8"}
+
+
+def coverage(observation: str, article: int) -> str:
+    """What part of the fraction the exception covers, by the observation's first word (a literal reading, not a ruling)."""
+    if observation.startswith("Únicamente"):
+        return f"Solo lo que nombra la observación está en la lista del art. {article}; el resto de la fracción no está listado."
+    if observation.startswith("Excepto"):
+        return f"Toda la fracción está en la lista del art. {article}, salvo lo que nombra la observación."
+    if observation[:1].islower():
+        return f"No parece observación: empieza en minúscula y continúa la descripción. La lista del art. {article} cubriría toda la fracción."
+    return "Sin regla de lectura: leer el texto."
+
+
+def observation_table(entries: dict[str, dict[int, Entry]], descriptions: dict[str, str]) -> list[str]:
+    rows = [(code, article, entry) for code, listed in sorted(entries.items()) for article, entry in sorted(listed.items())
+            if entry.observations and code in descriptions]
+    if not rows:
+        return []
+    return [
+        "## Fracciones con texto tras la descripción",
+        "",
+        f"Texto literal de la captura (SHA-256 `{SHA256[:8]}…{SHA256[-4:]}`). «Qué cubre» es una lectura literal por la primera palabra de ese texto, no una decisión: el estado de estas filas sigue siendo `dudosa` y lo resuelve la nota de una persona en la tabla de abajo.",
+        "",
+        "| Fracción | Descripción (release) | Descripción en el decreto | Artículo | Texto tras la descripción (renglón) | Qué cubre la excepción |",
+        "|---|---|---|---|---|---|",
+        *(f"| {code} | {descriptions[code]} | {entry.description} | {article} | «{' / '.join(entry.observations)}» ({entry.line + 2}) | {coverage(entry.observations[0], article)} |"
+          for code, article, entry in rows),
+        "",
+    ]
+
+
+def report(rows: list[dict[str, str]], missing: list[str], release_sha: str, observations: list[str] | None = None) -> str:
     count = Counter(row["articulos"] for row in rows)
     doubtful = [row for row in rows if row["estado"].startswith("dudosa")]
     out = [
@@ -133,6 +167,7 @@ def report(rows: list[dict[str, str]], missing: list[str], release_sha: str) -> 
         f"- **Dudosas:** {len(doubtful)}. Van en la tabla de abajo y piden nota de una persona.",
         f"- **Fracciones del decreto que no existen en la release:** {len(missing)}" + (f" ({', '.join(missing)})." if missing else "."),
         "",
+        *(observations or []),
         "## Filas para revisión humana",
         "",
         "| Fracción | Listas | Renglones | Texto tras la descripción | Estado | Correcto (persona) |",
@@ -143,11 +178,11 @@ def report(rows: list[dict[str, str]], missing: list[str], release_sha: str) -> 
     return "\n".join(out)
 
 
-def build(text: str, fractions: list[str], release_sha: str) -> tuple[list[dict[str, str]], str]:
+def build(text: str, fractions: list[str], release_sha: str, descriptions: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str]:
     entries = list_entries(text)
     rows = [classify(fraction, entries) for fraction in fractions]
     missing = sorted(set(entries) - set(fractions))
-    return rows, report(rows, missing, release_sha)
+    return rows, report(rows, missing, release_sha, observation_table(entries, descriptions or {}))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -157,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = checked_text(download_capture(NOTE, PUBLISHED))
     release_sha = hashlib.sha256(args.release.read_bytes()).hexdigest()
-    rows, markdown = build(text, release_fractions(args.release), release_sha)
+    rows, markdown = build(text, release_fractions(args.release), release_sha, release_descriptions(args.release))
     with (args.out / "tmec-tarifa.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
