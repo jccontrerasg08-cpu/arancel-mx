@@ -83,13 +83,27 @@ jobs:
           print("discovery coverage matches:", coverage.get("matches"))
           print("publishable:", report.get("publishable"))
           print("days checked:", len(coverage.get("days_checked", [])), "candidates:", coverage.get("candidate_note_ids", []))
-          gaps = ("missing", "without", "unclassified", "failures", "mismatch", "unexpected", "incomplete")
+          catalog = coverage.get("edition_catalog", {})
+          print("catalog:", catalog.get("catalog_oldest_day"), "to", catalog.get("catalog_newest_day"),
+                "within_catalog:", catalog.get("within_catalog"))
+          gaps = ("missing", "without", "unclassified", "failures", "mismatch", "unexpected", "incomplete", "different")
+          flags = ("matches", "within_catalog", "index_coverage_complete")
 
+          # Print every failed check: false flags and non-empty gap lists, also inside lists of per-day or per-edition
+          # checks, which are named by their date, edition or note.
           def walk(node, path):
-              for key, value in (node.items() if isinstance(node, dict) else []):
+              items = node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else []
+              for key, value in items:
                   if isinstance(value, dict):
+                      label = next((str(value[k]) for k in ("date", "edition", "note_id") if k in value), str(key))
+                      walk(value, f"{path}{label}." if isinstance(key, int) else f"{path}{key}.")
+                  elif isinstance(value, list) and value and all(isinstance(v, dict) for v in value) \
+                          and not (isinstance(key, str) and any(g in key for g in gaps)):
                       walk(value, f"{path}{key}.")
-                  elif value and isinstance(value, (list, int)) and not isinstance(value, bool) and any(g in key for g in gaps):
+                  elif value is False and key in flags:
+                      print(f"{path}{key}: False")
+                  elif isinstance(key, str) and value and isinstance(value, (list, int)) and not isinstance(value, bool) \
+                          and any(g in key for g in gaps):
                       print(f"{path}{key}: {value}")
 
           walk(coverage, "")
