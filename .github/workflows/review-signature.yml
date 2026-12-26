@@ -1,0 +1,88 @@
+name: Review signature
+
+# Merging a legal review document is its reviewer's signature. After that merge, this workflow writes the
+# «Revisor / Fecha» line (who merged, and when, from the merge event) with `review_signoff sign` and opens a draft PR
+# with it, like #526. It never merges, never pushes to main and never decides anything: main stays protected and the
+# signature PR needs its own merge.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/research/decrees/*.md
+      - docs/research/treaty-preferences/*.md
+      - docs/research/legal-review-prefill.md
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Merge commit on main to sign (default the newest)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-signature
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only this job may write the signature to its own bot/firma-* branch
+      pull-requests: write # only this job may open the draft signature PR; it never merges
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Sign the merged review documents and open the signature PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty | .number')
+          if [[ -z "$pr" ]]; then
+            echo "Commit $SHA did not come from a merged PR: nothing to sign"
+            exit 0
+          fi
+          by=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .merged_by.login)
+          on=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .merged_at | TZ=America/Mexico_City xargs -I{} date -d {} +%F)
+          placeholder='**Revisor:** ____________________  **Fecha:** __________'
+          mapfile -t changed < <(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- \
+            'docs/research/decrees/*.md' 'docs/research/treaty-preferences/*.md' docs/research/legal-review-prefill.md)
+          signed=()
+          for file in "${changed[@]}"; do
+            if [[ "$(grep -cF -- "$placeholder" "$file")" == "1" ]]; then
+              python scripts/review_signoff.py sign "$file" --by "$by" --on "$on" --pr "$pr"
+              signed+=("$file")
+            fi
+          done
+          if [[ ${#signed[@]} -eq 0 ]]; then
+            echo "PR #$pr left no review document with a blank signature line"
+            exit 0
+          fi
+          branch="bot/firma-$pr"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" > /dev/null 2>&1; then
+            echo "$branch already exists: the signature PR for #$pr was already opened"
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$SHA" > /dev/null
+          for file in "${signed[@]}"; do
+            blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$branch" --jq .sha)
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$file" -f branch="$branch" -f sha="$blob" \
+              -f message="Firma de revisión: $file (PR #$pr)" -f content="$(base64 -w0 "$file")" > /dev/null
+            echo "Signed: $file"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$branch" -f base=main -F draft=true \
+            -f title="Firma de revisión del PR #$pr" \
+            -f body="Línea «Revisor / Fecha» escrita por scripts/review_signoff.py sign a partir del merge del PR #$pr: @$by, $on. Archivos: ${signed[*]}. No cambia nada más ni certifica nada. Los PRs abiertos con el token del flujo no arrancan la CI: un push o un re-run la corre." > /dev/null
