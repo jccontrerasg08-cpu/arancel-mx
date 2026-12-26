@@ -9,7 +9,7 @@ test('trade measures stay uncertified, link to the DOF and carry no duty figures
   assert.ok(data.measures.length);
   for (const m of data.measures) {
     assert.match(m.url, /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+/);
-    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit'].includes(m.kind), m.kind);
+    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom'].includes(m.kind), m.kind);
     assert.match(m.published, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(m.textSha256, /^[a-f\d]{64}$/);
     assert.ok(m.fractions.every((f) => /^\d{8}$/.test(f)));
@@ -35,4 +35,11 @@ test('estimated prices, quotas and permits from the captures are linked too', ()
   assert.equal(kinds['5799245'], 'quota');
   assert.equal(kinds['5800055'], 'permit');
   assert.equal(kinds['5797809'], 'countervailing_duty');
+});
+
+test('amendments to the SE foreign-trade rules are typed by the annex they change', () => {
+  const byNote = Object.fromEntries(data.measures.map((m) => [m.note, m]));
+  assert.equal(byNote['5799697'].kind, 'nom');
+  assert.equal(byNote['5802465'].kind, 'permit');
+  assert.match(byNote['5802604'].procedure, /Anexo 2\.2\.1 y 2\.2\.2/);
 });

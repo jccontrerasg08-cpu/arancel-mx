@@ -9,6 +9,7 @@ const KIND = {
   estimated_price: ['Precio estimado (garantía)', 'Estimated price (guarantee)'],
   quota: ['Cupo', 'Quota'],
   permit: ['Permiso o regulación', 'Permit or regulation'],
+  nom: ['Cambio en el anexo de NOM (2.4.1)', 'Change to the NOM annex (2.4.1)'],
 };
 
 export function measuresFor(code) {
@@ -26,7 +27,7 @@ export default function TradeMeasuresSection({ code, language }) {
       '. They are separate from the general IGI/IGE rate: they are not added to it or replace it. The figure, the exact product, the origin and whether each measure is in force are set by the official publication.',
     )}</p>
     {measures.map((m) => <div key={m.note}>
-      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{m.kind === 'countervailing_duty' && ` · ${m.procedure}`}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
+      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.kind === 'permit' && m.procedure.startsWith('modificación'))) && ` · ${m.procedure}`}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
       <p lang="es-MX">{m.title}</p>
       <p>{DOF_NOTE.test(m.url)
         ? <a href={m.url} target="_blank" rel="noreferrer">{t('Nota en el DOF', 'Note in the Official Gazette')} {m.note}</a>
