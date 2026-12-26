@@ -2,7 +2,7 @@
 
 **Estado:** borrador de investigación. Nada de esta tabla se publica en la ficha, en `/data/v1` ni en la API, y nada está certificado. Fusionar este documento es la firma de quien lo revisó; no decide publicar tasas, eso es una decisión aparte de Juca.
 
-**Revisor:** ____________________  **Fecha:** __________
+**Revisor:** @jccontrerasg08-cpu (fusionó el PR #513)  **Fecha:** 2026-12-26
 
 ## Para qué
 
