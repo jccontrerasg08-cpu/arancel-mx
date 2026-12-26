@@ -47,8 +47,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$EVIDENCE_DIR"
           # The first and last days of the catalog can be partial, so watch and certify only days strictly inside it.
-          start=$(TZ=America/Mexico_City date -d '5 days ago' +%F)
+          # The catalog only advances on days the DOF publishes: after a weekend or a holiday its newest day is older
+          # than yesterday, so the window ends the day before that newest day (or two days ago, if that is earlier).
+          newest=$(python - <<'PY'
+          from pathlib import Path
+          from arancel_mx.sources.dof_edition_catalog import capture_edition_catalog, parse_edition_catalog
+          folder = Path("out/evidence")
+          print(parse_edition_catalog((folder / capture_edition_catalog(folder)).read_bytes())[0].day)
+          PY
+          )
           end=$(TZ=America/Mexico_City date -d '2 days ago' +%F)
+          before_newest=$(date -d "$newest - 1 day" +%F)
+          if [[ "$before_newest" < "$end" ]]; then end=$before_newest; fi
+          start=$(date -d "$end - 3 days" +%F)
+          echo "Catalog newest day: $newest; window: $start to $end"
           printf 'WINDOW_START=%s\nWINDOW_END=%s\n' "$start" "$end" >> "$GITHUB_ENV"
           python -m scripts.watch_dof --dry-run --verify-index-headings --today "$end" --days 4 \
             --edition-catalog-dir "$EVIDENCE_DIR" --sidof-evidence-dir "$EVIDENCE_DIR" \
