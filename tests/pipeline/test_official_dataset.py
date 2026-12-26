@@ -421,6 +421,11 @@ def test_identical_inputs_produce_logically_deterministic_release(
     )
     first_db_hash = first_manifest["artifact_sha256"].pop("arancel_mx.duckdb")
     second_db_hash = second_manifest["artifact_sha256"].pop("arancel_mx.duckdb")
+    # The lineage block repeats each output's hash, so the DuckDB entry differs in exactly the same way.
+    for manifest, db_hash in ((first_manifest, first_db_hash), (second_manifest, second_db_hash)):
+        outputs = manifest["lineage"]["outputs"]
+        assert {"name": "arancel_mx.duckdb", "sha256": db_hash} in outputs
+        outputs.remove({"name": "arancel_mx.duckdb", "sha256": db_hash})
     assert first_manifest == second_manifest
     assert first_db_hash == first_checksums["arancel_mx.duckdb"]
     assert second_db_hash == second_checksums["arancel_mx.duckdb"]

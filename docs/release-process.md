@@ -71,6 +71,25 @@ Cada cambio intradía verificado genera un tag inmutable adicional con sufijo `.
 
 `manifest.json` usa `schema_version: "2"`, también referido como **schema v2**. Además de versión, conteos, hashes y fuentes, el manifest conserva procedencia de la ejecución, incluyendo commit, registry y GitHub Actions.
 
+### Linaje (`manifest.lineage`)
+
+Desde 2026-12, el manifest trae un bloque **opcional y aditivo** `lineage`. Dice qué corrida produjo qué archivos a partir de qué fuentes, con la forma de un evento de corrida de OpenLineage (run, job, inputs, outputs), pero sin cliente ni servidor de OpenLineage:
+
+```json
+"lineage": {
+  "schema": "arancel-mx/lineage/1",
+  "run": {"github_run_id": "…", "github_run_attempt": "…"},
+  "job": {"git_commit_sha": "…", "github_workflow_ref": "…"},
+  "inputs": [{"source_document_id": "…", "sha256": "…"}],
+  "outputs": [{"name": "arancel_mx.csv", "sha256": "…"}],
+  "validation_status": "passed"
+}
+```
+
+- **No es una fuente nueva de verdad.** Se deriva solo de campos que el manifest ya tenía: `source_documents`, `artifact_sha256`, `validation_status` y la procedencia de GitHub Actions (`release_lineage()` en `src/arancel_mx/release/metadata.py`). Las entradas van ordenadas por `source_document_id` y las salidas por nombre.
+- **Es aditivo.** No cambia ni quita ningún campo. Un consumidor que no lo conoce lee el manifest igual que antes, y una prueba lo comprueba.
+- **Falla cerrado.** Si el bloque existe y no coincide con lo que se deriva del propio manifest, `certify_bundle()` rechaza la release. Las releases anteriores, que no lo traen, se siguen certificando.
+
 Campos relevantes incluyen `generated_at`, `registry_version`, `registry_sha256`, `git_commit_sha`, `github_run_id`, `github_run_attempt`, `github_workflow_ref` y `github_artifact_name`.
 
 ## 7. Contrato exacto de publicación
