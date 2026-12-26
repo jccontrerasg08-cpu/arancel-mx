@@ -40,8 +40,9 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    la fase 02 ([prellenada](../legal-review-prefill.md)). «Approve» no hace falta: el ruleset de `main` pide 0
    aprobaciones y GitHub no deja aprobar un PR propio.
    La línea **Revisor / Fecha** la llena `python -m scripts.review_signoff sign` con el usuario que fusionó y la fecha
-   del merge. Anotarla en `main` automáticamente tras el merge está pendiente de una decisión del propietario: el
-   ruleset de `main` exige PR para todo cambio, así que un flujo no puede escribir ahí sin una excepción nueva.
+   del merge. Tras el merge, el flujo «Review signature» (`.github/workflows/review-signature.yml`) la escribe y abre
+   un PR borrador `bot/firma-<PR>` con ese cambio; no escribe en `main`, cuyo ruleset sigue exigiendo PR. Fusionar ese
+   PR deja la firma en `main`.
 
 ## Cobertura comprobada (2026-12-25)
 
