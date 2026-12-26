@@ -89,3 +89,12 @@ def test_same_title_under_another_number_is_paired_for_review_not_matched(tmp_pa
     assert {problems[c] for c in ("11", "12")} == {"solo en SIDOF (dof-diff-lab no guardó su texto)"}
     assert {problems[c] for c in ("21", "22")} == {"solo en dof-diff-lab"}
     assert report["matches"] == 0 and report["review"] == 5
+
+
+def test_hash_is_checked_on_every_captured_note_even_one_sided(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    capture = [_record("1", "Aviso"), _record("9", "Solo dof-diff-lab", digest="f" * 64)]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    assert day["hash_checked"] == 2 and day["hash_mismatches"] == 1 and day["matches"] == 1
+    problems = [(i["note_id"], i["problem"][:15]) for i in day["review"]]
+    assert problems == [("9", "solo en dof-dif"), ("9", "text_sha256 fff")]

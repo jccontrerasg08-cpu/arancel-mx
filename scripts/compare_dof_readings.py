@@ -74,6 +74,14 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
         "sidof": dict(sorted(Counter(n.get("edition", "") for n in sidof.values()).items())),
         "dof_diff_lab": dict(sorted(Counter(str(r.get("edition", "")) for r in capture).items())),
     }
+    # Every captured note's text_sha256 must be the hash of its own text, whatever SIDOF says about the note.
+    bad_hash = {}
+    for code, row in captured.items():
+        text = row.get("text")
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest() if isinstance(text, str) else None
+        if digest != row.get("text_sha256"):
+            bad_hash[code] = f"text_sha256 {row.get('text_sha256')} no es el hash de su texto ({digest})"
+    hash_mismatches = len(bad_hash)
     review: list[dict[str, Any]] = []
     matches = 0
     # A note only one reading has may be the same note under another number: pair it when its title is unique on
@@ -104,17 +112,17 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
             problems.append(f"fecha: SIDOF {ours['date']}, dof-diff-lab {theirs.get('publication_date')}")
         if normalize_title(theirs.get("title", "")) != normalize_title(ours["title"]):
             problems.append("título distinto")
-        text = theirs.get("text")
-        digest = hashlib.sha256(str(text).encode("utf-8")).hexdigest() if isinstance(text, str) else None
-        if digest != theirs.get("text_sha256"):
-            problems.append(f"text_sha256 {theirs.get('text_sha256')} no es el hash de su texto ({digest})")
+        if code in bad_hash:
+            problems.append(bad_hash.pop(code))
         if problems:
             review.append({"note_id": code, "problem": "; ".join(problems),
                            "sidof_title": ours["title"], "dof_diff_lab_title": theirs.get("title")})
         else:
             matches += 1
+    review.extend({"note_id": code, "problem": problem} for code, problem in sorted(bad_hash.items()))
     return {"date": day, "sidof_notes": len(sidof), "dof_diff_lab_notes": len(captured), "editions": editions,
-            "matches": matches, "renumbered": len(renumbered), "review": review}
+            "matches": matches, "renumbered": len(renumbered), "hash_checked": len(captured),
+            "hash_mismatches": hash_mismatches, "review": review}
 
 
 def compare(watch: Mapping[str, Any], evidence_dir: Path,
@@ -141,7 +149,8 @@ def summary(report: Mapping[str, Any]) -> str:
         by_edition = "; ".join(f"{who} {', '.join(f'{k} {v}' for k, v in counts.items())}"
                                for who, counts in day["editions"].items())
         lines.append(f"  {day['date']}: SIDOF {day['sidof_notes']}, dof-diff-lab {day['dof_diff_lab_notes']}, "
-                     f"coinciden {day['matches']}, mismo título con otro número {day['renumbered']} (por edición: {by_edition})")
+                     f"coinciden {day['matches']}, mismo título con otro número {day['renumbered']}, "
+                     f"text_sha256 que no cuadra {day['hash_mismatches']} de {day['hash_checked']} (por edición: {by_edition})")
         lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"][:SHOWN])
         if len(day["review"]) > SHOWN:
             lines.append(f"    … y {len(day['review']) - SHOWN} más en el reporte JSON")
