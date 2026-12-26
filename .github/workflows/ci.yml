@@ -58,7 +58,7 @@ jobs:
         # needs a note in «Correcto (persona)», and a draft whose second reading is pending cannot be merged.
         if: github.event_name == 'pull_request'
         run: |
-          git diff --name-only --diff-filter=AM HEAD^1 HEAD -- 'docs/research/decrees/*.md' docs/research/legal-review-prefill.md > review-docs.txt
+          git diff --name-only --diff-filter=AM HEAD^1 HEAD -- 'docs/research/decrees/*.md' 'docs/research/treaty-preferences/*.md' docs/research/legal-review-prefill.md > review-docs.txt
           cat review-docs.txt
           python -m scripts.review_signoff check $(cat review-docs.txt)
           rm review-docs.txt

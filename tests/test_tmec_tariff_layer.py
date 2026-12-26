@@ -1,0 +1,88 @@
+import csv
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from scripts import tmec_tariff_layer as layer
+from scripts.review_signoff import blockers
+
+TEXT = "\n".join(
+    [
+        "ARTÍCULO 1. Exenta salvo lo indicado.",
+        "ARTÍCULO 4. Lista:",
+        "Fracción",
+        "Descripción",
+        "Observaciones",
+        "0105.11.03",
+        "Recién nacidos.",
+        "Únicamente cuando no necesiten alimento.",
+        "0207.14.02",
+        "Hígados.",
+        "1701.99.99",
+        "Los demás.",
+        "ARTÍCULO 5. Lista:",
+        "Fracción",
+        "Descripción",
+        "0811.10.01",
+        "Fresas.",
+        "1701.99.99",
+        "Los demás.",
+        "ARTÍCULO 6. Otro.",
+        "TRANSITORIOS",
+        "0808.10.01",
+    ]
+)
+
+
+def test_entries_keep_line_description_and_observations_inside_articles_4_and_5_only():
+    entries = layer.list_entries(TEXT)
+    assert set(entries) == {"0105.11.03", "0207.14.02", "1701.99.99", "0811.10.01"}
+    assert entries["0105.11.03"][4] == layer.Entry(6, "Recién nacidos.", ["Únicamente cuando no necesiten alimento."])
+    assert sorted(entries["1701.99.99"]) == [4, 5]
+
+
+@pytest.mark.parametrize(
+    ("fraction", "articles", "doubtful"),
+    [
+        ("0808.10.01", "1", False),  # listed only after TRANSITORIOS: not an exception
+        ("0207.14.02", "4", False),
+        ("1701.99.99", "4 y 5", False),
+        ("0811.10.01", "5", True),  # art. 5 alone does not say what applies to a Canadian good
+        ("0105.11.03", "4", True),  # observation narrows the exception
+    ],
+)
+def test_classify(fraction, articles, doubtful):
+    row = layer.classify(fraction, layer.list_entries(TEXT))
+    assert row["articulos"] == articles
+    assert row["estado"].startswith("dudosa") is doubtful
+    assert (row["tasa_tmec"] == "Ex. (art. 1)") is (articles == "1")
+
+
+def test_report_counts_and_gate_blocks_only_doubtful_rows():
+    rows, markdown = layer.build(TEXT, ["0105.11.03", "0207.14.02", "0808.10.01", "0811.10.01", "1701.99.99"], "abc")
+    assert [r["articulos"] for r in rows] == ["4", "4", "1", "5", "4 y 5"]
+    assert "| **Total** | **5** |" in markdown and "**Dudosas:** 2." in markdown
+    assert "no existen en la release:** 0." in markdown
+    problems = blockers(markdown)
+    assert [p.split(":")[0] for p in problems] == ["fila 0105.11.03", "fila 0811.10.01"]
+
+
+def test_missing_fractions_are_reported():
+    _, markdown = layer.build(TEXT, ["0207.14.02"], "abc")
+    assert "no existen en la release:** 3 (0105.11.03, 0811.10.01, 1701.99.99)." in markdown
+
+
+def test_capture_must_match_the_cited_hash():
+    with pytest.raises(ValueError, match="hashes to"):
+        layer.checked_text({"text": "x", "text_sha256": hashlib.sha256(b"x").hexdigest()})
+
+
+def test_committed_layer_covers_the_whole_release_and_matches_its_report():
+    folder = Path(__file__).resolve().parents[1] / "docs/research/treaty-preferences"
+    rows = list(csv.DictReader((folder / "tmec-tarifa.csv").open(encoding="utf-8")))
+    markdown = (folder / "tmec-tarifa.md").read_text(encoding="utf-8")
+    assert len(rows) == len({r["fraccion"] for r in rows}) == 8183
+    assert sum(r["articulos"] != "1" for r in rows) == 124
+    doubtful = [r["fraccion"] for r in rows if r["estado"].startswith("dudosa")]
+    assert [p.split(":")[0] for p in blockers(markdown)] == [f"fila {f}" for f in doubtful]
