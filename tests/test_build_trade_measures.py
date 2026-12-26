@@ -73,3 +73,16 @@ def test_treaty_tigie_and_nico_notes_are_typed_and_treaties_name_the_partner():
     assert classify("Acuerdo por el que se da a conocer el cupo para importar carne originaria de la República de "
                     "Colombia, conforme al Tratado de Libre Comercio entre los Estados Unidos Mexicanos y la República "
                     "de Colombia.")["kind"] == "quota"
+
+
+def test_rgce_amendments_count_only_when_the_title_lists_annex_10_and_prosec_decrees_are_typed():
+    assert classify("Primera Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2027 y "
+                    "anexos 1, 10 y 22.")["kind"] == "sector_register"
+    assert classify("Quinta Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2027 y "
+                    "Anexo 10.")["kind"] == "sector_register"
+    # The real 2026 amendments, none of which changes Annex 10.
+    for annexes in ("anexos 1, 2 y 22", "anexos 1, 18, 21, 22 y 29", "Anexo 2"):
+        assert classify("Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2026 y "
+                        f"{annexes}.") is None
+    assert classify("Decreto por el que se modifica el diverso por el que se establecen diversos Programas de "
+                    "Promoción Sectorial.") == {"kind": "prosec", "procedure": "decreto PROSEC", "stage": "", "origin": ""}

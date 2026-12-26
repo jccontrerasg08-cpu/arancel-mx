@@ -1,7 +1,7 @@
 """Link trade-measure notes of the DOF to the tariff fractions they cite: countervailing duties (antidumping, reviews,
 sunset reviews, safeguards), estimated prices, quotas, import or export permits and regulations, amendments to the
-NOM annex (2.4.1) of the SE foreign-trade rules, treaty commission decisions, decrees amending the TIGIE and changes to
-the NICO.
+NOM annex (2.4.1) of the SE foreign-trade rules, treaty commission decisions, decrees amending the TIGIE, changes to
+the NICO, amendments to Annex 10 of the RGCE (sector importer register) and PROSEC decrees.
 
 Discovery comes from the independent daily capture dof-diff-lab publishes (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``):
 each note's title, official URL, ``text_sha256`` and the tariff items its body cites. This writes
@@ -40,6 +40,7 @@ _OTHER = (
     ("quota", "cupo", re.compile(r"\bcupos?\b|arancel-cupo")),
     ("permit", "permiso o regulación", re.compile(
         r"permiso previo|aviso automatico|sujetas? a regulacion|cuya (?:importacion|exportacion)|certificado laboral")),
+    ("prosec", "decreto PROSEC", re.compile(r"programas? de promocion sectorial|\bprosec\b")),
     ("treaty", "decisión de comisión de tratado", re.compile(
         r"comision (?:administradora|de libre comercio)|tratado de libre comercio|acuerdo de (?:complementacion|alcance parcial)")),
     ("tigie_amendment", "decreto que modifica la TIGIE", re.compile(r"modifica la tarifa de la ley de los impuestos generales")),
@@ -80,11 +81,22 @@ def _partner(title: str) -> str:
     return re.sub(r"^(?:la|el|los|las) ", "", sides[0]) if len(sides) == 1 else ""
 
 
+# SAT's foreign-trade rules (RGCE) list in the title the annexes each amendment changes; Annex 10 is the sector
+# importer register (padrón de importadores de sectores específicos).
+_RGCE = re.compile(r"reglas generales de comercio exterior")
+_RGCE_ANNEXES = re.compile(r"anexos? ((?:\d+(?:, | y )?)+)")
+
+
 def classify(title: str, text: str = "") -> dict[str, str] | None:
     """Kind, procedure, stage and origin read from the title; None when the note is not a trade measure.
 
     The text is read only for amendments to the SE foreign-trade rules, to name the annex they change."""
     folded = _fold(title)
+    if _RGCE.search(folded):
+        listed = _RGCE_ANNEXES.search(folded)
+        if listed and "10" in re.findall(r"\d+", listed.group(1)):
+            return {"kind": "sector_register", "procedure": "modificación del Anexo 10 de las RGCE", "stage": "", "origin": ""}
+        return None
     if _SE_RULES.search(folded):
         annexes = sorted(set(_ANNEX.findall(text)))
         if "2.4.1" in annexes:
