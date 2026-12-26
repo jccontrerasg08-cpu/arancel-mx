@@ -1,5 +1,6 @@
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ def _archive(tmp_path: Path, notes: list[tuple[int, str]], day: str = "22-12-202
 
 
 def _record(code: str, title: str, text: str = "texto", day: str = "2026-12-22", digest: str | None = None) -> dict:
-    return {"code": code, "publication_date": day, "title": title, "text": text,
+    return {"code": code, "publication_date": day, "title": title, "text": text, "edition": "matutina",
             "text_sha256": digest or hashlib.sha256(text.encode("utf-8")).hexdigest()}
 
 
@@ -36,7 +37,7 @@ def test_matching_differing_and_missing_notes(tmp_path):
     assert problems["3"].startswith("text_sha256 0000")
     assert problems["4"].startswith("solo en SIDOF") and problems["5"] == "solo en dof-diff-lab"
     assert "nota 2: título distinto" in readings.summary(report)
-    assert report["days"][0]["editions"] == {"sidof": {"matutina": 4}, "dof_diff_lab": {"": 4}}
+    assert report["days"][0]["editions"] == {"sidof": {"matutina": 4}, "dof_diff_lab": {"matutina": 4}}
 
 
 def test_wrong_date_is_flagged_and_missing_capture_does_not_fail(tmp_path):
@@ -98,3 +99,59 @@ def test_hash_is_checked_on_every_captured_note_even_one_sided(tmp_path):
     assert day["hash_checked"] == 2 and day["hash_mismatches"] == 1 and day["matches"] == 1
     problems = [(i["note_id"], i["problem"][:15]) for i in day["review"]]
     assert problems == [("9", "solo en dof-dif"), ("9", "text_sha256 fff")]
+
+
+def test_a_note_in_another_edition_is_flagged(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])  # SIDOF: matutina
+    capture = [dict(_record("1", "Aviso"), edition="vespertina")]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    assert day["matches"] == 0
+    assert [i["problem"] for i in day["review"]] == ["edición: SIDOF matutina, dof-diff-lab vespertina"]
+
+
+def test_a_repeated_note_number_in_either_reading_is_flagged(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso"), (1, "Aviso"), (2, "Acuerdo")])
+    capture = [_record("1", "Aviso"), _record("2", "Acuerdo"), _record("2", "Acuerdo")]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    problems = sorted((i["note_id"], i["problem"]) for i in day["review"])
+    assert problems == [("1", "número repetido en SIDOF (2 veces)"), ("2", "número repetido en dof-diff-lab (2 veces)")]
+    assert day["sidof_notes"] == 3 and day["dof_diff_lab_notes"] == 3
+
+
+def _fail_with(errors):
+    calls = []
+
+    def urlopen(url, timeout):
+        calls.append(url)
+        raise errors[min(len(calls), len(errors)) - 1]
+    return urlopen, calls
+
+
+def test_only_a_404_means_no_capture(monkeypatch):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.HTTPError("u", 404, "Not Found", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    assert readings.download_day(date(2026, 12, 20)) is None and len(calls) == 1
+
+
+def test_any_other_download_error_retries_once_then_fails_clearly(monkeypatch):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.URLError("network down"), urllib.error.HTTPError("u", 503, "x", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(readings.time, "sleep", lambda s: None)
+    with pytest.raises(RuntimeError, match="no se pudo descargar la captura de dof-diff-lab del 2026-12-20"):
+        readings.download_day(date(2026, 12, 20))
+    assert len(calls) == 2
+
+
+def test_main_fails_with_a_clear_message_when_a_capture_cannot_be_downloaded(tmp_path, monkeypatch, capsys):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / "watch.json").write_text(json.dumps({"sidof_day_captures": [receipt]}), encoding="utf-8")
+
+    def down(day):
+        raise RuntimeError(f"no se pudo descargar la captura de dof-diff-lab del {day.isoformat()}")
+    monkeypatch.setattr(readings.compare, "__defaults__", (down,))
+    out = tmp_path / "readings.json"
+    assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 1
+    assert "error: no se pudo descargar la captura de dof-diff-lab del 2026-12-22" in capsys.readouterr().err
+    assert not out.exists()

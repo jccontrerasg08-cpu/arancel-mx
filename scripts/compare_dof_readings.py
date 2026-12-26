@@ -5,9 +5,10 @@ publishes, per day, the notes whose text it read (``texto-AAAA-MM/AAAA-MM-DD.jso
 have, this script checks that the number, the date and the title (spacing and letter case aside) are the same, and that
 dof-diff-lab's ``text_sha256`` is the SHA-256 of its own ``text``. A note only one reading has is listed too.
 
-Nothing here fails the run because of a difference: each one is written to the report for a person to review. The
-script fails only when its own inputs are broken (an archived SIDOF file that does not match its hash). No model reads
-anything.
+Nothing here fails the run because of a difference (title, date, edition, a repeated note number, a hash that does not
+match): each one is written to the report for a person to review. The script fails only when its own inputs are broken:
+an archived SIDOF file that does not match its hash, or a capture that cannot be downloaded after one retry (only an
+HTTP 404 means dof-diff-lab has no capture of that day). No model reads anything.
 
     python -m scripts.compare_dof_readings --watch out/dof-watch.json --evidence-dir out/evidence \
         --out out/dof-readings.json
@@ -23,6 +24,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import time
 from typing import Any
 import unicodedata
 import urllib.error
@@ -36,14 +38,24 @@ CAPTURE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/downl
 
 
 def download_day(published: date) -> list[dict[str, Any]] | None:
-    """Every note dof-diff-lab captured for one DOF day, or None when that release or day does not exist yet."""
+    """Every note dof-diff-lab captured for one DOF day, or None only when GitHub answers 404 (no capture of that day).
+
+    Any other error is retried once and then raised, so a network failure is never read as a missing capture."""
     url = CAPTURE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat())
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
-            lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
-    except (urllib.error.URLError, OSError):
-        return None
-    return [json.loads(line) for line in lines if line.strip()]
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
+                lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
+            return [json.loads(line) for line in lines if line.strip()]
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            failure: Exception = error
+        except (urllib.error.URLError, OSError) as error:
+            failure = error
+        if attempt == 1:
+            time.sleep(5)
+    raise RuntimeError(f"no se pudo descargar la captura de dof-diff-lab del {published.isoformat()} ({url}): {failure}")
 
 
 # SIDOF's edition codes, in the words dof-diff-lab uses.
@@ -54,24 +66,35 @@ def normalize_title(title: object) -> str:
     return " ".join(unicodedata.normalize("NFC", str(title)).split()).casefold()
 
 
-def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> dict[str, dict[str, str]]:
-    """The notes of one archived SIDOF day, by note number, after checking the file against its receipt."""
+def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> list[dict[str, str]]:
+    """The notes of one archived SIDOF day, in order, after checking the file against its receipt."""
     content = (evidence_dir / str(receipt["sha256"])).read_bytes()
     if len(content) > SIDOF_DAY_MAX_BYTES or hashlib.sha256(content).hexdigest() != receipt["sha256"]:
         raise ValueError(f"archived SIDOF day {receipt['date']} does not match its SHA-256")
     payload = json.loads(decode_official_text(content, charset=receipt.get("charset")))
-    return {
-        str(note.cod_nota): {"date": note.published_on.isoformat(), "title": note.title, "edition": EDITIONS[note.edition]}
+    return [
+        {"code": str(note.cod_nota), "date": note.published_on.isoformat(), "title": note.title,
+         "edition": EDITIONS[note.edition]}
         for note in parse_notes(payload)
-    }
+    ]
 
 
-def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[dict[str, Any]] | None) -> dict[str, Any]:
+def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[str, Any]] | None) -> dict[str, Any]:
     if capture is None:
-        return {"date": day, "sidof_notes": len(sidof), "capture": "sin captura de dof-diff-lab", "review": []}
-    captured = {str(row.get("code")): row for row in capture}
+        return {"date": day, "sidof_notes": len(sidof_list), "capture": "sin captura de dof-diff-lab", "review": []}
+    # A note number must appear once per reading: a repeated one is flagged, and only its first entry is compared.
+    review: list[dict[str, Any]] = []
+    for who, codes in (("SIDOF", [n["code"] for n in sidof_list]), ("dof-diff-lab", [str(r.get("code")) for r in capture])):
+        review.extend({"note_id": code, "problem": f"número repetido en {who} ({times} veces)"}
+                      for code, times in sorted(Counter(codes).items()) if times > 1)
+    sidof: dict[str, dict[str, str]] = {}
+    for note in sidof_list:
+        sidof.setdefault(note["code"], note)
+    captured: dict[str, dict[str, Any]] = {}
+    for row in capture:
+        captured.setdefault(str(row.get("code")), row)
     editions = {
-        "sidof": dict(sorted(Counter(n.get("edition", "") for n in sidof.values()).items())),
+        "sidof": dict(sorted(Counter(n.get("edition", "") for n in sidof_list).items())),
         "dof_diff_lab": dict(sorted(Counter(str(r.get("edition", "")) for r in capture).items())),
     }
     # Every captured note's text_sha256 must be the hash of its own text, whatever SIDOF says about the note.
@@ -82,7 +105,6 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
         if digest != row.get("text_sha256"):
             bad_hash[code] = f"text_sha256 {row.get('text_sha256')} no es el hash de su texto ({digest})"
     hash_mismatches = len(bad_hash)
-    review: list[dict[str, Any]] = []
     matches = 0
     # A note only one reading has may be the same note under another number: pair it when its title is unique on
     # both sides. It still goes to review; it is never counted as a match.
@@ -112,6 +134,8 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
             problems.append(f"fecha: SIDOF {ours['date']}, dof-diff-lab {theirs.get('publication_date')}")
         if normalize_title(theirs.get("title", "")) != normalize_title(ours["title"]):
             problems.append("título distinto")
+        if theirs.get("edition") != ours["edition"]:
+            problems.append(f"edición: SIDOF {ours['edition']}, dof-diff-lab {theirs.get('edition')}")
         if code in bad_hash:
             problems.append(bad_hash.pop(code))
         if problems:
@@ -120,7 +144,7 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
         else:
             matches += 1
     review.extend({"note_id": code, "problem": problem} for code, problem in sorted(bad_hash.items()))
-    return {"date": day, "sidof_notes": len(sidof), "dof_diff_lab_notes": len(captured), "editions": editions,
+    return {"date": day, "sidof_notes": len(sidof_list), "dof_diff_lab_notes": len(capture), "editions": editions,
             "matches": matches, "renumbered": len(renumbered), "hash_checked": len(captured),
             "hash_mismatches": hash_mismatches, "review": review}
 
@@ -163,7 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    report = compare(json.loads(args.watch.read_text(encoding="utf-8")), args.evidence_dir)
+    try:
+        report = compare(json.loads(args.watch.read_text(encoding="utf-8")), args.evidence_dir)
+    except (RuntimeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(summary(report))
     return 0
