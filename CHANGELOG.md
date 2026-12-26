@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Research draft `docs/research/treaty-preferences/tmec-muestra.md`: a 15-fraction sample to measure what it costs to verify T-MEC preferential rates against the official decree (DOF 30-06-2020, SIDOF 5595803). No rate is filled in until dof-diff-lab captures that date; nothing is published. The CI signature gate now also reads `docs/research/treaty-preferences/*.md`, so the sample cannot be merged until each row has a note in «Correcto (persona)».
+
 - Record pages of heading 98.02 explain Rule 8: the fraction applies only with the Ministry of Economy's authorization under Rule 8 of the TIGIE Complementarias, with links to the wiki's PROSEC and IMMEX pages and no deadline (the IMMEX 4.0 proposal's deadlines are not in the DOF). The trade-measures coverage map is updated with what #504–#511 delivered; what remains depends on dof-diff-lab's history, on verifying preferential and PROSEC rates, and on sites outside the DOF.
 
 - Amendments to the RGCE whose title lists Annex 10 (sector importer register) and PROSEC decrees that cite a fraction now reach its record page as notices, with DOF link and fingerprint, not certified. The captures of 2026-09-02 to 2026-12-25 hold neither (the three RGCE amendments of the period change other annexes and cite no fractions), so the page changes only as dof-diff-lab's history arrives.
