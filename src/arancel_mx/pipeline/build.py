@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 import duckdb
 
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS, canonical_json, consolidate_records
+from arancel_mx.release.metadata import release_lineage
 from arancel_mx.release.package import sha256
 from arancel_mx.storage.duckdb import ensure_tariff_schema, init_tariff_db
 
@@ -1008,6 +1009,8 @@ def _export_arancel_release(
     ):
         if optional in release_metadata:
             manifest[optional] = release_metadata[optional]
+
+    manifest["lineage"] = release_lineage(manifest)
 
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(
