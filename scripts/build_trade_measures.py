@@ -1,6 +1,7 @@
 """Link trade-measure notes of the DOF to the tariff fractions they cite: countervailing duties (antidumping, reviews,
-sunset reviews, safeguards), estimated prices, quotas, import or export permits and regulations, and amendments to the
-NOM annex (2.4.1) of the SE foreign-trade rules.
+sunset reviews, safeguards), estimated prices, quotas, import or export permits and regulations, amendments to the
+NOM annex (2.4.1) of the SE foreign-trade rules, treaty commission decisions, decrees amending the TIGIE and changes to
+the NICO.
 
 Discovery comes from the independent daily capture dof-diff-lab publishes (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``):
 each note's title, official URL, ``text_sha256`` and the tariff items its body cites. This writes
@@ -39,7 +40,14 @@ _OTHER = (
     ("quota", "cupo", re.compile(r"\bcupos?\b|arancel-cupo")),
     ("permit", "permiso o regulación", re.compile(
         r"permiso previo|aviso automatico|sujetas? a regulacion|cuya (?:importacion|exportacion)|certificado laboral")),
+    ("treaty", "decisión de comisión de tratado", re.compile(
+        r"comision (?:administradora|de libre comercio)|tratado de libre comercio|acuerdo de (?:complementacion|alcance parcial)")),
+    ("tigie_amendment", "decreto que modifica la TIGIE", re.compile(r"modifica la tarifa de la ley de los impuestos generales")),
+    ("nico", "cambio de NICO", re.compile(r"numeros de identificacion comercial|\bnico\b")),
 )
+# The partner of a treaty, read from "... entre X y Y": the side that is not Mexico.
+_PARTNER = re.compile(r"entre (.+?) y (.+?)(?:\.|,|$)")
+_MEXICO = re.compile(r"estados unidos mexicanos", re.I)
 _ORIGIN = re.compile(r"originari[oa]s? de (?:la |el |los |las )?(.+?)(?:, independientemente|\.$|$)", re.I)
 
 
@@ -64,6 +72,14 @@ _SE_RULES = re.compile(r"reglas y criterios de caracter general en materia de co
 _ANNEX = re.compile(r"Anexo (2\.4\.1|2\.2\.\d+)\b")
 
 
+def _partner(title: str) -> str:
+    match = _PARTNER.search(" ".join(title.split()))
+    if not match:
+        return ""
+    sides = [side.strip() for side in match.groups() if not _MEXICO.search(side)]
+    return re.sub(r"^(?:la|el|los|las) ", "", sides[0]) if len(sides) == 1 else ""
+
+
 def classify(title: str, text: str = "") -> dict[str, str] | None:
     """Kind, procedure, stage and origin read from the title; None when the note is not a trade measure.
 
@@ -82,7 +98,7 @@ def classify(title: str, text: str = "") -> dict[str, str] | None:
             return None
         agency = next((name for name, pattern in _AGENCY if pattern.search(folded)), None)
         procedure = f"regulación de {agency}" if kind[0] == "permit" and agency else kind[1]
-        return {"kind": kind[0], "procedure": procedure, "stage": "", "origin": ""}
+        return {"kind": kind[0], "procedure": procedure, "stage": "", "origin": _partner(title) if kind[0] == "treaty" else ""}
     if folded.startswith("aviso"):
         procedure = "aviso"
     elif "examen de vigencia" in folded:

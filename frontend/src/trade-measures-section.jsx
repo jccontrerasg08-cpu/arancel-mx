@@ -10,6 +10,9 @@ const KIND = {
   quota: ['Cupo', 'Quota'],
   permit: ['Permiso o regulación', 'Permit or regulation'],
   nom: ['Cambio en el anexo de NOM (2.4.1)', 'Change to the NOM annex (2.4.1)'],
+  treaty: ['Decisión de comisión de tratado', 'Treaty commission decision'],
+  tigie_amendment: ['Decreto que modifica la TIGIE (la tasa de esta ficha sale del release)', 'Decree amending the TIGIE (the rate on this page comes from the release)'],
+  nico: ['Cambio de NICO', 'NICO change'],
 };
 
 export function measuresFor(code) {

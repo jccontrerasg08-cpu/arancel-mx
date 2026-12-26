@@ -9,7 +9,7 @@ test('trade measures stay uncertified, link to the DOF and carry no duty figures
   assert.ok(data.measures.length);
   for (const m of data.measures) {
     assert.match(m.url, /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+/);
-    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom'].includes(m.kind), m.kind);
+    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom', 'treaty', 'tigie_amendment', 'nico'].includes(m.kind), m.kind);
     assert.match(m.published, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(m.textSha256, /^[a-f\d]{64}$/);
     assert.ok(m.fractions.every((f) => /^\d{8}$/.test(f)));
@@ -42,4 +42,12 @@ test('amendments to the SE foreign-trade rules are typed by the annex they chang
   assert.equal(byNote['5799697'].kind, 'nom');
   assert.equal(byNote['5802465'].kind, 'permit');
   assert.match(byNote['5802604'].procedure, /Anexo 2\.2\.1 y 2\.2\.2/);
+});
+
+test('treaty decisions name the partner; TIGIE decrees and NICO changes reach the page as notices', () => {
+  const byNote = Object.fromEntries(data.measures.map((m) => [m.note, m]));
+  assert.deepEqual([byNote['5801249'].kind, byNote['5801249'].origin], ['treaty', 'República de Colombia']);
+  assert.deepEqual([byNote['5804508'].kind, byNote['5804508'].origin], ['treaty', 'República de Chile']);
+  assert.equal(byNote['5800977'].kind, 'tigie_amendment');
+  assert.equal(byNote['5804791'].kind, 'nico');
 });
