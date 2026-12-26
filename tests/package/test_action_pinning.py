@@ -15,6 +15,7 @@ APPROVED_ACTIONS = {
     "actions/setup-node",
     "actions/setup-python",
     "actions/upload-artifact",
+    "ossf/scorecard-action",  # owner approved Scorecard on 2026-12-26 (results kept inside GitHub)
     "pypa/gh-action-pypi-publish",
 }
 
