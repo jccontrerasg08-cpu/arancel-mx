@@ -1,0 +1,77 @@
+name: Cuotas compensatorias por fracción
+# Weekly: rebuilds frontend/src/trade-measures.json (countervailing-duty resolutions linked to the fractions their
+# text cites) from dof-diff-lab's public daily capture, from the period's first day to yesterday. When the list
+# changes it runs the tests, rebuilds the static site and opens or updates a draft PR from the bot/trade-measures
+# branch. Nothing is merged, certified or published, and no duty figure is copied: the owner reviews and merges.
+# PRs opened with this token do not start CI; push to the branch to run it.
+on:
+  schedule:
+    - cron: '17 15 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+concurrency:
+  group: trade-measures-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Only this job writes: it pushes the bot branch and opens or updates its draft PR.
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: bot/trade-measures
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -c requirements/production-build.txt -e ".[dev]"
+          npm ci
+      - name: Rebuild the list from the daily captures and the static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.build_trade_measures --end "$(date -u -d yesterday +%F)"
+          npm run build:frontend
+      - name: Test the refreshed list
+        run: |
+          python -m pytest -q tests/test_build_trade_measures.py
+          node --test tests/e2e/frontend-trade-measures.test.mjs
+      - name: Open or update the draft PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- frontend/src/trade-measures.json; then
+            echo 'No new countervailing-duty resolution in the captures; nothing to propose.'
+            exit 0
+          fi
+          git add -A
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -qm "Cuotas compensatorias por fracción actualizadas desde la captura de dof-diff-lab"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" push --force "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          owner=${GITHUB_REPOSITORY%%/*}
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$BRANCH" --jq 'length')
+          if [[ "$open" == 0 ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title='Cuotas compensatorias por fracción (automático)' \
+              -f head="$BRANCH" -f base=main -F draft=true \
+              -f body='La revisión semanal encontró resoluciones de cuotas compensatorias nuevas en la captura de dof-diff-lab. Este borrador trae trade-measures.json regenerado y el sitio estático reconstruido; las pruebas de la lista pasaron en el job. No copia cifras de cuota ni certifica nada: abre cada enlace del DOF y fusiona solo si estás de acuerdo. El CI completo no corre solo en PRs abiertos por GitHub Actions: haz push a esta rama para correrlo.'
+          else
+            echo 'The draft PR already exists; the branch was updated.'
+          fi
