@@ -27,7 +27,8 @@ def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
                     )["procedure"] == "regulación de SADER"
     assert classify("Acuerdo que establece las mercancías cuya importación está sujeta a regulación por parte de la "
                     "Secretaría de Salud.")["procedure"] == "regulación de Salud"
-    assert classify("Acuerdo que modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de Exportación.") is None
+    assert classify("Resolución que modifica la diversa por la que se expiden los formatos oficiales de los avisos e "
+                    "informes que deben presentar quienes realicen actividades vulnerables.") is None
 
 
 def test_build_links_each_remedy_to_its_fractions_and_skips_the_rest():
@@ -38,7 +39,7 @@ def test_build_links_each_remedy_to_its_fractions_and_skips_the_rest():
              "title": "Resolución final de la investigación antidumping sobre las importaciones de vajillas originarias de "
                       "la República Popular China, independientemente del país de procedencia."},
             {"code": "2", "title": "Resolución antidumping sin fracciones citadas", "tariff_items": []},
-            {"code": "3", "title": "Acuerdo de NICO", "tariff_items": ["3917.40.01"]},
+            {"code": "3", "title": "Resolución sobre actividades vulnerables", "tariff_items": ["3917.40.01"]},
         ],
     }
     result = build(date(2026, 11, 28), date(2026, 11, 30), load_day=days.get)
@@ -58,3 +59,17 @@ def test_se_rules_amendments_are_typed_by_the_annex_their_text_names():
     assert classify(title, "…los Anexos… se reforma el Anexo 2.2.1 y el Anexo 2.2.2…") == {
         "kind": "permit", "procedure": "modificación del Anexo 2.2.1 y 2.2.2", "stage": "", "origin": ""}
     assert classify(title, "sin anexo citado") is None
+
+
+def test_treaty_tigie_and_nico_notes_are_typed_and_treaties_name_the_partner():
+    assert classify("Acuerdo por el que se da a conocer la Decisión No. 11 de la Comisión de Libre Comercio del Tratado de "
+                    "Libre Comercio entre la República de Chile y los Estados Unidos Mexicanos.") == {
+        "kind": "treaty", "procedure": "decisión de comisión de tratado", "stage": "", "origin": "República de Chile"}
+    assert classify("Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de "
+                    "Exportación.")["kind"] == "tigie_amendment"
+    assert classify("Acuerdo que modifica al diverso por el que se dan a conocer los Números de Identificación Comercial "
+                    "(NICO) y sus tablas de correlación.")["kind"] == "nico"
+    # A quota under a treaty stays a quota: the treaty pattern only applies when nothing else matched.
+    assert classify("Acuerdo por el que se da a conocer el cupo para importar carne originaria de la República de "
+                    "Colombia, conforme al Tratado de Libre Comercio entre los Estados Unidos Mexicanos y la República "
+                    "de Colombia.")["kind"] == "quota"
