@@ -4,6 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Exención de arancel de la canasta básica como capa aparte: `scripts/build_basket_exemptions.py` lee el decreto 5676565 y sus modificaciones (hasta 5746532 y 5777651) de la captura de dof-diff-lab y escribe `frontend/src/basket-exemptions.json`. La ficha de cada fracción muestra la exención con su nota, línea, huella del texto y el fin de la vigencia (31-12-2026, nota 5777651, línea 228, que se verifica en cada corrida). La tasa general no cambia. Al 2026-12-26: 55 fracciones con exención vigente (10 con acotación) y 1 por confirmar.
 - `scripts/decree_tariff_comparison.py` y `docs/research/decree-tariff-comparison.md`: los decretos de la Tarifa 2022-2026 (con tarifa12, tarifa13 y tarifa14), leídos de su texto oficial en dof-diff-lab, frente a la release `data-2026.12.26`. Tarifa general: 1,663 fracciones coinciden, 0 difieren con vigencia cierta. La canasta básica se compara aparte: 45 fracciones exentas al corte que la tasa general no refleja y 11 a revisión. No cambia ninguna tasa.
 
 - Expresiones regulares que leen el DOF unificadas en `domain/patterns.py`, medidas antes y después con `scripts/regex_benchmark.py` y casos reales en `tests/fixtures/regex_cases.json`. Se quitó un falso positivo de fracción, se reconocen los NICO y se leen las fechas «1o.», «1.°», «1º» y «primero». Inventario y números en `docs/research/regex-inventory.md`.
