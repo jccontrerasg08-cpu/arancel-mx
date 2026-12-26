@@ -11,7 +11,7 @@ Ningún patrón de esta página convierte a un programa en autoridad jurídica. 
 | Herramienta | Patrón que tomamos | Ya existe (evidencia) | Falta | Paso más simple |
 |---|---|---|---|---|
 | **Dagster** | Activos con frescura declarada: cada salida sabe de qué depende y cuándo está vieja. | **Ya existe.** `JOBS` en `scripts/automation_watchdog.py` da a cada workflow su antigüedad máxima (24 h el pipeline; 48 h monitor, canarios, PyPI y cobertura legal; 9 días los semanales). `automation-watchdog.yml` lo revisa cada 3 horas y `/trust` lo muestra (`frontend/src/automation-feed.js`; una prueba mantiene iguales ambas listas). | Nada. | Ninguno: es la tabla de frescura. |
-| **dbt** | Pruebas y contratos junto al modelo de datos. | **Ya existe para la release.** `certify_bundle` falla si las columnas de CSV o JSON no coinciden con el contrato público (`certification/bundle.py`, líneas 275 y 293). Source Registry v2 tiene su JSON Schema (`schemas/source-registry-v2.schema.json`). | Contrato para los activos del frontend generados por scripts (por ejemplo, `trade-measures.json`). | Validar sus claves en la prueba que ya existe para cada script, sin código nuevo de runtime. |
+| **dbt** | Pruebas y contratos junto al modelo de datos. | **Ya existe para la release.** `certify_bundle` falla si las columnas de CSV o JSON no coinciden con el contrato público (`certification/bundle.py`, líneas 275 y 293). Source Registry v2 tiene su JSON Schema (`schemas/source-registry-v2.schema.json`). | Nada. Los 11 JSON que generan los scripts para el frontend (`frontend/src/*.json`) los lee una prueba; por ejemplo, `tests/e2e/frontend-trade-measures.test.mjs` fija las claves exactas de cada medida. | Ninguno. |
 | **dlt** | Carga incremental con estado y evidencia por fuente. | Captura con SHA-256 por documento (`sources/capture.py`, `source_capture.json` en el bundle); `no_change` cuando nada cambió (`pipeline/official_dataset.py`). | Nada urgente. | Ninguno. |
 | **Great Expectations / Pandera** | Expectativas declarativas sobre los datos, que fallan cerradas. | **Ya existe en código** y falla cerrado en la primera violación (`ValueError`). La lista está en la sección siguiente. | Una lista legible. | Esta página la trae. |
 | **OpenLineage** | Cada corrida emite de dónde vino y qué produjo. | `github_run_id` y fuentes con SHA-256 en el manifiesto (`release/metadata.py`, `release/package.py`). | Linaje por paso: qué captura alimentó qué archivo. | Agregar al manifiesto una lista `inputs → outputs` por paso, con la forma de un `RunEvent` de OpenLineage, sin cliente ni servidor. |
@@ -51,10 +51,9 @@ Esto certifica **integridad técnica**, no vigencia jurídica: cada `meta.json` 
 
 ## Orden sugerido, de menor a mayor costo
 
-La frescura (Dagster), el contrato de columnas de la release (dbt) y las expectativas (Great Expectations) **ya existen**: esta página solo las nombra. Queda:
+La frescura (Dagster), los contratos de la release y de los JSON del frontend (dbt) y las expectativas (Great Expectations) **ya existen**: esta página solo las nombra. Queda:
 
-1. **Claves de los activos del frontend** generados por scripts (dbt). Código de prueba pequeño, sin dependencias nuevas.
-2. **Linaje `inputs → outputs` en el manifiesto** (OpenLineage). Cambia el manifiesto: conviene revisarlo con los consumidores.
-3. **Scorecard.** Requiere decisión del propietario.
+1. **Linaje `inputs → outputs` en el manifiesto** (OpenLineage). Cambia el manifiesto: conviene revisarlo con los consumidores.
+2. **Scorecard.** Requiere decisión del propietario.
 
 Nada de esta lista habilita publicación legal ni cambia la regla de que ninguna tasa se publica sin fuente oficial y revisión humana.
