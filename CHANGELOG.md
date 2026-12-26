@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- New `scorecard.yml` workflow runs OpenSSF Scorecard weekly and on pushes to `main`. Results stay inside GitHub (`publish_results: false`): the SARIF goes to this repository's code scanning and to a 30-day artifact. Actions are pinned by commit SHA; only `security-events: write` is granted beyond read.
+
 - `docs/architecture/open-source-patterns.md`: which ideas from Dagster, dbt, dlt, Great Expectations, Pandera, OpenLineage, Sigstore/SLSA and Scorecard already exist in the repository (with file evidence), what is missing, and the simplest next step for each, mapped to the five legal-automation layers. Documentation only; no new dependencies.
 
 - Record pages of heading 98.02 explain Rule 8: the fraction applies only with the Ministry of Economy's authorization under Rule 8 of the TIGIE Complementarias, with links to the wiki's PROSEC and IMMEX pages and no deadline (the IMMEX 4.0 proposal's deadlines are not in the DOF). The trade-measures coverage map is updated with what #504–#511 delivered; what remains depends on dof-diff-lab's history, on verifying preferential and PROSEC rates, and on sites outside the DOF.
