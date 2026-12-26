@@ -4,7 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
-- Research draft `docs/research/treaty-preferences/tmec-muestra.md`: a 15-fraction sample read from the official T-MEC rate decree (DOF 30-06-2020, SIDOF 5595803; dof-diff-lab text, SHA-256 c9ef8526…). 13 rows read clean and 2 doubtful; later amendments are still pending; nothing is published. The CI signature gate now also reads `docs/research/treaty-preferences/*.md`, so the sample cannot be merged until each row has a note in «Correcto (persona)».
+- Research draft `docs/research/treaty-preferences/tmec-muestra.md`: a 15-fraction sample read from the T-MEC rate decree in force (DOF 05-09-2022, SIDOF 5663487, which abrogated the 2020 decrees 5595803 and 5608713; dof-diff-lab text, SHA-256 caf5d95f…). 14 rows read clean and 1 doubtful; amendments after September 2022 are still pending; nothing is published. The CI signature gate now also reads `docs/research/treaty-preferences/*.md`, so the sample cannot be merged until each row has a note in «Correcto (persona)».
 
 - Record pages of heading 98.02 explain Rule 8: the fraction applies only with the Ministry of Economy's authorization under Rule 8 of the TIGIE Complementarias, with links to the wiki's PROSEC and IMMEX pages and no deadline (the IMMEX 4.0 proposal's deadlines are not in the DOF). The trade-measures coverage map is updated with what #504–#511 delivered; what remains depends on dof-diff-lab's history, on verifying preferential and PROSEC rates, and on sites outside the DOF.
 
