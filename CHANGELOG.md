@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Record pages of heading 98.02 explain Rule 8: the fraction applies only with the Ministry of Economy's authorization under Rule 8 of the TIGIE Complementarias, with links to the wiki's PROSEC and IMMEX pages and no deadline (the IMMEX 4.0 proposal's deadlines are not in the DOF). The trade-measures coverage map is updated with what #504–#511 delivered; what remains depends on dof-diff-lab's history, on verifying preferential and PROSEC rates, and on sites outside the DOF.
+
 - Amendments to the RGCE whose title lists Annex 10 (sector importer register) and PROSEC decrees that cite a fraction now reach its record page as notices, with DOF link and fingerprint, not certified. The captures of 2026-09-02 to 2026-12-25 hold neither (the three RGCE amendments of the period change other annexes and cite no fractions), so the page changes only as dof-diff-lab's history arrives.
 
 - Treaty commission decisions, decrees amending the TIGIE and changes to the NICO that cite a fraction now reach its record page as notices, with DOF link and fingerprint, not certified. Treaty decisions name the partner. The TIGIE notice says the rate on the page still comes from the release. From the captures of 2026-09-02 to 2026-12-25: 2 treaty decisions (Colombia 5801249, Chile 5804508), 1 TIGIE decree (5800977) and 1 NICO change (5804791); 30 measures in 320 fractions.
