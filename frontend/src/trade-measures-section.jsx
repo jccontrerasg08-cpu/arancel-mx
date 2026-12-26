@@ -27,7 +27,7 @@ export default function TradeMeasuresSection({ code, language }) {
       '. They are separate from the general IGI/IGE rate: they are not added to it or replace it. The figure, the exact product, the origin and whether each measure is in force are set by the official publication.',
     )}</p>
     {measures.map((m) => <div key={m.note}>
-      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.kind === 'permit' && m.procedure.startsWith('modificación'))) && ` · ${m.procedure}`}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
+      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.kind === 'permit' && m.procedure !== 'permiso o regulación')) && ` · ${m.procedure}`}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
       <p lang="es-MX">{m.title}</p>
       <p>{DOF_NOTE.test(m.url)
         ? <a href={m.url} target="_blank" rel="noreferrer">{t('Nota en el DOF', 'Note in the Official Gazette')} {m.note}</a>

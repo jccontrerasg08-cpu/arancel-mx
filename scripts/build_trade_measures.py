@@ -12,9 +12,10 @@ the DOF and the fingerprint of the capture, not the duty. It does not decide whe
 goods or origins of a fraction it covers: the resolution itself says that.
 
     python -m scripts.build_trade_measures --start 2026-09-01 --end 2026-12-24
-    python -m scripts.build_trade_measures --end 2027-01-04   # start where the current file starts
+    python -m scripts.build_trade_measures --end 2027-01-04   # from 2020-01-01, where dof-diff-lab's history starts
 
-The weekly workflow rebuilds the whole period, so a day dof-diff-lab captured late is picked up on the next run.
+The weekly workflow rebuilds from 2020-01-01, so the days dof-diff-lab's history job recovers, and a day it captured
+late, are picked up on the next run. A day with no capture yet answers 404 and is skipped.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ import unicodedata
 from scripts.decree_review_draft import download_day
 
 ROOT = Path(__file__).resolve().parents[1]
+HISTORY_START = date(2020, 1, 1)
 OUT = ROOT / "frontend/src/trade-measures.json"
 _REMEDY = re.compile(r"antidumping|dumping|cuotas? compensatorias?|subvenci|salvaguarda")
 # Other measures, read from the title alone. Order matters: the first match names the kind.
@@ -43,6 +45,18 @@ _ORIGIN = re.compile(r"originari[oa]s? de (?:la |el |los |las )?(.+?)(?:, indepe
 
 def _fold(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().casefold()
+
+
+# The agency a permit or regulation comes from, read from the title. The first match wins.
+_AGENCY = (
+    ("SADER", re.compile(r"agricultura|sader|senasica")),
+    ("Salud", re.compile(r"secretaria de salud|cofepris")),
+    ("SEMARNAT", re.compile(r"medio ambiente|semarnat")),
+    ("Energía", re.compile(r"secretaria de energia|sener\b")),
+    ("Defensa", re.compile(r"defensa nacional|sedena")),
+    ("STPS", re.compile(r"trabajo y prevision social|certificado laboral")),
+    ("SE", re.compile(r"secretaria de economia")),
+)
 
 
 # Amendments to the SE foreign-trade rules all share one title; the annex their text names says what they change.
@@ -64,7 +78,11 @@ def classify(title: str, text: str = "") -> dict[str, str] | None:
         return None
     if not _REMEDY.search(folded):
         kind = next(((kind, label) for kind, label, pattern in _OTHER if pattern.search(folded)), None)
-        return None if kind is None else {"kind": kind[0], "procedure": kind[1], "stage": "", "origin": ""}
+        if kind is None:
+            return None
+        agency = next((name for name, pattern in _AGENCY if pattern.search(folded)), None)
+        procedure = f"regulación de {agency}" if kind[0] == "permit" and agency else kind[1]
+        return {"kind": kind[0], "procedure": procedure, "stage": "", "origin": ""}
     if folded.startswith("aviso"):
         procedure = "aviso"
     elif "examen de vigencia" in folded:
@@ -99,14 +117,14 @@ def measures(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]] | None] = download_day) -> dict[str, Any]:
-    days, missing, found = 0, [], []
+    days, first, found = 0, None, []
     for offset in range((end - start).days + 1):
         day = start + timedelta(days=offset)
         rows = load_day(day)
         if rows is None:
-            missing.append(day.isoformat())
             continue
         days += 1
+        first = first or day
         found += measures(rows)
     found.sort(key=lambda m: (m["published"], m["note"]))
     by_fraction: dict[str, list[int]] = {}
@@ -115,7 +133,7 @@ def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]
             by_fraction.setdefault(fraction, []).append(index)
     return {
         "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
-        "period": {"start": start.isoformat(), "end": end.isoformat(), "daysWithCapture": days},
+        "period": {"start": (first or start).isoformat(), "end": end.isoformat(), "daysWithCapture": days},
         "certified": False,
         "measures": found,
         "byFraction": dict(sorted(by_fraction.items())),
@@ -124,13 +142,12 @@ def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--start", type=date.fromisoformat, default=None,
-                        help="First day; defaults to the start of the period already in --out")
+    parser.add_argument("--start", type=date.fromisoformat, default=HISTORY_START,
+                        help="First day to look for a capture (default: 2020-01-01)")
     parser.add_argument("--end", type=date.fromisoformat, required=True)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    start = args.start or date.fromisoformat(json.loads(args.out.read_text(encoding="utf-8"))["period"]["start"])
-    result = build(start, args.end)
+    result = build(args.start, args.end)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(result['measures'])} measures, {len(result['byFraction'])} fractions, {result['period']['daysWithCapture']} days")
     return 0
