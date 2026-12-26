@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Research draft `docs/research/treaty-preferences/tmec-muestra.md`: a 15-fraction sample read from the T-MEC rate decree in force (DOF 05-09-2022, SIDOF 5663487, which abrogated the 2020 decrees 5595803 and 5608713; dof-diff-lab text, SHA-256 caf5d95f…). 14 rows read clean and 1 doubtful; no amendment found in the SNICE DOF history up to 2026-12-15, and all 124 listed fractions still exist in release 2026.12.26; nothing is published. The CI signature gate now also reads `docs/research/treaty-preferences/*.md`, so the sample cannot be merged until each row has a note in «Correcto (persona)».
+
 - New `scorecard.yml` workflow runs OpenSSF Scorecard weekly and on pushes to `main`. Results stay inside GitHub (`publish_results: false`): the SARIF is kept as a 30-day artifact. Actions are pinned by commit SHA and the job is read-only. `ossf/scorecard-action` joins the approved-actions list.
 
 - Release manifests gain an optional, additive `lineage` block (OpenLineage-shaped: run, job, inputs with SHA-256, outputs with SHA-256, validation status), derived only from fields the manifest already has. `certify_bundle()` rejects a release whose block disagrees with its own manifest; releases without the block still certify, and existing consumers read the manifest unchanged.

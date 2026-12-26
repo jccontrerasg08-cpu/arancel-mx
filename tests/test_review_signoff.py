@@ -78,3 +78,14 @@ def test_check_command_fails_and_names_the_row(tmp_path: Path, capsys: pytest.Ca
     assert main(["check", str(good), str(tmp_path / "deleted.md")]) == 0
     assert main(["check", str(good), str(bad)]) == 1
     assert "bad.md: fila 1: discrepa y sin nota" in capsys.readouterr().out
+
+
+def test_tmec_sample_cannot_be_signed_until_each_row_is_read_against_the_official_text():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "docs/research/treaty-preferences/tmec-muestra.md").read_text(encoding="utf-8")
+    problems = blockers(text)
+    assert len(problems) == 15 and all("sin nota en «Correcto (persona)»" in p for p in problems)
+    # The CI gate reads this folder, so the sample cannot be merged by accident.
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "'docs/research/treaty-preferences/*.md'" in workflow
