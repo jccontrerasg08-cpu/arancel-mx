@@ -84,8 +84,30 @@ def test_tmec_sample_cannot_be_signed_until_each_row_is_read_against_the_officia
     from pathlib import Path
 
     text = (Path(__file__).resolve().parents[1] / "docs/research/treaty-preferences/tmec-muestra.md").read_text(encoding="utf-8")
-    problems = blockers(text)
-    assert len(problems) == 15 and all("sin nota en «Correcto (persona)»" in p for p in problems)
+    # Every row matches dof-diff-lab's capture; only the doubtful used-car row still needs a person's note.
+    assert blockers(text) == ["fila 8703.23.02: dudosa y sin nota en «Correcto (persona)»"]
     # The CI gate reads this folder, so the sample cannot be merged by accident.
     workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "'docs/research/treaty-preferences/*.md'" in workflow
+
+
+CAPTURE_TABLE = """| Fracción | Estado | Captura independiente (dof-diff-lab) | Correcto (persona) |
+|---|---|---|---|
+| {code} | {status} | {capture} | {note} |
+"""
+
+
+@pytest.mark.parametrize(
+    ("status", "capture", "note", "blocked"),
+    [
+        ("limpia", "coincide: art. 4, renglón 38", "", False),
+        ("limpia", "difiere: la captura no la lista", "", True),
+        ("dudosa: autos usados", "coincide: no está en las listas", "", True),
+        ("discrepa", "coincide: no está en las listas", "", True),
+        ("dudosa: autos usados", "coincide: no está en las listas", "Sí, revisado en DOF", False),
+        ("limpia", "difiere: la captura no la lista", "No, corregir", False),
+    ],
+)
+def test_capture_column_blocks_rows_that_differ_or_are_doubtful(status, capture, note, blocked):
+    problems = blockers(CAPTURE_TABLE.format(code="8703.23.02", status=status, capture=capture, note=note))
+    assert bool(problems) is blocked

@@ -5,7 +5,8 @@ A review document is a decree draft (``docs/research/decrees/*.md``) or the phas
 
 * ``blockers(text)`` lists what must be resolved before that merge: a second reading still pending, or a row the
   second reading marked "discrepa" or "dudosa" (or did not read), or that differs from dof-diff-lab's independent
-  capture, whose «Correcto (persona)» cell has no note.
+  capture, whose «Correcto (persona)» cell has no note. Where a table has the capture column, a row that matches it
+  passes unless its own «Estado» says "dudosa" or "discrepa".
   A document whose rows are all corroborated has no blockers, so it can be merged without editing anything.
 * ``sign(text, by=..., on=..., pr=...)`` fills the «Revisor» and «Fecha» line with the GitHub user who merged
   and the merge date, taken from the merge event. It never runs before a merge and never decides anything.
@@ -60,15 +61,20 @@ def blockers(text: str) -> list[str]:
         if PERSON_COLUMN not in header or len(cells) != len(header):
             continue
         note = cells[header.index(PERSON_COLUMN)].replace("☐", "").replace("☑", "").strip()
-        if CAPTURE_COLUMN in header:
-            # Independent capture: only a row that differs blocks; «no encontrada» is reported, not blocking.
-            if cells[header.index(CAPTURE_COLUMN)].startswith("difiere") and not note:
-                found.append(f"fila {cells[0]}: difiere de la captura independiente y sin nota en «{PERSON_COLUMN}»")
-            continue
         status_at = next((header.index(name) for name in STATUS_COLUMNS if name in header), None)
-        if status_at is None:
+        status = _status(cells[status_at]) if status_at is not None else None
+        if CAPTURE_COLUMN in header:
+            # Independent capture: a row that differs blocks; «no encontrada» is reported, not blocking. A row its own
+            # reading marked «dudosa» or «discrepa» still blocks: matching the capture does not settle that doubt.
+            if note:
+                continue
+            if cells[header.index(CAPTURE_COLUMN)].startswith("difiere"):
+                found.append(f"fila {cells[0]}: difiere de la captura independiente y sin nota en «{PERSON_COLUMN}»")
+            elif status in ("dudosa", "discrepa"):
+                found.append(f"fila {cells[0]}: {status} y sin nota en «{PERSON_COLUMN}»")
             continue
-        status = _status(cells[status_at])
+        if status is None:
+            continue
         if status != "corroborada" and not note:
             found.append(f"fila {cells[0]}: {status} y sin nota en «{PERSON_COLUMN}»")
     return found
