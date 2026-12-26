@@ -344,6 +344,7 @@ def test_certify_bundle_accepts_verified_cross_format_bundle(tmp_path: Path):
         "required_source_roles",
         "csv_json_equivalence",
         "duckdb_csv_equivalence",
+        "lineage",
     }
 
 
@@ -560,3 +561,56 @@ def test_certification_rejects_rehashed_database_with_different_description(tmp_
     _refresh_manifest_artifact_hashes(release)
     with pytest.raises(ValueError, match="DuckDB/CSV value mismatch: .*column=description"):
         certify_bundle(release)
+
+
+def test_lineage_is_derived_from_the_manifest_and_tampering_fails_closed(tmp_path: Path):
+    import hashlib
+
+    from arancel_mx.release.metadata import LINEAGE_SCHEMA, release_lineage
+
+    release = _bundle(tmp_path)
+    manifest_path = release / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    lineage = manifest["lineage"]
+    assert lineage == release_lineage(manifest)
+    assert lineage["schema"] == LINEAGE_SCHEMA
+    assert {item["name"] for item in lineage["outputs"]} == set(manifest["artifact_sha256"])
+    assert {item["source_document_id"] for item in lineage["inputs"]} == {
+        doc["source_document_id"] for doc in manifest["source_documents"]
+    }
+
+    # A lineage block that disagrees with its own manifest must stop certification.
+    lineage["outputs"][0]["sha256"] = "0" * 64
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    sums = release / "SHA256SUMS"
+    digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    sums.write_text(
+        "".join(
+            f"{digest}  manifest.json\r\n" if line.endswith("  manifest.json") else f"{line}\r\n"
+            for line in sums.read_text(encoding="ascii").splitlines()
+        ),
+        encoding="ascii",
+        newline="",
+    )
+    with pytest.raises(ValueError, match="lineage"):
+        certify_bundle(release)
+
+
+def test_existing_consumers_read_a_manifest_with_lineage_exactly_as_before(tmp_path: Path):
+    from arancel_mx.consumer.integrity import load_manifest
+    from arancel_mx.release.package import verify_release
+
+    release = _bundle(tmp_path)
+    manifest_path = release / "manifest.json"
+    with_lineage = load_manifest(manifest_path)
+    assert "lineage" in with_lineage
+
+    stripped = tmp_path / "manifest-without-lineage.json"
+    old = json.loads(manifest_path.read_text(encoding="utf-8"))
+    del old["lineage"]
+    stripped.write_text(json.dumps(old), encoding="utf-8")
+    without_lineage = load_manifest(stripped)
+
+    # The block is additive: every field an existing consumer reads is unchanged.
+    assert {k: v for k, v in with_lineage.items() if k != "lineage"} == without_lineage
+    verify_release(release)

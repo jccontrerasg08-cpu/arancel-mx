@@ -15,7 +15,7 @@ from typing import Any
 from arancel_mx.certification.consumer import certify_duckdb
 from arancel_mx.domain.normalization import PUBLIC_COLUMNS
 from arancel_mx.pipeline.dof_amendments import amendment_role, load_amendments
-from arancel_mx.release.metadata import source_identity_from_manifest
+from arancel_mx.release.metadata import release_lineage, source_identity_from_manifest
 from arancel_mx.storage.duckdb import connect
 from arancel_mx.release.package import SOURCE_ARCHIVE, verify_publication_bundle
 
@@ -400,6 +400,10 @@ def certify_bundle(release_dir: Path, *, require_nom_counts: bool = False) -> Ce
     captured, _members = _read_source_archive(release_dir)
     _certify_source_provenance(manifest, captured)
     row_count = _certify_csv_json(release_dir, manifest)
+    # Optional for releases built before the block existed; when present it must match its own manifest.
+    has_lineage = "lineage" in manifest
+    if has_lineage and manifest["lineage"] != release_lineage(manifest):
+        raise ValueError("manifest.lineage does not match the manifest's own sources, artifacts and run")
     return CertificationReport(
         checks=(
             "publication_bundle",
@@ -410,6 +414,7 @@ def certify_bundle(release_dir: Path, *, require_nom_counts: bool = False) -> Ce
             "required_source_roles",
             "csv_json_equivalence",
             "duckdb_csv_equivalence",
+            *(("lineage",) if has_lineage else ()),
         ),
         row_count=row_count,
     )

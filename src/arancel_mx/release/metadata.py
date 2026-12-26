@@ -165,3 +165,38 @@ def source_identity_changes(
             }
         )
     return changes
+
+
+LINEAGE_SCHEMA = "arancel-mx/lineage/1"
+
+
+def release_lineage(manifest: Mapping[str, object]) -> dict[str, object]:
+    """Which run produced which files from which sources, derived only from fields the manifest already has.
+
+    The block is shaped after an OpenLineage run event (run, job, inputs, outputs) but needs no client or server.
+    It repeats nothing a consumer must read: ``certify_bundle`` checks it equals what this function derives.
+    """
+    sources = manifest.get("source_documents")
+    artifacts = manifest.get("artifact_sha256")
+    if not isinstance(sources, Sequence) or not isinstance(artifacts, Mapping):
+        raise ValueError("manifest needs source_documents and artifact_sha256 to derive lineage")
+    inputs = sorted(
+        ({"source_document_id": str(doc["source_document_id"]), "sha256": str(doc["sha256"])} for doc in sources if isinstance(doc, Mapping)),
+        key=lambda item: item["source_document_id"],
+    )
+    if len(inputs) != len(sources):
+        raise ValueError("manifest.source_documents entries must be objects")
+    return {
+        "schema": LINEAGE_SCHEMA,
+        "run": {
+            "github_run_id": str(manifest.get("github_run_id")),
+            "github_run_attempt": str(manifest.get("github_run_attempt")),
+        },
+        "job": {
+            "git_commit_sha": str(manifest.get("git_commit_sha")),
+            "github_workflow_ref": str(manifest.get("github_workflow_ref")),
+        },
+        "inputs": inputs,
+        "outputs": [{"name": str(name), "sha256": str(artifacts[name])} for name in sorted(artifacts)],
+        "validation_status": str(manifest.get("validation_status")),
+    }
