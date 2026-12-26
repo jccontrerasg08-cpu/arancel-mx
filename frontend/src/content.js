@@ -74,6 +74,26 @@ export const AUTOMOTIVE_PRIOR_PERMIT = {
   },
 };
 
+// Rule 8 of the TIGIE Complementarias: the 98.02 fractions apply only with the Ministry of Economy's authorization.
+// No deadline or requirement is stated: the IMMEX 4.0 proposal's deadlines are not published in the DOF.
+const WIKI = 'https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx/wiki/programas';
+export const RULE_EIGHT = {
+  prefix: '9802',
+  links: { prosec: `${WIKI}/prosec/`, immex: `${WIKI}/immex/` },
+  es: {
+    title: 'Regla Octava',
+    text: 'Las fracciones de la partida 98.02 solo se aplican con la autorización de la Regla 8.ª de las Complementarias de la TIGIE, que otorga la Secretaría de Economía conforme a sus criterios; el texto de la fracción lo indica. Se usa con PROSEC e IMMEX. arancel-mx no fija plazos ni requisitos del trámite.',
+    prosec: 'PROSEC en la wiki',
+    immex: 'IMMEX en la wiki',
+  },
+  en: {
+    title: 'Rule 8',
+    text: 'Fractions under heading 98.02 apply only with the authorization of Rule 8 of the TIGIE Complementary Rules, granted by the Ministry of Economy under its criteria; the fraction text says so. It is used with PROSEC and IMMEX. arancel-mx sets no deadline or requirement for the procedure.',
+    prosec: 'PROSEC in the wiki',
+    immex: 'IMMEX in the wiki',
+  },
+};
+
 export const EDITORIAL_PAGES = {
   '/': {
     eyebrow: 'VERIFIED DATA RELEASES',

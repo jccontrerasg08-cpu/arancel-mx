@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import {
   AUTOMOTIVE_PRIOR_PERMIT,
+  RULE_EIGHT,
   DOCUMENTATION_LINKS,
   EDITORIAL_PAGES,
   editorialPage,
@@ -387,6 +388,8 @@ export function RecordPage() {
   const hasRates = !!parentDuty || record.level === 'fraccion8' || normalizedRecordCode.length === 8;
   const priorPermit = !state.fallback && normalizedRecordCode === AUTOMOTIVE_PRIOR_PERMIT.code
     ? AUTOMOTIVE_PRIOR_PERMIT[language === 'en' ? 'en' : 'es'] : null;
+  const ruleEight = !state.fallback && normalizedRecordCode.length >= 8 && normalizedRecordCode.startsWith(RULE_EIGHT.prefix)
+    ? RULE_EIGHT[language === 'en' ? 'en' : 'es'] : null;
   const nicoChildren = !state.fallback && record.level === 'fraccion8' && Array.isArray(ficha.children)
     ? ficha.children.filter((child) => child.level === 'nico10' && child.parent_code === record.code)
     : null;
@@ -413,6 +416,11 @@ export function RecordPage() {
       <h2 id="record-permit-title">{priorPermit.title}</h2>
       <p>{priorPermit.text}</p>
       <External href={AUTOMOTIVE_PRIOR_PERMIT.url}>{priorPermit.source}</External>
+    </section>}
+    {ruleEight && <section id="record-rule-eight" data-testid="rule-eight" aria-labelledby="record-rule-eight-title">
+      <h2 id="record-rule-eight-title">{ruleEight.title}</h2>
+      <p>{ruleEight.text}</p>
+      <p><External href={RULE_EIGHT.links.prosec}>{ruleEight.prosec}</External> · <External href={RULE_EIGHT.links.immex}>{ruleEight.immex}</External></p>
     </section>}
     {!state.fallback && hasSupportedEstimateCode && <Suspense fallback={null}>
       <ImmexAnnexSection code={normalizedRecordCode} language={language} />
