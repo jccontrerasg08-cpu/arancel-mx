@@ -9,8 +9,8 @@ fraction of the release gets one of four results, read from dof-diff-lab's hash-
 * article 5 only: marked ``dudosa``, because article 5 speaks only of goods qualifying from the United States or
   Mexico and does not say what applies to a Canadian good of those fractions.
 
-A listed fraction whose entry has text after its description is also ``dudosa``: usually an «Observaciones» text
-that narrows the exception, sometimes a description split over two lines; a person must read it. Every ``dudosa`` row goes to the review table of the Markdown report, where the
+A listed fraction whose entry has an «Observaciones» cell is also ``dudosa``: the observation narrows the exception and
+a person must read it. The lists are read from the capture's ``tables`` (rows of cells), cross-checked with ``text``. Every ``dudosa`` row goes to the review table of the Markdown report, where the
 CI signature gate asks for a note in «Correcto (persona)» before it can be merged.
 
     python -m scripts.tmec_tariff_layer --release arancel_mx.csv --out docs/research/treaty-preferences
@@ -71,6 +71,50 @@ def list_entries(text: str) -> dict[str, dict[int, Entry]]:
     return entries
 
 
+def table_entries(text: str, tables: list[list[list[str]]]) -> dict[str, dict[int, Entry]]:
+    """The same lists read from the capture's ``tables`` (rows of cells), which keep each cell whole.
+
+    A table that starts with a «Fracción» header opens the next list (art. 4, then art. 5); one that does not continues
+    the previous list. A row with an empty fraction cell continues the previous row's description, as in 1901.90.04.
+    The line numbers still come from ``text``, and the fractions of each list must be the same in both readings.
+    """
+    from_text = list_entries(text)
+    articles = sorted({a for listed in from_text.values() for a in listed})
+    groups: list[list[list[str]]] = []
+    for table in tables:
+        rows = [[cell.strip() for cell in row] for row in table]
+        if rows and rows[0] and rows[0][0] == "Fracción":
+            groups.append([])
+            rows = rows[1:]
+        if not groups:
+            raise ValueError("first decree table has no «Fracción» header")
+        groups[-1].extend(rows)
+    if len(groups) != len(articles):
+        raise ValueError(f"{len(groups)} list tables for articles {articles}")
+    entries: dict[str, dict[int, Entry]] = {}
+    for article, rows in zip(articles, groups):
+        current: Entry | None = None
+        for row in rows:
+            fraction, description = row[0], row[1] if len(row) > 1 else ""
+            observation = row[2] if len(row) > 2 else ""
+            if not fraction:
+                if current is None:
+                    raise ValueError(f"art. {article} list starts with a row without fraction")
+                current.description = f"{current.description} {description}".strip()
+                if observation:
+                    current.observations.append(observation)
+                continue
+            if not FRACTION.fullmatch(fraction) or article not in from_text.get(fraction, {}):
+                raise ValueError(f"art. {article} table lists {fraction!r}, which the text does not list there")
+            current = Entry(from_text[fraction][article].line, description, [observation] if observation else [])
+            entries.setdefault(fraction, {})[article] = current
+    expected = {(f, a) for f, listed in from_text.items() for a in listed}
+    found = {(f, a) for f, listed in entries.items() for a in listed}
+    if found != expected:
+        raise ValueError(f"tables and text list different fractions: {sorted(expected ^ found)}")
+    return entries
+
+
 def classify(fraction: str, entries: dict[str, dict[int, Entry]]) -> dict[str, str]:
     listed = entries.get(fraction, {})
     observations = " / ".join(o for e in listed.values() for o in e.observations)
@@ -84,9 +128,18 @@ def classify(fraction: str, entries: dict[str, dict[int, Entry]]) -> dict[str, s
     if articles == [5]:
         doubts.append("el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción")
     if observations:
-        doubts.append("la entrada tiene texto después de la descripción (observación que acota la excepción, o descripción partida en dos renglones)")
+        doubts.append("la entrada tiene observaciones que acotan la excepción")
     return {"fraccion": fraction, "articulos": " y ".join(map(str, articles)), "renglones": lines, "tasa_tmec": rate,
             "observaciones": observations, "estado": f"dudosa: {'; '.join(doubts)}" if doubts else "limpia"}
+
+
+def checked_tables(row: dict[str, Any]) -> list[list[list[str]]]:
+    tables = row.get("tables")
+    if not isinstance(tables, list) or not all(
+        isinstance(t, list) and all(isinstance(r, list) and all(isinstance(c, str) for c in r) for r in t) for t in tables
+    ):
+        raise ValueError(f"Capture of note {NOTE} has no ``tables`` (rows of cells)")
+    return tables
 
 
 def checked_text(row: dict[str, Any] | None) -> str:
@@ -126,11 +179,11 @@ def observation_table(entries: dict[str, dict[int, Entry]], descriptions: dict[s
     if not rows:
         return []
     return [
-        "## Fracciones con texto tras la descripción",
+        "## Fracciones con observaciones",
         "",
         f"Texto literal de la captura (SHA-256 `{SHA256[:8]}…{SHA256[-4:]}`). «Qué cubre» es una lectura literal por la primera palabra de ese texto, no una decisión: el estado de estas filas sigue siendo `dudosa` y lo resuelve la nota de una persona en la tabla de abajo.",
         "",
-        "| Fracción | Descripción (release) | Descripción en el decreto | Artículo | Texto tras la descripción (renglón) | Qué cubre la excepción |",
+        "| Fracción | Descripción (release) | Descripción en el decreto | Artículo | Observación (renglón) | Qué cubre la excepción |",
         "|---|---|---|---|---|---|",
         *(f"| {code} | {descriptions[code]} | {entry.description} | {article} | «{' / '.join(entry.observations)}» ({entry.line + 2}) | {coverage(entry.observations[0], article)} |"
           for code, article, entry in rows),
@@ -174,7 +227,7 @@ def report(
         "",
         f"- **Decreto:** DOF 05-09-2022 (vespertina), nota SIDOF {NOTE}, el mismo de la muestra de 15 fracciones (PR #513). Captura de dof-diff-lab con SHA-256 del texto `{SHA256}`, recalculado en cada corrida.",
         f"- **Release:** `arancel_mx.csv` con SHA-256 `{release_sha}`; {len(rows)} fracciones de 8 dígitos.",
-        "- **Regla, sin IA:** el art. 1 exenta toda mercancía originaria salvo lo indicado en el decreto; las excepciones de tasa son las fracciones listadas en los arts. 4 y 5. `scripts/tmec_tariff_layer.py` busca cada fracción en esas listas.",
+        "- **Regla, sin IA:** el art. 1 exenta toda mercancía originaria salvo lo indicado en el decreto; las excepciones de tasa son las fracciones listadas en los arts. 4 y 5. `scripts/tmec_tariff_layer.py` lee esas listas de las tablas de la captura (`tables`, filas de celdas: una fila sin fracción continúa la descripción anterior), comprueba que dan las mismas fracciones que el texto y busca cada fracción en ellas.",
         "- **Resultado por fracción:** [`tmec-tarifa.csv`](tmec-tarifa.csv), con artículo, renglón del texto, tasa citada del decreto, observaciones y estado.",
         "- **Fuera de alcance:** reglas de origen (art. 2), certificados textiles (art. 3), remedios y cuotas (arts. 6 y 7), regulaciones no arancelarias (art. 8) y las reglas propias de autos usados.",
         "",
@@ -192,7 +245,7 @@ def report(
         *(observations or []),
         "## Filas para revisión humana",
         "",
-        "| Fracción | Listas | Renglones | Texto tras la descripción | Estado | Correcto (persona) |",
+        "| Fracción | Listas | Renglones | Observaciones | Estado | Correcto (persona) |",
         "|---|---|---|---|---|---|",
         *(f"| {r['fraccion']} | {r['articulos']} | {r['renglones']} | {r['observaciones'] or '—'} | {r['estado']} | {notes.get(r['fraccion'], '')} |" for r in doubtful),
         "",
@@ -202,9 +255,9 @@ def report(
 
 def build(
     text: str, fractions: list[str], release_sha: str, descriptions: dict[str, str] | None = None,
-    notes: dict[str, str] | None = None,
+    notes: dict[str, str] | None = None, tables: list[list[list[str]]] | None = None,
 ) -> tuple[list[dict[str, str]], str]:
-    entries = list_entries(text)
+    entries = table_entries(text, tables) if tables is not None else list_entries(text)
     rows = [classify(fraction, entries) for fraction in fractions]
     missing = sorted(set(entries) - set(fractions))
     return rows, report(rows, missing, release_sha, observation_table(entries, descriptions or {}), notes)
@@ -215,11 +268,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release", type=Path, required=True, help="arancel_mx.csv of the release")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    text = checked_text(download_capture(NOTE, PUBLISHED))
+    capture = download_capture(NOTE, PUBLISHED)
+    text = checked_text(capture)
+    tables = checked_tables(capture or {})
     release_sha = hashlib.sha256(args.release.read_bytes()).hexdigest()
     report_path = args.out / "tmec-tarifa.md"
     notes = person_notes(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
-    rows, markdown = build(text, release_fractions(args.release), release_sha, release_descriptions(args.release), notes)
+    rows, markdown = build(text, release_fractions(args.release), release_sha, release_descriptions(args.release), notes, tables)
     with (args.out / "tmec-tarifa.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()

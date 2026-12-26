@@ -84,6 +84,10 @@ def test_committed_layer_covers_the_whole_release_and_matches_its_report():
     markdown = (folder / "tmec-tarifa.md").read_text(encoding="utf-8")
     assert len(rows) == len({r["fraccion"] for r in rows}) == 8183
     assert sum(r["articulos"] != "1" for r in rows) == 124
+    assert sum("4" in r["articulos"] for r in rows) == 90 and sum("5" in r["articulos"] for r in rows) == 49
+    assert "no existen en la release:** 0." in markdown
+    # Read from the tables, 1901.90.04's description is whole: no observation, so it is not doubtful.
+    assert next(r for r in rows if r["fraccion"] == "1901.90.04")["estado"] == "limpia"
     doubtful = [r["fraccion"] for r in rows if r["estado"].startswith("dudosa")]
     notes = layer.person_notes(markdown)
     without_notes = markdown
@@ -119,3 +123,31 @@ def test_rebuild_keeps_the_notes_a_person_wrote():
     _, rebuilt = layer.build(TEXT, ["0105.11.03", "0811.10.01"], "abc", notes=layer.person_notes(noted))
     assert rebuilt == noted
     assert [p.split(":")[0] for p in blockers(rebuilt)] == ["fila 0105.11.03"]
+
+
+TABLES = [
+    [["Fracción", "Descripción", "Observaciones"], ["0105.11.03", "Recién nacidos.", "Únicamente cuando no necesiten alimento."]],
+    [["0207.14.02", "Hígados", ""], ["", "de ave.", ""], ["1701.99.99", "Los demás.", ""]],
+    [["Fracción", "Descripción"], ["0811.10.01", "Fresas."], ["1701.99.99", "Los demás."]],
+]
+
+
+def test_table_entries_join_continued_rows_and_keep_text_lines():
+    entries = layer.table_entries(TEXT, TABLES)
+    assert entries["0207.14.02"][4] == layer.Entry(9, "Hígados de ave.", [])
+    assert entries["0105.11.03"][4] == layer.Entry(6, "Recién nacidos.", ["Únicamente cuando no necesiten alimento."])
+    assert sorted(entries["1701.99.99"]) == [4, 5] and entries["0811.10.01"][5].line == 16
+
+
+@pytest.mark.parametrize(
+    ("tables", "message"),
+    [
+        (TABLES[:2], "list tables"),
+        ([TABLES[0], [["0808.10.01", "Manzanas.", ""]], TABLES[2]], "does not list there"),
+        ([TABLES[0], TABLES[2]], "different fractions"),
+        ([[["", "huérfana", ""]]] + TABLES, "no «Fracción» header"),
+    ],
+)
+def test_table_entries_refuse_tables_that_disagree_with_the_text(tables, message):
+    with pytest.raises(ValueError, match=message):
+        layer.table_entries(TEXT, tables)
