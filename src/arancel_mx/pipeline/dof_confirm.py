@@ -7,6 +7,7 @@ import hashlib
 import re
 from typing import TYPE_CHECKING, Any
 
+from arancel_mx.domain.patterns import FRACTION_COVERAGE
 from arancel_mx.pipeline.dof_dates import Window, resolve
 from arancel_mx.pipeline.official_sources import OfficialInputSnapshot
 from arancel_mx.pipeline.rate_validity import Instrument, Registry, _duty
@@ -40,7 +41,7 @@ def corroborate(rows: list[DecreeRow], fractions: list[dict[str, object]],
         raise ValueError("Duplicate SNICE fraction or rate")
     # Also count compact and partially separated codes, even when the PDF
     # table parser skipped their rows. Ambiguous coverage requires review.
-    seen = re.findall(r"(?<!\d)\d{4}[.\s]?\d{2}[.\s]?\d{2}(?!\d)", text)
+    seen = FRACTION_COVERAGE.findall(text)
     if not rows or sorted(re.sub(r"\D", "", c) for c in seen) != sorted(r.code for r in rows):
         raise ValueError("Incomplete DOF table coverage")
     verified: dict[str, tuple[str, str]] = {}
