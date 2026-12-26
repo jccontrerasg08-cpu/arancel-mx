@@ -15,6 +15,7 @@ anything.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from collections.abc import Callable, Mapping
 from datetime import date
 import gzip
@@ -45,6 +46,10 @@ def download_day(published: date) -> list[dict[str, Any]] | None:
     return [json.loads(line) for line in lines if line.strip()]
 
 
+# SIDOF's edition codes, in the words dof-diff-lab uses.
+EDITIONS = {"MAT": "matutina", "VES": "vespertina", "EXT": "extraordinaria"}
+
+
 def normalize_title(title: object) -> str:
     return " ".join(unicodedata.normalize("NFC", str(title)).split()).casefold()
 
@@ -56,7 +61,7 @@ def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> dict[str, dic
         raise ValueError(f"archived SIDOF day {receipt['date']} does not match its SHA-256")
     payload = json.loads(decode_official_text(content, charset=receipt.get("charset")))
     return {
-        str(note.cod_nota): {"date": note.published_on.isoformat(), "title": note.title}
+        str(note.cod_nota): {"date": note.published_on.isoformat(), "title": note.title, "edition": EDITIONS[note.edition]}
         for note in parse_notes(payload)
     }
 
@@ -65,6 +70,10 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
     if capture is None:
         return {"date": day, "sidof_notes": len(sidof), "capture": "sin captura de dof-diff-lab", "review": []}
     captured = {str(row.get("code")): row for row in capture}
+    editions = {
+        "sidof": dict(sorted(Counter(n.get("edition", "") for n in sidof.values()).items())),
+        "dof_diff_lab": dict(sorted(Counter(str(r.get("edition", "")) for r in capture).items())),
+    }
     review: list[dict[str, Any]] = []
     matches = 0
     for code in sorted(sidof.keys() | captured.keys()):
@@ -89,8 +98,8 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
                            "sidof_title": ours["title"], "dof_diff_lab_title": theirs.get("title")})
         else:
             matches += 1
-    return {"date": day, "sidof_notes": len(sidof), "dof_diff_lab_notes": len(captured), "matches": matches,
-            "review": review}
+    return {"date": day, "sidof_notes": len(sidof), "dof_diff_lab_notes": len(captured), "editions": editions,
+            "matches": matches, "review": review}
 
 
 def compare(watch: Mapping[str, Any], evidence_dir: Path,
@@ -105,15 +114,22 @@ def compare(watch: Mapping[str, Any], evidence_dir: Path,
     }
 
 
+SHOWN = 20  # notes listed per day in the job summary; the JSON report keeps them all
+
+
 def summary(report: Mapping[str, Any]) -> str:
     lines = [f"lecturas DOF: {report['matches']} notas coinciden; {report['review']} para revisión humana"]
     for day in report["days"]:
         if "capture" in day:
             lines.append(f"  {day['date']}: {day['sidof_notes']} notas en SIDOF; {day['capture']}")
             continue
+        by_edition = "; ".join(f"{who} {', '.join(f'{k} {v}' for k, v in counts.items())}"
+                               for who, counts in day["editions"].items())
         lines.append(f"  {day['date']}: SIDOF {day['sidof_notes']}, dof-diff-lab {day['dof_diff_lab_notes']}, "
-                     f"coinciden {day['matches']}")
-        lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"])
+                     f"coinciden {day['matches']} (por edición: {by_edition})")
+        lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"][:SHOWN])
+        if len(day["review"]) > SHOWN:
+            lines.append(f"    … y {len(day['review']) - SHOWN} más en el reporte JSON")
     return "\n".join(lines)
 
 

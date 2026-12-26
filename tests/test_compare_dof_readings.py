@@ -36,6 +36,7 @@ def test_matching_differing_and_missing_notes(tmp_path):
     assert problems["3"].startswith("text_sha256 0000")
     assert problems["4"].startswith("solo en SIDOF") and problems["5"] == "solo en dof-diff-lab"
     assert "nota 2: título distinto" in readings.summary(report)
+    assert report["days"][0]["editions"] == {"sidof": {"matutina": 4}, "dof_diff_lab": {"": 4}}
 
 
 def test_wrong_date_is_flagged_and_missing_capture_does_not_fail(tmp_path):
@@ -69,3 +70,10 @@ def test_runs_with_the_runtime_install_only():
     source = Path(readings.__file__).read_text(encoding="utf-8")
     assert "from scripts.decree_review_draft" not in source and "import pymupdf" not in source
     assert readings.CAPTURE_URL.endswith("/texto-{month}/{day}.jsonl.gz")
+
+
+def test_summary_lists_at_most_twenty_notes_per_day(tmp_path):
+    receipt = _archive(tmp_path, [(n, "Aviso") for n in range(1, 31)])
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [])
+    text = readings.summary(report)
+    assert text.count("    nota ") == 20 and "… y 10 más en el reporte JSON" in text and report["review"] == 30
