@@ -6,8 +6,9 @@ from datetime import date, timedelta
 import re
 import unicodedata
 
+from arancel_mx.domain.patterns import DATE as _DATE
+
 _MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
-_DATE = r"(\d{1,2}) de ([a-z]+) de(?:l)? (\d{4})"
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,7 @@ class Window:
 
 def _date(parts: tuple[str, ...]) -> date:
     day, month, year = parts
-    return date(int(year), 1 + _MONTHS.index(month), int(day))
+    return date(int(year), 1 + _MONTHS.index(month), 1 if day == "primero" else int(day))
 
 
 def resolve(published: date, clause: str) -> Window | None:

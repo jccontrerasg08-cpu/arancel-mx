@@ -4,6 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Expresiones regulares que leen el DOF unificadas en `domain/patterns.py`, medidas antes y después con `scripts/regex_benchmark.py` y casos reales en `tests/fixtures/regex_cases.json`. Se quitó un falso positivo de fracción, se reconocen los NICO y se leen las fechas «1o.», «1.°», «1º» y «primero». Inventario y números en `docs/research/regex-inventory.md`.
 - New `scorecard.yml` workflow runs OpenSSF Scorecard weekly and on pushes to `main`. Results stay inside GitHub (`publish_results: false`): the SARIF is kept as a 30-day artifact. Actions are pinned by commit SHA and the job is read-only. `ossf/scorecard-action` joins the approved-actions list.
 
 - Release manifests gain an optional, additive `lineage` block (OpenLineage-shaped: run, job, inputs with SHA-256, outputs with SHA-256, validation status), derived only from fields the manifest already has. `certify_bundle()` rejects a release whose block disagrees with its own manifest; releases without the block still certify, and existing consumers read the manifest unchanged.
