@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- Amendments to the RGCE whose title lists Annex 10 (sector importer register) and PROSEC decrees that cite a fraction now reach its record page as notices, with DOF link and fingerprint, not certified. The captures of 2026-09-02 to 2026-12-25 hold neither (the three RGCE amendments of the period change other annexes and cite no fractions), so the page changes only as dof-diff-lab's history arrives.
+
 - Treaty commission decisions, decrees amending the TIGIE and changes to the NICO that cite a fraction now reach its record page as notices, with DOF link and fingerprint, not certified. Treaty decisions name the partner. The TIGIE notice says the rate on the page still comes from the release. From the captures of 2026-09-02 to 2026-12-25: 2 treaty decisions (Colombia 5801249, Chile 5804508), 1 TIGIE decree (5800977) and 1 NICO change (5804791); 30 measures in 320 fractions.
 
 - Permits and regulations on the record page name the agency they come from (SADER, Salud, SEMARNAT, Energía, Defensa, STPS or SE), read from the title. `build_trade_measures` now looks for captures from 2020-01-01, where dof-diff-lab's history job is recovering the DOF, so the weekly refresh picks up older days as they are published; the period shown starts on the first day with a capture. A full run takes about five and a half minutes.

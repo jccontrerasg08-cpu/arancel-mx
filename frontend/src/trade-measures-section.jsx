@@ -13,6 +13,8 @@ const KIND = {
   treaty: ['Decisión de comisión de tratado', 'Treaty commission decision'],
   tigie_amendment: ['Decreto que modifica la TIGIE (la tasa de esta ficha sale del release)', 'Decree amending the TIGIE (the rate on this page comes from the release)'],
   nico: ['Cambio de NICO', 'NICO change'],
+  sector_register: ['Cambio al padrón de importadores sectorial (Anexo 10 de las RGCE)', 'Change to the sector importer register (RGCE Annex 10)'],
+  prosec: ['Decreto PROSEC', 'PROSEC decree'],
 };
 
 export function measuresFor(code) {
