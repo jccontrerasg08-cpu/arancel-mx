@@ -45,15 +45,13 @@ ARTICLES: tuple[dict[str, object], ...] = (
     {"note": "5677205", "article": "Único", "lines": (12, 29), "start": "2023-01-17", "state": "vencido",
      "basis": "transitorio ÚNICO (L30): hasta el 30 de junio de 2023; abrogado por 5693309"},
     {"note": "5676565", "article": "Primero (canasta básica)", "lines": (24, 673), "start": "2023-01-07",
-     "state": "por confirmar",
-     "basis": "transitorio Primero (L882), reformado por 5712635 (L12): hasta el 31 de diciembre de 2024; "
-              "las prórrogas posteriores no están en las capturas"},
+     "state": "vigente", "layer": "canasta", "basis": "transitorio Primero, reformado por 5712635 (L12), 5746532 (L286) y 5777651 (L228): hasta el 31 de diciembre de 2026"},
     {"note": "5689268", "article": "Único, I (adiciona a la canasta básica)", "lines": (15, 28), "start": "2023-05-18",
-     "state": "por confirmar", "basis": "sigue la vigencia del decreto 5676565"},
+     "state": "vigente", "layer": "canasta", "basis": "sigue la vigencia del decreto 5676565"},
     {"note": "5689268", "article": "Único, II (quita de la canasta básica)", "lines": (29, 66), "start": "2023-05-18",
-     "state": "quita", "removes_from": "5676565", "basis": "L29: «Se eliminan las siguientes fracciones arancelarias»"},
+     "state": "quita", "removes_from": "canasta", "basis": "L29: «Se eliminan las siguientes fracciones arancelarias»"},
     {"note": "5693309", "article": "Primero (quita de la canasta básica)", "lines": (16, 16), "start": "2023-06-24",
-     "state": "quita", "removes_from": "5676565", "codes": ("10059004",),
+     "state": "quita", "removes_from": "canasta", "codes": ("10059004",),
      "basis": "L16: «Se elimina la fracción arancelaria 1005.90.04»"},
     {"note": "5693309", "article": "Segundo", "lines": (17, 32), "start": "2023-06-24", "state": "vencido",
      "basis": "transitorio Primero (L33): hasta el 31 de diciembre de 2023"},
@@ -66,6 +64,16 @@ ARTICLES: tuple[dict[str, object], ...] = (
      "basis": "L17: «Se suprimen … las fracciones arancelarias 7601.10.02 y 7601.20.02»"},
     {"note": "5725965", "article": "Segundo", "lines": (18, 31), "start": "2024-05-09", "state": "vigente",
      "basis": "sin plazo; transitorio Único (L34)"},
+    {"note": "5746532", "article": "Primero, I (adiciona a la canasta básica)", "lines": (24, 119),
+     "start": "2025-01-01", "state": "vigente", "layer": "canasta", "basis": "sigue la vigencia del decreto 5676565"},
+    {"note": "5746532", "article": "Primero, II (quita de la canasta básica)", "lines": (120, 283),
+     "start": "2025-01-01", "state": "quita", "removes_from": "canasta",
+     "basis": "L120: «Se eliminan las siguientes fracciones arancelarias»"},
+    {"note": "5772497", "article": "Único", "lines": (16, 64), "start": "2025-11-11", "state": "vigente",
+     "basis": "sin plazo; transitorio Único (L66)"},
+    {"note": "5777651", "article": "Primero (quita de la canasta básica)", "lines": (30, 226),
+     "start": "2026-01-01", "state": "quita", "removes_from": "canasta",
+     "basis": "L30; en vigor el 1 de enero de 2026 según el transitorio Primero (L231)"},
     {"note": "5745788", "article": "Primero", "lines": (24, 808), "start": "2024-12-20", "state": "vencido",
      "basis": "L24: «temporalmente, hasta el 23 de abril de 2026»"},
     {"note": "5777376", "article": "Único (reforma a la ley)", "lines": (8, 7334), "start": "2026-01-01",
@@ -81,7 +89,9 @@ ARTICLES: tuple[dict[str, object], ...] = (
 # Chetumal, vehículos usados), descriptions or arancel-cupo are not rate changes
 # to the general Tarifa and are not read: 5671926 Primero and Sexto to Décimo
 # Quinto, 5724097, 5783297, 5745788 Segundo and Tercero, 5785818 Segundo,
-# 5676565 Segundo, 5712635 (only extends 5676565).
+# 5676565 Segundo, 5712635 and 5746532/5777651 Segundo-Tercero (they only extend
+# the canasta básica or change its facilities list). The canasta básica is a
+# separate layer: a temporary exemption, compared apart from the general rate.
 
 
 @dataclass(frozen=True)
@@ -134,29 +144,52 @@ def compare(notes: dict[str, dict[str, str]], published: dict[str, tuple[str, st
             as_of: date) -> tuple[list[dict[str, object]], dict[str, list[dict[str, object]]]]:
     events: dict[str, list[dict[str, object]]] = defaultdict(list)
     per_article = []
-    removed: dict[str, set[str]] = defaultdict(set)
+    removed: dict[tuple[str, str], list[str]] = defaultdict(list)  # (group, code) -> removal dates
     for article in ARTICLES:
         note = notes[str(article["note"])]
         first, last = article["lines"]  # type: ignore[misc]
         if article["state"] == "quita":
             codes = article.get("codes") or [r.code for r in read_rows(note["text"], first, last)]
-            removed[str(article["removes_from"])].update(codes)  # type: ignore[arg-type]
-            per_article.append({**article, "rows": len(codes)})
+            for code in codes:  # type: ignore[attr-defined]
+                removed[(str(article["removes_from"]), code)].append(str(article["start"]))
+            per_article.append({**article, "rows": len(codes)})  # type: ignore[arg-type]
             continue
         rows = read_rows(note["text"], first, last)
         per_article.append({**article, "rows": len(rows)})
         for row in rows:
             events[row.code].append({"article": article, "row": row})
+
+    def alive(code: str, event: dict[str, object]) -> bool:
+        article = event["article"]
+        group = str(article.get("layer") or article["note"])  # type: ignore[attr-defined, index]
+        start = str(article["start"])  # type: ignore[index]
+        return not any(start < when <= as_of.isoformat() for when in removed.get((group, code), []))
+
+    def in_force(event: dict[str, object]) -> bool:
+        article = event["article"]
+        return (article["state"] == "vigente"  # type: ignore[index]
+                and date.fromisoformat(str(article["start"])) <= as_of)  # type: ignore[index]
+
     results: dict[str, list[dict[str, object]]] = defaultdict(list)
-    for code, found in sorted(events.items()):
-        found = [e for e in found
-                 if code not in removed.get(str(e["article"]["note"]), set())]  # type: ignore[index]
-        current = [e for e in found if e["article"]["state"] == "vigente"  # type: ignore[index]
-                   and date.fromisoformat(str(e["article"]["start"])) <= as_of]  # type: ignore[index]
-        doubtful = [e for e in found if e["article"]["state"] == "por confirmar"]  # type: ignore[index]
+    for code, every in sorted(events.items()):
+        every = [e for e in every if alive(code, e)]
         pub = published.get(code)
+        exemptions = [e for e in every if e["article"].get("layer") == "canasta" and in_force(e)]  # type: ignore[attr-defined]
+        if exemptions:
+            latest = max(exemptions, key=lambda e: str(e["article"]["start"]))  # type: ignore[index]
+            row: Row = latest["row"]  # type: ignore[assignment]
+            entry = {"code": code, "latest": latest, "pub": pub, "events": exemptions}
+            if row.problem:
+                results["canasta: revisión"].append({**entry, "why": row.problem})
+            elif pub and _same(row.igi, pub[0]) and _same(row.ige, pub[1]):
+                results["canasta: la tasa publicada ya coincide"].append(entry)
+            else:
+                results["canasta: exención vigente que la tasa general no refleja"].append(entry)
+        found = [e for e in every if not e["article"].get("layer")]  # type: ignore[attr-defined]
         if not found:
             continue
+        current = [e for e in found if in_force(e)]
+        doubtful = [e for e in found if e["article"]["state"] == "por confirmar"]  # type: ignore[index]
         if not current and not doubtful:
             results["sin modificación vigente"].append({"code": code, "events": found, "pub": pub})
             continue
@@ -167,7 +200,7 @@ def compare(notes: dict[str, dict[str, str]], published: dict[str, tuple[str, st
         latest = max(current or doubtful, key=lambda e: str(e["article"]["start"]))  # type: ignore[index]
         rival = [e for e in current or doubtful if e["article"]["start"] == latest["article"]["start"]  # type: ignore[index]
                  and (e["row"].igi, e["row"].ige) != (latest["row"].igi, latest["row"].ige)]  # type: ignore[attr-defined]
-        row: Row = latest["row"]  # type: ignore[assignment]
+        row = latest["row"]  # type: ignore[assignment]
         entry = {"code": code, "latest": latest, "pub": pub, "events": found}
         if rival or row.problem:
             results["revisión"].append({**entry, "why": row.problem or "tasas distintas para la fracción en el mismo decreto"})
@@ -223,9 +256,11 @@ def report(notes: dict[str, dict[str, str]], per_article: list[dict[str, object]
     out += [f"- {code}: `{notes[code]['text_sha256']}`" for code in sorted(notes)]
     out += ["", "## Resultado por fracción", "", "| Resultado | Fracciones |", "|---|---:|"]
     order = ["coincide", "difiere", "coincide (vigencia por confirmar)", "difiere (vigencia por confirmar)",
-             "revisión", "sin modificación vigente"]
+             "revisión", "sin modificación vigente", "canasta: la tasa publicada ya coincide",
+             "canasta: exención vigente que la tasa general no refleja", "canasta: revisión"]
     out += [f"| {k} | {len(results.get(k, []))} |" for k in order]
-    for key in ("difiere", "difiere (vigencia por confirmar)", "revisión", "sin modificación vigente"):
+    for key in ("difiere", "difiere (vigencia por confirmar)", "revisión", "sin modificación vigente",
+                "canasta: exención vigente que la tasa general no refleja", "canasta: revisión"):
         items = results.get(key, [])
         if not items:
             continue

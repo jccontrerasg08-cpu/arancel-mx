@@ -4,7 +4,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
-- `scripts/decree_tariff_comparison.py` y `docs/research/decree-tariff-comparison.md`: los decretos de la Tarifa 2022-2026, leídos de su texto oficial en dof-diff-lab, frente a la release `data-2026.12.26`. De 1,766 fracciones, 1,651 coinciden, 0 difieren con vigencia cierta, 88 difieren con vigencia por confirmar (canasta básica y COVID-19) y 19 van a revisión. No cambia ninguna tasa.
+- `scripts/decree_tariff_comparison.py` y `docs/research/decree-tariff-comparison.md`: los decretos de la Tarifa 2022-2026 (con tarifa12, tarifa13 y tarifa14), leídos de su texto oficial en dof-diff-lab, frente a la release `data-2026.12.26`. Tarifa general: 1,663 fracciones coinciden, 0 difieren con vigencia cierta. La canasta básica se compara aparte: 45 fracciones exentas al corte que la tasa general no refleja y 11 a revisión. No cambia ninguna tasa.
 - New `scorecard.yml` workflow runs OpenSSF Scorecard weekly and on pushes to `main`. Results stay inside GitHub (`publish_results: false`): the SARIF is kept as a 30-day artifact. Actions are pinned by commit SHA and the job is read-only. `ossf/scorecard-action` joins the approved-actions list.
 
 - Release manifests gain an optional, additive `lineage` block (OpenLineage-shaped: run, job, inputs with SHA-256, outputs with SHA-256, validation status), derived only from fields the manifest already has. `certify_bundle()` rejects a release whose block disagrees with its own manifest; releases without the block still certify, and existing consumers read the manifest unchanged.

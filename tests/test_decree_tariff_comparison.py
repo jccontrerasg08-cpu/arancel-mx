@@ -76,3 +76,22 @@ def test_text_after_the_rates_is_an_acotacion_when_the_table_has_that_column() -
 def test_rates_compare_without_the_percent_sign_only() -> None:
     assert cmp._same("35%", "35") and cmp._same("Ex.", "Ex.")
     assert not cmp._same("Ex", "Ex.") and not cmp._same("35", "25")
+
+
+def test_canasta_is_a_separate_layer_and_removals_only_drop_earlier_additions(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    rows = "CÓDIGO\n0201.10.01\nCanales.\nKg\nEx.\nEx.\n0402.21.01\nLeche.\nKg\nEx.\nEx."
+    removal = "CÓDIGO\n0201.10.01\nCanales.\nKg\nEx.\nEx."
+    tarifa = "CÓDIGO\n0201.10.01\nCanales.\nKg\n25\nEx."
+    notes = {n: {"text": t, "publication_date": "2025-01-01", "text_sha256": "0" * 64}
+             for n, t in (("1", rows), ("2", removal), ("3", rows), ("4", tarifa))}
+    monkeypatch.setattr(cmp, "ARTICLES", (
+        {"note": "1", "article": "a", "lines": (1, 11), "start": "2023-01-07", "state": "vigente", "layer": "canasta",
+         "basis": ""},
+        {"note": "2", "article": "b", "lines": (1, 6), "start": "2024-01-01", "state": "quita",
+         "removes_from": "canasta", "basis": ""},
+        {"note": "4", "article": "d", "lines": (1, 6), "start": "2026-01-01", "state": "vigente", "basis": ""},
+    ))
+    _, results = cmp.compare(notes, {"02011001": ("25", "Ex."), "04022101": ("10", "Ex.")}, cmp.date(2026, 12, 26))
+    by_code = {e["code"]: k for k, v in results.items() for e in v if k.startswith("canasta")}
+    assert by_code == {"04022101": "canasta: exención vigente que la tasa general no refleja"}  # 0201.10.01 was removed
+    assert [e["code"] for e in results["coincide"]] == ["02011001"]  # the general rate is compared on its own
