@@ -76,13 +76,28 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
     }
     review: list[dict[str, Any]] = []
     matches = 0
+    # A note only one reading has may be the same note under another number: pair it when its title is unique on
+    # both sides. It still goes to review; it is never counted as a match.
+    only_sidof = {c: normalize_title(n["title"]) for c, n in sidof.items() if c not in captured}
+    only_capture = {c: normalize_title(r.get("title", "")) for c, r in captured.items() if c not in sidof}
+    sidof_titles, capture_titles = Counter(only_sidof.values()), Counter(only_capture.values())
+    renumbered = {c: next(d for d, t in only_capture.items() if t == title) for c, title in only_sidof.items()
+                  if sidof_titles[title] == 1 and capture_titles[title] == 1}
+    paired = set(renumbered.values())
     for code in sorted(sidof.keys() | captured.keys()):
         ours, theirs = sidof.get(code), captured.get(code)
+        if code in paired:
+            continue
+        if code in renumbered:
+            review.append({"note_id": code, "problem": f"mismo título con otro número en dof-diff-lab ({renumbered[code]})",
+                           "sidof_title": sidof[code]["title"]})
+            continue
         if ours is None:
-            review.append({"note_id": code, "problem": "solo en dof-diff-lab"})
+            review.append({"note_id": code, "problem": "solo en dof-diff-lab", "dof_diff_lab_title": theirs.get("title") if theirs else None})
             continue
         if theirs is None:
-            review.append({"note_id": code, "problem": "solo en SIDOF (dof-diff-lab no guardó su texto)"})
+            review.append({"note_id": code, "problem": "solo en SIDOF (dof-diff-lab no guardó su texto)",
+                           "sidof_title": ours["title"]})
             continue
         problems = []
         if theirs.get("publication_date") != ours["date"]:
@@ -99,7 +114,7 @@ def compare_day(day: str, sidof: Mapping[str, Mapping[str, str]], capture: list[
         else:
             matches += 1
     return {"date": day, "sidof_notes": len(sidof), "dof_diff_lab_notes": len(captured), "editions": editions,
-            "matches": matches, "review": review}
+            "matches": matches, "renumbered": len(renumbered), "review": review}
 
 
 def compare(watch: Mapping[str, Any], evidence_dir: Path,
@@ -126,7 +141,7 @@ def summary(report: Mapping[str, Any]) -> str:
         by_edition = "; ".join(f"{who} {', '.join(f'{k} {v}' for k, v in counts.items())}"
                                for who, counts in day["editions"].items())
         lines.append(f"  {day['date']}: SIDOF {day['sidof_notes']}, dof-diff-lab {day['dof_diff_lab_notes']}, "
-                     f"coinciden {day['matches']} (por edición: {by_edition})")
+                     f"coinciden {day['matches']}, mismo título con otro número {day['renumbered']} (por edición: {by_edition})")
         lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"][:SHOWN])
         if len(day["review"]) > SHOWN:
             lines.append(f"    … y {len(day['review']) - SHOWN} más en el reporte JSON")

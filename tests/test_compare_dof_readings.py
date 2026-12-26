@@ -77,3 +77,15 @@ def test_summary_lists_at_most_twenty_notes_per_day(tmp_path):
     report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [])
     text = readings.summary(report)
     assert text.count("    nota ") == 20 and "… y 10 más en el reporte JSON" in text and report["review"] == 30
+
+
+def test_same_title_under_another_number_is_paired_for_review_not_matched(tmp_path):
+    receipt = _archive(tmp_path, [(10, "Acuerdo único"), (11, "Aviso"), (12, "Aviso")])
+    capture = [_record("20", "ACUERDO  único"), _record("21", "Aviso"), _record("22", "Aviso")]
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: capture)
+    problems = {item["note_id"]: item["problem"] for item in report["days"][0]["review"]}
+    assert problems["10"] == "mismo título con otro número en dof-diff-lab (20)" and "20" not in problems
+    # Repeated titles are not paired: each note stays one-sided.
+    assert {problems[c] for c in ("11", "12")} == {"solo en SIDOF (dof-diff-lab no guardó su texto)"}
+    assert {problems[c] for c in ("21", "22")} == {"solo en dof-diff-lab"}
+    assert report["matches"] == 0 and report["review"] == 5
