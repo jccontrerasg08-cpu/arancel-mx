@@ -8,12 +8,20 @@ def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
         "Resolución preliminar del procedimiento administrativo de investigación antidumping sobre las importaciones "
         "de cables de acero originarias de la Federación de Malasia y la República Socialista de Vietnam, "
         "independientemente del país de procedencia."
-    ) == {"procedure": "investigación antidumping", "stage": "preliminar",
+    ) == {"kind": "countervailing_duty", "procedure": "investigación antidumping", "stage": "preliminar",
           "origin": "Federación de Malasia y la República Socialista de Vietnam"}
     assert classify("Resolución por la que se declara el inicio del procedimiento administrativo de examen de vigencia "
                     "de la cuota compensatoria impuesta a las importaciones de ferrosilicomanganeso originarias de la "
                     "República de la India, independientemente del país de procedencia.")["procedure"] == "examen de vigencia"
-    assert classify("Aviso sobre la vigencia de cuotas compensatorias.") == {"procedure": "aviso", "stage": "", "origin": ""}
+    assert classify("Aviso sobre la vigencia de cuotas compensatorias.") == {
+        "kind": "countervailing_duty", "procedure": "aviso", "stage": "", "origin": ""}
+    assert classify("Resolución que modifica el Anexo 2 de la diversa que establece el mecanismo para garantizar el pago de "
+                    "contribuciones en mercancías sujetas a precios estimados por la Secretaría de Hacienda y Crédito "
+                    "Público.")["kind"] == "estimated_price"
+    assert classify("Acuerdo por el que se da a conocer el cupo para importar ganado bovino en pie bajo el arancel-cupo "
+                    "que se indica.")["kind"] == "quota"
+    assert classify("Acuerdo Técnico por el que se incorpora el aguacate como producto sujeto al certificado laboral para "
+                    "la agroexportación.")["kind"] == "permit"
     assert classify("Acuerdo que modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de Exportación.") is None
 
 

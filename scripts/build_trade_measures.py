@@ -1,4 +1,5 @@
-"""Link trade-remedy notes of the DOF (antidumping, countervailing duties, safeguards) to the tariff fractions they cite.
+"""Link trade-measure notes of the DOF to the tariff fractions they cite: countervailing duties (antidumping, reviews,
+sunset reviews, safeguards), estimated prices, quotas and import or export permits and regulations.
 
 Discovery comes from the independent daily capture dof-diff-lab publishes (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``):
 each note's title, official URL, ``text_sha256`` and the tariff items its body cites. This writes
@@ -10,6 +11,9 @@ the DOF and the fingerprint of the capture, not the duty. It does not decide whe
 goods or origins of a fraction it covers: the resolution itself says that.
 
     python -m scripts.build_trade_measures --start 2026-09-01 --end 2026-12-24
+    python -m scripts.build_trade_measures --end 2027-01-04   # start where the current file starts
+
+The weekly workflow rebuilds the whole period, so a day dof-diff-lab captured late is picked up on the next run.
 """
 from __future__ import annotations
 
@@ -26,6 +30,13 @@ from scripts.decree_review_draft import download_day
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "frontend/src/trade-measures.json"
 _REMEDY = re.compile(r"antidumping|dumping|cuotas? compensatorias?|subvenci|salvaguarda")
+# Other measures, read from the title alone. Order matters: the first match names the kind.
+_OTHER = (
+    ("estimated_price", "precios estimados", re.compile(r"precios? estimados?")),
+    ("quota", "cupo", re.compile(r"\bcupos?\b|arancel-cupo")),
+    ("permit", "permiso o regulación", re.compile(
+        r"permiso previo|aviso automatico|sujetas? a regulacion|cuya (?:importacion|exportacion)|certificado laboral")),
+)
 _ORIGIN = re.compile(r"originari[oa]s? de (?:la |el |los |las )?(.+?)(?:, independientemente|\.$|$)", re.I)
 
 
@@ -34,10 +45,11 @@ def _fold(text: str) -> str:
 
 
 def classify(title: str) -> dict[str, str] | None:
-    """Procedure, stage and origin read from the title alone; None when the note is not a trade remedy."""
+    """Kind, procedure, stage and origin read from the title alone; None when the note is not a trade measure."""
     folded = _fold(title)
     if not _REMEDY.search(folded):
-        return None
+        kind = next(((kind, label) for kind, label, pattern in _OTHER if pattern.search(folded)), None)
+        return None if kind is None else {"kind": kind[0], "procedure": kind[1], "stage": "", "origin": ""}
     if folded.startswith("aviso"):
         procedure = "aviso"
     elif "examen de vigencia" in folded:
@@ -52,7 +64,8 @@ def classify(title: str) -> dict[str, str] | None:
         procedure = "investigación antidumping"
     stage = next((label for word, label in (("inicio", "inicio"), ("preliminar", "preliminar"), ("final", "final")) if word in folded), "")
     origin = _ORIGIN.search(" ".join(title.split()))
-    return {"procedure": procedure, "stage": stage, "origin": origin.group(1).strip() if origin else ""}
+    return {"kind": "countervailing_duty", "procedure": procedure, "stage": stage,
+            "origin": origin.group(1).strip() if origin else ""}
 
 
 def measures(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -96,11 +109,13 @@ def build(start: date, end: date, load_day: Callable[[date], list[dict[str, Any]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--start", type=date.fromisoformat, required=True)
+    parser.add_argument("--start", type=date.fromisoformat, default=None,
+                        help="First day; defaults to the start of the period already in --out")
     parser.add_argument("--end", type=date.fromisoformat, required=True)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    result = build(args.start, args.end)
+    start = args.start or date.fromisoformat(json.loads(args.out.read_text(encoding="utf-8"))["period"]["start"])
+    result = build(start, args.end)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(result['measures'])} measures, {len(result['byFraction'])} fractions, {result['period']['daysWithCapture']} days")
     return 0
