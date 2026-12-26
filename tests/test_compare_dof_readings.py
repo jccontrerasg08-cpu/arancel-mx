@@ -62,3 +62,10 @@ def test_main_writes_the_report_and_exits_zero_on_differences(tmp_path, monkeypa
     assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["review"] == 1
     assert "0 notas coinciden; 1 para revisión humana" in capsys.readouterr().out
+
+
+def test_runs_with_the_runtime_install_only():
+    # The Legal shadow job installs the package without the maintainer extra (no pymupdf).
+    source = Path(readings.__file__).read_text(encoding="utf-8")
+    assert "from scripts.decree_review_draft" not in source and "import pymupdf" not in source
+    assert readings.CAPTURE_URL.endswith("/texto-{month}/{day}.jsonl.gz")

@@ -17,16 +17,32 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable, Mapping
 from datetime import date
+import gzip
 import hashlib
 import json
 from pathlib import Path
 import sys
 from typing import Any
 import unicodedata
+import urllib.error
+import urllib.request
 
 from arancel_mx.sources.http import decode_official_text
 from arancel_mx.sources.sidof import SIDOF_DAY_MAX_BYTES, parse_notes
-from scripts.decree_review_draft import download_day
+
+# The same public releases scripts/decree_review_draft.py reads; kept here so this check needs only the runtime install.
+CAPTURE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download/texto-{month}/{day}.jsonl.gz"
+
+
+def download_day(published: date) -> list[dict[str, Any]] | None:
+    """Every note dof-diff-lab captured for one DOF day, or None when that release or day does not exist yet."""
+    url = CAPTURE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat())
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
+            lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
+    except (urllib.error.URLError, OSError):
+        return None
+    return [json.loads(line) for line in lines if line.strip()]
 
 
 def normalize_title(title: object) -> str:
