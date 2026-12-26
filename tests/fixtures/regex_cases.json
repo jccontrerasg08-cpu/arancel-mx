@@ -1,0 +1,237 @@
+{
+ "source": "Fragmentos literales de notas del DOF capturadas en dof-diff-lab (releases texto-AAAA-MM); text_sha256 es el SHA-256 del texto completo de la nota. Los casos «sintético» prueban formas que no aparecieron en el corpus.",
+ "cases": [
+  {
+   "family": "fraction",
+   "note": "5663487",
+   "text": "ados.\n0207.13.04\nTrozos y despojos, frescos o refrigerados.\n0207.14.02\nHígados.",
+   "expected": [
+    "02071304",
+    "02071402"
+   ],
+   "why": "fila de tabla del decreto T-MEC 2022",
+   "published": "2022-09-05",
+   "text_sha256": "caf5d95fae2879047caeebc965b753d26302127e80acc05b87f7b704eb09e0ad"
+  },
+  {
+   "family": "fraction",
+   "note": "5785818",
+   "text": "IMPUESTO\nDE EXP.\n2803.00.02\nNegro de humo de hornos.",
+   "expected": [
+    "28030002"
+   ],
+   "why": "fila de tabla de tarifa15",
+   "published": "2026-04-23",
+   "text_sha256": "496a0e6cd29763853fcb62e536f6ab1f977340b3ff7122ec9529f8b223cc3484"
+  },
+  {
+   "family": "fraction",
+   "note": "5799445",
+   "text": "DESCRIPCIÓN\n1.\n4911.99.99\nProductos editoriales",
+   "expected": [
+    "49119999"
+   ],
+   "why": "número de renglón antes de la fracción",
+   "published": "2026-09-24",
+   "text_sha256": "f6941597461f5ea33239345a32a659abf79112e4ef94a818b89ca32d6bdf3e47"
+  },
+  {
+   "family": "fraction",
+   "note": "5797705",
+   "text": "comercial 7208.51.04.02 y 7208.51.04.03.\nNICO 02",
+   "expected": [
+    "72085104",
+    "72085104"
+   ],
+   "why": "NICO de 10 dígitos y fin de oración: cuenta la fracción",
+   "published": "2026-09-02",
+   "text_sha256": "99f5a1de83b4dfedeb8a8cdbbd35a7f6c4a66db920b4145f6f27c066fb1b2353"
+  },
+  {
+   "family": "fraction",
+   "note": "5671926",
+   "text": "Excepto: Las subpartidas 8415.10, 8415.81, 8415.82 y 8415.83.\n84.16\nQuemadores",
+   "expected": [],
+   "why": "subpartidas y partida en la línea siguiente: no unir",
+   "published": "2022-11-18",
+   "text_sha256": "e22d02b5b3b75c13ed979f150b14d64fe1ca245fa2f14bfb8e0f63b907a3053d"
+  },
+  {
+   "family": "fraction",
+   "note": "5798199",
+   "text": "Material de laboratorio, clave 080.889.2533.01.00 Tira reactiva",
+   "expected": [],
+   "why": "pedazo de una clave más larga",
+   "published": "2026-09-08",
+   "text_sha256": "9660b2bae9449cda57fb69758e4a976162041bb09fa89a9033a29e3b9cc30709"
+  },
+  {
+   "family": "fraction",
+   "note": "5595822",
+   "text": "COVID-19_SARS-CoV-2_2020.03.17.pdf\n3 Véase",
+   "expected": [],
+   "why": "fecha dentro de un nombre de archivo",
+   "published": "2020-06-30",
+   "text_sha256": "976b9dbae9e3c86a19c24bfb8dbacdeefd780d96e1c1131e0093b310098583d2"
+  },
+  {
+   "family": "fraction",
+   "note": "5671926",
+   "text": "96.99 grados.\n0.01377928 Dls/\nKg",
+   "expected": [],
+   "why": "monto de arancel específico",
+   "published": "2022-11-18",
+   "text_sha256": "e22d02b5b3b75c13ed979f150b14d64fe1ca245fa2f14bfb8e0f63b907a3053d"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "Página 12 de 345",
+   "expected": [],
+   "why": "número de página"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "por un monto de $1,234,567.89 pesos",
+   "expected": [],
+   "why": "monto"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "publicado el 17.03.2020 y el 2020-03-17",
+   "expected": [],
+   "why": "fechas con puntos y guiones"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "cumplir la NOM-051-SCFI/SSA1-2010 vigente",
+   "expected": [],
+   "why": "NOM parecida a una fracción"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "el NICO 7208510402 aplica",
+   "expected": [],
+   "why": "NICO compacto de 10 dígitos: no es una fracción con puntos"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "la fracción arancelaria 0402.21.01.",
+   "expected": [
+    "04022101"
+   ],
+   "why": "fracción al final de oración"
+  },
+  {
+   "family": "fraction",
+   "note": "sintético",
+   "text": "la fracción 8703.23.\n02 de la Tarifa",
+   "expected": [],
+   "why": "fracción partida por salto de línea: a revisión humana"
+  },
+  {
+   "family": "nico",
+   "note": "5797705",
+   "text": "comercial 7208.51.04.02 y 7208.51.04.03.\nNICO 02",
+   "expected": [
+    "7208510402",
+    "7208510403"
+   ],
+   "why": "NICO en el texto",
+   "published": "2026-09-02",
+   "text_sha256": "99f5a1de83b4dfedeb8a8cdbbd35a7f6c4a66db920b4145f6f27c066fb1b2353"
+  },
+  {
+   "family": "nico",
+   "note": "5663487",
+   "text": "refrigerados.\n0207.14.02\nHígados.",
+   "expected": [],
+   "why": "fracción sin NICO",
+   "published": "2022-09-05",
+   "text_sha256": "caf5d95fae2879047caeebc965b753d26302127e80acc05b87f7b704eb09e0ad"
+  },
+  {
+   "family": "nico",
+   "note": "5798199",
+   "text": "clave 080.889.2533.01.00 Tira",
+   "expected": [],
+   "why": "pedazo de una clave más larga",
+   "published": "2026-09-08",
+   "text_sha256": "9660b2bae9449cda57fb69758e4a976162041bb09fa89a9033a29e3b9cc30709"
+  },
+  {
+   "family": "date",
+   "note": "5595803",
+   "text": "entrará en vigor el 1o. de julio de 2020;",
+   "expected": [
+    "2020-07-01"
+   ],
+   "why": "día con 1o.",
+   "published": "2020-06-30",
+   "text_sha256": "c9ef8526f239ca08b71dd68c3085d664591e920f3abd3a8a5c58575933bd6f3c"
+  },
+  {
+   "family": "date",
+   "note": "5777376",
+   "text": "entrará en vigor el primero de enero de 2026.",
+   "expected": [
+    "2026-01-01"
+   ],
+   "why": "día escrito «primero»",
+   "published": "2025-12-29",
+   "text_sha256": "6cc922282604d4be83389fb4001d96ba96cb2a0b858730c1a18302184d3bd232"
+  },
+  {
+   "family": "date",
+   "note": "5676523",
+   "text": "entrará en vigor el 1º de enero del 2023, se",
+   "expected": [
+    "2023-01-01"
+   ],
+   "why": "1º y «del»",
+   "published": "2023-01-06",
+   "text_sha256": "373b33c4fad0912a770558c83d9b0044b8debf871e5e4e7a182c3de8c9e0d6bf"
+  },
+  {
+   "family": "date",
+   "note": "5801266",
+   "text": "entrará en vigor el 1.° de enero de 2027.",
+   "expected": [
+    "2027-01-01"
+   ],
+   "why": "1.°",
+   "published": "2026-10-15",
+   "text_sha256": "00b4b3b551d7e4b72a7f27bbe3c802bf7c0e39fc98b55fd23039b68d11d3815b"
+  },
+  {
+   "family": "date",
+   "note": "5799445",
+   "text": "entrará en vigor el primero de junio de dos mil veintisiete, salvo",
+   "expected": [],
+   "why": "año en palabras: a revisión humana",
+   "published": "2026-09-24",
+   "text_sha256": "f6941597461f5ea33239345a32a659abf79112e4ef94a818b89ca32d6bdf3e47"
+  },
+  {
+   "family": "date",
+   "note": "sintético",
+   "text": "entrará en vigor el 15 de marzo de 2024",
+   "expected": [
+    "2024-03-15"
+   ],
+   "why": "fecha simple"
+  },
+  {
+   "family": "date",
+   "note": "sintético",
+   "text": "el primero de enero del año siguiente a la publicación",
+   "expected": [],
+   "why": "fecha relativa: a revisión humana"
+  }
+ ]
+}

@@ -25,6 +25,7 @@ from typing import Sequence
 
 import pymupdf
 
+from arancel_mx.domain.patterns import fraction_codes
 from arancel_mx.parsers.decrees import parse_decree_rows
 
 LEDGER = "https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/"
@@ -177,7 +178,6 @@ UNMODELED = (
     },
 )
 
-_CODE = re.compile(r"\b(\d{4})\.(\d{2})\.(\d{2})\b")
 
 
 def _find(documents: Path, name: str) -> Path:
@@ -197,7 +197,7 @@ def _mentioned_codes(path: Path) -> list[str]:
     codes: set[str] = set()
     with pymupdf.open(path) as document:
         for page in document:
-            codes.update("".join(match) for match in _CODE.findall(page.get_text()))
+            codes.update(fraction_codes(page.get_text()))
     return sorted(codes)
 
 

@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install monitor dependencies
-        run: python -m pip install -c requirements/production-build.txt -e .
+        run: python -m pip install -c requirements/production-build.txt -e '.[maintainer]'
       - name: Restore last monitor result including partial runs
         env:
           GH_TOKEN: ${{ github.token }}
