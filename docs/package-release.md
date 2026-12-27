@@ -4,7 +4,7 @@ Este documento es el contrato de mantenimiento para publicar `arancel-mx` en Tes
 
 ## Estado de las versiones
 
-[PyPI](https://pypi.org/project/arancel-mx/) muestra la última versión publicada del paquete. El tag `pkg-v0.3.8` introdujo el soporte para revisiones intradía y se publicó como [`arancel-mx==0.3.8`](https://pypi.org/project/arancel-mx/0.3.8/). Para publicar cada versión se requiere superar las pruebas de TestPyPI y recibir la aprobación del entorno `pypi`.
+[PyPI](https://pypi.org/project/arancel-mx/) muestra la última versión publicada del paquete. El tag `pkg-v0.3.8` introdujo el soporte para revisiones intradía y se publicó como [`arancel-mx==0.3.8`](https://pypi.org/project/arancel-mx/0.3.8/). Para publicar cada versión se requiere superar las pruebas de TestPyPI y recibir la aprobación del entorno `pypi`. El checkout prepara `0.3.9`, que agrega `arancel-mx mcp` (servidor MCP de solo lectura, ver [`docs/mcp.md`](mcp.md)); su tag es `pkg-v0.3.9` y no está en PyPI hasta superar esas compuertas.
 
 `0.3.3`, `0.3.4` y `0.3.5` existen sólo en TestPyPI y no deben promoverse ni reconstruirse con las mismas versiones:
 

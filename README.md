@@ -100,7 +100,7 @@ curl "https://arancel-mx.vercel.app/data/v1/meta.json"
 curl "https://arancel-mx.vercel.app/data/v1/records/85.json"
 ```
 
-Un agente de IA en tu máquina puede consultar la release con el [servidor MCP de solo lectura](docs/mcp.md) (`arancel-mx mcp`, en la próxima versión del paquete).
+Un agente de IA en tu máquina puede consultar la release con el [servidor MCP de solo lectura](docs/mcp.md) (`arancel-mx mcp`, desde la versión 0.3.9 del paquete).
 
 Para formatos, caché, modo offline y selección explícita de dataset, sigue el [inicio rápido](docs/consumer-quickstart.md) y la [referencia CLI](docs/consumer-cli.md).
 
