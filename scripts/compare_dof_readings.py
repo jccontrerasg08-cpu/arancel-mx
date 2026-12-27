@@ -11,6 +11,12 @@ note dof-diff-lab keeps with page text and also lists in the index as «solo_tit
 one note, checked on its Word text when there is one; any other note in both files is a repeated number.
 A note only one reading has is listed too.
 
+The report ends with an «Aviso de IA (no es fuente)»: dof-diff-lab's second reading by a language model
+(``AAAA-MM-DD.revision-ia.json``), already generated there, only read here. It lists first the notes for which that
+reading suggests tariff changes or finds tariff items the capture does not, so a person knows what to read first. It
+counts nothing, decides nothing and is not a source: a missing (404), unreadable or malformed file leaves it empty
+with its reason, and the run goes on.
+
 Nothing here fails the run because of a difference (title, date, edition, a repeated note number, a hash that does not
 match): each one is written to the report for a person to review. The script fails only when its own inputs are broken:
 an archived SIDOF file that does not match its hash, or a release file that cannot be downloaded after one retry (only
@@ -244,15 +250,74 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
 
 Fetch = Callable[[date], "list[dict[str, Any]] | None"]
 
+AI_NOTICE = "Aviso de IA (no es fuente)"
+
+
+def download_ai_review(published: date) -> bytes | None:
+    """dof-diff-lab's language-model reading of one DOF day as raw bytes, or None when it has none (404)."""
+    return _download(published, ".revision-ia.json", "la revisión de IA")
+
+
+def _strings(value: object) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, (str, int)) for item in value):
+        raise ValueError("una lista de fracciones no es una lista de textos")
+    return [str(item) for item in value]
+
+
+def _short(value: object, limit: int = 300) -> str:
+    text = " ".join(str(value or "").split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def ai_notice_day(day: str, fetch: Callable[[date], bytes | None]) -> dict[str, Any]:
+    """The notes of one day to read first, by dof-diff-lab's language-model reading. Never raises: a missing,
+    unreadable or malformed file gives no notes and says why."""
+    try:
+        content = fetch(date.fromisoformat(day))
+    except RuntimeError as error:
+        return {"date": day, "status": f"no se pudo leer: {error}", "notes": []}
+    if content is None:
+        return {"date": day, "status": "sin archivo de revisión de IA en dof-diff-lab", "notes": []}
+    try:
+        payload = json.loads(content.decode("utf-8"))
+        if not isinstance(payload, dict) or not isinstance(payload.get("notas"), list):
+            raise ValueError("no trae una lista «notas»")
+        notes = []
+        for note in payload["notas"]:
+            if not isinstance(note, dict) or "code" not in note:
+                raise ValueError("una nota no es un objeto con «code»")
+            changes = note.get("ai_changes") or []
+            if not isinstance(changes, list) or not all(isinstance(c, dict) for c in changes):
+                raise ValueError(f"los cambios de la nota {note['code']} no son una lista de objetos")
+            only_capture = _strings(note.get("tariff_items_only_in_capture"))
+            only_ai = _strings(note.get("tariff_items_only_in_ai"))
+            if changes or only_capture or only_ai:
+                notes.append({
+                    "note_id": str(note["code"]), "title": _short(note.get("title"), 160),
+                    "summary": _short(note.get("ai_summary")),
+                    "changes": [{key: _short(c.get(key), 40) for key in ("tariff_item", "before", "after", "effective")}
+                                for c in changes],
+                    "tariff_items_only_in_capture": only_capture, "tariff_items_only_in_ai": only_ai,
+                })
+    except (UnicodeDecodeError, ValueError) as error:  # json.JSONDecodeError is a ValueError
+        return {"date": day, "status": f"archivo mal formado, sin usar: {error}", "notes": []}
+    notes.sort(key=lambda n: (not n["changes"], n["note_id"]))
+    return {"date": day, "status": f"modelo {_short(payload.get('model'), 60) or 'sin nombre'}", "notes": notes}
+
 
 def compare(watch: Mapping[str, Any], evidence_dir: Path, fetch: Fetch = download_day, *,
-            fetch_untexted: Fetch = download_untexted, fetch_word: Fetch = download_word) -> dict[str, Any]:
+            fetch_untexted: Fetch = download_untexted, fetch_word: Fetch = download_word,
+            fetch_ai: Callable[[date], bytes | None] = download_ai_review) -> dict[str, Any]:
     days = []
-    for receipt in sorted(watch.get("sidof_day_captures", []), key=lambda r: r["date"]):
+    receipts = sorted(watch.get("sidof_day_captures", []), key=lambda r: r["date"])
+    for receipt in receipts:
         published = date.fromisoformat(receipt["date"])
         days.append(compare_day(receipt["date"], sidof_notes(receipt, evidence_dir), fetch(published),
                                 fetch_untexted(published), fetch_word(published)))
     return {
+        "ai_notice": [ai_notice_day(receipt["date"], fetch_ai) for receipt in receipts],
         "days": days,
         "matches": sum(d.get("matches", 0) for d in days),
         "matches_by_kind": {kind: sum(d.get("matches_by_kind", {}).get(kind, 0) for d in days)
@@ -283,6 +348,19 @@ def summary(report: Mapping[str, Any]) -> str:
         lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"][:SHOWN])
         if len(day["review"]) > SHOWN:
             lines.append(f"    … y {len(day['review']) - SHOWN} más en el reporte JSON")
+    lines.append(f"{AI_NOTICE}: sugerencias de un modelo de lenguaje en dof-diff-lab para decidir qué leer primero; "
+                 "no cuentan como coincidencia ni revisión y no cambian nada")
+    for notice in report.get("ai_notice", []):
+        lines.append(f"  {notice['date']}: {notice['status']}; {len(notice['notes'])} notas para leer primero")
+        for note in notice["notes"][:SHOWN]:
+            changes = "; ".join(f"{c['tariff_item']} {c['before']} → {c['after']} ({c['effective']})" for c in note["changes"])
+            diffs = "; ".join(f"{label} {', '.join(items)}" for label, items in (
+                ("solo en la captura", note["tariff_items_only_in_capture"]),
+                ("solo en la IA", note["tariff_items_only_in_ai"])) if items)
+            detail = " | ".join(part for part in (changes, diffs, note["summary"]) if part)
+            lines.append(f"    nota {note['note_id']}: {detail}")
+        if len(notice["notes"]) > SHOWN:
+            lines.append(f"    … y {len(notice['notes']) - SHOWN} más en el reporte JSON")
     return "\n".join(lines)
 
 

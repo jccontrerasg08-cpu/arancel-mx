@@ -68,6 +68,8 @@ jobs:
 
       # Note by note: number, date and title against dof-diff-lab's capture of the same day, and dof-diff-lab's
       # text_sha256 against its own text. Differences go to the report for a person; they do not fail the run.
+      # The report ends with dof-diff-lab's language-model reading as an «Aviso de IA (no es fuente)»: what to read
+      # first, nothing more. It is only read here, counts nothing and never fails the run.
       - name: Compare DOF readings note by note
         if: always() && steps.watch.outcome != 'skipped' && hashFiles('out/dof-watch.json') != ''
         run: python -m scripts.compare_dof_readings --watch out/dof-watch.json --evidence-dir "$EVIDENCE_DIR" --out out/dof-readings.json

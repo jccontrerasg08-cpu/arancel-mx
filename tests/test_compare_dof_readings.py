@@ -11,7 +11,8 @@ from scripts import compare_dof_readings as readings
 @pytest.fixture(autouse=True)
 def _no_release_downloads(monkeypatch):
     """No test reaches GitHub: the index and Word files are absent unless a test passes them."""
-    monkeypatch.setattr(readings.compare, "__kwdefaults__", {"fetch_untexted": lambda day: None, "fetch_word": lambda day: None})
+    monkeypatch.setattr(readings.compare, "__kwdefaults__", {"fetch_untexted": lambda day: None, "fetch_word": lambda day: None,
+                                                            "fetch_ai": lambda day: None})
 
 
 def _archive(tmp_path: Path, notes: list[tuple[int, str]], day: str = "22-12-2026") -> dict[str, str]:
@@ -292,3 +293,62 @@ def test_any_other_reason_in_both_files_is_still_a_repeated_number(tmp_path):
     day = _day(tmp_path, [(1, "Aviso uno")], [_record("1", "Aviso uno")], [_untexted("1", "Aviso uno")],
                [_record("1", "Aviso uno", text="texto de Word")])["days"][0]
     assert ("1", "número repetido en dof-diff-lab (2 veces)") in [(i["note_id"], i["problem"]) for i in day["review"]]
+
+
+AI_SAMPLE = {"model": "gemini-x", "aviso": "Sugerencias, no fuente.", "notas": [
+    {"code": "3", "title": "Sin cambios", "ai_summary": "Nada arancelario."},
+    {"code": "2", "title": "Diferencia", "ai_summary": "Cita fracciones.", "tariff_items_only_in_ai": ["0101.21.01"]},
+    {"code": "1", "title": "Decreto", "ai_summary": "Modifica la Tarifa.",
+     "ai_changes": [{"tariff_item": "0201.10.01", "before": "20%", "after": "Ex.", "effective": "2027-01-01"}]},
+]}
+
+
+def _with_ai(tmp_path, fetch_ai):
+    receipt = _archive(tmp_path, [(1, "Decreto")])
+    return readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: [_record("1", "Decreto")],
+                            fetch_ai=fetch_ai)
+
+
+def test_the_ai_notice_lists_notes_to_read_first_and_counts_nothing(tmp_path):
+    report = _with_ai(tmp_path, lambda d: json.dumps(AI_SAMPLE).encode("utf-8"))
+    notice = report["ai_notice"][0]
+    assert notice["status"] == "modelo gemini-x"
+    assert [n["note_id"] for n in notice["notes"]] == ["1", "2"]
+    assert notice["notes"][0]["changes"] == [{"tariff_item": "0201.10.01", "before": "20%", "after": "Ex.", "effective": "2027-01-01"}]
+    assert report["matches"] == 1 and report["review"] == 0
+    text = readings.summary(report)
+    assert "Aviso de IA (no es fuente)" in text
+    assert "nota 1: 0201.10.01 20% → Ex. (2027-01-01) | Modifica la Tarifa." in text
+    assert "nota 2: solo en la IA 0101.21.01 | Cita fracciones." in text
+    assert text.index("Aviso de IA") > text.index("2026-12-22: SIDOF")
+
+
+def test_a_missing_ai_file_leaves_the_notice_empty_and_the_run_goes_on(tmp_path):
+    notice = _with_ai(tmp_path, lambda d: None)["ai_notice"][0]
+    assert notice == {"date": "2026-12-22", "status": "sin archivo de revisión de IA en dof-diff-lab", "notes": []}
+
+
+@pytest.mark.parametrize("content", [b"{no es json", b"[]", json.dumps({"notas": [{"title": "sin code"}]}).encode(),
+                                     json.dumps({"notas": [{"code": "1", "ai_changes": "20%"}]}).encode(),
+                                     json.dumps({"notas": [{"code": "1", "tariff_items_only_in_ai": [{"x": 1}]}]}).encode(),
+                                     b"\xff\xfe"])
+def test_a_malformed_ai_file_leaves_the_notice_empty_with_its_reason(tmp_path, content):
+    report = _with_ai(tmp_path, lambda d: content)
+    notice = report["ai_notice"][0]
+    assert notice["notes"] == [] and notice["status"].startswith("archivo mal formado, sin usar: ")
+    assert report["matches"] == 1
+
+
+def test_an_unreadable_ai_file_does_not_stop_the_run(tmp_path):
+    def down(day):
+        raise RuntimeError("no se pudo descargar la revisión de IA de dof-diff-lab")
+    notice = _with_ai(tmp_path, down)["ai_notice"][0]
+    assert notice["notes"] == [] and notice["status"].startswith("no se pudo leer: ")
+
+
+def test_the_ai_review_is_its_own_release_file_and_a_404_is_no_file(monkeypatch):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.HTTPError("u", 404, "Not Found", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    assert readings.download_ai_review(date(2026, 12, 28)) is None
+    assert calls == ["https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download/texto-2026-12/2026-12-28.revision-ia.json"]
