@@ -1,6 +1,6 @@
 # Servidor MCP de solo lectura (`arancel-mx mcp`)
 
-**Estado:** incluido desde `arancel-mx` 0.3.9 (tag `pkg-v0.3.9`). La 0.3.8 no lo trae.
+**Estado:** las herramientas de la tarifa vienen desde `arancel-mx` 0.3.9 (tag `pkg-v0.3.9`); las de DOF y wiki, en el código fuente, llegan con la versión siguiente.
 
 `arancel-mx mcp` deja que un agente de IA que corre en tu máquina (Claude Desktop, Claude Code u otro cliente MCP)
 consulte la release publicada de arancel-mx. Es un proceso local que habla MCP por stdio: no es un servidor en
@@ -17,6 +17,25 @@ internet, no guarda claves y no escribe nada.
 
 Cada respuesta lleva `dataset_version`, `provenance` y `legal_certification`, que hoy es `not_certified`, con un
 aviso de que el DOF es la publicación oficial.
+
+### Comercio exterior: DOF y wiki
+
+| Herramienta | Qué devuelve |
+| --- | --- |
+| `dof_buscar` | Notas del DOF de una fecha o un rango de hasta 31 días, filtradas por texto, fracción citada (4, 6 u 8 dígitos) o tema (`trade`, `fiscal`…). Cada nota trae su URL oficial en `dof.gob.mx`, su fecha y el SHA-256 de su texto. |
+| `dof_nota` | El texto completo de una nota y sus tablas. Aparte, las sugerencias del modelo de lenguaje de dof-diff-lab, marcadas `oficial: false`. |
+| `wiki_buscar` | Artículos de [wiki-comercio-exterior-mx](https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx/) con sus fuentes oficiales y su estado de revisión legal. |
+| `wiki_leer` | Un artículo completo por su ruta, con su ficha de fuentes. |
+
+- **De dónde salen:** el texto de las notas viene de los releases públicos `texto-AAAA-MM` de
+  [dof-diff-lab](https://github.com/jccontrerasg08-cpu/dof-diff-lab). La wiki se lee de su índice de búsqueda y
+  de su índice de fuentes publicados.
+- **Verificación:** una nota cuyo texto no coincide con su `text_sha256` se descarta.
+- **`dataset_version`:** el archivo del release del DOF de cada día, o el SHA-256 de los índices de la wiki.
+- **Aviso:** cada respuesta dice que es información y no asesoría ni certificación jurídica, y que la fuente
+  oficial es el DOF o la autoridad citada.
+- **Límites:** las fracciones, NOM y fechas citadas son coincidencias de patrón, no una calificación jurídica, y
+  la wiki explica pero no es fuente.
 
 ## Cómo protege los datos
 

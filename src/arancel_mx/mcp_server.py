@@ -1,7 +1,8 @@
 """Read-only MCP server (stdio) over the published static API ``/data/v1``.
 
 ``arancel-mx mcp`` lets an AI agent on the user's own machine query the published release: ``info``, ``lookup``,
-``search`` and ``provenance``. It runs locally, holds no keys and writes nothing. It reads the same public files as
+``search`` and ``provenance``; ``mcp_sources`` adds DOF notes and wiki articles (``dof_buscar``, ``dof_nota``,
+``wiki_buscar``, ``wiki_leer``). It runs locally, holds no keys and writes nothing. It reads the same public files as
 the website, over HTTPS:
 
 * it serves only a release whose ``meta.json`` says ``release_verified: true``, with ``manifest.json`` for the same
@@ -25,6 +26,7 @@ import urllib.error
 import urllib.request
 
 from arancel_mx import __version__
+from arancel_mx import mcp_sources
 from arancel_mx.consumer.errors import QueryError, RecordNotFoundError
 from arancel_mx.static_api import StaticApi
 
@@ -131,6 +133,9 @@ TOOLS = [
 ]
 for _tool in TOOLS:
     _tool["annotations"] = {"readOnlyHint": True, "openWorldHint": False}
+for _tool in mcp_sources.TOOLS:
+    _tool["annotations"] = {"readOnlyHint": True, "openWorldHint": True}
+TOOLS += mcp_sources.TOOLS
 
 
 def call_tool(release: VerifiedRelease, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -160,11 +165,12 @@ def call_tool(release: VerifiedRelease, name: str, arguments: dict[str, Any]) ->
 
 
 class Server:
-    """Answers MCP messages. The release is opened (and verified) on the first tool call."""
+    """Answers MCP messages. The release is opened (and verified) on the first tariff tool call."""
 
-    def __init__(self, open_release: Callable[[], VerifiedRelease]) -> None:
+    def __init__(self, open_release: Callable[[], VerifiedRelease], sources: mcp_sources.Sources | None = None) -> None:
         self._open = open_release
         self._release: VerifiedRelease | None = None
+        self._sources = sources if sources is not None else mcp_sources.Sources(http_fetch)
 
     def handle(self, message: Any) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -191,10 +197,13 @@ class Server:
             if not isinstance(arguments, dict):
                 return _error(ident, -32602, "arguments debe ser un objeto")
             try:
-                if self._release is None:
-                    self._release = self._open()
-                payload = call_tool(self._release, params["name"], arguments)
-            except (QueryError, RecordNotFoundError, ValueError, OSError) as error:
+                if params["name"] in mcp_sources.SOURCES:
+                    payload = mcp_sources.call(self._sources, params["name"], arguments)
+                else:
+                    if self._release is None:
+                        self._release = self._open()
+                    payload = call_tool(self._release, params["name"], arguments)
+            except (QueryError, RecordNotFoundError, ValueError, OSError, KeyError, TypeError) as error:
                 return _result(ident, {"content": [{"type": "text", "text": f"error: {error}"}], "isError": True})
             text = json.dumps(payload, ensure_ascii=False)
             return _result(ident, {"content": [{"type": "text", "text": text}], "structuredContent": payload})
