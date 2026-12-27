@@ -2,6 +2,10 @@
 
 **Estado: propuesta. No está implementada y requiere el sí del propietario.**
 
+> **Actualización 2026-12-27:** la opción A (`llms.txt`) está publicada. La opción B quedó implementada en un
+> borrador ([`docs/mcp.md`](../mcp.md)), pendiente del sí del propietario y de la próxima versión del paquete.
+> La opción C sigue descartada.
+
 ## Lo que ya existe
 
 - La API estática `https://arancel-mx.vercel.app/data/v1` (archivos JSON de una release) con su contrato
