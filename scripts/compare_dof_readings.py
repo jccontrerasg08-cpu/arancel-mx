@@ -6,7 +6,9 @@ listed without page text (``AAAA-MM-DD.sin-texto.json``) and, on some days, the 
 Word file (``AAAA-MM-DD.word.jsonl.gz``). A note in the index counts as captured like the others. For every note both
 readings have, this script checks that the number, the date, the title (spacing and letter case aside) and the edition
 are the same, and that dof-diff-lab's ``text_sha256`` is the SHA-256 of its own ``text`` (page text or Word text). A
-match says which kind it is: with page text, without page text but with the Word text, or without page text at all.
+match says which kind it is: with page text, without page text but with the Word text, or without page text at all. A
+note dof-diff-lab keeps with page text and also lists in the index as «solo_titulo» (its page text is only the title) is
+one note, checked on its Word text when there is one; any other note in both files is a repeated number.
 A note only one reading has is listed too.
 
 Nothing here fails the run because of a difference (title, date, edition, a repeated note number, a hash that does not
@@ -115,6 +117,8 @@ def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> list[dict[str
 
 
 WITH_TEXT, WITH_WORD, WITHOUT_TEXT = "con texto", "sin texto de página, con Word", "sin texto de página"
+TITLE_ONLY_WORD, TITLE_ONLY = "solo título en página, con Word", "solo título en página"
+KINDS = (WITH_TEXT, TITLE_ONLY_WORD, TITLE_ONLY, WITH_WORD, WITHOUT_TEXT)
 
 
 def _url_date(url: object) -> str | None:
@@ -155,7 +159,18 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
     listed = {str(entry.get("code")) for entry in untexted or []}
     review.extend({"note_id": code, "problem": "texto de Word sin nota en el índice sin texto de dof-diff-lab"}
                   for code in sorted({str(row.get("code")) for row in word or []} - listed))
-    capture = [{**row, "kind": WITH_TEXT} for row in capture or []] + untexted_rows(untexted or [], word)
+    # A page whose text is only the title, also in the index as «solo_titulo», is one note: the index row with the
+    # Word text when there is one, else the page row.
+    page_codes = {str(row.get("code")) for row in capture or []}
+    title_only = {str(e.get("code")) for e in untexted or [] if e.get("reason") == "solo_titulo"} & page_codes
+    worded = {str(row.get("code")) for row in word or []}
+    index = untexted_rows([e for e in untexted or [] if str(e.get("code")) not in title_only - worded], word)
+    for row in index:
+        if row["code"] in title_only:
+            row["kind"] = TITLE_ONLY_WORD
+    with_word = {row["code"] for row in index if row["kind"] == TITLE_ONLY_WORD}
+    capture = [{**row, "kind": TITLE_ONLY if str(row.get("code")) in title_only else WITH_TEXT}
+               for row in capture or [] if str(row.get("code")) not in with_word] + index
     # A note number must appear once per reading (page text and index together): a repeated one is flagged, and
     # only its first entry is compared.
     for who, codes in (("SIDOF", [n["code"] for n in sidof_list]), ("dof-diff-lab", [str(r.get("code")) for r in capture])):
@@ -181,7 +196,7 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
         if digest != row.get("text_sha256"):
             bad_hash[code] = f"text_sha256 {row.get('text_sha256')} no es el hash de su texto ({digest})"
     hash_mismatches = len(bad_hash)
-    matches = dict.fromkeys((WITH_TEXT, WITH_WORD, WITHOUT_TEXT), 0)
+    matches = dict.fromkeys(KINDS, 0)
     # A note only one reading has may be the same note under another number: pair it when its title is unique on
     # both sides. It still goes to review; it is never counted as a match.
     only_sidof = {c: normalize_title(n["title"]) for c, n in sidof.items() if c not in captured}
@@ -241,7 +256,7 @@ def compare(watch: Mapping[str, Any], evidence_dir: Path, fetch: Fetch = downloa
         "days": days,
         "matches": sum(d.get("matches", 0) for d in days),
         "matches_by_kind": {kind: sum(d.get("matches_by_kind", {}).get(kind, 0) for d in days)
-                            for kind in (WITH_TEXT, WITH_WORD, WITHOUT_TEXT)},
+                            for kind in KINDS},
         "review": sum(len(d["review"]) for d in days),
         "days_without_capture": [d["date"] for d in days if "capture" in d],
     }

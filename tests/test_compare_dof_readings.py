@@ -181,9 +181,11 @@ def test_the_three_kinds_of_match_are_told_apart(tmp_path):
                   [_untexted("2", "Aviso dos"), _untexted("3", "Aviso tres")], word)
     day = report["days"][0]
     assert day["review"] == []
-    assert day["matches_by_kind"] == {"con texto": 1, "sin texto de página, con Word": 1, "sin texto de página": 1}
+    assert day["matches_by_kind"] == {"con texto": 1, "solo título en página, con Word": 0, "solo título en página": 0,
+                                      "sin texto de página, con Word": 1, "sin texto de página": 1}
     assert day["hash_checked"] == 2 and day["untexted_listed"] == 2 and day["word_texts"] == 1
-    assert "coinciden con texto 1; sin texto de página, con Word 1; sin texto de página 1" in readings.summary(report)
+    assert ("coinciden con texto 1; solo título en página, con Word 0; solo título en página 0; "
+            "sin texto de página, con Word 1; sin texto de página 1") in readings.summary(report)
 
 
 def test_a_note_without_page_text_is_compared_like_the_others(tmp_path):
@@ -246,7 +248,8 @@ def test_a_missing_title_is_empty_on_both_readings_and_a_real_title_still_counts
     capture = [{**_record("1", ""), "title": None}, {**_record("4", ""), "title": None}]
     untexted = [{**_untexted("2", ""), "title": None}, untitled("3"), {**_untexted("5", ""), "title": None}]
     day = _day(tmp_path, [(1, ""), (2, ""), (3, ""), (4, "Aviso cuatro"), (5, "Aviso cinco")], capture, untexted, None)["days"][0]
-    assert day["matches_by_kind"] == {"con texto": 1, "sin texto de página, con Word": 0, "sin texto de página": 2}
+    assert day["matches_by_kind"] == {"con texto": 1, "solo título en página, con Word": 0, "solo título en página": 0,
+                                      "sin texto de página, con Word": 0, "sin texto de página": 2}
     assert sorted((i["note_id"], i["problem"]) for i in day["review"]) == [("4", "título distinto"), ("5", "título distinto")]
     assert readings.normalize_title(None) == readings.normalize_title("") == ""
 
@@ -264,3 +267,28 @@ def test_word_texts_without_an_index_are_reported_not_dropped(tmp_path):
         ("1", "solo en SIDOF (dof-diff-lab no guardó su texto)"),
         ("1", "texto de Word sin nota en el índice sin texto de dof-diff-lab"),
     ]
+
+
+def test_a_title_only_page_note_also_in_the_index_is_one_note_checked_on_its_word_text(tmp_path):
+    page = _record("1", "Aviso uno", text="Aviso uno")
+    word = [_record("1", "Aviso uno", text="texto completo de Word")]
+    titled = {**_untexted("1", "Aviso uno"), "reason": "solo_titulo"}
+    day = _day(tmp_path, [(1, "Aviso uno"), (2, "Aviso dos")], [page, _record("2", "Aviso dos")], [titled], word)["days"][0]
+    assert day["review"] == []
+    assert day["matches_by_kind"]["solo título en página, con Word"] == 1 and day["matches_by_kind"]["con texto"] == 1
+    assert day["dof_diff_lab_notes"] == 2 and day["hash_checked"] == 2
+    bad = [{**word[0], "text_sha256": "0" * 64}]
+    day = _day(tmp_path, [(1, "Aviso uno")], [page], [titled], bad)["days"][0]
+    assert [i["problem"].split(" no es")[0] for i in day["review"]] == [f"text_sha256 {'0' * 64}"]
+
+
+def test_a_title_only_page_note_without_word_text_is_one_note_checked_on_its_page_text(tmp_path):
+    titled = {**_untexted("1", "Aviso uno"), "reason": "solo_titulo"}
+    day = _day(tmp_path, [(1, "Aviso uno")], [_record("1", "Aviso uno", text="Aviso uno")], [titled], None)["days"][0]
+    assert day["review"] == [] and day["matches_by_kind"]["solo título en página"] == 1 and day["hash_checked"] == 1
+
+
+def test_any_other_reason_in_both_files_is_still_a_repeated_number(tmp_path):
+    day = _day(tmp_path, [(1, "Aviso uno")], [_record("1", "Aviso uno")], [_untexted("1", "Aviso uno")],
+               [_record("1", "Aviso uno", text="texto de Word")])["days"][0]
+    assert ("1", "número repetido en dof-diff-lab (2 veces)") in [(i["note_id"], i["problem"]) for i in day["review"]]
