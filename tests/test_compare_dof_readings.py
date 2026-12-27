@@ -236,3 +236,22 @@ def test_any_other_error_on_the_new_files_retries_once_then_fails(monkeypatch, d
     with pytest.raises(RuntimeError, match=f"no se pudo descargar {what} de dof-diff-lab del 2026-12-23"):
         download(date(2026, 12, 23))
     assert len(calls) == 2 and calls[0].endswith(".sin-texto.json" if what.startswith("el índice") else ".word.jsonl.gz")
+
+
+def test_a_missing_title_is_empty_on_both_readings_and_a_real_title_still_counts(tmp_path):
+    def untitled(code):
+        row = _untexted(code, "")
+        del row["title"]
+        return row
+    capture = [{**_record("1", ""), "title": None}, {**_record("4", ""), "title": None}]
+    untexted = [{**_untexted("2", ""), "title": None}, untitled("3"), {**_untexted("5", ""), "title": None}]
+    day = _day(tmp_path, [(1, ""), (2, ""), (3, ""), (4, "Aviso cuatro"), (5, "Aviso cinco")], capture, untexted, None)["days"][0]
+    assert day["matches_by_kind"] == {"con texto": 1, "sin texto de página, con Word": 0, "sin texto de página": 2}
+    assert sorted((i["note_id"], i["problem"]) for i in day["review"]) == [("4", "título distinto"), ("5", "título distinto")]
+    assert readings.normalize_title(None) == readings.normalize_title("") == ""
+
+
+def test_two_untitled_notes_under_different_numbers_are_not_paired_as_the_same_title(tmp_path):
+    day = _day(tmp_path, [(1, "")], [{**_record("2", ""), "title": None}], None, None)["days"][0]
+    assert day["renumbered"] == 0
+    assert sorted(i["problem"] for i in day["review"]) == ["solo en SIDOF (dof-diff-lab no guardó su texto)", "solo en dof-diff-lab"]

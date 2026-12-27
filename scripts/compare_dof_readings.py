@@ -96,7 +96,9 @@ EDITIONS = {"MAT": "matutina", "VES": "vespertina", "EXT": "extraordinaria"}
 
 
 def normalize_title(title: object) -> str:
-    return " ".join(unicodedata.normalize("NFC", str(title)).split()).casefold()
+    """A title without spacing or letter-case differences. A missing title (``null`` or absent) is the empty string, the
+    same as arancel-mx's SIDOF reading of a note without ``titulo``."""
+    return " ".join(unicodedata.normalize("NFC", "" if title is None else str(title)).split()).casefold()
 
 
 def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> list[dict[str, str]]:
@@ -135,7 +137,7 @@ def untexted_rows(untexted: list[dict[str, Any]], word: list[dict[str, Any]] | N
     rows = []
     for entry in untexted:
         code = str(entry.get("code"))
-        row = {"code": code, "title": entry.get("title", ""), "edition": entry.get("edition"),
+        row = {"code": code, "title": entry.get("title"), "edition": entry.get("edition"),
                "publication_date": _url_date(entry.get("url")), "kind": WITHOUT_TEXT}
         if code in texts:
             text = texts[code]
@@ -186,7 +188,7 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
     only_capture = {c: normalize_title(r.get("title", "")) for c, r in captured.items() if c not in sidof}
     sidof_titles, capture_titles = Counter(only_sidof.values()), Counter(only_capture.values())
     renumbered = {c: next(d for d, t in only_capture.items() if t == title) for c, title in only_sidof.items()
-                  if sidof_titles[title] == 1 and capture_titles[title] == 1}
+                  if title and sidof_titles[title] == 1 and capture_titles[title] == 1}
     paired = set(renumbered.values())
     for code in sorted(sidof.keys() | captured.keys()):
         ours, theirs = sidof.get(code), captured.get(code)
@@ -207,7 +209,7 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
         if theirs.get("publication_date") != ours["date"]:
             problems.append(f"fecha: SIDOF {ours['date']}, dof-diff-lab {theirs.get('publication_date')}")
         if normalize_title(theirs.get("title", "")) != normalize_title(ours["title"]):
-            placeholder = normalize_title(theirs.get("title", "")) == normalize_title(f"Nota DOF {code}")
+            placeholder = normalize_title(theirs.get("title")) == normalize_title(f"Nota DOF {code}")
             problems.append(f"título distinto (dof-diff-lab solo trae «Nota DOF {code}»)" if placeholder else "título distinto")
         if theirs.get("edition") != ours["edition"]:
             problems.append(f"edición: SIDOF {ours['edition']}, dof-diff-lab {theirs.get('edition')}")
