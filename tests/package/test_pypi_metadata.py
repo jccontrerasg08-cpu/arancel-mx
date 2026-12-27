@@ -10,7 +10,7 @@ def _project() -> dict[str, object]:
 
 
 def test_project_version_is_038_release() -> None:
-    assert _project()["version"] == "0.3.8"
+    assert _project()["version"] == "0.3.9"
 
 
 def test_project_has_public_identity_urls_and_keywords() -> None:
