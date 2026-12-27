@@ -401,6 +401,42 @@ def _diff_schemas() -> dict[str, Any]:
     }
 
 
+def _history_schema() -> dict[str, Any]:
+    """Schema of `history/{chapter}.json` (written by `scripts/legal_history.py`): the documented instruments that
+    mention each fraction up to the release date, separate from the current rates."""
+
+    date = {"type": "string", "pattern": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+    common = {"id": {"type": "string"}, "dof_date": date, "source_url": {"type": "string"}}
+    entry = {"anyOf": [
+        {"type": "object", "description": "A Tarifa row of a modeled instrument.",
+         "properties": {**common, "kind": {"const": "rate"}, "entry_into_force": date,
+                        "validity_end": {"anyOf": [date, {"type": "null"}]},
+                        "igi": {"type": "string"}, "ige": {"type": "string"}},
+         "required": ["id", "kind", "dof_date", "source_url", "entry_into_force", "validity_end", "igi", "ige"]},
+        {"type": "object", "description": "An instrument that mentions the fraction and that the registry does not "
+         "model: the fraction gets no validity dates while it may govern.",
+         "properties": {**common, "kind": {"const": "unmodeled"}},
+         "required": ["id", "kind", "dof_date", "source_url"]},
+        {"type": "object", "description": "A NICO created or suppressed by a DOF amendment.",
+         "properties": {**common, "kind": {"type": "string", "enum": ["create", "suppress"]},
+                        "nico": {"type": "string", "pattern": "^[0-9]{10}$"}, "entry_into_force": date},
+         "required": ["id", "kind", "dof_date", "source_url", "nico", "entry_into_force"]},
+    ]}
+    return {
+        "ChapterHistory": {
+            "type": "object",
+            "description": "Instruments documented for each fraction of one chapter up to the release date. A record "
+            "of what was published, not a legal certification of what is in force.",
+            "properties": {
+                "tag": {"type": "string"},
+                "registry": {"type": "string"},
+                "rows": {"type": "object", "additionalProperties": {"type": "array", "items": entry}},
+            },
+            "required": ["tag", "registry", "rows"],
+        },
+    }
+
+
 def _closed(schema: Any) -> Any:
     """Mark every object schema with declared properties as closed.
 
@@ -466,8 +502,12 @@ def build_static_openapi() -> dict[str, Any]:
             "/provenance/{chapter}.json": _get("Source documents of one chapter", _ref("ChapterProvenance"), parameters=[_CHAPTER]),
             "/national-notes/{chapter}.json": _get("National notes of one chapter", _array("NationalNoteResponse"), parameters=[_CHAPTER]),
             "/regulations/{chapter}.json": _get("NOM requirements of one chapter", _ref("ChapterRegulations"), parameters=[_CHAPTER]),
+            "/history/{chapter}.json": _get(
+                "Documented instruments of one chapter", _ref("ChapterHistory"), parameters=[_CHAPTER],
+                description="Keyed by 8-digit fraction. Only chapters with documented instruments have a file.",
+            ),
             "/diffs/index.json": _get("Published release comparison", _ref("DiffIndex")),
             "/diffs/{pair}.json": _get("Release comparison report", _ref("DiffReport"), parameters=[_DIFF_PAIR]),
         },
-        "components": {"schemas": _closed({**models, **_hand_written_schemas(models)})},
+        "components": {"schemas": _closed({**models, **_hand_written_schemas(models), **_history_schema()})},
     }
