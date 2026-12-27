@@ -255,3 +255,12 @@ def test_two_untitled_notes_under_different_numbers_are_not_paired_as_the_same_t
     day = _day(tmp_path, [(1, "")], [{**_record("2", ""), "title": None}], None, None)["days"][0]
     assert day["renumbered"] == 0
     assert sorted(i["problem"] for i in day["review"]) == ["solo en SIDOF (dof-diff-lab no guardó su texto)", "solo en dof-diff-lab"]
+
+
+def test_word_texts_without_an_index_are_reported_not_dropped(tmp_path):
+    day = _day(tmp_path, [(1, "Aviso uno")], None, None, [_record("1", "Aviso uno", text="texto de Word")])["days"][0]
+    assert "capture" not in day and day["word_texts"] == 1
+    assert sorted((i["note_id"], i["problem"]) for i in day["review"]) == [
+        ("1", "solo en SIDOF (dof-diff-lab no guardó su texto)"),
+        ("1", "texto de Word sin nota en el índice sin texto de dof-diff-lab"),
+    ]

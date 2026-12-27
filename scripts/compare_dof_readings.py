@@ -149,7 +149,7 @@ def untexted_rows(untexted: list[dict[str, Any]], word: list[dict[str, Any]] | N
 
 def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[str, Any]] | None,
                 untexted: list[dict[str, Any]] | None = None, word: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    if capture is None and untexted is None:
+    if capture is None and untexted is None and word is None:
         return {"date": day, "sidof_notes": len(sidof_list), "capture": "sin captura de dof-diff-lab", "review": []}
     review: list[dict[str, Any]] = []
     listed = {str(entry.get("code")) for entry in untexted or []}
