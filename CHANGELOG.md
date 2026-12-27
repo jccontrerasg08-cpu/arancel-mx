@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.3.9
+
+- `arancel-mx mcp` llega al paquete publicado: servidor MCP de solo lectura por stdio (ver la primera entrada de esta sección y [`docs/mcp.md`](docs/mcp.md)). Tag `pkg-v0.3.9`.
+
 - `arancel-mx mcp`: servidor MCP de solo lectura por stdio (opción B de `docs/roadmap/agent-access-proposal.md`), con las herramientas `info`, `lookup`, `search` y `provenance` sobre la API estática publicada. Solo sirve una release con `release_verified: true`, descarga solo archivos del manifiesto y verifica su SHA-256. Cada respuesta lleva `dataset_version`, `provenance` y `legal_certification` (`not_certified`). Sin dependencias nuevas, sin servidor alojado y sin IA en tiempo de ejecución. Documentado en `docs/mcp.md`.
 - El contrato OpenAPI de `/data/v1` documenta `history/{capítulo}.json` (esquema `ChapterHistory`, cerrado): la revisión en vivo encontró 97 archivos publicados y listados en el manifiesto que el contrato no describía. La prueba del contrato publica esos archivos igual que el sitio, para que no vuelva a pasar.
 - «Review signature» arranca la CI del PR de firma que abre (`workflow_dispatch` de `ci.yml` sobre su rama), porque los commits del token del flujo no la arrancan. Una corrida despachada de la CI revisa todos los documentos de revisión con la compuerta de firma, así que despachar nunca se la salta.

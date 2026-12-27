@@ -1,6 +1,6 @@
 # Servidor MCP de solo lectura (`arancel-mx mcp`)
 
-**Estado:** en el código fuente. Llega a PyPI con la próxima versión del paquete; la 0.3.8 todavía no lo trae.
+**Estado:** incluido desde `arancel-mx` 0.3.9 (tag `pkg-v0.3.9`). La 0.3.8 no lo trae.
 
 `arancel-mx mcp` deja que un agente de IA que corre en tu máquina (Claude Desktop, Claude Code u otro cliente MCP)
 consulte la release publicada de arancel-mx. Es un proceso local que habla MCP por stdio: no es un servidor en
@@ -39,7 +39,7 @@ Para Claude Desktop o Claude Code (`.mcp.json`):
 }
 ```
 
-Desde el código fuente, mientras no salga la versión:
+Desde el código fuente:
 
 ```json
 {
