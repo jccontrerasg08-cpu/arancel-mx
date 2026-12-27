@@ -141,6 +141,11 @@ def build_parser() -> argparse.ArgumentParser:
         "verify", help="Comprueba los archivos contra su manifest"
     )
     static_verify.add_argument("--root", required=True)
+
+    mcp = subparsers.add_parser(
+        "mcp", help="Servidor MCP de solo lectura (stdio) sobre la API estática publicada"
+    )
+    mcp.add_argument("--base-url", default=None, help="Raíz de la API estática (por omisión, el sitio público)")
     return parser
 
 
@@ -224,6 +229,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if namespace.command is None:
         parser.print_help()
         return 0
+
+    if namespace.command == "mcp":
+        from arancel_mx.mcp_server import DEFAULT_BASE_URL, main as serve_mcp
+
+        return serve_mcp(namespace.base_url or DEFAULT_BASE_URL)
 
     if hasattr(namespace, "consumer_action"):
         try:
