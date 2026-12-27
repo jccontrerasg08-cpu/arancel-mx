@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: write # only this job may write the signature to its own bot/firma-* branch
       pull-requests: write # only this job may open the draft signature PR; it never merges
+      actions: write # only to dispatch the CI on that PR, which the workflow token's own commits do not start
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -85,4 +86,7 @@ jobs:
           done
           gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$branch" -f base=main -F draft=true \
             -f title="Firma de revisión del PR #$pr" \
-            -f body="Línea «Revisor / Fecha» escrita por scripts/review_signoff.py sign a partir del merge del PR #$pr: @$by, $on. Archivos: ${signed[*]}. No cambia nada más ni certifica nada. Los PRs abiertos con el token del flujo no arrancan la CI: un push o un re-run la corre." > /dev/null
+            -f body="Línea «Revisor / Fecha» escrita por scripts/review_signoff.py sign a partir del merge del PR #$pr: @$by, $on. Archivos: ${signed[*]}. No cambia nada más ni certifica nada. La CI la arranca el mismo flujo con un workflow_dispatch sobre esta rama." > /dev/null
+          # The PR and its commits come from the workflow token, which starts no pull_request run; a dispatch does.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$branch"
+          echo "CI dispatched on $branch"
