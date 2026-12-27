@@ -20,6 +20,7 @@ from arancel_mx.consumer.release_diff import release_diff_report
 from arancel_mx.diff_pages import release_diff_files
 from arancel_mx.static_api import build_static_api, verify_static_api
 from arancel_mx.static_openapi import OPENAPI_FILE, build_static_openapi
+from scripts.legal_history import history_files
 from tests.consumer.conftest import create_consumer_duckdb
 
 _TYPES: dict[str, Any] = {
@@ -116,7 +117,8 @@ def export(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
         dataset_tag="data-2026.08.11",
         release_verified=True,
         generated_at=datetime(2026, 8, 11, tzinfo=timezone.utc),
-        extra_files=release_diff_files(dataset, dataset),
+        # The same extra files the site build adds (scripts/build_static_pages.py).
+        extra_files={**release_diff_files(dataset, dataset), **history_files("data-2026.08.11")},
     )
     return tmp_path / "static", manifest
 
@@ -225,3 +227,27 @@ def test_the_diff_report_schema_describes_real_changes() -> None:
     broken = json.loads(json.dumps(report))
     broken["auxiliary"]["nom"]["changes"][0]["surprise"] = 1
     assert validate(broken, schema, document)
+
+
+def test_every_history_file_the_site_publishes_is_documented_and_matches_its_schema() -> None:
+    document = build_static_openapi()
+    files = history_files("data-2026.12.26.r0002")
+    assert files
+    for name, content in files.items():
+        matches = [path for path in document["paths"] if _template(path).match(name)]
+        assert matches == ["/history/{chapter}.json"], name
+        schema = document["paths"][matches[0]]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+        assert validate(json.loads(content), schema, document) == [], name
+
+
+def test_the_history_schema_rejects_what_the_contract_forbids() -> None:
+    document = build_static_openapi()
+    schema = {"$ref": "#/components/schemas/ChapterHistory"}
+    rate = {"id": "orig", "kind": "rate", "dof_date": "2022-06-07", "source_url": "u", "entry_into_force": "2022-12-12",
+            "validity_end": None, "igi": "10", "ige": "Ex."}
+    good = {"tag": "data-2026.12.26", "registry": "2026-11-20", "rows": {"01012101": [rate]}}
+    assert validate(good, schema, document) == []
+    assert validate({**good, "rows": {"01012101": [{**rate, "surprise": 1}]}}, schema, document)
+    assert validate({**good, "rows": {"01012101": [{**rate, "kind": "certified"}]}}, schema, document)
+    assert validate({**good, "rows": {"01012101": [{k: v for k, v in rate.items() if k != "igi"}]}}, schema, document)
+    assert validate({k: v for k, v in good.items() if k != "tag"}, schema, document)
