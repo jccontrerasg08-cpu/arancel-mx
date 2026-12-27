@@ -4,6 +4,8 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+- «Legal shadow coverage» compara nota por nota la lista SIDOF de cada día con la captura de dof-diff-lab (`scripts/compare_dof_readings.py`): número, fecha y título normalizado, y que cada `text_sha256` de dof-diff-lab sea el hash de su texto. Las diferencias van al reporte y al resumen para revisión humana; no rompen la corrida.
+
 - Capa de investigación T-MEC para toda la tarifa: `scripts/tmec_tariff_layer.py` busca las 8,183 fracciones de la release en las listas de los arts. 4 y 5 del decreto 5663487 (captura de dof-diff-lab con SHA-256 caf5d95f… verificado) y escribe `docs/research/treaty-preferences/tmec-tarifa.csv` y su informe. Resultado: 8,059 por el art. 1, 75 en el art. 4, 15 en los arts. 4 y 5 y 34 solo en el art. 5; las listas se leen de las tablas de la captura (`tables`) y se cruzan con el texto; 41 dudosas llevan la nota de Juca. No cambia ninguna tasa publicada. La compuerta de firma del CI también lee `docs/research/treaty-preferences/*.md`.
 
 - Flujo «Review signature»: tras fusionar un documento de revisión (decretos, preferencias de tratados o la lista prellenada), escribe la línea «Revisor / Fecha» con `review_signoff sign` desde el evento de merge y abre un PR borrador `bot/firma-<PR>`. No fusiona ni escribe en `main`.

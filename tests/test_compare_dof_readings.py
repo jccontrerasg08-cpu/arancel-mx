@@ -1,0 +1,157 @@
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from scripts import compare_dof_readings as readings
+
+
+def _archive(tmp_path: Path, notes: list[tuple[int, str]], day: str = "22-12-2026") -> dict[str, str]:
+    payload = {"messageCode": 200, "response": "OK",
+               "NotasMatutinas": [{"codNota": code, "codDiario": 1, "fecha": day, "titulo": title} for code, title in notes]}
+    content = json.dumps(payload).encode("utf-8")
+    digest = hashlib.sha256(content).hexdigest()
+    (tmp_path / digest).write_bytes(content)
+    return {"date": "2026-12-22", "url": "u", "sha256": digest}
+
+
+def _record(code: str, title: str, text: str = "texto", day: str = "2026-12-22", digest: str | None = None) -> dict:
+    return {"code": code, "publication_date": day, "title": title, "text": text, "edition": "matutina",
+            "text_sha256": digest or hashlib.sha256(text.encode("utf-8")).hexdigest()}
+
+
+def test_matching_differing_and_missing_notes(tmp_path):
+    receipt = _archive(tmp_path, [(1, "DECRETO  por el que"), (2, "Acuerdo A"), (3, "Aviso"), (4, "Solo SIDOF")])
+    capture = [
+        _record("1", "Decreto por el que"),  # spacing and letter case aside: matches
+        _record("2", "Acuerdo B"),  # different title
+        _record("3", "Aviso", digest="0" * 64),  # text_sha256 is not the hash of its text
+        _record("5", "Solo dof-diff-lab"),
+    ]
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: capture)
+    assert report["matches"] == 1 and report["review"] == 4
+    problems = {item["note_id"]: item["problem"] for item in report["days"][0]["review"]}
+    assert problems["2"] == "título distinto"
+    assert problems["3"].startswith("text_sha256 0000")
+    assert problems["4"].startswith("solo en SIDOF") and problems["5"] == "solo en dof-diff-lab"
+    assert "nota 2: título distinto" in readings.summary(report)
+    assert report["days"][0]["editions"] == {"sidof": {"matutina": 4}, "dof_diff_lab": {"matutina": 4}}
+
+
+def test_wrong_date_is_flagged_and_missing_capture_does_not_fail(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [_record("1", "Aviso", day="2026-12-23")])
+    assert report["days"][0]["review"][0]["problem"] == "fecha: SIDOF 2026-12-22, dof-diff-lab 2026-12-23"
+    empty = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: None)
+    assert empty["days_without_capture"] == ["2026-12-22"] and empty["review"] == 0
+
+
+def test_a_tampered_archive_is_an_error(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / receipt["sha256"]).write_bytes(b"{}")
+    with pytest.raises(ValueError, match="does not match its SHA-256"):
+        readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [])
+
+
+def test_main_writes_the_report_and_exits_zero_on_differences(tmp_path, monkeypatch, capsys):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / "watch.json").write_text(json.dumps({"sidof_day_captures": [receipt]}), encoding="utf-8")
+    monkeypatch.setattr(readings, "download_day", lambda day: [_record("1", "Otro")])
+    monkeypatch.setattr(readings.compare, "__defaults__", (readings.download_day,))
+    out = tmp_path / "readings.json"
+    assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["review"] == 1
+    assert "0 notas coinciden; 1 para revisión humana" in capsys.readouterr().out
+
+
+def test_runs_with_the_runtime_install_only():
+    # The Legal shadow job installs the package without the maintainer extra (no pymupdf).
+    source = Path(readings.__file__).read_text(encoding="utf-8")
+    assert "from scripts.decree_review_draft" not in source and "import pymupdf" not in source
+    assert readings.CAPTURE_URL.endswith("/texto-{month}/{day}.jsonl.gz")
+
+
+def test_summary_lists_at_most_twenty_notes_per_day(tmp_path):
+    receipt = _archive(tmp_path, [(n, "Aviso") for n in range(1, 31)])
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: [])
+    text = readings.summary(report)
+    assert text.count("    nota ") == 20 and "… y 10 más en el reporte JSON" in text and report["review"] == 30
+
+
+def test_same_title_under_another_number_is_paired_for_review_not_matched(tmp_path):
+    receipt = _archive(tmp_path, [(10, "Acuerdo único"), (11, "Aviso"), (12, "Aviso")])
+    capture = [_record("20", "ACUERDO  único"), _record("21", "Aviso"), _record("22", "Aviso")]
+    report = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda day: capture)
+    problems = {item["note_id"]: item["problem"] for item in report["days"][0]["review"]}
+    assert problems["10"] == "mismo título con otro número en dof-diff-lab (20)" and "20" not in problems
+    # Repeated titles are not paired: each note stays one-sided.
+    assert {problems[c] for c in ("11", "12")} == {"solo en SIDOF (dof-diff-lab no guardó su texto)"}
+    assert {problems[c] for c in ("21", "22")} == {"solo en dof-diff-lab"}
+    assert report["matches"] == 0 and report["review"] == 5
+
+
+def test_hash_is_checked_on_every_captured_note_even_one_sided(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    capture = [_record("1", "Aviso"), _record("9", "Solo dof-diff-lab", digest="f" * 64)]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    assert day["hash_checked"] == 2 and day["hash_mismatches"] == 1 and day["matches"] == 1
+    problems = [(i["note_id"], i["problem"][:15]) for i in day["review"]]
+    assert problems == [("9", "solo en dof-dif"), ("9", "text_sha256 fff")]
+
+
+def test_a_note_in_another_edition_is_flagged(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso")])  # SIDOF: matutina
+    capture = [dict(_record("1", "Aviso"), edition="vespertina")]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    assert day["matches"] == 0
+    assert [i["problem"] for i in day["review"]] == ["edición: SIDOF matutina, dof-diff-lab vespertina"]
+
+
+def test_a_repeated_note_number_in_either_reading_is_flagged(tmp_path):
+    receipt = _archive(tmp_path, [(1, "Aviso"), (1, "Aviso"), (2, "Acuerdo")])
+    capture = [_record("1", "Aviso"), _record("2", "Acuerdo"), _record("2", "Acuerdo")]
+    day = readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture)["days"][0]
+    problems = sorted((i["note_id"], i["problem"]) for i in day["review"])
+    assert problems == [("1", "número repetido en SIDOF (2 veces)"), ("2", "número repetido en dof-diff-lab (2 veces)")]
+    assert day["sidof_notes"] == 3 and day["dof_diff_lab_notes"] == 3
+
+
+def _fail_with(errors):
+    calls = []
+
+    def urlopen(url, timeout):
+        calls.append(url)
+        raise errors[min(len(calls), len(errors)) - 1]
+    return urlopen, calls
+
+
+def test_only_a_404_means_no_capture(monkeypatch):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.HTTPError("u", 404, "Not Found", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    assert readings.download_day(date(2026, 12, 20)) is None and len(calls) == 1
+
+
+def test_any_other_download_error_retries_once_then_fails_clearly(monkeypatch):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.URLError("network down"), urllib.error.HTTPError("u", 503, "x", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(readings.time, "sleep", lambda s: None)
+    with pytest.raises(RuntimeError, match="no se pudo descargar la captura de dof-diff-lab del 2026-12-20"):
+        readings.download_day(date(2026, 12, 20))
+    assert len(calls) == 2
+
+
+def test_main_fails_with_a_clear_message_when_a_capture_cannot_be_downloaded(tmp_path, monkeypatch, capsys):
+    receipt = _archive(tmp_path, [(1, "Aviso")])
+    (tmp_path / "watch.json").write_text(json.dumps({"sidof_day_captures": [receipt]}), encoding="utf-8")
+
+    def down(day):
+        raise RuntimeError(f"no se pudo descargar la captura de dof-diff-lab del {day.isoformat()}")
+    monkeypatch.setattr(readings.compare, "__defaults__", (down,))
+    out = tmp_path / "readings.json"
+    assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 1
+    assert "error: no se pudo descargar la captura de dof-diff-lab del 2026-12-22" in capsys.readouterr().err
+    assert not out.exists()
