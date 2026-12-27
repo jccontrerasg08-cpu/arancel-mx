@@ -1,0 +1,158 @@
+"""DOF and wiki tools of ``arancel-mx mcp``: each answer cites its official source and says it is not legal advice."""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+from typing import Any
+
+import pytest
+
+from arancel_mx import mcp_server, mcp_sources
+
+DAY = "2026-12-09"
+DOF = f"{mcp_sources.DOF_RELEASES}/texto-2026-12/{DAY}"
+WIKI = mcp_sources.WIKI_SITE
+
+
+def _note(code: str, title: str, text: str, *, items: list[str] = (), topic: str = "trade", good: bool = True):
+    return {"code": code, "publication_date": DAY, "edition": "matutina", "title": title, "issuer_primary": "PODER",
+            "issuer_secondary": "SECRETARIA DE ECONOMIA", "url": f"https://dof.gob.mx/nota_detalle.php?codigo={code}",
+            "text": text, "text_sha256": hashlib.sha256((text if good else "otro").encode()).hexdigest(),
+            "tariff_items": list(items), "noms": [], "cited_dof_dates": [], "tables": [[["a", "b"]]],
+            "tags": [{"name": "topic", "value": topic}]}
+
+
+NOTES = [
+    _note("1", "Resolución de cuotas compensatorias", "RESOLUCIÓN sobre acero.\nFracción 7209.16.01 del arancel.",
+          items=["7209.16.01"]),
+    _note("2", "Aviso de salud", "Texto sobre vacunas.", topic="health"),
+    _note("3", "Nota alterada", "Comercio exterior alterado.", good=False),
+]
+AI = {"model": "modelo-x", "notas": [{"code": "1", "ai_summary": "Cambia una cuota.",
+                                       "ai_changes": [{"tariff_item": "7209.16.01", "before": "10", "after": "0"}]}]}
+SEARCH = {"config": {}, "docs": [
+    {"location": "wiki/programas/immex/", "title": "IMMEX", "text": "Programa IMMEX y Anexo 24."},
+    {"location": "wiki/programas/immex/#anexo-24", "title": "Anexo 24", "text": "Control de inventarios."},
+    {"location": "catalog/library/", "title": "Biblioteca", "text": "IMMEX en el catálogo."},
+]}
+KNOWLEDGE = {"schema_version": 1, "instruments": {}, "sources": {
+    "mx_dof_immex": {"authority": "DOF", "title": "Decreto IMMEX", "url": "https://www.dof.gob.mx/immex"}},
+    "pages": [{"path": "docs/wiki/programas/immex.md", "source_ids": ["mx_dof_immex", "no_listada"],
+               "legal_review_status": "reviewed", "source_status": "partial", "current_through": ""}]}
+
+
+def _files(**override: bytes | None) -> dict[str, bytes | None]:
+    files = {
+        f"{DOF}.jsonl.gz": gzip.compress("\n".join(json.dumps(n) for n in NOTES).encode()),
+        f"{DOF}.revision-ia.json": json.dumps(AI).encode(),
+        f"{WIKI}/search/search_index.json": json.dumps(SEARCH).encode(),
+        f"{WIKI}/assets/data/knowledge-index.json": json.dumps(KNOWLEDGE).encode(),
+    }
+    files.update(override)
+    return files
+
+
+def _call(name: str, arguments: dict[str, Any], files: dict[str, bytes | None] | None = None) -> dict[str, Any]:
+    files = _files() if files is None else files
+    seen: list[str] = []
+
+    def fetch(url: str) -> bytes | None:
+        seen.append(url)
+        return files.get(url)
+
+    def no_release():
+        raise AssertionError("the DOF and wiki tools never open the tariff release")
+
+    server = mcp_server.Server(no_release, mcp_sources.Sources(fetch))
+    answer = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                            "params": {"name": name, "arguments": arguments}})
+    assert all(url.startswith((mcp_sources.DOF_RELEASES, WIKI)) for url in seen)
+    return answer["result"]
+
+
+def _ok(result: dict[str, Any]) -> dict[str, Any]:
+    assert "isError" not in result, result
+    payload = result["structuredContent"]
+    assert payload["legal_certification"] == {"status": "not_certified"}
+    assert "no asesoría ni certificación jurídica" in payload["notice"] and "DOF" in payload["notice"]
+    assert payload["dataset_version"]
+    return payload
+
+
+def test_the_new_tools_are_listed_read_only():
+    tools = {t["name"]: t for t in mcp_server.TOOLS}
+    for name in ("dof_buscar", "dof_nota", "wiki_buscar", "wiki_leer"):
+        assert tools[name]["annotations"]["readOnlyHint"] is True
+
+
+@pytest.mark.parametrize(("arguments", "codes"), [
+    ({"desde": DAY}, ["1", "2"]),
+    ({"desde": DAY, "texto": "resolucion ACERO"}, ["1"]),
+    ({"desde": DAY, "fraccion": "7209.16"}, ["1"]),
+    ({"desde": DAY, "fraccion": "72091601"}, ["1"]),
+    ({"desde": DAY, "fraccion": "8703"}, []),
+    ({"desde": DAY, "tema": "health"}, ["2"]),
+])
+def test_dof_search_filters_and_drops_notes_whose_text_does_not_match_its_hash(arguments, codes):
+    payload = _ok(_call("dof_buscar", arguments))
+    notes = payload["result"]["notas"]
+    assert [n["code"] for n in notes] == codes
+    assert payload["dataset_version"] == [f"texto-2026-12/{DAY}.jsonl.gz"]
+    assert all(n["url_oficial"].startswith("https://dof.gob.mx/") and n["fecha"] == DAY for n in notes)
+
+
+def test_dof_search_lists_days_without_a_file():
+    payload = _ok(_call("dof_buscar", {"desde": "2026-12-08", "hasta": DAY}))
+    assert payload["result"]["dias_sin_archivo"] == ["2026-12-08"]
+
+
+def test_dof_note_returns_text_and_marks_ai_suggestions_as_not_official():
+    payload = _ok(_call("dof_nota", {"fecha": DAY, "code": "1"}))
+    note = payload["result"]["nota"]
+    assert note["texto"].startswith("RESOLUCIÓN") and note["tablas"] == [[["a", "b"]]]
+    assert payload["result"]["archivo_sha256"]
+    (suggestion,) = note["sugerencias_ia"]
+    assert suggestion["oficial"] is False and "no oficial" in suggestion["aviso"]
+    assert suggestion["cambios"][0]["after"] == "0"
+
+
+def test_dof_note_survives_a_missing_or_broken_ai_file():
+    for broken in (None, b"Not Found"):
+        payload = _ok(_call("dof_nota", {"fecha": DAY, "code": "1"}, _files(**{f"{DOF}.revision-ia.json": broken})))
+        assert payload["result"]["nota"]["sugerencias_ia"] == []
+
+
+@pytest.mark.parametrize(("name", "arguments"), [
+    ("dof_nota", {"fecha": DAY, "code": "3"}),  # its text does not match its hash
+    ("dof_nota", {"fecha": DAY, "code": "99"}),
+    ("dof_buscar", {"desde": "2026-12-01", "hasta": "2027-01-15"}),
+    ("dof_buscar", {"desde": DAY, "hasta": "2026-12-01"}),
+    ("dof_buscar", {"desde": "ayer"}),
+    ("dof_buscar", {"desde": DAY, "fraccion": "72"}),
+    ("dof_buscar", {"desde": DAY, "tema": "comercio"}),
+    ("dof_buscar", {"desde": DAY, "limit": 0}),
+    ("wiki_buscar", {"texto": " "}),
+    ("wiki_leer", {"pagina": "no/existe/"}),
+])
+def test_bad_requests_are_tool_errors(name, arguments):
+    result = _call(name, arguments)
+    assert result["isError"] is True and result["content"][0]["text"].startswith("error: ")
+
+
+def test_wiki_search_ranks_pages_with_a_source_sheet_and_returns_their_official_sources():
+    payload = _ok(_call("wiki_buscar", {"texto": "IMMEX"}))
+    first, second = payload["result"]["paginas"]
+    assert first["pagina"] == "wiki/programas/immex/" and first["url"] == f"{WIKI}/wiki/programas/immex/"
+    assert first["fuentes"] == [{"id": "mx_dof_immex", **KNOWLEDGE["sources"]["mx_dof_immex"]}]
+    assert first["revision_legal"] == "reviewed"
+    assert second["pagina"] == "catalog/library/" and second["fuentes"] == []
+    assert set(payload["dataset_version"]) == {"search_index_sha256", "knowledge_index_sha256"}
+
+
+def test_wiki_read_returns_every_section_and_says_it_is_not_authoritative():
+    payload = _ok(_call("wiki_leer", {"pagina": f"{WIKI}/wiki/programas/immex"}))
+    page = payload["result"]["pagina"]
+    assert [s["titulo"] for s in page["secciones"]] == ["IMMEX", "Anexo 24"]
+    assert "no autoritativa" in page["autoridad"] and page["fuentes"][0]["url"] == "https://www.dof.gob.mx/immex"
