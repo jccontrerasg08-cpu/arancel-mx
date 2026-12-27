@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.3.10
+
+- `arancel-mx mcp` suma `dof_buscar`, `dof_nota`, `wiki_buscar` y `wiki_leer` (ver la entrada siguiente). Tag `pkg-v0.3.10`.
+
 - `arancel-mx mcp` responde también sobre comercio exterior: `dof_buscar` y `dof_nota` leen el texto de las notas del DOF de los releases públicos de dof-diff-lab (con URL oficial, fecha y verificación de `text_sha256`; las sugerencias de IA salen marcadas `oficial: false`), y `wiki_buscar` y `wiki_leer` leen los artículos de wiki-comercio-exterior-mx con su ficha de fuentes. Cada respuesta dice que es información, no asesoría ni certificación jurídica. Sin dependencias ni claves nuevas.
 
 ### Package 0.3.9

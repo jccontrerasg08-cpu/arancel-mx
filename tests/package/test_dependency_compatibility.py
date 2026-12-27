@@ -40,7 +40,7 @@ def _build_wheel(tmp_path: Path) -> Path:
         capture_output=True,
         text=True,
     )
-    return next(dist.glob("arancel_mx-0.3.9-*.whl"))
+    return next(dist.glob("arancel_mx-0.3.10-*.whl"))
 
 
 def _dataset(tmp_path: Path) -> Path:
@@ -60,7 +60,7 @@ def _run_probe(tmp_path: Path, *, mode: str) -> dict[str, object]:
             "--mode",
             mode,
             "--expected-version",
-            "0.3.9",
+            "0.3.10",
             "--dataset",
             str(_dataset(tmp_path)),
         ],
