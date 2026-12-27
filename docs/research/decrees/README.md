@@ -41,8 +41,9 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    aprobaciones y GitHub no deja aprobar un PR propio.
    La línea **Revisor / Fecha** la llena `python -m scripts.review_signoff sign` con el usuario que fusionó y la fecha
    del merge. Tras el merge, el flujo «Review signature» (`.github/workflows/review-signature.yml`) la escribe y abre
-   un PR borrador `bot/firma-<PR>` con ese cambio; no escribe en `main`, cuyo ruleset sigue exigiendo PR. Fusionar ese
-   PR deja la firma en `main`.
+   un PR borrador `bot/firma-<PR>` con ese cambio y le arranca la CI con un `workflow_dispatch` (los commits del token
+   del flujo no la arrancan solos); esa corrida revisa todos los documentos de revisión con la compuerta de firma. No
+   escribe en `main`, cuyo ruleset sigue exigiendo PR. Fusionar ese PR deja la firma en `main`.
 
 ## Cobertura comprobada (2026-12-25)
 
