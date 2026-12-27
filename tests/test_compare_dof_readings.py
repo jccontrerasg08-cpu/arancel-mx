@@ -8,6 +8,12 @@ import pytest
 from scripts import compare_dof_readings as readings
 
 
+@pytest.fixture(autouse=True)
+def _no_release_downloads(monkeypatch):
+    """No test reaches GitHub: the index and Word files are absent unless a test passes them."""
+    monkeypatch.setattr(readings.compare, "__kwdefaults__", {"fetch_untexted": lambda day: None, "fetch_word": lambda day: None})
+
+
 def _archive(tmp_path: Path, notes: list[tuple[int, str]], day: str = "22-12-2026") -> dict[str, str]:
     payload = {"messageCode": 200, "response": "OK",
                "NotasMatutinas": [{"codNota": code, "codDiario": 1, "fecha": day, "titulo": title} for code, title in notes]}
@@ -155,3 +161,78 @@ def test_main_fails_with_a_clear_message_when_a_capture_cannot_be_downloaded(tmp
     assert readings.main(["--watch", str(tmp_path / "watch.json"), "--evidence-dir", str(tmp_path), "--out", str(out)]) == 1
     assert "error: no se pudo descargar la captura de dof-diff-lab del 2026-12-22" in capsys.readouterr().err
     assert not out.exists()
+
+
+def _untexted(code: str, title: str, edition: str = "matutina", day: str = "22/12/2026") -> dict:
+    return {"code": code, "edition": edition, "title": title, "reason": "sin_html",
+            "url": f"https://dof.gob.mx/nota_detalle.php?codigo={code}&fecha={day}",
+            "document_url": f"https://dof.gob.mx/nota_to_doc.php?codnota={code}"}
+
+
+def _day(tmp_path, notes, capture, untexted, word):
+    receipt = _archive(tmp_path, notes)
+    return readings.compare({"sidof_day_captures": [receipt]}, tmp_path, lambda d: capture,
+                            fetch_untexted=lambda d: untexted, fetch_word=lambda d: word)
+
+
+def test_the_three_kinds_of_match_are_told_apart(tmp_path):
+    word = [_record("2", "Aviso dos", text="texto de Word")]
+    report = _day(tmp_path, [(1, "Aviso uno"), (2, "Aviso dos"), (3, "Aviso tres")], [_record("1", "Aviso uno")],
+                  [_untexted("2", "Aviso dos"), _untexted("3", "Aviso tres")], word)
+    day = report["days"][0]
+    assert day["review"] == []
+    assert day["matches_by_kind"] == {"con texto": 1, "sin texto de página, con Word": 1, "sin texto de página": 1}
+    assert day["hash_checked"] == 2 and day["untexted_listed"] == 2 and day["word_texts"] == 1
+    assert "coinciden con texto 1; sin texto de página, con Word 1; sin texto de página 1" in readings.summary(report)
+
+
+def test_a_note_without_page_text_is_compared_like_the_others(tmp_path):
+    untexted = [_untexted("1", "Nota DOF 1"), _untexted("2", "Aviso dos", edition="vespertina"),
+                _untexted("3", "Aviso tres", day="23/12/2026"), {**_untexted("4", "Aviso cuatro"), "url": "sin fecha"}]
+    day = _day(tmp_path, [(1, "Aviso uno"), (2, "Aviso dos"), (3, "Aviso tres"), (4, "Aviso cuatro")], [], untexted, None)["days"][0]
+    assert day["matches"] == 0
+    assert sorted((i["note_id"], i["problem"]) for i in day["review"]) == [
+        ("1", "título distinto (dof-diff-lab solo trae «Nota DOF 1»)"),
+        ("2", "edición: SIDOF matutina, dof-diff-lab vespertina"),
+        ("3", "fecha: SIDOF 2026-12-22, dof-diff-lab 2026-12-23"),
+        ("4", "fecha: SIDOF 2026-12-22, dof-diff-lab None"),
+    ]
+
+
+def test_the_word_text_hash_is_checked(tmp_path):
+    word = [_record("1", "Aviso uno", text="texto de Word", digest="0" * 64), _record("9", "Huérfana")]
+    day = _day(tmp_path, [(1, "Aviso uno")], None, [_untexted("1", "Aviso uno")], word)["days"][0]
+    problems = sorted((i["note_id"], i["problem"]) for i in day["review"])
+    assert problems[0][0] == "1" and problems[0][1].startswith(f"text_sha256 {'0' * 64} no es el hash de su texto")
+    assert problems[1] == ("9", "texto de Word sin nota en el índice sin texto de dof-diff-lab")
+    assert day["matches"] == 0 and day["hash_mismatches"] == 1
+
+
+def test_a_note_in_both_the_capture_and_the_index_is_a_repeated_number(tmp_path):
+    day = _day(tmp_path, [(1, "Aviso uno")], [_record("1", "Aviso uno")], [_untexted("1", "Aviso uno")], None)["days"][0]
+    assert ("1", "número repetido en dof-diff-lab (2 veces)") in [(i["note_id"], i["problem"]) for i in day["review"]]
+
+
+def test_an_index_without_a_capture_still_counts_as_a_capture(tmp_path):
+    day = _day(tmp_path, [(1, "Aviso uno")], None, [_untexted("1", "Aviso uno")], None)["days"][0]
+    assert "capture" not in day and day["matches_by_kind"]["sin texto de página"] == 1
+
+
+@pytest.mark.parametrize("download", [readings.download_untexted, readings.download_word])
+def test_only_a_404_means_the_release_file_does_not_exist(monkeypatch, download):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.HTTPError("u", 404, "Not Found", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    assert download(date(2026, 12, 23)) is None and len(calls) == 1
+
+
+@pytest.mark.parametrize(("download", "what"), [(readings.download_untexted, "el índice sin texto"),
+                                                 (readings.download_word, "el texto de Word")])
+def test_any_other_error_on_the_new_files_retries_once_then_fails(monkeypatch, download, what):
+    import urllib.error
+    urlopen, calls = _fail_with([urllib.error.URLError("network down"), urllib.error.HTTPError("u", 503, "x", {}, None)])
+    monkeypatch.setattr(readings.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(readings.time, "sleep", lambda s: None)
+    with pytest.raises(RuntimeError, match=f"no se pudo descargar {what} de dof-diff-lab del 2026-12-23"):
+        download(date(2026, 12, 23))
+    assert len(calls) == 2 and calls[0].endswith(".sin-texto.json" if what.startswith("el índice") else ".word.jsonl.gz")

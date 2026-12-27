@@ -1,14 +1,18 @@
 """Compare, note by note, arancel-mx's SIDOF reading of each DOF day with dof-diff-lab's capture of the same day.
 
 The Legal shadow watcher archives the SIDOF list of each day (``sidof_day_captures`` in its result). dof-diff-lab
-publishes, per day, the notes whose text it read (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``). For every note both readings
-have, this script checks that the number, the date and the title (spacing and letter case aside) are the same, and that
-dof-diff-lab's ``text_sha256`` is the SHA-256 of its own ``text``. A note only one reading has is listed too.
+publishes, per day, the notes whose text it read (``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz``), an index of the notes it
+listed without page text (``AAAA-MM-DD.sin-texto.json``) and, on some days, the text of those notes taken from the DOF
+Word file (``AAAA-MM-DD.word.jsonl.gz``). A note in the index counts as captured like the others. For every note both
+readings have, this script checks that the number, the date, the title (spacing and letter case aside) and the edition
+are the same, and that dof-diff-lab's ``text_sha256`` is the SHA-256 of its own ``text`` (page text or Word text). A
+match says which kind it is: with page text, without page text but with the Word text, or without page text at all.
+A note only one reading has is listed too.
 
 Nothing here fails the run because of a difference (title, date, edition, a repeated note number, a hash that does not
 match): each one is written to the report for a person to review. The script fails only when its own inputs are broken:
-an archived SIDOF file that does not match its hash, or a capture that cannot be downloaded after one retry (only an
-HTTP 404 means dof-diff-lab has no capture of that day). No model reads anything.
+an archived SIDOF file that does not match its hash, or a release file that cannot be downloaded after one retry (only
+an HTTP 404 means dof-diff-lab has no such file for that day). No model reads anything.
 
     python -m scripts.compare_dof_readings --watch out/dof-watch.json --evidence-dir out/evidence \
         --out out/dof-readings.json
@@ -18,7 +22,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, datetime
 import gzip
 import hashlib
 import json
@@ -28,25 +32,27 @@ import time
 from typing import Any
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from arancel_mx.sources.http import decode_official_text
 from arancel_mx.sources.sidof import SIDOF_DAY_MAX_BYTES, parse_notes
 
 # The same public releases scripts/decree_review_draft.py reads; kept here so this check needs only the runtime install.
-CAPTURE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download/texto-{month}/{day}.jsonl.gz"
+RELEASE_URL = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download/texto-{month}/{day}{suffix}"
+CAPTURE_URL = RELEASE_URL.replace("{suffix}", ".jsonl.gz")
 
 
-def download_day(published: date) -> list[dict[str, Any]] | None:
-    """Every note dof-diff-lab captured for one DOF day, or None only when GitHub answers 404 (no capture of that day).
+def _download(published: date, suffix: str, what: str) -> bytes | None:
+    """One release file of one DOF day, or None only when GitHub answers 404 (dof-diff-lab has no such file).
 
-    Any other error is retried once and then raised, so a network failure is never read as a missing capture."""
-    url = CAPTURE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat())
+    Any other error is retried once and then raised, so a network failure is never read as a missing file."""
+    url = RELEASE_URL.format(month=published.strftime("%Y-%m"), day=published.isoformat(), suffix=suffix)
     for attempt in (1, 2):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https URL of a public release
-                lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
-            return [json.loads(line) for line in lines if line.strip()]
+                content: bytes = response.read()
+            return content
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 return None
@@ -55,7 +61,34 @@ def download_day(published: date) -> list[dict[str, Any]] | None:
             failure = error
         if attempt == 1:
             time.sleep(5)
-    raise RuntimeError(f"no se pudo descargar la captura de dof-diff-lab del {published.isoformat()} ({url}): {failure}")
+    raise RuntimeError(f"no se pudo descargar {what} de dof-diff-lab del {published.isoformat()} ({url}): {failure}")
+
+
+def _json_lines(content: bytes) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in gzip.decompress(content).decode("utf-8").splitlines() if line.strip()]
+
+
+def download_day(published: date) -> list[dict[str, Any]] | None:
+    """Every note dof-diff-lab captured with page text for one DOF day, or None when it has no capture of that day."""
+    content = _download(published, ".jsonl.gz", "la captura")
+    return None if content is None else _json_lines(content)
+
+
+def download_untexted(published: date) -> list[dict[str, Any]] | None:
+    """dof-diff-lab's index of the notes it listed without page text for one DOF day, or None when there is none."""
+    content = _download(published, ".sin-texto.json", "el índice sin texto")
+    if content is None:
+        return None
+    rows = json.loads(content.decode("utf-8"))
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise ValueError(f"el índice sin texto de dof-diff-lab del {published.isoformat()} no es una lista de notas")
+    return rows
+
+
+def download_word(published: date) -> list[dict[str, Any]] | None:
+    """The Word text of the notes without page text for one DOF day, or None when dof-diff-lab has none."""
+    content = _download(published, ".word.jsonl.gz", "el texto de Word")
+    return None if content is None else _json_lines(content)
 
 
 # SIDOF's edition codes, in the words dof-diff-lab uses.
@@ -79,11 +112,50 @@ def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> list[dict[str
     ]
 
 
-def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[str, Any]] | None) -> dict[str, Any]:
-    if capture is None:
+WITH_TEXT, WITH_WORD, WITHOUT_TEXT = "con texto", "sin texto de página, con Word", "sin texto de página"
+
+
+def _url_date(url: object) -> str | None:
+    """The DOF date in a nota_detalle URL (``fecha=DD/MM/AAAA``), as AAAA-MM-DD."""
+    for value in urllib.parse.parse_qs(urllib.parse.urlparse(str(url)).query).get("fecha", []):
+        try:
+            return datetime.strptime(value, "%d/%m/%Y").date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
+def untexted_rows(untexted: list[dict[str, Any]], word: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """The index of notes without page text, as capture rows: with the Word text when dof-diff-lab has it.
+
+    The index carries no date: it is the Word file's publication_date, else the date in the note's DOF URL."""
+    texts: dict[str, dict[str, Any]] = {}
+    for row in word or []:
+        texts.setdefault(str(row.get("code")), row)
+    rows = []
+    for entry in untexted:
+        code = str(entry.get("code"))
+        row = {"code": code, "title": entry.get("title", ""), "edition": entry.get("edition"),
+               "publication_date": _url_date(entry.get("url")), "kind": WITHOUT_TEXT}
+        if code in texts:
+            text = texts[code]
+            row.update(text=text.get("text"), text_sha256=text.get("text_sha256"), kind=WITH_WORD)
+            row["publication_date"] = text.get("publication_date") or row["publication_date"]
+        rows.append(row)
+    return rows
+
+
+def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[str, Any]] | None,
+                untexted: list[dict[str, Any]] | None = None, word: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    if capture is None and untexted is None:
         return {"date": day, "sidof_notes": len(sidof_list), "capture": "sin captura de dof-diff-lab", "review": []}
-    # A note number must appear once per reading: a repeated one is flagged, and only its first entry is compared.
     review: list[dict[str, Any]] = []
+    listed = {str(entry.get("code")) for entry in untexted or []}
+    review.extend({"note_id": code, "problem": "texto de Word sin nota en el índice sin texto de dof-diff-lab"}
+                  for code in sorted({str(row.get("code")) for row in word or []} - listed))
+    capture = [{**row, "kind": WITH_TEXT} for row in capture or []] + untexted_rows(untexted or [], word)
+    # A note number must appear once per reading (page text and index together): a repeated one is flagged, and
+    # only its first entry is compared.
     for who, codes in (("SIDOF", [n["code"] for n in sidof_list]), ("dof-diff-lab", [str(r.get("code")) for r in capture])):
         review.extend({"note_id": code, "problem": f"número repetido en {who} ({times} veces)"}
                       for code, times in sorted(Counter(codes).items()) if times > 1)
@@ -97,15 +169,17 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
         "sidof": dict(sorted(Counter(n.get("edition", "") for n in sidof_list).items())),
         "dof_diff_lab": dict(sorted(Counter(str(r.get("edition", "")) for r in capture).items())),
     }
-    # Every captured note's text_sha256 must be the hash of its own text, whatever SIDOF says about the note.
+    # Every captured note's text_sha256 must be the hash of its own text, whatever SIDOF says about the note. A note
+    # in the index without the Word text has no text to check.
     bad_hash = {}
-    for code, row in captured.items():
+    hashed = {code: row for code, row in captured.items() if row["kind"] != WITHOUT_TEXT}
+    for code, row in hashed.items():
         text = row.get("text")
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest() if isinstance(text, str) else None
         if digest != row.get("text_sha256"):
             bad_hash[code] = f"text_sha256 {row.get('text_sha256')} no es el hash de su texto ({digest})"
     hash_mismatches = len(bad_hash)
-    matches = 0
+    matches = dict.fromkeys((WITH_TEXT, WITH_WORD, WITHOUT_TEXT), 0)
     # A note only one reading has may be the same note under another number: pair it when its title is unique on
     # both sides. It still goes to review; it is never counted as a match.
     only_sidof = {c: normalize_title(n["title"]) for c, n in sidof.items() if c not in captured}
@@ -133,7 +207,8 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
         if theirs.get("publication_date") != ours["date"]:
             problems.append(f"fecha: SIDOF {ours['date']}, dof-diff-lab {theirs.get('publication_date')}")
         if normalize_title(theirs.get("title", "")) != normalize_title(ours["title"]):
-            problems.append("título distinto")
+            placeholder = normalize_title(theirs.get("title", "")) == normalize_title(f"Nota DOF {code}")
+            problems.append(f"título distinto (dof-diff-lab solo trae «Nota DOF {code}»)" if placeholder else "título distinto")
         if theirs.get("edition") != ours["edition"]:
             problems.append(f"edición: SIDOF {ours['edition']}, dof-diff-lab {theirs.get('edition')}")
         if code in bad_hash:
@@ -142,20 +217,29 @@ def compare_day(day: str, sidof_list: list[dict[str, str]], capture: list[dict[s
             review.append({"note_id": code, "problem": "; ".join(problems),
                            "sidof_title": ours["title"], "dof_diff_lab_title": theirs.get("title")})
         else:
-            matches += 1
+            matches[theirs["kind"]] += 1
     review.extend({"note_id": code, "problem": problem} for code, problem in sorted(bad_hash.items()))
     return {"date": day, "sidof_notes": len(sidof_list), "dof_diff_lab_notes": len(capture), "editions": editions,
-            "matches": matches, "renumbered": len(renumbered), "hash_checked": len(captured),
+            "matches": sum(matches.values()), "matches_by_kind": matches, "untexted_listed": len(untexted or []),
+            "word_texts": len(word or []), "renumbered": len(renumbered), "hash_checked": len(hashed),
             "hash_mismatches": hash_mismatches, "review": review}
 
 
-def compare(watch: Mapping[str, Any], evidence_dir: Path,
-            fetch: Callable[[date], list[dict[str, Any]] | None] = download_day) -> dict[str, Any]:
-    days = [compare_day(r["date"], sidof_notes(r, evidence_dir), fetch(date.fromisoformat(r["date"])))
-            for r in sorted(watch.get("sidof_day_captures", []), key=lambda r: r["date"])]
+Fetch = Callable[[date], "list[dict[str, Any]] | None"]
+
+
+def compare(watch: Mapping[str, Any], evidence_dir: Path, fetch: Fetch = download_day, *,
+            fetch_untexted: Fetch = download_untexted, fetch_word: Fetch = download_word) -> dict[str, Any]:
+    days = []
+    for receipt in sorted(watch.get("sidof_day_captures", []), key=lambda r: r["date"]):
+        published = date.fromisoformat(receipt["date"])
+        days.append(compare_day(receipt["date"], sidof_notes(receipt, evidence_dir), fetch(published),
+                                fetch_untexted(published), fetch_word(published)))
     return {
         "days": days,
         "matches": sum(d.get("matches", 0) for d in days),
+        "matches_by_kind": {kind: sum(d.get("matches_by_kind", {}).get(kind, 0) for d in days)
+                            for kind in (WITH_TEXT, WITH_WORD, WITHOUT_TEXT)},
         "review": sum(len(d["review"]) for d in days),
         "days_without_capture": [d["date"] for d in days if "capture" in d],
     }
@@ -165,15 +249,19 @@ SHOWN = 20  # notes listed per day in the job summary; the JSON report keeps the
 
 
 def summary(report: Mapping[str, Any]) -> str:
-    lines = [f"lecturas DOF: {report['matches']} notas coinciden; {report['review']} para revisión humana"]
+    kinds = "; ".join(f"{kind} {count}" for kind, count in report["matches_by_kind"].items())
+    lines = [f"lecturas DOF: {report['matches']} notas coinciden; {report['review']} para revisión humana "
+             f"(coinciden {kinds})"]
     for day in report["days"]:
         if "capture" in day:
             lines.append(f"  {day['date']}: {day['sidof_notes']} notas en SIDOF; {day['capture']}")
             continue
+        kinds = "; ".join(f"{kind} {count}" for kind, count in day["matches_by_kind"].items())
         by_edition = "; ".join(f"{who} {', '.join(f'{k} {v}' for k, v in counts.items())}"
                                for who, counts in day["editions"].items())
         lines.append(f"  {day['date']}: SIDOF {day['sidof_notes']}, dof-diff-lab {day['dof_diff_lab_notes']}, "
-                     f"coinciden {day['matches']}, mismo título con otro número {day['renumbered']}, "
+                     f"coinciden {day['matches']} ({kinds}), en el índice sin texto {day['untexted_listed']} "
+                     f"(con Word {day['word_texts']}), mismo título con otro número {day['renumbered']}, "
                      f"text_sha256 que no cuadra {day['hash_mismatches']} de {day['hash_checked']} (por edición: {by_edition})")
         lines.extend(f"    nota {item['note_id']}: {item['problem']}" for item in day["review"][:SHOWN])
         if len(day["review"]) > SHOWN:
