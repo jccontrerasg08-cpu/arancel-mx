@@ -110,7 +110,8 @@ class Sources:
                         notes[i] = {**notes[i], **note, "title": notes[i].get("title") or note.get("title"),
                                     "tags": notes[i].get("tags", [])}
             self._days[day] = {"file": name, "files": files, "found": content is not None, "notes": notes,
-                               "dropped": dropped, "sha256": _sha(content) if content is not None else None}
+                               "dropped": dropped, "sha256": _sha(content) if content is not None else None,
+                               "word_sha256": _sha(word) if word is not None else None}
         return self._days[day]
 
     def dof_ai(self, day: date) -> list[dict[str, Any]]:
@@ -174,8 +175,9 @@ class Sources:
             "texto": text[:MAX_TEXT], "texto_truncado": len(text) > MAX_TEXT, "tablas": note.get("tables", [])[:20],
             "sugerencias_ia": [s for s in self.dof_ai(day) if s["code"] == code],
         }
+        source_sha256 = loaded["word_sha256"] if note.get("source") == "word" else loaded["sha256"]
         return {"dataset_version": loaded["files"] if note.get("source") == "word" else loaded["file"],
-                "archivo_sha256": loaded["sha256"], "nota": detail}
+                "archivo_sha256": source_sha256, "nota": detail}
 
     # Wiki --------------------------------------------------------------------------------------------------------
     def _wiki_load(self) -> dict[str, Any]:
