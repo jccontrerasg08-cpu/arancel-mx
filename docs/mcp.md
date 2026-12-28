@@ -1,6 +1,6 @@
 # Servidor MCP de solo lectura (`arancel-mx mcp`)
 
-**Estado:** las herramientas de la tarifa vienen desde `arancel-mx` 0.3.9; las de DOF y wiki, desde la 0.3.10; desde la 0.3.11 (tag `pkg-v0.3.11`) también encuentran las notas que solo tienen texto en Word.
+**Estado:** las herramientas de la tarifa vienen desde `arancel-mx` 0.3.9; las de DOF y wiki, desde la 0.3.10; desde la 0.3.11 también encuentran las notas que solo tienen texto en Word, y desde la 0.3.12 (tag `pkg-v0.3.12`) dejan fuera el Word de una sección entera del índice del DOF, que no es una nota.
 
 `arancel-mx mcp` deja que un agente de IA que corre en tu máquina (Claude Desktop, Claude Code u otro cliente MCP)
 consulte la release publicada de arancel-mx. Es un proceso local que habla MCP por stdio: no es un servidor en

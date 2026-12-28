@@ -5,7 +5,8 @@ Both are public files, read over HTTPS with no keys:
 * **DOF:** ``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz`` from dof-diff-lab's monthly releases, one note per line with its
   official ``dof.gob.mx`` URL and the SHA-256 of its text; a note whose text does not match that hash is dropped.
   ``AAAA-MM-DD.word.jsonl.gz`` holds the text of the notes the DOF page does not carry (taken from their Word file),
-  checked the same way and marked ``texto_de: word``.
+  checked the same way and marked ``texto_de: word``. An entry with no title (``kind: seccion``) is the Word of a whole
+  section of the DOF index, holding notes that come with their own text: it is skipped, not shown as a note.
   ``AAAA-MM-DD.revision-ia.json`` holds a language model's reading: it is returned only marked ``oficial: false``.
 * **Wiki:** the published site's ``search/search_index.json`` (page text) and ``assets/data/knowledge-index.json``
   (each curated page's official sources and review status). The wiki explains; it is not a legal source.
@@ -102,6 +103,8 @@ class Sources:
                 # The Word text only stands in for a note whose page text is missing or shorter (e.g. its title).
                 by_code = {str(n.get("code")): i for i, n in enumerate(notes)}
                 for note in word_notes:
+                    if note.get("kind") == "seccion" or not note.get("title"):
+                        continue  # the Word of a whole index section, not a note
                     note["source"] = "word"
                     i = by_code.get(str(note.get("code")))
                     if i is None:
