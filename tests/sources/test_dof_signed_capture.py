@@ -1,11 +1,11 @@
-from datetime import date, datetime, timezone
 import hashlib
 import json
+from datetime import date, datetime, timezone
 
+import arancel_mx.sources.dof_signed_capture as signed_capture
+from arancel_mx.sources.dof_signed_capture import capture_signed_edition_pdfs
 from arancel_mx.sources.http import FetchedDocument
 from arancel_mx.sources.sidof import DofNote
-from arancel_mx.sources.dof_signed_capture import capture_signed_edition_pdfs
-import arancel_mx.sources.dof_signed_capture as signed_capture
 
 
 def _note(cod_nota: int = 5800977, *, has_pdf: bool = True) -> DofNote:
