@@ -84,4 +84,4 @@ python -m scripts.watch_dof --dry-run --days 7 \\
 Esta captura preserva evidencia; no verifica la firma electrónica, la identidad ni
 autorización del firmante, no interpreta el contenido y no certifica datos. Esas
 comprobaciones permanecen en el procedimiento independiente de certificación.
-La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub.
+La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub. El workflow `legal-shadow-coverage.yml` guarda los archivos bajo `out/evidence/signed-editions` y adjunta `out/` como artefacto de ejecución con la retención configurada de 30 días; esto conserva evidencia operativa, no constituye un archivo legal permanente.
