@@ -103,6 +103,35 @@ def test_dof_search_filters_and_drops_notes_whose_text_does_not_match_its_hash(a
     assert all(n["url_oficial"].startswith("https://dof.gob.mx/") and n["fecha"] == DAY for n in notes)
 
 
+def _word(code: str, text: str, *, items: list[str] = (), good: bool = True) -> dict[str, Any]:
+    return {"code": code, "publication_date": DAY, "edition": "matutina", "title": None,
+            "url": f"https://dof.gob.mx/nota_detalle.php?codigo={code}",
+            "document_url": f"https://dof.gob.mx/nota_to_doc.php?codnota={code}", "text": text,
+            "text_sha256": hashlib.sha256((text if good else "otro").encode()).hexdigest(),
+            "tariff_items": list(items), "noms": [], "cited_dof_dates": []}
+
+
+def _with_word(*notes: dict[str, Any]) -> dict[str, bytes | None]:
+    return _files(**{f"{DOF}.word.jsonl.gz": gzip.compress("\n".join(json.dumps(n) for n in notes).encode())})
+
+
+def test_dof_search_also_finds_notes_whose_text_only_comes_from_their_word_file():
+    files = _with_word(_word("8", "DECRETO que modifica la Tarifa. 8703.80.01 Ex."), _word("9", "Alterado", good=False),
+                       _word("2", "Texto completo y más largo sobre vacunas y su aplicación."))
+    payload = _ok(_call("dof_buscar", {"desde": DAY, "texto": "decreto tarifa"}, files))
+    (note,) = payload["result"]["notas"]
+    assert note["code"] == "8" and note["texto_de"] == "word"
+    assert note["url_documento"].startswith("https://dof.gob.mx/") and note["url_oficial"].startswith("https://dof.gob.mx/")
+    assert payload["dataset_version"] == [f"texto-2026-12/{DAY}.jsonl.gz", f"texto-2026-12/{DAY}.word.jsonl.gz"]
+    # The longer Word text replaces the page text, keeping the page's title and topic; a bad hash is dropped.
+    health = _ok(_call("dof_buscar", {"desde": DAY, "tema": "health"}, files))["result"]["notas"]
+    assert [(n["code"], n["titulo"], n["texto_de"]) for n in health] == [("2", "Aviso de salud", "word")]
+    assert [n["code"] for n in _ok(_call("dof_buscar", {"desde": DAY}, files))["result"]["notas"]] == ["1", "2", "8"]
+    word_note = _ok(_call("dof_nota", {"fecha": DAY, "code": "8"}, files))
+    assert word_note["result"]["nota"]["texto"].startswith("DECRETO")
+    assert word_note["dataset_version"] == [f"texto-2026-12/{DAY}.jsonl.gz", f"texto-2026-12/{DAY}.word.jsonl.gz"]
+
+
 def test_dof_search_lists_days_without_a_file():
     payload = _ok(_call("dof_buscar", {"desde": "2026-12-08", "hasta": DAY}))
     assert payload["result"]["dias_sin_archivo"] == ["2026-12-08"]
