@@ -38,7 +38,7 @@ La línea base debe entenderse como una fotografía del código y documentación
 
 | Superficie | Estado observado |
 |---|---|
-| Paquete Python | `arancel-mx` 0.3.10 en `pyproject.toml`, Python >=3.11. |
+| Paquete Python | `arancel-mx` 0.3.11 en `pyproject.toml`, Python >=3.11. |
 | Dataset | Pipeline LIGIE/NICO, DuckDB y exportaciones; releases de datos separadas de la versión del paquete. |
 | Fuentes operativas | `src/arancel_mx/sources/source_registry.json`, con roles de fuente, hosts y familias. |
 | Ledger arancelario | `src/arancel_mx/sources/legal_instruments.json`, especializado en instrumentos de tasas LIGIE. |

@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.3.11
+
+- `dof_buscar` y `dof_nota` también leen `AAAA-MM-DD.word.jsonl.gz` de dof-diff-lab: las notas que la página del DOF no trae (el 28-12, 19 de 65) se verifican con su `text_sha256`, salen marcadas `texto_de: word` con `url_documento`, y el texto del Word reemplaza al de la página solo si es más largo. Tag `pkg-v0.3.11`.
+
 ### Package 0.3.10
 
 - `arancel-mx mcp` suma `dof_buscar`, `dof_nota`, `wiki_buscar` y `wiki_leer` (ver la entrada siguiente). Tag `pkg-v0.3.10`.
