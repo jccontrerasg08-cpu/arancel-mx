@@ -471,3 +471,55 @@ def test_watch_rotates_old_failed_dates_within_a_bounded_retry_budget(tmp_path):
     assert result["days_checked"] == ["2026-10-16", second.isoformat()]
     assert result["status"] == "degraded"
     assert result["backfill_remaining"] is True
+
+
+def test_signed_pdf_capture_failure_keeps_discovery_checkpoint_pending(tmp_path):
+    day = date(2026, 10, 13)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+
+    def failed_capture(notes):
+        assert [note.cod_nota for note in notes] == [5800977]
+        return [], [{
+            "date": day.isoformat(),
+            "edition": "MAT",
+            "source": "SIDOF signed edition PDF",
+            "error": "PDF unavailable",
+        }]
+
+    result = watch_dof.watch(
+        _fetch, today=day, days=1, client=None, ledger=ledger,
+        capture_signed_edition=failed_capture,
+    )
+
+    assert result["status"] == "degraded"
+    assert result["signed_edition_captures"] == []
+    assert result["failures"][0]["source"] == "SIDOF signed edition PDF"
+    assert ledger.confirmed_checkpoint() is None
+
+
+def test_signed_pdf_capture_is_reported_before_checkpoint_confirmation(tmp_path):
+    day = date(2026, 10, 13)
+    ledger = DiscoveryLedger(tmp_path / "discovery.jsonl")
+
+    def successful_capture(notes):
+        return [{"date": day.isoformat(), "note_ids": [5800977], "sha256": "a" * 64}], []
+
+    result = watch_dof.watch(
+        _fetch, today=day, days=1, client=None, ledger=ledger,
+        capture_signed_edition=successful_capture,
+    )
+
+    assert result["status"] == "ok"
+    assert result["signed_edition_captures"][0]["sha256"] == "a" * 64
+    assert ledger.confirmed_checkpoint() == day
+
+
+def test_cli_rejects_signed_pdf_capture_outside_dry_run(tmp_path, capsys):
+    with pytest.raises(SystemExit) as error:
+        watch_dof.main([
+            "--days", "1", "--today", "2026-10-13",
+            "--result", str(tmp_path / "watch.json"),
+            "--signed-edition-evidence-dir", str(tmp_path / "signed"),
+        ])
+    assert error.value.code == 2
+    assert "requires --dry-run" in capsys.readouterr().err

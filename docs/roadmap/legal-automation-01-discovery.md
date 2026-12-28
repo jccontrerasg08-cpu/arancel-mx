@@ -58,3 +58,30 @@ en `main` con `bootstrap_ledger: true` y `publish: false`. La corrida consulta
 SIDOF sin crear issues y guarda el checkpoint solo si este faltaba y la cadena
 es válida. El registro nuevo cubre la ventana consultada. Los archivos de
 producción se publican mediante su compuerta, independiente del watcher.
+
+
+## Captura de ediciones firmadas en sombra
+
+La opción `--signed-edition-evidence-dir` captura el PDF completo de cada edición
+que contiene una nota arancelaria detectada. Agrupa las notas por edición, conserva
+los bytes originales con SHA-256 y escribe un manifiesto atómico que enlaza el PDF
+con la fecha, edición y todos los identificadores de nota. El límite de descarga es
+200 MiB por PDF y no se siguen cambios de URL. Si SIDOF no declara el PDF, el
+servidor entrega HTML, cambia la URL o falla la descarga, el día queda degradado y
+el checkpoint no se confirma.
+
+Ejemplo de ensayo sin publicación:
+
+```sh
+python -m scripts.watch_dof --dry-run --days 7 \\
+  --ledger out/dof-ledger.jsonl --verify-index-headings \\
+  --edition-catalog-dir out/evidence/indexes \\
+  --sidof-evidence-dir out/evidence/sidof \\
+  --signed-edition-evidence-dir out/evidence/signed-editions \\
+  --result out/dof-watch.json
+```
+
+Esta captura preserva evidencia; no verifica la firma electrónica, la identidad ni
+autorización del firmante, no interpreta el contenido y no certifica datos. Esas
+comprobaciones permanecen en el procedimiento independiente de certificación.
+La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub.
