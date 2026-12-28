@@ -129,6 +129,8 @@ def test_dof_search_also_finds_notes_whose_text_only_comes_from_their_word_file(
     assert [n["code"] for n in _ok(_call("dof_buscar", {"desde": DAY}, files))["result"]["notas"]] == ["1", "2", "8"]
     word_note = _ok(_call("dof_nota", {"fecha": DAY, "code": "8"}, files))
     assert word_note["result"]["nota"]["texto"].startswith("DECRETO")
+    assert word_note["result"]["archivo_sha256"] == hashlib.sha256(files[f"{DOF}.word.jsonl.gz"]).hexdigest()
+    assert word_note["result"]["archivo_sha256"] != hashlib.sha256(files[f"{DOF}.jsonl.gz"]).hexdigest()
     assert word_note["dataset_version"] == [f"texto-2026-12/{DAY}.jsonl.gz", f"texto-2026-12/{DAY}.word.jsonl.gz"]
 
 
