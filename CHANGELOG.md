@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.3.12
+
+- Corrige 0.3.11: las entradas de `AAAA-MM-DD.word.jsonl.gz` sin título (o con `kind: seccion`) no son notas. Son el Word de una sección entera del índice del DOF (p. ej. «PRESIDENCIA DE LA REPUBLICA», código 5809016 el 28-12), y sus notas ya salen aparte con su propio texto. `dof_buscar` y `dof_nota` las dejan fuera, así que el 28-12 dan 65 notas, como el índice, y no 84. Tag `pkg-v0.3.12`.
+
 ### Package 0.3.11
 
 - `dof_buscar` y `dof_nota` también leen `AAAA-MM-DD.word.jsonl.gz` de dof-diff-lab: las notas que la página del DOF no trae (el 28-12, 19 de 65) se verifican con su `text_sha256`, salen marcadas `texto_de: word` con `url_documento`, y el texto del Word reemplaza al de la página solo si es más largo. Tag `pkg-v0.3.11`.

@@ -44,7 +44,7 @@ def test_package_release_doc_explains_lightweight_install_and_python_api() -> No
     assert 'pip install "arancel-mx[maintainer]"' in document
     assert "data-YYYY.MM.DD" in document
     assert "el dataset no se empaqueta" in document.lower()
-    assert "pkg-v0.3.11" in document
+    assert "pkg-v0.3.12" in document
     assert "[`docs/consumer-cli.md`](consumer-cli.md)" in document
     assert "[`docs/external-consumption.md`](external-consumption.md)" in document
     assert "[`docs/release-process.md`](release-process.md)" in document
