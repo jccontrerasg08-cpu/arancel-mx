@@ -32,6 +32,7 @@ from arancel_mx.sources.dof_edition_catalog import (
 )
 from arancel_mx.sources.dof_index import IndexHeadingEvidence, fetch_index_headings
 from arancel_mx.sources.dof_ledger import DiscoveryEvent, DiscoveryLedger
+from arancel_mx.sources.dof_signed_capture import capture_signed_edition_pdfs
 from arancel_mx.sources.http import (
     build_official_session,
     decode_fetched_text,
@@ -56,6 +57,7 @@ MARKER = "<!-- arancel-mx-dof-note:{cod_nota} -->"
 MEXICO_CITY = ZoneInfo("America/Mexico_City")
 
 FetchDay = Callable[[date], Mapping[str, Any]]
+CaptureSignedEdition = Callable[[Sequence[DofNote]], tuple[list[dict[str, Any]], list[dict[str, str]]]]
 
 
 def days_to_check(today: date, days: int) -> list[date]:
@@ -147,12 +149,14 @@ def watch(
     ledger: DiscoveryLedger | None = None,
     verify_index: Callable[[date, str], IndexHeadingEvidence] | None = None,
     catalog_editions: Mapping[str, set[str]] | None = None,
+    capture_signed_edition: CaptureSignedEdition | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
     candidates: list[DofNote] = []
     untitled: list[int] = []
     verified_headings: list[dict[str, Any]] = []
+    signed_edition_captures: list[dict[str, Any]] = []
     recent_days = set(days_to_check(today, days))
     days_to_retry = set(retry_days)
     backfill_remaining = False
@@ -229,6 +233,11 @@ def watch(
                     })
 
         unresolved = missing_titles - index_evidence.keys()
+        day_candidates = [note for note in notes if is_tariff_relevant(note.title)]
+        if capture_signed_edition is not None and day_candidates:
+            receipts, capture_failures = capture_signed_edition(day_candidates)
+            signed_edition_captures.extend(receipts)
+            day_failures.extend(capture_failures)
         if ledger is not None:
             records = []
             for note in notes:
@@ -245,7 +254,7 @@ def watch(
             )
         failures.extend(day_failures)
         untitled.extend(code for _, code in unresolved)
-        candidates.extend(note for note in notes if is_tariff_relevant(note.title))
+        candidates.extend(day_candidates)
         checked.append(day.isoformat())
 
     created: list[int] = []
@@ -275,6 +284,7 @@ def watch(
         "failures": failures,
         "unclassified_untitled_notes": sorted(set(untitled)),
         "verified_index_headings": verified_headings,
+        "signed_edition_captures": signed_edition_captures,
         "candidates": [
             {**asdict(note), "published_on": note.published_on.isoformat()}
             for note in candidates
@@ -327,6 +337,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="Archive the recent DOF edition catalog and selected indices during a dry run")
     parser.add_argument("--sidof-evidence-dir", type=Path,
                         help="Archive raw daily SIDOF responses during a dry run")
+    parser.add_argument("--signed-edition-evidence-dir", type=Path,
+                        help="Capture complete signed edition PDFs for tariff candidates during a dry run")
     parser.add_argument(
         "--ledger", type=Path, default=None,
         help="Append SIDOF discovery outcomes and retry failed dates from this local ledger",
@@ -350,6 +362,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--edition-catalog-dir requires --dry-run")
     if args.sidof_evidence_dir is not None and not args.dry_run:
         parser.error("--sidof-evidence-dir requires --dry-run")
+    if args.signed_edition_evidence_dir is not None and not args.dry_run:
+        parser.error("--signed-edition-evidence-dir requires --dry-run")
 
     catalog_digest = None
     catalog_editions: dict[str, set[str]] = {}
@@ -381,12 +395,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     fetch_day: FetchDay = _fetch_day_from_sidof
     if args.sidof_evidence_dir is not None:
         fetch_day = partial(_fetch_day_from_sidof, capture=(args.sidof_evidence_dir, sidof_receipts))
+    capture_signed_edition = (
+        partial(capture_signed_edition_pdfs, evidence_dir=args.signed_edition_evidence_dir)
+        if args.signed_edition_evidence_dir is not None else None
+    )
     result = watch(
         fetch_day, today=today, days=args.days, client=client,
         retry_days=retry_days,
         ledger=DiscoveryLedger(args.ledger) if args.ledger else None,
         verify_index=verify_index,
         catalog_editions=catalog_editions,
+        capture_signed_edition=capture_signed_edition,
     )
     if catalog_digest is not None:
         result["edition_catalog"] = {"url": DOF_EDITION_CATALOG_URL, "sha256": catalog_digest}
@@ -406,6 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "candidates": len(result["candidates"]),
                 "unclassified_untitled_notes": result["unclassified_untitled_notes"],
                 "verified_index_heading_count": sum(len(item["ids"]) for item in result["verified_index_headings"]),
+                "signed_edition_captures": len(result["signed_edition_captures"]),
                 "issues_created_for": result["issues_created_for"],
                 **({"edition_catalog_sha256": catalog_digest} if catalog_digest is not None else {}),
             }
