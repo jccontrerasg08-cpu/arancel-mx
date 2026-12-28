@@ -1,26 +1,21 @@
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from dataclasses import replace
+from datetime import datetime, timezone
+from pathlib import Path
 
 import arancel_mx.sources.dof_signed_capture as signed_capture
 from arancel_mx.sources.dof_signed_capture import capture_signed_edition_pdfs
 from arancel_mx.sources.http import FetchedDocument
-from arancel_mx.sources.sidof import DofNote
+from arancel_mx.sources.sidof import parse_notes
+
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "sidof" / "notas-13-10-2026.json"
 
 
-def _note(cod_nota: int = 5800977, *, has_pdf: bool = True) -> DofNote:
-    return DofNote(
-        cod_nota=cod_nota,
-        cod_diario=330185,
-        published_on=date(2026, 10, 13),
-        edition="MAT",
-        section="",
-        title="Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de Exportación",
-        organism="",
-        page=5,
-        has_doc=True,
-        has_pdf=has_pdf,
-    )
+def _note(cod_nota: int = 5800977, *, has_pdf: bool = True):
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    official = next(note for note in parse_notes(payload) if note.cod_nota == 5800977)
+    return replace(official, cod_nota=cod_nota, has_pdf=has_pdf)
 
 
 class _Session:
