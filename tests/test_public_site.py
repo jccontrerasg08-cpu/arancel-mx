@@ -38,6 +38,7 @@ def test_vercel_deploys_the_standalone_public_site() -> None:
         {"source": "/pricing", "destination": "/releases", "permanent": True},
         {"source": "/analytics", "destination": "/release-analytics", "permanent": True},
         {"source": "/product", "destination": "/app", "permanent": True},
+        {"source": "/explorer", "destination": "/app", "permanent": True},
         {"source": "/moa-guide", "destination": "/moa", "permanent": True},
     ]
     assert "fastapicloud.dev" not in json.dumps(config)

@@ -73,6 +73,11 @@
       "permanent": true
     },
     {
+      "source": "/explorer",
+      "destination": "/app",
+      "permanent": true
+    },
+    {
       "source": "/moa-guide",
       "destination": "/moa",
       "permanent": true
