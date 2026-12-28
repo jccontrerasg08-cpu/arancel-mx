@@ -504,8 +504,13 @@ def test_signed_pdf_capture_is_reported_before_checkpoint_confirmation(tmp_path)
     def successful_capture(notes):
         return [{"date": day.isoformat(), "note_ids": [5800977], "sha256": "a" * 64}], []
 
+    def titled_only(requested):
+        payload = _fetch(requested)
+        payload["NotasMatutinas"] = [item for item in payload["NotasMatutinas"] if item.get("titulo")]
+        return payload
+
     result = watch_dof.watch(
-        _fetch, today=day, days=1, client=None, ledger=ledger,
+        titled_only, today=day, days=1, client=None, ledger=ledger,
         capture_signed_edition=successful_capture,
     )
 
