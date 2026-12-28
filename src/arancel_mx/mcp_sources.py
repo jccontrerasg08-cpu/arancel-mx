@@ -4,6 +4,8 @@ Both are public files, read over HTTPS with no keys:
 
 * **DOF:** ``texto-AAAA-MM/AAAA-MM-DD.jsonl.gz`` from dof-diff-lab's monthly releases, one note per line with its
   official ``dof.gob.mx`` URL and the SHA-256 of its text; a note whose text does not match that hash is dropped.
+  ``AAAA-MM-DD.word.jsonl.gz`` holds the text of the notes the DOF page does not carry (taken from their Word file),
+  checked the same way and marked ``texto_de: word``.
   ``AAAA-MM-DD.revision-ia.json`` holds a language model's reading: it is returned only marked ``oficial: false``.
 * **Wiki:** the published site's ``search/search_index.json`` (page text) and ``assets/data/knowledge-index.json``
   (each curated page's official sources and review status). The wiki explains; it is not a legal source.
@@ -90,19 +92,25 @@ class Sources:
     def dof_day(self, day: date) -> dict[str, Any]:
         if day not in self._days:
             name, content = self._dof_file(day, ".jsonl.gz")
-            notes: list[dict[str, Any]] = []
-            dropped = 0
-            if content is not None:
-                for line in gzip.decompress(content).decode("utf-8").splitlines():
-                    if not line.strip():
-                        continue
-                    note = json.loads(line)
-                    if _sha(note.get("text", "").encode("utf-8")) == note.get("text_sha256"):
+            notes, dropped = _verified(content)
+            files = [name] if content is not None else []
+            word_name, word = self._dof_file(day, ".word.jsonl.gz") if content is not None else ("", None)
+            if word is not None:
+                files.append(word_name)
+                word_notes, word_dropped = _verified(word)
+                dropped += word_dropped
+                # The Word text only stands in for a note whose page text is missing or shorter (e.g. its title).
+                by_code = {str(n.get("code")): i for i, n in enumerate(notes)}
+                for note in word_notes:
+                    note["source"] = "word"
+                    i = by_code.get(str(note.get("code")))
+                    if i is None:
                         notes.append(note)
-                    else:
-                        dropped += 1
-            self._days[day] = {"file": name, "found": content is not None, "notes": notes, "dropped": dropped,
-                               "sha256": _sha(content) if content is not None else None}
+                    elif len(note["text"]) > len(notes[i]["text"]):
+                        notes[i] = {**notes[i], **note, "title": notes[i].get("title") or note.get("title"),
+                                    "tags": notes[i].get("tags", [])}
+            self._days[day] = {"file": name, "files": files, "found": content is not None, "notes": notes,
+                               "dropped": dropped, "sha256": _sha(content) if content is not None else None}
         return self._days[day]
 
     def dof_ai(self, day: date) -> list[dict[str, Any]]:
@@ -137,7 +145,10 @@ class Sources:
         day = start
         while day <= end:
             loaded = self.dof_day(day)
-            (files if loaded["found"] else missing).append(loaded["file"] if loaded["found"] else day.isoformat())
+            if loaded["found"]:
+                files.extend(loaded["files"])
+            else:
+                missing.append(day.isoformat())
             for note in loaded["notes"]:
                 haystack = _normalize_text(f"{note.get('title') or ''} {note['text']}")
                 items = ["".join(ch for ch in item if ch.isdigit()) for item in note.get("tariff_items", [])]
@@ -163,7 +174,8 @@ class Sources:
             "texto": text[:MAX_TEXT], "texto_truncado": len(text) > MAX_TEXT, "tablas": note.get("tables", [])[:20],
             "sugerencias_ia": [s for s in self.dof_ai(day) if s["code"] == code],
         }
-        return {"dataset_version": loaded["file"], "archivo_sha256": loaded["sha256"], "nota": detail}
+        return {"dataset_version": loaded["files"] if note.get("source") == "word" else loaded["file"],
+                "archivo_sha256": loaded["sha256"], "nota": detail}
 
     # Wiki --------------------------------------------------------------------------------------------------------
     def _wiki_load(self) -> dict[str, Any]:
@@ -235,6 +247,21 @@ class Sources:
             **self._wiki_meta(location)}}
 
 
+def _verified(content: bytes | None) -> tuple[list[dict[str, Any]], int]:
+    """Notes whose text matches its SHA-256, and how many were dropped."""
+    notes: list[dict[str, Any]] = []
+    dropped = 0
+    for line in gzip.decompress(content).decode("utf-8").splitlines() if content is not None else []:
+        if not line.strip():
+            continue
+        note = json.loads(line)
+        if _sha(note.get("text", "").encode("utf-8")) == note.get("text_sha256"):
+            notes.append(note)
+        else:
+            dropped += 1
+    return notes, dropped
+
+
 def _brief(note: dict[str, Any], snippet: str | None) -> dict[str, Any]:
     brief = {
         "code": note.get("code"), "fecha": note.get("publication_date"), "edicion": note.get("edition"),
@@ -244,6 +271,9 @@ def _brief(note: dict[str, Any], snippet: str | None) -> dict[str, Any]:
         "fechas_dof_citadas": note.get("cited_dof_dates", []),
         "temas": [t.get("value") for t in note.get("tags", []) if t.get("name") == "topic"],
     }
+    if note.get("source") == "word":
+        brief["texto_de"] = "word"
+        brief["url_documento"] = note.get("document_url")
     if snippet is not None:
         brief["fragmento"] = snippet
     return brief
