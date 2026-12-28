@@ -23,6 +23,7 @@ Maintain `arancel-mx` as a reliable, reproducible Mexican LIGIE/NICO data produc
 - Treat ambiguous or unsupported legal operations as `UNKNOWN`/quarantined. Do not let an LLM act as legal authority or tariff classifier.
 - Do not activate a new source merely because it appears in a registry. Require authority/role, terms and redistribution review, fixture, coverage definition, extraction validation, reconciliation, and approval.
 - Preserve the last known-good public release when sources fail.
+- Publish a package version only with its `pkg-vX.Y.Z` tag. Never create a GitHub Release for a `pkg-v*` tag: GitHub Releases are reserved for `data-*`, and the README's `releases/latest/download/...` links break (HTTP 404) when an empty release becomes the latest one.
 - Do not expose secrets, tokens, credentials, PII, customer files, private logs, or case records. Never commit real personal or confidential data.
 - Respect official-source terms, licensing, robots/rate limits, and host allowlists. Network fetches must be bounded and safe.
 
