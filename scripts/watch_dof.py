@@ -57,6 +57,7 @@ MARKER = "<!-- arancel-mx-dof-note:{cod_nota} -->"
 MEXICO_CITY = ZoneInfo("America/Mexico_City")
 
 FetchDay = Callable[[date], Mapping[str, Any]]
+CaptureSignedEdition = Callable[[Sequence[DofNote]], tuple[list[dict[str, Any]], list[dict[str, str]]]]
 
 
 def days_to_check(today: date, days: int) -> list[date]:
@@ -148,7 +149,7 @@ def watch(
     ledger: DiscoveryLedger | None = None,
     verify_index: Callable[[date, str], IndexHeadingEvidence] | None = None,
     catalog_editions: Mapping[str, set[str]] | None = None,
-    capture_signed_edition: Callable[[Sequence[DofNote]], tuple[list[dict[str, Any]], list[dict[str, str]]]] | None = None,
+    capture_signed_edition: CaptureSignedEdition | None = None,
 ) -> dict[str, Any]:
     checked: list[str] = []
     failures: list[dict[str, str]] = []
