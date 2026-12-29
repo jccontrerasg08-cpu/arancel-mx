@@ -4,6 +4,14 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.4.0
+
+- Junta los tres cambios de abajo: FastAPI como extra `api`, `wiki_buscar` más preciso con `fuentes_revisadas_hasta`, y `dof_nota` con `buscar`. Sube a 0.4.0 porque cambian las dependencias base y un campo de la ficha de la wiki. Tag `pkg-v0.4.0`.
+
+### MCP: `dof_nota` con `buscar`
+
+- `dof_nota` acepta `buscar`: una fracción (`7209.16.01` o `72091601`) o una frase, que localiza en todo el texto verificado de la nota, también después del corte de 20,000 caracteres. Así se puede ver el renglón de la tarifa y el transitorio de un decreto largo, como el de la LIGIE del 29-12-2025, que antes quedaban fuera.
+
 ### Dependencias
 
 - FastAPI pasa a ser el extra `api`: `pip install arancel-mx` instala solo lo que usan la CLI y el MCP (`duckdb`, `filelock`, `pydantic`, `requests`; de 65 a 16 paquetes en un entorno limpio). Ya no arrastra `fastapi[standard]`, que traía `uvicorn`, `opentelemetry`, `protobuf` 7 y `sentry-sdk`; en una instalación de Windows ese `protobuf` chocó con `google-cloud-vision`. El servidor propio se instala con `pip install "arancel-mx[api]"`. Sale con la próxima versión del paquete.
