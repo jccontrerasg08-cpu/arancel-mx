@@ -48,3 +48,48 @@ def test_real_tesseract_extracts_text_from_image_only_pdf(tmp_path):
     assert pages[0]["method"] == "ocr"
     assert "ARANCEL" in str(pages[0]["text"]).upper()
     assert "2026" in str(pages[0]["text"])
+
+
+def test_real_tesseract_reads_fraction_from_rasterized_official_decree(tmp_path):
+    fixture = (
+        Path(__file__).parents[1]
+        / "fixtures"
+        / "pdf"
+        / "decrees"
+        / "LIGIE_2022_tarifa16_13oct26.pdf"
+    )
+    scanned_path = tmp_path / "official-page-as-image.pdf"
+
+    with pymupdf.open(fixture) as source:
+        source_page = source[1]
+        pixmap = source_page.get_pixmap(
+            matrix=pymupdf.Matrix(300 / 72, 300 / 72),
+            alpha=False,
+        )
+        scanned = pymupdf.open()
+        page = scanned.new_page(
+            width=source_page.rect.width,
+            height=source_page.rect.height,
+        )
+        page.insert_image(page.rect, pixmap=pixmap)
+        scanned.save(scanned_path)
+        scanned.close()
+
+    with pymupdf.open(scanned_path) as scanned:
+        assert scanned[0].get_text("text").strip() == ""
+
+    pages = extract_pdf_pages_with_ocr(
+        scanned_path,
+        language="spa+eng",
+        dpi=300,
+        min_native_chars=40,
+        max_pages=1,
+    )
+    recognized_digits = "".join(
+        character
+        for character in str(pages[0]["text"])
+        if character.isdigit()
+    )
+
+    assert pages[0]["method"] == "ocr"
+    assert "98030001" in recognized_digits
