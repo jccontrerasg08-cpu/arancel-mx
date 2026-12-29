@@ -13,10 +13,9 @@ def _write_image_only_pdf(path: Path) -> None:
         ARANCEL OCR TEST 2026
       </text>
     </svg>"""
-    vector_pdf = pymupdf.open(
-        stream=pymupdf.open(stream=svg, filetype="svg").convert_to_pdf(),
-        filetype="pdf",
-    )
+    with pymupdf.open(stream=svg, filetype="svg") as svg_document:
+        pdf_bytes = svg_document.convert_to_pdf()
+    vector_pdf = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     pixmap = vector_pdf[0].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
 
     scanned_pdf = pymupdf.open()
