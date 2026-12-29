@@ -314,3 +314,66 @@ def test_ledger_rejects_noncanonical_date_even_with_matching_event_hash(tmp_path
 
     with pytest.raises(ValueError, match="canonical ISO date"):
         ledger.read()
+
+
+
+def test_new_events_include_an_explicit_supported_schema_version(tmp_path: Path) -> None:
+    path = tmp_path / "versioned.jsonl"
+    ledger = DiscoveryLedger(path)
+
+    event = ledger.append(day=date(2026, 12, 3), status="complete")
+
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert record["schema_version"] == 1
+    assert event.schema_version == 1
+    assert ledger.read()[0].schema_version == 1
+
+
+def test_legacy_unversioned_events_remain_readable_and_can_be_extended(tmp_path: Path) -> None:
+    import hashlib
+
+    path = tmp_path / "legacy.jsonl"
+    payload = {
+        "day": "2026-12-01",
+        "status": "complete",
+        "editions": ["MAT"],
+        "notes": [],
+        "failures": [],
+        "previous_hash": GENESIS,
+    }
+    canonical = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    legacy_hash = hashlib.sha256(canonical).hexdigest()
+    path.write_text(
+        json.dumps({**payload, "event_hash": legacy_hash}, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+    ledger = DiscoveryLedger(path)
+
+    legacy_events = ledger.read()
+    assert len(legacy_events) == 1
+    assert legacy_events[0].schema_version == 0
+
+    appended = ledger.append(day=date(2026, 12, 2), status="complete")
+    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert records[0]["event_hash"] == legacy_hash
+    assert "schema_version" not in records[0]
+    assert records[1]["schema_version"] == 1
+    assert appended.previous_hash == legacy_hash
+    assert ledger.confirmed_checkpoint() == date(2026, 12, 2)
+
+
+@pytest.mark.parametrize("unsupported", [2, -1, True, "1"])
+def test_ledger_rejects_unsupported_schema_versions(
+    tmp_path: Path, unsupported: object
+) -> None:
+    path = tmp_path / "unsupported.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["schema_version"] = unsupported
+    path.write_text(json.dumps(record, sort_keys=True) + "\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="unsupported ledger schema version"):
+        ledger.read()
