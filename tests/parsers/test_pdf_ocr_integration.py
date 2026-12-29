@@ -1,8 +1,16 @@
 from pathlib import Path
+import shutil
 
 import pymupdf
+import pytest
 
 from arancel_mx.parsers.pdf_ocr import extract_pdf_pages_with_ocr
+
+
+pytestmark = pytest.mark.skipif(
+    shutil.which("tesseract") is None,
+    reason="real OCR integration requires the dedicated Tesseract CI job",
+)
 
 
 def _write_image_only_pdf(path: Path) -> None:
