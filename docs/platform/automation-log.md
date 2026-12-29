@@ -525,3 +525,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Added a second integration case that rasterizes page 2 of the existing official `LIGIE_2022_tarifa16_13oct26.pdf` fixture and checks OCR recognition of fraction `9803.00.01`. The original PDF fixture is read-only; no network or official-source download is used.
 - CI for the corrected head is pending. The prior run's other jobs were still running when inspected; its OCR integration job failed only on the over-wide fixture assertion. SNICE URL checks remain a separate external 502 failure.
 - Next action: inspect the new CI run, especially both OCR assertions and measured job duration. This still does not establish complete OCR extraction, a true independently scanned official original, legal interpretation, or publication permission.
+
+
+## 2026-12-29 18:38 UTC: full-suite environment isolation for OCR integration
+
+- CI run `52586621212` on head `04c5906d6ed8d5f6834603349547e11276b69442`: Ruff and mypy passed; browser smoke, cross-browser, API runtime and dedicated `ocr-integration` passed. The dedicated OCR job completed both tests (synthetic scan and rasterized official tariff page) in 7.84 seconds of pytest time; job wall time was 49 seconds including environment setup.
+- The full required `test` job ran 2,122 passed and 2 skipped, but failed on the two OCR integration tests because the general test runner intentionally does not install Tesseract. This is a test-environment isolation defect: OCR-specific integration belongs only in the dedicated job.
+- Added a module-level `skipif(shutil.which("tesseract") is None)` guard. The dedicated job installs Tesseract and therefore still executes both integration cases; the general suite skips them rather than requiring Tesseract globally.
+- Official URL probe again received HTTP 502 for all eight SNICE URLs from the GitHub runner. An independent Exa fetch retrieved seven of the eight pages; `hce.mi.fraccion.arancelaria.html` also returned 502 there. This indicates route/source-specific reachability differences, not proof that all SNICE pages are globally unavailable. The URL check remains strict and unchanged.
+- Latest correction commit: `88bbf5d47cddb6aa71a40072995208929497487d`. Fresh CI is pending. No merge, publication, release or deployment.
