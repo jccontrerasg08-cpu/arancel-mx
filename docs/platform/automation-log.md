@@ -517,3 +517,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Added tests for valid extension, idempotency, truncation, divergent history, tampered input and same-path rejection. No local test execution is claimed; GitHub Actions CI will provide verification.
 - Protection inspection: active `main-production` ruleset protects only the default branch, requires the `test` status and linear history, and disallows deletion/non-fast-forward. No dedicated ledger branch or ruleset exists. Therefore this PR deliberately adds the persistence primitive but does not activate a writer job or grant workflow write permissions. A protected writer path must be provisioned before durable CI persistence is enabled.
 - No Neon, new external storage service, main merge, publication, deployment or legal certification.
+
+
+## 2026-12-29 UTC: #556 verification update
+
+- Test-first specification commit: `cf39d21a51647464cc53828c9846ae258cc173c4`; implementation restored in `1d463c06b44e9b05116162448e7cb135a8da3be8`. The tests are present in the PR, but no failing test execution was observed before implementation; do not describe this as a verified red/green cycle.
+- Vercel preview for `1d463c0` is READY. CodeQL run [#52574500590](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52574500590) completed successfully for Python, Actions and JavaScript/TypeScript analyses.
+- The repository CI workflow has not run on the current #556 head. The connected browser automation could not dispatch it because its wallet was below zero; no retry was made. This is an execution blocker, not a code failure. The PR body records the status. Do not merge until full CI is run and green.
+- PR #556 remains open/draft and mergeable; main remains unchanged.

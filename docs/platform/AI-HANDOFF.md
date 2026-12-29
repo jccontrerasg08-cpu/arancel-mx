@@ -9,7 +9,7 @@
 
 - `main` is `af459df431acad37726e9e04ed13b965e7dce6b6`. Latest scheduled official pipeline #52573226460 passed; production Vercel deployment is READY on this commit.
 - Draft #555 (`codex/legal-shadow-blocked-disposition-20261229`, head `206c993341db7abc394f5bf4a6e9ee83c660d854`) has all five CI jobs green. It adds explicit blocked-instrument accounting; it is not merged or publishable.
-- Next draft implementation is on `codex/dof-ledger-append-only-20261229`: append-only durable-ledger merge primitive and negative tests. CI pending.
+- Draft #556 head `1d463c06b44e9b05116162448e7cb135a8da3be8` on `codex/dof-ledger-append-only-20261229`: append-only durable-ledger merge primitive and negative tests. Vercel preview READY; CodeQL Python/Actions/JS analyses PASS; repository CI has not run. No local test execution is claimed.
 - Durable workflow integration remains blocked on a dedicated ledger branch/ruleset. Existing `main-production` protection covers only the default branch. Keep document parsing in read-only jobs and any ledger writer in a separate least-privilege job.
 - PRs #362-365 are closed/stale; do not reopen them. Continue with fresh branches from current main, preserving the original phase separation. No merge/deploy/publication of legal automation without explicit authorization.
 
