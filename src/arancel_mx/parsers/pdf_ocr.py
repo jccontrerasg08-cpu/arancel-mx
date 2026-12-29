@@ -37,8 +37,8 @@ def extract_pdf_pages_with_ocr(
         raise ValueError("language must contain only language identifiers")
     if not 72 <= dpi <= 400:
         raise ValueError("dpi must be between 72 and 400")
-    if not 0 <= min_native_chars <= 10000:
-        raise ValueError("min_native_chars must be between 0 and 10000")
+    if not 1 <= min_native_chars <= 10000:
+        raise ValueError("min_native_chars must be between 1 and 10000")
     if not 1 <= max_pages <= 500:
         raise ValueError("max_pages must be between 1 and 500")
     if tessdata is not None and not Path(tessdata).is_dir():
