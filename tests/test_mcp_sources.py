@@ -186,6 +186,50 @@ def test_wiki_search_ranks_pages_with_a_source_sheet_and_returns_their_official_
     assert set(payload["dataset_version"]) == {"search_index_sha256", "knowledge_index_sha256"}
 
 
+
+RGCE_SEARCH = {"config": {}, "docs": [
+    {"location": "wiki/rgce/segunda/", "title": "Segunda Resolución de Modificaciones a las RGCE para 2026",
+     "text": "<p>Publicada en el DOF el 22-09-2026 (SIDOF 5799243), id <code>mx_sidof_rgce_2026_mod2</code>.</p>"},
+    {"location": "wiki/rgce/cuarta/", "title": "Cuarta Resolución de Modificaciones a las RGCE para 2026",
+     "text": "<p>Da a conocer la Segunda Modificación al Anexo 2 &amp; nada más (SIDOF 5806775).</p>"},
+    {"location": "wiki/otra/", "title": "Guía de la aduana", "text": "<p>De la a la z, para las y los usuarios.</p>"},
+]}
+
+
+def _rgce_files() -> dict[str, bytes | None]:
+    return _files(**{f"{WIKI}/search/search_index.json": json.dumps(RGCE_SEARCH).encode()})
+
+
+def test_wiki_search_tells_rgce_amendments_apart_by_their_ordinal():
+    payload = _ok(_call("wiki_buscar", {"texto": "Cuarta Resolución de Modificaciones RGCE 2026"}, _rgce_files()))
+    first, second = payload["result"]["paginas"]
+    assert first["pagina"] == "wiki/rgce/cuarta/" and first["coincidencia"] == "todas_las_palabras"
+    assert second["pagina"] == "wiki/rgce/segunda/" and second["coincidencia"] == "parcial"
+
+
+def test_wiki_search_ignores_stopwords_and_marks_an_exact_phrase():
+    payload = _ok(_call("wiki_buscar", {"texto": "Segunda Modificación al Anexo 2"}, _rgce_files()))
+    pages = payload["result"]["paginas"]
+    assert [p["pagina"] for p in pages][0] == "wiki/rgce/cuarta/" and pages[0]["coincidencia"] == "frase_exacta"
+    assert "wiki/otra/" not in [p["pagina"] for p in pages]
+    assert pages[0]["fragmento"].startswith("Da a conocer la Segunda") and "&amp;" not in pages[0]["fragmento"]
+    assert "<p>" not in pages[0]["fragmento"]
+
+
+def test_wiki_search_finds_sidof_notes_and_source_ids_inside_punctuation_and_code():
+    for query, location in (("5806775", "wiki/rgce/cuarta/"), ("mx_sidof_rgce_2026_mod2", "wiki/rgce/segunda/")):
+        payload = _ok(_call("wiki_buscar", {"texto": query}, _rgce_files()))
+        assert [p["pagina"] for p in payload["result"]["paginas"]] == [location]
+        assert payload["result"]["paginas"][0]["coincidencia"] == "frase_exacta"
+
+
+def test_wiki_sheet_says_how_far_its_sources_were_reviewed_not_until_when_the_law_applies():
+    knowledge = json.loads(json.dumps(KNOWLEDGE))
+    knowledge["pages"][0]["current_through"] = "2026-01-15"
+    files = _files(**{f"{WIKI}/assets/data/knowledge-index.json": json.dumps(knowledge).encode()})
+    page = _ok(_call("wiki_leer", {"pagina": "wiki/programas/immex/"}, files))["result"]["pagina"]
+    assert page["fuentes_revisadas_hasta"] == "2026-01-15" and "vigente_hasta" not in page
+
 def test_wiki_read_returns_every_section_and_says_it_is_not_authoritative():
     payload = _ok(_call("wiki_leer", {"pagina": f"{WIKI}/wiki/programas/immex"}))
     page = payload["result"]["pagina"]
