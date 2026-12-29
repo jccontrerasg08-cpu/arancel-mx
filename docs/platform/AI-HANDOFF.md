@@ -358,3 +358,12 @@ For the owner (not changed here):
 - Corrective scope: browser jobs that launch the self-hosted ASGI app must install `arancel-mx[api]`; official-source and consumer-only jobs remain base installs. The correction is limited to the existing PR branch. No new PR, merge, deployment, package release or main-branch write is authorized.
 - Follow-up review: `uv.lock` in PR #549 changes lockfile revision 5 to 3; verify the intended uv version with `uv lock --check` and `uv sync --locked` before accepting that lockfile change. The clean-install certification currently proves the base package imports the MCP module without FastAPI, but a real MCP initialize/tools-list exchange in the base-only venv would strengthen the boundary test.
 - Do not claim the corrected CI is green until a new run on the corrected branch head completes.
+
+
+## 2026-12-29: Optional OCR validation slice
+
+- Current observed main baseline: `af459df431acad37726e9e04ed13b965e7dce6b6`. Work remains on draft PR #557, branch `feat/optional-pdf-ocr-fallback-20261229`; no merge, release, or deployment.
+- OCR helper: native PDF text is preferred; local Tesseract is called only for sparse pages; positive text threshold, 72-400 DPI and document page caps fail closed. OCR output remains unverified evidence.
+- Added a dedicated CI job to install Tesseract Spanish/English and exercise a generated image-only synthetic PDF through PyMuPDF's real OCR integration. The fixture contains no official or personal data and uses no network.
+- Last fully observed CI for the prior head: tests, API runtime, browser smoke and cross-browser passed; `official-sources` failed because SNICE endpoints returned HTTP 502. The dedicated integration job passed 2/2 OCR cases in 7.84 seconds; the general test job initially failed because Tesseract is not installed there. A skip guard now confines real OCR tests to the dedicated job; fresh CI pending.
+- Next action: inspect the exact new CI run; if OCR integration passes, record duration and confirm the default job remains unaffected. Do not enable scheduled OCR or legal-operation interpretation.
