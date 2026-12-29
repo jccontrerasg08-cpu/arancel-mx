@@ -118,27 +118,52 @@ class DiscoveryLedger:
             return []
         events: list[DiscoveryEvent] = []
         previous = GENESIS
+        expected_fields = {
+            "day", "status", "editions", "notes", "failures",
+            "previous_hash", "event_hash",
+        }
         for line_number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
             try:
                 record = json.loads(line)
+                if not isinstance(record, dict) or set(record) != expected_fields:
+                    raise ValueError("record fields do not match the versioned ledger schema")
                 payload: dict[str, Any] = {
                     k: record[k]
                     for k in ("day", "status", "editions", "notes", "failures", "previous_hash")
                 }
-                day = date.fromisoformat(payload["day"])
-                if payload["status"] not in VALID_STATUSES:
+                day_text = payload["day"]
+                if not isinstance(day_text, str):
+                    raise ValueError("day must be an ISO date string")
+                day = date.fromisoformat(day_text)
+                if day.isoformat() != day_text:
+                    raise ValueError("day must use canonical ISO date format")
+                status = payload["status"]
+                if not isinstance(status, str) or status not in VALID_STATUSES:
                     raise ValueError("invalid status")
+                editions = payload["editions"]
+                if not isinstance(editions, list) or any(not isinstance(item, str) for item in editions):
+                    raise ValueError("editions must be a list of strings")
+                notes = payload["notes"]
+                if not isinstance(notes, list) or any(not isinstance(item, dict) for item in notes):
+                    raise ValueError("notes must be a list of objects")
+                failures = payload["failures"]
+                if not isinstance(failures, list) or any(
+                    not isinstance(item, dict)
+                    or any(not isinstance(key, str) or not isinstance(value, str) for key, value in item.items())
+                    for item in failures
+                ):
+                    raise ValueError("failures must be a list of string-valued objects")
                 if payload["previous_hash"] != previous:
                     raise ValueError("broken hash-chain predecessor")
                 expected = _digest(payload)
-                if record.get("event_hash") != expected:
+                if record["event_hash"] != expected:
                     raise ValueError("event hash mismatch")
                 event = DiscoveryEvent(
                     day=day.isoformat(),
-                    status=cast(str, payload["status"]),
-                    editions=tuple(cast(list[str], payload["editions"])),
-                    notes=tuple(cast(list[Mapping[str, Any]], payload["notes"])),
-                    failures=tuple(cast(list[Mapping[str, str]], payload["failures"])),
+                    status=status,
+                    editions=tuple(editions),
+                    notes=tuple(cast(list[Mapping[str, Any]], notes)),
+                    failures=tuple(cast(list[Mapping[str, str]], failures)),
                     previous_hash=previous,
                     event_hash=expected,
                 )
