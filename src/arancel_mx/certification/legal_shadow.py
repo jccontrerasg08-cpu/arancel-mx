@@ -123,11 +123,13 @@ def _reviewed_operation_ids(
         ids = item["operation_ids"]
         disposition = item.get("disposition", "operations")
         reason = item.get("reason")
+        blocked_reason: str | None = None
         if disposition not in ("operations", "no_change", "blocked"):
             raise ValueError(f"invalid reviewed disposition for DOF note {note_id}")
         if disposition == "blocked":
             if not isinstance(reason, str) or not reason.strip() or reason != reason.strip():
                 raise ValueError(f"blocked disposition requires a non-empty canonical reason for DOF note {note_id}")
+            blocked_reason = reason
         elif reason is not None:
             raise ValueError(f"review reason is only valid for blocked disposition on DOF note {note_id}")
         if (
@@ -141,8 +143,8 @@ def _reviewed_operation_ids(
         if note_id in reviewed or len(ids_set) != len(ids) or used_ids.intersection(ids_set):
             raise ValueError("duplicate note or operation in instrument review")
         reviewed[note_id] = ids_set
-        if disposition == "blocked":
-            blocked[note_id] = reason
+        if blocked_reason is not None:
+            blocked[note_id] = blocked_reason
         used_ids.update(ids_set)
     return reviewed, blocked
 

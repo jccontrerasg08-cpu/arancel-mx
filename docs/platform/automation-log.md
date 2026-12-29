@@ -518,3 +518,11 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - PR #540 remains blocked on frontend asset parity after React Router 7.18.8. The job log shows Vite 8.4.5 build output and the tracked static assets are stale; no assets or production files were changed.
 - Safety: no merge, publication, production deploy, legal interpretation, or certification performed.
 - Next: obtain a fresh CI run for #555 and inspect its complete results; then continue the next P0 gap only after the current slice is green. Separately regenerate #540 assets from its exact lockfile and rerun all five checks.
+
+
+## 2026-12-29 UTC: CI feedback and minimal type correction for #555
+
+- CI run [#52563929992](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52563929992) on head `6ad7a6b66819d0da7209e64b175d27579aa0a7a5` ran Ruff successfully and `official-sources` successfully. The `test` job failed at `python -m mypy src/arancel_mx`: `reason` remained inferred as `str | None` at the blocked-reason assignment. The test suite did not complete in that job; other jobs were still running when inspected.
+- Minimal correction: capture the validated reason in a `str | None` local inside the `blocked` branch and assign only after the non-empty string check. No behavior or publication boundary changed.
+- PR #540 CI details rechecked: `test`, `api-runtime`, `official-sources`, and `cross-browser` succeeded; `browser-smoke` alone failed on generated frontend asset parity.
+- Next: wait for the fresh #555 CI on the corrected head; require all five jobs and preview readiness before considering this slice prepared.
