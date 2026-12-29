@@ -26,6 +26,7 @@ import json
 import math
 import re
 from typing import Any
+import unicodedata
 
 from arancel_mx.consumer.errors import QueryError
 from arancel_mx.consumer.query import _normalize_text
@@ -103,6 +104,24 @@ def _snippet(text: str, tokens: list[str], width: int = 300, key: str | None = N
             return _window(line, tokens, width) or line[:width]
     best = max(lines, key=lambda line: (key in _words(line) if key else 0, len(set(tokens) & _words(line))))
     return (_window(best, [key], width) if key else None) or best[:width]
+
+
+def _fold(text: str) -> str:
+    """Lowercase without accents, one character per character, so positions match the original text."""
+    return "".join((unicodedata.normalize("NFKD", ch)[:1] or ch).casefold()[:1] or ch for ch in text)
+
+
+def _passages(text: str, query: Any, width: int = 600, limit: int = 10) -> dict[str, Any]:
+    """Where a phrase or a tariff item appears in the whole note, also past the ``texto`` cut."""
+    if not isinstance(query, str) or not query.strip():
+        raise QueryError("buscar debe ser un texto no vacío, p. ej. una fracción o TRANSITORIO")
+    item = re.fullmatch(r"(\d{4})\.?(\d{2})\.?(\d{2})", query.strip())
+    pattern = (rf"(?<!\d){item[1]}\.?{item[2]}\.?{item[3]}(?!\d)" if item
+               else r"\s+".join(re.escape(_fold(word)) for word in query.split()))
+    hits = [m.start() for m in re.finditer(pattern, _fold(text))]
+    return {"buscar": {"total": len(hits), "fragmentos": [
+        {"desde": max(0, at - width // 4), "texto": text[max(0, at - width // 4):max(0, at - width // 4) + width]}
+        for at in hits[:limit]]}}
 
 
 def _sha(content: bytes) -> str:
@@ -210,6 +229,8 @@ class Sources:
             "texto": text[:MAX_TEXT], "texto_truncado": len(text) > MAX_TEXT, "tablas": note.get("tables", [])[:20],
             "sugerencias_ia": [s for s in self.dof_ai(day) if s["code"] == code],
         }
+        if arguments.get("buscar") is not None:
+            detail |= _passages(text, arguments["buscar"])
         source_sha256 = loaded["word_sha256"] if note.get("source") == "word" else loaded["sha256"]
         return {"dataset_version": loaded["files"] if note.get("source") == "word" else loaded["file"],
                 "archivo_sha256": source_sha256, "nota": detail}
@@ -342,7 +363,9 @@ TOOLS = [
     {"name": "dof_nota", "description": "Texto completo de una nota del DOF, con tablas y, aparte, las sugerencias "
      "de IA de dof-diff-lab marcadas como no oficiales.", "inputSchema": {
          "type": "object", "additionalProperties": False, "required": ["fecha", "code"],
-         "properties": {"fecha": {"type": "string", "description": "AAAA-MM-DD"}, "code": {"type": "string"}}}},
+         "properties": {"fecha": {"type": "string", "description": "AAAA-MM-DD"}, "code": {"type": "string"},
+                        "buscar": {"type": "string", "description": "Fracción o frase a localizar en todo el texto, "
+                                   "aunque quede después del corte de texto (p. ej. 7209.16.01 o TRANSITORIO)"}}}},
     {"name": "wiki_buscar", "description": "Busca artículos de wiki-comercio-exterior-mx (aduanas, RGCE, tratados, "
      "IMMEX, NOM…) con sus fuentes oficiales.", "inputSchema": {
          "type": "object", "additionalProperties": False, "required": ["texto"], "properties": {

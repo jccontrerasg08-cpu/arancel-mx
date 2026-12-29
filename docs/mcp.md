@@ -23,7 +23,7 @@ aviso de que el DOF es la publicación oficial.
 | Herramienta | Qué devuelve |
 | --- | --- |
 | `dof_buscar` | Notas del DOF de una fecha o un rango de hasta 31 días, filtradas por texto, fracción citada (4, 6 u 8 dígitos) o tema (`trade`, `fiscal`…). Cada nota trae su URL oficial en `dof.gob.mx`, su fecha y el SHA-256 de su texto. |
-| `dof_nota` | El texto completo de una nota y sus tablas. Aparte, las sugerencias del modelo de lenguaje de dof-diff-lab, marcadas `oficial: false`. |
+| `dof_nota` | El texto completo de una nota y sus tablas. Aparte, las sugerencias del modelo de lenguaje de dof-diff-lab, marcadas `oficial: false`. El texto se corta a 20,000 caracteres (`texto_truncado`); con `buscar` (una fracción como `7209.16.01` o una frase como `TRANSITORIO`) devuelve los fragmentos de toda la nota donde aparece, con su posición. |
 | `wiki_buscar` | Artículos de [wiki-comercio-exterior-mx](https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx/) con sus fuentes oficiales y su estado de revisión legal. Cuenta palabras completas, sin palabras vacías como «de» o «la», y da más peso a las raras (p. ej. «cuarta» frente a «rgce»). `coincidencia` dice si la página tiene la frase exacta, todas las palabras o solo una parte. |
 | `wiki_leer` | Un artículo completo por su ruta, con su ficha de fuentes. |
 

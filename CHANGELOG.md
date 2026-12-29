@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### MCP: `dof_nota` con `buscar`
+
+- `dof_nota` acepta `buscar`: una fracción (`7209.16.01` o `72091601`) o una frase, que localiza en todo el texto verificado de la nota, también después del corte de 20,000 caracteres. Así se puede ver el renglón de la tarifa y el transitorio de un decreto largo, como el de la LIGIE del 29-12-2025, que antes quedaban fuera.
+
 ### MCP: búsqueda en la wiki
 
 - `wiki_buscar` cuenta palabras completas, ignora palabras vacías y pesa más las palabras raras, así que «Segunda» y «Cuarta Resolución de Modificaciones RGCE 2026» ya no dan el mismo resultado (antes cualquier consulta con «de» devolvía unas 90 páginas). Encuentra notas SIDOF e ids de fuente aunque estén entre paréntesis o en código, devuelve `coincidencia` (`frase_exacta`, `todas_las_palabras` o `parcial`) y un fragmento alrededor de la coincidencia, sin HTML.

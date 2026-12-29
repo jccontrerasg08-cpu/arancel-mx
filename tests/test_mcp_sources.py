@@ -153,6 +153,19 @@ def test_dof_note_returns_text_and_marks_ai_suggestions_as_not_official():
     assert suggestion["cambios"][0]["after"] == "0"
 
 
+
+def test_dof_note_finds_a_tariff_item_and_a_transitory_past_the_text_cut():
+    long_text = ("Considerando. " * 2000 + "7209.16.01\nDe espesor superior a 1 mm.\nKg\n35\nEx.\n"
+                 + "Relleno. " * 500 + "TRANSITORIOS\nPrimero. El presente Decreto entrará en vigor el primero de enero.")
+    big = [_note("9", "Decreto LIGIE", long_text, items=["7209.16.01"])]
+    files = _files(**{f"{DOF}.jsonl.gz": gzip.compress("\n".join(json.dumps(n) for n in big).encode())})
+    for query, expected in (("72091601", "35"), ("7209.16.01", "35"), ("ENTRARA EN VIGOR", "primero de enero")):
+        note = _ok(_call("dof_nota", {"fecha": DAY, "code": "9", "buscar": query}, files))["result"]["nota"]
+        assert note["texto_truncado"] is True and note["buscar"]["total"] == 1
+        (passage,) = note["buscar"]["fragmentos"]
+        assert expected in passage["texto"] and long_text[passage["desde"]:].startswith(passage["texto"])
+    assert _call("dof_nota", {"fecha": DAY, "code": "9", "buscar": " "}, files)["isError"] is True
+
 def test_dof_note_survives_a_missing_or_broken_ai_file():
     for broken in (None, b"Not Found"):
         payload = _ok(_call("dof_nota", {"fecha": DAY, "code": "1"}, _files(**{f"{DOF}.revision-ia.json": broken})))
