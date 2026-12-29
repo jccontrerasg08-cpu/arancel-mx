@@ -286,3 +286,31 @@ def test_merge_extension_rejects_same_input_and_destination(tmp_path: Path) -> N
 
     with pytest.raises(ValueError, match="must be different"):
         ledger.merge_extension(path)
+
+def test_ledger_rejects_unhashed_unknown_record_fields(tmp_path: Path) -> None:
+    path = tmp_path / "sidof.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+    record["unhashed_metadata"] = "must not be silently accepted"
+    path.write_text(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="versioned ledger schema"):
+        ledger.read()
+
+
+def test_ledger_rejects_noncanonical_date_even_with_matching_event_hash(tmp_path: Path) -> None:
+    import hashlib
+
+    path = tmp_path / "sidof.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+    record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+    record["day"] = "20261201"
+    payload = {key: value for key, value in record.items() if key != "event_hash"}
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    record["event_hash"] = hashlib.sha256(canonical).hexdigest()
+    path.write_text(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="canonical ISO date"):
+        ledger.read()
