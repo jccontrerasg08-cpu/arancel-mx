@@ -1,12 +1,13 @@
 # Active work queue
 
-**Updated:** 2026-12-21 UTC  
+**Updated:** 2026-12-29 UTC  
 **Rule:** one active integration slice at a time. Refresh repository state and this queue before each run. Do not treat planned work as implemented.
 
 ## Current blockers and PRs
 
 | Item | Current state | Next action |
 |---|---|---|
+| Optional local PDF OCR | Draft PR #557, branch `feat/optional-pdf-ocr-fallback-20261229`. Unit tests, API runtime and browser jobs pass; the first run's only failure is the separate SNICE URL probe (HTTP 502). A dedicated `ocr-integration` CI job now installs Tesseract Spanish/English and runs a synthetic image-only PDF through real PyMuPDF OCR. | Verify the new integration job and record its runtime/quality. Keep OCR opt-in, local, shadow-only; no legal classification, release, or scheduled processing. Review PyMuPDF AGPL/commercial licensing before any hosted service. |
 | Python package base/API split | Existing draft PR #549 (`fix/fastapi-como-extra`) moves FastAPI out of the base install. Required `test`, `api-runtime` and `official-sources` passed on head `e6dc34b`; browser jobs exposed missing ASGI runtime after the split. | Install the `[api]` extra in browser jobs that launch Uvicorn; verify all relevant jobs on the corrected head. Do not merge or publish without owner approval. |
 | Legal automation (owner asked to finish it) | Discovery healthy in production. Daily shadow coverage workflow on branch `j/intelligent-gates-zzooj5`, base `ad88846`, head `eb5e811` (draft PR) | Owner's yes to dispatch or merge; then phases 02 (historical operations), 03 (historical reconciliation), 04 (gate + independent human review). |
 | Next-stage plan (NotebookLM) | Closed. Merged on green CI under the owner's Allow card: #461, #462, #463, #464, #466, #467, #468. PR 6 (duckdb-wasm) declined on the owner's choice: `/data` already computes in the browser. | TLC preference matrix and SAT classification criteria (RGCE Anexo 6) only from verified official sources (not reachable from the agent container). No unverified fee is shown. |
