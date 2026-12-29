@@ -58,15 +58,18 @@ def extract_pdf_pages_with_ocr(
                 )
                 continue
 
-            kwargs: dict[str, object] = {
-                "language": language,
-                "dpi": dpi,
-                "full": True,
-            }
-            if tessdata is not None:
-                kwargs["tessdata"] = str(tessdata)
             try:
-                text_page = page.get_textpage_ocr(**kwargs)
+                if tessdata is None:
+                    text_page = page.get_textpage_ocr(
+                        language=language, dpi=dpi, full=True
+                    )
+                else:
+                    text_page = page.get_textpage_ocr(
+                        language=language,
+                        dpi=dpi,
+                        full=True,
+                        tessdata=str(tessdata),
+                    )
                 ocr_text = page.get_text("text", textpage=text_page) or ""
             except Exception as exc:
                 raise RuntimeError(
