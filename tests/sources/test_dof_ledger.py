@@ -346,7 +346,7 @@ def test_legacy_unversioned_events_remain_readable_and_can_be_extended(tmp_path:
     ).encode("utf-8")
     legacy_hash = hashlib.sha256(canonical).hexdigest()
     path.write_text(
-        json.dumps({**payload, "event_hash": legacy_hash}, sort_keys=True) + "\\n",
+        json.dumps({**payload, "event_hash": legacy_hash}, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     ledger = DiscoveryLedger(path)
@@ -373,7 +373,7 @@ def test_ledger_rejects_unsupported_schema_versions(
     ledger.append(day=date(2026, 12, 1), status="complete")
     record = json.loads(path.read_text(encoding="utf-8"))
     record["schema_version"] = unsupported
-    path.write_text(json.dumps(record, sort_keys=True) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="unsupported ledger schema version"):
         ledger.read()
