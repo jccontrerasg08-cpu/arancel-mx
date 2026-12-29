@@ -92,7 +92,7 @@ class DiscoveryEvent:
         )
 
     def payload(self) -> dict[str, Any]:
-        payload = {
+        payload: dict[str, Any] = {
             "day": self.day, "status": self.status, "editions": list(self.editions),
             "notes": [dict(n) for n in self.notes], "failures": [dict(f) for f in self.failures],
             "previous_hash": self.previous_hash,
