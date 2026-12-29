@@ -43,7 +43,7 @@ workflows. Avoid running OCR on every PDF or every daily run.
 
 ## Integration test boundary
 
-The PR adds a dedicated CI job that installs local Tesseract with Spanish and English language data, creates a synthetic image-only PDF from an inline SVG, and exercises the actual PyMuPDF/Tesseract OCR path. The fixture contains no official or personal document and requires no network access. This job validates the OCR runtime boundary only; it does not validate legal extraction quality. Runtime and CPU use are recorded after the first successful run before considering any scheduled shadow integration.
+The PR adds a dedicated CI job that installs local Tesseract with Spanish and English language data. It exercises the actual PyMuPDF/Tesseract path against (a) a synthetic image-only PDF and (b) a rasterized page from the repository's existing official tariff-decree fixture, checking recognition of its tariff fraction. The job uses no network at test time and does not modify the source fixture. This validates one technical OCR case, not full legal extraction completeness or legal effect. Runtime and CPU use are recorded after the first successful run before considering any scheduled shadow integration.
 
 ## Limits and failure policy
 
