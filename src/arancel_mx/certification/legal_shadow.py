@@ -103,24 +103,37 @@ def _check_heading_evidence(receipt: Mapping[str, Any], evidence_dir: Path) -> t
     return sorted(index.note_links), None
 
 
-def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[int, set[str]]:
+def _reviewed_operation_ids(
+    instruments: Iterable[Mapping[str, Any]],
+) -> tuple[dict[int, set[str]], dict[int, str]]:
     reviewed: dict[int, set[str]] = {}
+    blocked: dict[int, str] = {}
     used_ids: set[str] = set()
     for item in instruments:
         if not isinstance(item, Mapping):
             raise ValueError("invalid reviewed instrument record")
         keys = set(item)
-        if keys not in ({"note_id", "operation_ids"}, {"note_id", "operation_ids", "disposition"}):
+        if keys not in (
+            {"note_id", "operation_ids"},
+            {"note_id", "operation_ids", "disposition"},
+            {"note_id", "operation_ids", "disposition", "reason"},
+        ):
             raise ValueError("invalid reviewed instrument record")
         note_id, = _note_ids([item["note_id"]])
         ids = item["operation_ids"]
         disposition = item.get("disposition", "operations")
-        if disposition not in ("operations", "no_change"):
+        reason = item.get("reason")
+        if disposition not in ("operations", "no_change", "blocked"):
             raise ValueError(f"invalid reviewed disposition for DOF note {note_id}")
+        if disposition == "blocked":
+            if not isinstance(reason, str) or not reason.strip() or reason != reason.strip():
+                raise ValueError(f"blocked disposition requires a non-empty canonical reason for DOF note {note_id}")
+        elif reason is not None:
+            raise ValueError(f"review reason is only valid for blocked disposition on DOF note {note_id}")
         if (
             not isinstance(ids, list)
             or (disposition == "operations" and not ids)
-            or (disposition == "no_change" and ids)
+            or (disposition in ("no_change", "blocked") and ids)
             or any(not isinstance(value, str) or _OPERATION_ID.fullmatch(value) is None for value in ids)
         ):
             raise ValueError(f"invalid reviewed operation IDs for DOF note {note_id}")
@@ -128,8 +141,10 @@ def _reviewed_operation_ids(instruments: Iterable[Mapping[str, Any]]) -> dict[in
         if note_id in reviewed or len(ids_set) != len(ids) or used_ids.intersection(ids_set):
             raise ValueError("duplicate note or operation in instrument review")
         reviewed[note_id] = ids_set
+        if disposition == "blocked":
+            blocked[note_id] = reason
         used_ids.update(ids_set)
-    return reviewed
+    return reviewed, blocked
 
 
 def _discovery_window_coverage(
@@ -455,9 +470,11 @@ def verify_discovery_coverage(
         operation["note_id"] for operation in batch
         if operation["note_id"] in note_dates and operation["published_at"] != note_dates[operation["note_id"]]
     })
-    reviewed = _reviewed_operation_ids(reviewed_instruments)
-    reviewed_no_change = {note_id for note_id, ids in reviewed.items() if not ids}
-    missing = sorted(candidates_by_id - set(operation_ids) - reviewed_no_change)
+    reviewed, blocked = _reviewed_operation_ids(reviewed_instruments)
+    reviewed_no_change = {
+        note_id for note_id, ids in reviewed.items() if not ids and note_id not in blocked
+    }
+    missing = sorted(candidates_by_id - set(operation_ids) - reviewed_no_change - set(blocked))
     unexpected = sorted(set(operation_ids) - candidates_by_id)
     conflicting_headings = sorted(reported_heading_ids.intersection(candidates_by_id.union(untitled_ids, operation_ids)))
     missing_reviews = sorted(candidates_by_id - reviewed.keys())
@@ -480,6 +497,7 @@ def verify_discovery_coverage(
         and not untitled_ids and not missing and not unexpected and not date_mismatches
         and not conflicting_headings and not heading_failures
         and not missing_reviews and not unexpected_reviews and not operation_differences
+        and not blocked
         and all(check["matches"] for check in edition_checks)
     )
     return {
@@ -495,11 +513,20 @@ def verify_discovery_coverage(
         "conflicting_heading_note_ids": conflicting_headings,
         "candidate_notes_without_operations": missing,
         "candidate_notes_reviewed_no_change": sorted(reviewed_no_change),
+        "candidate_notes_blocked": [
+            {"note_id": note_id, "reason": blocked[note_id]} for note_id in sorted(blocked)
+        ],
         "candidate_notes_without_review": missing_reviews,
         "reviewed_notes_outside_discovery": unexpected_reviews,
         "instrument_operation_differences": operation_differences,
         "reviewed_instrument_operations": [
-            {"note_id": note_id, "operation_ids": sorted(ids)} for note_id, ids in sorted(reviewed.items())
+            {
+                "note_id": note_id,
+                "operation_ids": sorted(ids),
+                "disposition": "blocked" if note_id in blocked else ("no_change" if not ids else "operations"),
+                **({"reason": blocked[note_id]} if note_id in blocked else {}),
+            }
+            for note_id, ids in sorted(reviewed.items())
         ],
         "operation_notes_outside_discovery": unexpected,
         "operation_note_date_mismatches": date_mismatches,
