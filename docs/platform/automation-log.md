@@ -507,3 +507,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Follow-up risks: PR #549 changes `uv.lock` revision 5 to 3; validate with the repository's intended uv version using `uv lock --check` and `uv sync --locked`. Add a base-only MCP initialize/tools-list smoke test if it can be done deterministically without network access.
 - Safety: no new PR created, no merge, no main-branch write, no deployment, no PyPI release, no production setting change.
 - Next: inspect fresh CI on the corrected head; resolve any failures before considering the dependency boundary complete.
+
+
+## 2026-12-29 UTC: blocked instrument disposition in legal shadow
+
+- Refreshed `main` at `af459df431acad37726e9e04ed13b965e7dce6b6`. Main CI #52500233448 passed; scheduled official pipeline #52544535547 passed. The PR #362-365 branches are closed and 156 commits behind; their shadow primitives are already partly represented in main through #429 and #440/#441.
+- Opened draft PR #555 from `codex/legal-shadow-blocked-disposition-20261229`, head `43f9df2f207b0065a8597de2256aa146f48e67d0`. It adds a strict `blocked` instrument disposition requiring an empty operation list and a non-empty reason; the report records the block separately and coverage remains false.
+- Changed `src/arancel_mx/certification/legal_shadow.py`, `tests/test_rehearse_legal_shadow.py`, and `docs/roadmap/legal-automation-04-certification.md`. Negative cases cover missing reason, operations attached to a blocked note, and reason attached to a non-blocked disposition.
+- Vercel preview for the exact head is READY: `https://arancel-e53dssvoz-j-4933.vercel.app`. GitHub Actions has not returned a CI run for the head at this check; no local checkout/test run was available. CI and test status remain unverified, not passed.
+- PR #540 remains blocked on frontend asset parity after React Router 7.18.8. The job log shows Vite 8.4.5 build output and the tracked static assets are stale; no assets or production files were changed.
+- Safety: no merge, publication, production deploy, legal interpretation, or certification performed.
+- Next: obtain a fresh CI run for #555 and inspect its complete results; then continue the next P0 gap only after the current slice is green. Separately regenerate #540 assets from its exact lockfile and rerun all five checks.

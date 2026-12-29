@@ -5,6 +5,14 @@
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
 
+## Current state — 2026-12-29
+
+- Current `main`: `af459df431acad37726e9e04ed13b965e7dce6b6`; CI run #52500233448 passed (5/5), OpenSSF Scorecard passed, and the scheduled official pipeline #52544535547 passed.
+- Current legal automation remains shadow-only. #429 and the later #440/#441 changes are already in main; #362-365 are closed and their old branches diverge (156 commits behind). Do not reopen or replay those branches as-is.
+- New draft PR #555, branch `codex/legal-shadow-blocked-disposition-20261229`, head `43f9df2f207b0065a8597de2256aa146f48e67d0`: explicit instrument-level `blocked` disposition with required reason; coverage stays failed. Vercel preview is READY. GitHub Actions CI has not yet appeared for this head; do not claim tests passed.
+- Dependabot PR #540 remains open. Its four non-browser jobs pass; `browser-smoke` fails at published frontend asset parity after React Router 7.18.8 changes bundle hashes. Regenerate the complete tracked frontend output from the PR lockfile before integration. Do not relax the gate.
+- No legal publication, data mutation, merge, or production deployment is authorized.
+
 ## 1. Mission and product boundary
 
 Build a public, open, versioned, traceable, temporal, reproducible platform for Mexican foreign-trade legislation and data, using the functional breadth of legislation.gov.uk as inspiration while respecting Mexican legal sources and institutions.
