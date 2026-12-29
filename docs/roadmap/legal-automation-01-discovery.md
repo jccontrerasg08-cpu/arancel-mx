@@ -105,3 +105,13 @@ repository's current `main-production` ruleset applies only to the default
 branch; no ledger-branch ruleset exists yet. Do not grant write permissions to
 the job that downloads or parses DOF/SIDOF documents. No new storage service,
 Neon dependency, or production publication is introduced by this slice.
+
+
+## Versionado del ledger (draft #556)
+
+Los eventos nuevos incluyen `schema_version: 1` dentro del payload cubierto por
+SHA-256. Los eventos históricos sin ese campo se leen como versión 0 para
+permitir continuar la misma cadena sin reescribir su evidencia. Las versiones
+desconocidas y los campos no declarados fallan cerrados. Una migración no
+recalcula ni reemplaza hashes históricos: el siguiente evento se enlaza al
+último hash existente y usa el esquema vigente.
