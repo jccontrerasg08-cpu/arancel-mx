@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
@@ -9,7 +9,7 @@ resolution-markers = [
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.12' or (python_full_version == '3.12.*' and sys_platform != 'emscripten')",
+    "(python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
 ]
 
 [[package]]
@@ -58,15 +58,19 @@ version = "0.3.12"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
-    { name = "fastapi", extra = ["standard"] },
     { name = "filelock" },
+    { name = "pydantic" },
     { name = "requests" },
 ]
 
 [package.optional-dependencies]
+api = [
+    { name = "fastapi", extra = ["standard"] },
+]
 dev = [
     { name = "build" },
     { name = "check-wheel-contents" },
+    { name = "fastapi", extra = ["standard"] },
     { name = "httpx2" },
     { name = "mypy" },
     { name = "openpyxl" },
@@ -88,12 +92,14 @@ requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.2" },
     { name = "check-wheel-contents", marker = "extra == 'dev'", specifier = ">=0.6.3" },
     { name = "duckdb", specifier = ">=1.1" },
-    { name = "fastapi", extras = ["standard"], specifier = ">=0.141.1" },
+    { name = "fastapi", extras = ["standard"], marker = "extra == 'api'", specifier = ">=0.141.1" },
+    { name = "fastapi", extras = ["standard"], marker = "extra == 'dev'", specifier = ">=0.141.1" },
     { name = "filelock", specifier = ">=3.16" },
     { name = "httpx2", marker = "extra == 'dev'", specifier = ">=2.9.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.0" },
     { name = "openpyxl", marker = "extra == 'dev'", specifier = ">=3.1" },
     { name = "openpyxl", marker = "extra == 'maintainer'", specifier = ">=3.1" },
+    { name = "pydantic", specifier = ">=2.9" },
     { name = "pymupdf", marker = "extra == 'dev'", specifier = ">=1.24,<2" },
     { name = "pymupdf", marker = "extra == 'maintainer'", specifier = ">=1.24,<2" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3" },
@@ -104,7 +110,7 @@ requires-dist = [
     { name = "xlrd", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "xlrd", marker = "extra == 'maintainer'", specifier = ">=2.0" },
 ]
-provides-extras = ["maintainer", "dev"]
+provides-extras = ["api", "maintainer", "dev"]
 
 [[package]]
 name = "ast-serialize"

@@ -38,12 +38,16 @@ classifiers = [
 ]
 dependencies = [
   "duckdb>=1.1",
-  "fastapi[standard]>=0.141.1",
   "filelock>=3.16",
+  "pydantic>=2.9",
   "requests>=2.32",
 ]
 
 [project.optional-dependencies]
+# Only the self-hosted HTTP server (arancel_mx.api) needs FastAPI; the CLI and the MCP server do not.
+api = [
+    "fastapi[standard]>=0.141.1",
+]
 maintainer = [
     "openpyxl>=3.1",
     "PyMuPDF>=1.24,<2",
@@ -51,6 +55,7 @@ maintainer = [
 ]
 dev = [
     "build>=1.2",
+    "fastapi[standard]>=0.141.1",
     "check-wheel-contents>=0.6.3",
     "httpx2>=2.9.0",
     "mypy>=1.0",

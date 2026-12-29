@@ -14,8 +14,8 @@ import venv
 
 FLOORS = {
     "duckdb": "1.1.0",
-    "fastapi": "0.141.1",
     "filelock": "3.16.0",
+    "pydantic": "2.9.0",
     "requests": "2.32.0",
 }
 
@@ -85,8 +85,7 @@ def _package_versions(python: Path, *, cwd: Path, env: dict[str, str]) -> dict[s
 def _floor_requirements() -> list[str]:
     requirements = []
     for name, version in FLOORS.items():
-        dependency = "fastapi[standard]" if name == "fastapi" else name
-        requirements.append(f"{dependency}=={version}")
+        requirements.append(f"{name}=={version}")
     return requirements
 
 

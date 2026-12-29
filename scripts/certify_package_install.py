@@ -59,7 +59,11 @@ def smoke_commands(dist_path: Path, work_dir: Path) -> list[list[str]]:
         [
             str(python),
             "-c",
-            "from arancel_mx.api.app import app; assert app.title == 'Arancel MX API'",
+            (
+                "import importlib.util, arancel_mx.mcp_server; "
+                "assert importlib.util.find_spec('fastapi') is None, "
+                "'the base install must not need FastAPI'"
+            ),
         ],
         [str(python), "-m", "arancel_mx", "--help"],
         [str(console_script), "--help"],
@@ -74,6 +78,21 @@ def smoke_commands(dist_path: Path, work_dir: Path) -> list[list[str]]:
             ),
         ],
         [str(python), "-c", heavy_probe],
+        # The self-hosted HTTP server is the `api` extra.
+        [
+            str(python),
+            "-m",
+            "pip",
+            "install",
+            "--disable-pip-version-check",
+            f"{artifact}[api]",
+        ],
+        [str(python), "-m", "pip", "check"],
+        [
+            str(python),
+            "-c",
+            "from arancel_mx.api.app import app; assert app.title == 'Arancel MX API'",
+        ],
     ]
 
 

@@ -18,3 +18,10 @@ def test_clean_install_smoke_imports_fastapi_entrypoint_without_startup(tmp_path
         and "app.title == 'Arancel MX API'" in snippet
         for snippet in python_snippets
     )
+    # The base install runs the MCP server without FastAPI; the API server comes with the `api` extra, installed
+    # before the app is imported.
+    assert any("find_spec('fastapi') is None" in snippet for snippet in python_snippets)
+    installs = [index for index, command in enumerate(commands) if command[1:4] == ["-m", "pip", "install"]]
+    app_import = next(index for index, command in enumerate(commands)
+                      if len(command) >= 3 and "from arancel_mx.api.app import app" in command[2])
+    assert len(installs) == 2 and commands[installs[1]][-1].endswith(".whl[api]") and installs[1] < app_import

@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Dependencias
+
+- FastAPI pasa a ser el extra `api`: `pip install arancel-mx` instala solo lo que usan la CLI y el MCP (`duckdb`, `filelock`, `pydantic`, `requests`; de 65 a 16 paquetes en un entorno limpio). Ya no arrastra `fastapi[standard]`, que traía `uvicorn`, `opentelemetry`, `protobuf` 7 y `sentry-sdk`; en una instalación de Windows ese `protobuf` chocó con `google-cloud-vision`. El servidor propio se instala con `pip install "arancel-mx[api]"`. Sale con la próxima versión del paquete.
+
 ### Package 0.3.12
 
 - Corrige 0.3.11: las entradas de `AAAA-MM-DD.word.jsonl.gz` sin título (o con `kind: seccion`) no son notas. Son el Word de una sección entera del índice del DOF (p. ej. «PRESIDENCIA DE LA REPUBLICA», código 5809016 el 28-12), y sus notas ya salen aparte con su propio texto. `dof_buscar` y `dof_nota` las dejan fuera, así que el 28-12 dan 65 notas, como el índice, y no 84. Tag `pkg-v0.3.12`.

@@ -7,7 +7,7 @@ import tomllib
 
 
 HEAVY_MAINTAINER_DEPS = {"openpyxl", "PyMuPDF", "xlrd"}
-CORE_RUNTIME_PREFIXES = {"duckdb", "fastapi", "filelock", "requests"}
+CORE_RUNTIME_PREFIXES = {"duckdb", "filelock", "pydantic", "requests"}
 
 
 def _payload() -> dict[str, object]:
@@ -35,11 +35,14 @@ def test_base_install_contains_only_consumer_runtime_dependencies() -> None:
     assert names.isdisjoint(HEAVY_MAINTAINER_DEPS)
 
 
-def test_fastapi_runtime_and_entrypoint_are_declared() -> None:
+def test_fastapi_runtime_is_the_api_extra_and_the_entrypoint_is_declared() -> None:
     payload = _payload()
-    dependencies = payload["project"]["dependencies"]
+    project = payload["project"]
 
-    assert any(value.startswith("fastapi[standard]>=") for value in dependencies)
+    # The CLI and the MCP server run without FastAPI; only the self-hosted server needs it.
+    assert "fastapi" not in _dependency_names(project["dependencies"])
+    assert any(value.startswith("fastapi[standard]>=") for value in project["optional-dependencies"]["api"])
+    assert any(value.startswith("fastapi[standard]>=") for value in project["optional-dependencies"]["dev"])
     assert payload["tool"]["fastapi"]["entrypoint"] == "arancel_mx.api.app:app"
 
 
