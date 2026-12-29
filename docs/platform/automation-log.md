@@ -494,3 +494,16 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 
 - Owner said "Probarlo". Runs on branch `j/intelligent-gates-zzooj5`: `51517550196` failure (watched days outside the window), `51517898774` success after aligning the watcher to the window: coverage matches, 0 candidates, 49 index headings, `publishable: false`.
 - Next action: owner's yes to merge #473.
+
+
+## 2026-12-29 01:10 UTC: API extra CI boundary correction
+
+- Main baseline: `94ff5c36c41c2e272553b2d2879cf6448aa8b0a1`. Existing PR #549 branch: `fix/fastapi-como-extra`, original head `e6dc34b8caf89c0c584208391723cc2ee2a04c43`.
+- Reviewed PR #549's dependency split. On original head, required `test` passed (including Ruff, mypy, pytest, wheel/sdist certification and tracked-file check); `api-runtime` passed; `official-sources` passed. CI run: `52420932299`.
+- Found two real CI regressions: `browser-smoke` job `162156405936` and `cross-browser` job `162156406293` installed `-e .` but launch an ASGI server; both stopped before Playwright with `No module named uvicorn` after FastAPI moved to the optional extra.
+- Corrected both browser jobs to install `-e ".[api]"`; left consumer-only `official-sources` on the base install and retained the required job name `test`.
+- Corrective commit: `7ae97c41082857f5867e42331372bfdf4b26eb62` (CI workflow, work queue, portable handoff). Branch update used an expected-head check against `e6dc34b8caf89c0c584208391723cc2ee2a04c43`; no force update.
+- Verification after correction: pending a fresh Actions run on the new head. No local checkout or local tests were available in this session. Do not call the corrected branch green until the run completes.
+- Follow-up risks: PR #549 changes `uv.lock` revision 5 to 3; validate with the repository's intended uv version using `uv lock --check` and `uv sync --locked`. Add a base-only MCP initialize/tools-list smoke test if it can be done deterministically without network access.
+- Safety: no new PR created, no merge, no main-branch write, no deployment, no PyPI release, no production setting change.
+- Next: inspect fresh CI on the corrected head; resolve any failures before considering the dependency boundary complete.
