@@ -516,3 +516,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Added `tests/parsers/test_pdf_ocr_integration.py`: creates a synthetic image-only PDF locally from inline SVG, verifies native text is absent, then exercises real `PyMuPDF -> Tesseract` extraction and checks recognized text. No official document, user data, network request, cloud API, or paid OCR provider is used.
 - Added isolated `ocr-integration` CI job installing Tesseract and Spanish/English language packs, then running only the real integration test. This is a validation-only job; it does not wire OCR into scheduled or production workflows.
 - Updated OCR architecture documentation and queue/handoff. Next action: verify CI on the new head and record measured runtime; then review the OCR module for any remaining edge cases. No merge, package release, dataset publication, or deployment.
+
+
+## 2026-12-29 18:32 UTC: real OCR test failure analysis and official-page fixture
+
+- CI run `52585969398` installed Tesseract and executed the new integration path. PyMuPDF/Tesseract successfully recognized `ARANCEL OCR TEST`; the test's additional `2026` assertion failed because the synthetic SVG text exceeded the image width. This was a fixture-layout defect, not an OCR runtime failure.
+- Corrected the synthetic fixture to place the year on a separate line within the image bounds.
+- Added a second integration case that rasterizes page 2 of the existing official `LIGIE_2022_tarifa16_13oct26.pdf` fixture and checks OCR recognition of fraction `9803.00.01`. The original PDF fixture is read-only; no network or official-source download is used.
+- CI for the corrected head is pending. The prior run's other jobs were still running when inspected; its OCR integration job failed only on the over-wide fixture assertion. SNICE URL checks remain a separate external 502 failure.
+- Next action: inspect the new CI run, especially both OCR assertions and measured job duration. This still does not establish complete OCR extraction, a true independently scanned official original, legal interpretation, or publication permission.
