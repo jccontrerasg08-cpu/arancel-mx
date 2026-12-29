@@ -18,6 +18,7 @@ from typing import Any, Iterable, Mapping, cast
 from filelock import FileLock
 
 GENESIS = "0" * 64
+LEDGER_SCHEMA_VERSION = 1
 VALID_STATUSES = {"complete", "degraded", "failed"}
 
 
@@ -38,6 +39,7 @@ class DiscoveryEvent:
     failures: tuple[Mapping[str, str], ...]
     previous_hash: str
     event_hash: str
+    schema_version: int = LEDGER_SCHEMA_VERSION
 
     @property
     def is_complete(self) -> bool:
@@ -74,6 +76,7 @@ class DiscoveryEvent:
         if status not in VALID_STATUSES:
             raise ValueError(f"unsupported discovery status: {status}")
         payload: dict[str, Any] = {
+            "schema_version": LEDGER_SCHEMA_VERSION,
             "day": day.isoformat(),
             "status": status,
             "editions": sorted(set(editions)),
@@ -85,14 +88,18 @@ class DiscoveryEvent:
             day=payload["day"], status=status, editions=tuple(payload["editions"]),
             notes=tuple(payload["notes"]), failures=tuple(payload["failures"]),
             previous_hash=previous_hash, event_hash=_digest(payload),
+            schema_version=LEDGER_SCHEMA_VERSION,
         )
 
     def payload(self) -> dict[str, Any]:
-        return {
+        payload = {
             "day": self.day, "status": self.status, "editions": list(self.editions),
             "notes": [dict(n) for n in self.notes], "failures": [dict(f) for f in self.failures],
             "previous_hash": self.previous_hash,
         }
+        if self.schema_version == LEDGER_SCHEMA_VERSION:
+            payload = {"schema_version": self.schema_version, **payload}
+        return payload
 
     def to_record(self) -> dict[str, Any]:
         return {**self.payload(), "event_hash": self.event_hash}
@@ -118,19 +125,28 @@ class DiscoveryLedger:
             return []
         events: list[DiscoveryEvent] = []
         previous = GENESIS
-        expected_fields = {
+        legacy_fields = {
             "day", "status", "editions", "notes", "failures",
             "previous_hash", "event_hash",
         }
+        versioned_fields = legacy_fields | {"schema_version"}
         for line_number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
             try:
                 record = json.loads(line)
-                if not isinstance(record, dict) or set(record) != expected_fields:
+                if not isinstance(record, dict):
+                    raise ValueError("record must be an object")
+                schema_version = record.get("schema_version", 0)
+                if type(schema_version) is not int or schema_version not in {0, LEDGER_SCHEMA_VERSION}:
+                    raise ValueError(f"unsupported ledger schema version: {schema_version!r}")
+                expected_fields = versioned_fields if schema_version else legacy_fields
+                if set(record) != expected_fields:
                     raise ValueError("record fields do not match the versioned ledger schema")
                 payload: dict[str, Any] = {
                     k: record[k]
                     for k in ("day", "status", "editions", "notes", "failures", "previous_hash")
                 }
+                if schema_version:
+                    payload = {"schema_version": schema_version, **payload}
                 day_text = payload["day"]
                 if not isinstance(day_text, str):
                     raise ValueError("day must be an ISO date string")
@@ -166,6 +182,7 @@ class DiscoveryLedger:
                     failures=tuple(cast(list[Mapping[str, str]], failures)),
                     previous_hash=previous,
                     event_hash=expected,
+                    schema_version=schema_version,
                 )
             except Exception as exc:
                 raise ValueError(f"invalid discovery ledger line {line_number}: {exc}") from exc
