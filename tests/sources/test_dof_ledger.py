@@ -202,7 +202,6 @@ def test_append_keeps_the_ledger_permissions(tmp_path):
     assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o644
 
 
-
 def test_merge_extension_appends_verified_events_atomically(tmp_path: Path) -> None:
     durable_path = tmp_path / "durable.jsonl"
     incoming_path = tmp_path / "incoming.jsonl"

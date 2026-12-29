@@ -89,7 +89,7 @@ La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub.
 
 ## Append-only persistence primitive (draft #556)
 
-\`DiscoveryLedger.merge_extension()\` and \`scripts.merge_dof_ledger\` provide the
+`DiscoveryLedger.merge_extension()` and `scripts.merge_dof_ledger` provide the
 fail-closed merge contract for a future isolated ledger-writer job. The incoming
 snapshot must validate its complete SHA-256 chain and contain the durable chain
 as an exact event-hash prefix. A replay of the same snapshot is idempotent;
@@ -101,7 +101,7 @@ The current daily coverage workflow still retains its evidence artifact for
 30 days. Before enabling writes, provision a dedicated ledger branch with an
 explicit branch ruleset (no force-push or deletion; writer-only update path),
 and split the read-only discovery job from the low-privilege writer job. The
-repository's current \`main-production\` ruleset applies only to the default
+repository's current `main-production` ruleset applies only to the default
 branch; no ledger-branch ruleset exists yet. Do not grant write permissions to
 the job that downloads or parses DOF/SIDOF documents. No new storage service,
 Neon dependency, or production publication is introduced by this slice.

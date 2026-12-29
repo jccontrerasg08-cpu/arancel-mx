@@ -158,12 +158,11 @@ class DiscoveryLedger:
         incoming_path = Path(incoming_path)
         if incoming_path.resolve() == self.path.resolve():
             raise ValueError("incoming and current discovery ledgers must be different files")
-        incoming_events = DiscoveryLedger(incoming_path).read()
         incoming_bytes = incoming_path.read_bytes()
-        # Re-read after validation so a concurrently replaced input cannot be
-        # copied under the identity of the previously validated chain.
-        if DiscoveryLedger(incoming_path).read() != incoming_events:
-            raise ValueError("incoming discovery ledger changed during validation")
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            snapshot_path = Path(temporary_dir) / "incoming.jsonl"
+            snapshot_path.write_bytes(incoming_bytes)
+            incoming_events = DiscoveryLedger(snapshot_path).read()
         if incoming_bytes and not incoming_bytes.endswith(b"\n"):
             raise ValueError("incoming discovery ledger must end with a newline")
 
