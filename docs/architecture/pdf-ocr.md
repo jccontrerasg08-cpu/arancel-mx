@@ -41,6 +41,10 @@ additional billable minutes would be USD 0.06. Actual incremental time must be
 measured on representative scanned DOF files before enabling OCR in scheduled
 workflows. Avoid running OCR on every PDF or every daily run.
 
+## Integration test boundary
+
+The PR adds a dedicated CI job that installs local Tesseract with Spanish and English language data, creates a synthetic image-only PDF from an inline SVG, and exercises the actual PyMuPDF/Tesseract OCR path. The fixture contains no official or personal document and requires no network access. This job validates the OCR runtime boundary only; it does not validate legal extraction quality. Runtime and CPU use are recorded after the first successful run before considering any scheduled shadow integration.
+
 ## Limits and failure policy
 
 The initial helper caps documents at 100 pages and OCR resolution at 400 DPI.
