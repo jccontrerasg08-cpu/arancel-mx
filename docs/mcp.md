@@ -24,7 +24,7 @@ aviso de que el DOF es la publicación oficial.
 | --- | --- |
 | `dof_buscar` | Notas del DOF de una fecha o un rango de hasta 31 días, filtradas por texto, fracción citada (4, 6 u 8 dígitos) o tema (`trade`, `fiscal`…). Cada nota trae su URL oficial en `dof.gob.mx`, su fecha y el SHA-256 de su texto. |
 | `dof_nota` | El texto completo de una nota y sus tablas. Aparte, las sugerencias del modelo de lenguaje de dof-diff-lab, marcadas `oficial: false`. |
-| `wiki_buscar` | Artículos de [wiki-comercio-exterior-mx](https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx/) con sus fuentes oficiales y su estado de revisión legal. |
+| `wiki_buscar` | Artículos de [wiki-comercio-exterior-mx](https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx/) con sus fuentes oficiales y su estado de revisión legal. Cuenta palabras completas, sin palabras vacías como «de» o «la», y da más peso a las raras (p. ej. «cuarta» frente a «rgce»). `coincidencia` dice si la página tiene la frase exacta, todas las palabras o solo una parte. |
 | `wiki_leer` | Un artículo completo por su ruta, con su ficha de fuentes. |
 
 - **De dónde salen:** el texto de las notas viene de los releases públicos `texto-AAAA-MM` de
@@ -36,6 +36,8 @@ aviso de que el DOF es la publicación oficial.
   oficial es el DOF o la autoridad citada.
 - **Límites:** las fracciones, NOM y fechas citadas son coincidencias de patrón, no una calificación jurídica, y
   la wiki explica pero no es fuente.
+- **`fuentes_revisadas_hasta`:** el último evento normativo que la wiki revisó para esa página. No es la fecha
+  en que una norma deja de aplicar.
 
 ## Cómo protege los datos
 

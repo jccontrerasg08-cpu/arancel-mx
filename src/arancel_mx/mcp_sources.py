@@ -21,7 +21,10 @@ from collections.abc import Callable
 from datetime import date, timedelta
 import gzip
 import hashlib
+import html
 import json
+import math
+import re
 from typing import Any
 
 from arancel_mx.consumer.errors import QueryError
@@ -65,12 +68,41 @@ def _tokens(text: Any) -> list[str]:
     return [token for token in _normalize_text(text).split(" ") if token]
 
 
-def _snippet(text: str, tokens: list[str], width: int = 300) -> str:
-    for line in text.splitlines():
-        normal = _normalize_text(line)
-        if not tokens or any(token in normal for token in tokens):
-            return line[:width]
-    return text[:width]
+# Words too common in Spanish legal text to tell two pages apart.
+STOPWORDS = frozenset("a al con de del el en la las lo los o para por que se su sus un una y".split())
+TAG = re.compile(r"<[^>]+>")
+
+
+def _wordlist(text: str) -> list[str]:
+    """Normalized words, so punctuation, HTML tags and code marks do not hide an identifier or a SIDOF note."""
+    return re.findall(r"\w+", _normalize_text(TAG.sub(" ", text)))
+
+
+def _words(text: str) -> set[str]:
+    return set(_wordlist(text))
+
+
+def _window(line: str, words: list[str], width: int) -> str | None:
+    """``width`` characters of ``line`` from a little before ``words`` in a row (accents, case, marks ignored)."""
+    hit = re.search(r"(?<!\w)" + r"\W+".join(map(re.escape, words)) + r"(?!\w)", _normalize_text(line))
+    if hit is None:
+        return None
+    start = max(0, hit.start() - width // 4) if len(line) > width else 0
+    return ("…" if start else "") + line[start:start + width]
+
+
+def _snippet(text: str, tokens: list[str], width: int = 300, key: str | None = None) -> str:
+    """The text around the whole query, else around its rarest word, without HTML."""
+    lines = [line for line in (" ".join(html.unescape(TAG.sub(" ", raw)).split()) for raw in text.splitlines())
+             if line]
+    if not lines:
+        return ""
+    phrase = " ".join(tokens)
+    for line in lines:
+        if phrase and phrase in " ".join(_wordlist(line)):
+            return _window(line, tokens, width) or line[:width]
+    best = max(lines, key=lambda line: (key in _words(line) if key else 0, len(set(tokens) & _words(line))))
+    return (_window(best, [key], width) if key else None) or best[:width]
 
 
 def _sha(content: bytes) -> str:
@@ -211,7 +243,8 @@ class Sources:
         return {
             "fuentes": [{"id": sid, **sources[sid]} for sid in meta.get("source_ids", []) if sid in sources],
             "revision_legal": meta.get("legal_review_status"), "estado_fuentes": meta.get("source_status"),
-            "vigente_hasta": meta.get("current_through") or None,
+            # current_through is the latest effective event reviewed into the page, not the day the law stops applying
+            "fuentes_revisadas_hasta": meta.get("current_through") or None,
         }
 
     def wiki_search(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -223,21 +256,34 @@ class Sources:
             raise QueryError("limit debe ser un entero de 1 a 20")
         wiki = self._wiki_load()
         curated = {p.get("path") for p in wiki["knowledge"].get("pages", [])}
+        tokens = _wordlist(" ".join(tokens)) or tokens
+        phrase = " ".join(tokens)
+        terms = list(dict.fromkeys(t for t in tokens if t not in STOPWORDS)) or tokens
+        texts = {loc: "\n".join(sec["texto"] for sec in page["sections"]) for loc, page in wiki["pages"].items()}
+        vocab = {loc: _words(page["title"]) | _words(texts[loc]) for loc, page in wiki["pages"].items()}
+        # rarer words weigh more: "cuarta" tells two RGCE amendments apart, "rgce" and "2026" do not
+        weight = {t: math.log((1 + len(vocab)) / (1 + sum(t in w for w in vocab.values()))) + 1 for t in terms}
+        rarest = max(terms, key=lambda t: weight[t])
         ranked = []
         for location, page in wiki["pages"].items():
-            text = " ".join(s["texto"] for s in page["sections"])
-            title, body = _normalize_text(page["title"]), _normalize_text(text)
-            # every token found counts 2, in the title 1 more, and a page with a source sheet 1 more
-            score = sum(2 * (token in body or token in title) + (token in title) for token in tokens)
-            if score:
-                stem = location.rstrip("/")
-                score += bool({f"docs/{stem}.md", f"docs/{stem}/index.md"} & curated)
-                ranked.append((-score, location, page, text))
+            text = texts[location]
+            title_words = _words(page["title"])
+            words = vocab[location]
+            found = [t for t in terms if t in words]
+            # a page must hold at least half of the query's meaningful words, matched as whole words
+            if 2 * len(found) < len(terms):
+                continue
+            exact = f" {phrase} " in f" {' '.join(_wordlist(page['title'] + ' ' + text))} "
+            match = "frase_exacta" if exact else "todas_las_palabras" if len(found) == len(terms) else "parcial"
+            stem = location.rstrip("/")
+            score = (2 * sum(weight[t] for t in found) + sum(weight[t] for t in found if t in title_words)
+                     + 2 * sum(weight.values()) * exact + bool({f"docs/{stem}.md", f"docs/{stem}/index.md"} & curated))
+            ranked.append((-score, location, page, text, match))
         ranked.sort(key=lambda r: (r[0], r[1]))
         return {"dataset_version": wiki["version"], "total": len(ranked), "paginas": [
             {"pagina": location, "titulo": page["title"], "url": f"{WIKI_SITE}/{location}",
-             "fragmento": _snippet(text, tokens), **self._wiki_meta(location)}
-            for _, location, page, text in ranked[:limit]]}
+             "coincidencia": match, "fragmento": _snippet(text, tokens, key=rarest), **self._wiki_meta(location)}
+            for _, location, page, text, match in ranked[:limit]]}
 
     def wiki_read(self, arguments: dict[str, Any]) -> dict[str, Any]:
         location = str(arguments.get("pagina", "")).strip().removeprefix(WIKI_SITE).strip("/")
