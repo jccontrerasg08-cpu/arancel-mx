@@ -172,9 +172,13 @@ def _verify_remote_assets(
             )
 
 
+# Los activos pesan hasta ~40 MB; con 30 s la subida del 29-12-2026 se cortó.
+UPLOAD_TIMEOUT_S = 300.0
+
+
 def _delete_failed_draft(client: GitHubApi, release_id: int, original: BaseException) -> None:
     try:
-        client.request_bytes("DELETE", f"/releases/{release_id}")
+        client.request_bytes("DELETE", f"/releases/{release_id}", accept="application/vnd.github+json")
     except Exception as cleanup_error:  # noqa: BLE001 - retain both failure contexts
         category = original.category if isinstance(original, PublicationError) else "release_publication"
         raise PublicationError(
@@ -245,6 +249,7 @@ def publish_release(
             client.request_upload_json(
                 _upload_url(created.get("upload_url"), name),
                 (release_dir / name).read_bytes(),
+                timeout=UPLOAD_TIMEOUT_S,
             )
 
         remote_draft = client.request_json("GET", f"/releases/{release_id}")
