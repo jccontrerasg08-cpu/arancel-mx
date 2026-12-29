@@ -333,3 +333,13 @@ For the owner (not changed here):
 - Font stacks in hand-maintained CSS list a metric-close fallback (`Arial, "Liberation Sans"`) before the generic families: on Linux, `sans-serif` and `system-ui` resolve to DejaVu Sans, which is much wider than DM Sans and causes layout shift on swap.
 - `/maps` geometry and figures ship as separate JSON files (`frontend/src/trade-maps-data.js`), downloaded alongside the page chunk from the `lazy()` factory in `App.jsx`, which hands them to `setTradeMapsData()` before render. Do not use top-level `await` in a lazy page: Rolldown then splits the entry bundle into a dozen shared chunks (measured: +7 KB JS and an extra round of requests on `/` and `/app`). The page waits only for the figures (`trade-maps-world.json`, 29 KB gzip); the geometry (70 KB) loads in parallel and the maps, the sources and the partner's display name in the hero read it through `useGeometry()` (React `use()` inside `<Suspense>`). The loader lives in the main bundle so the downloads start without an extra round trip. Lighthouse's simulated throttling does not show this gain (it estimates from an unthrottled trace where the geometry already arrived); measure with real throttling (CDP: 150 ms RTT, 1.6 Mbps, CPU ×4) and the browser's own LCP entry.
 
+
+
+## Package base/API dependency split (2026-12-29)
+
+- Live main baseline before this work: `94ff5c36c41c2e272553b2d2879cf6448aa8b0a1`.
+- Existing draft PR #549, branch `fix/fastapi-como-extra`, moves FastAPI into the `api` extra and makes Pydantic an explicit base dependency because `arancel_mx.static_api` imports `arancel_mx.api.models`.
+- CI on PR head `e6dc34b8caf89c0c584208391723cc2ee2a04c43`: required `test` passed, `api-runtime` passed, and `official-sources` passed. Both `browser-smoke` and `cross-browser` failed before Playwright started because those jobs installed the base extra only; the web server reported `No module named uvicorn`.
+- Corrective scope: browser jobs that launch the self-hosted ASGI app must install `arancel-mx[api]`; official-source and consumer-only jobs remain base installs. The correction is limited to the existing PR branch. No new PR, merge, deployment, package release or main-branch write is authorized.
+- Follow-up review: `uv.lock` in PR #549 changes lockfile revision 5 to 3; verify the intended uv version with `uv lock --check` and `uv sync --locked` before accepting that lockfile change. The clean-install certification currently proves the base package imports the MCP module without FastAPI, but a real MCP initialize/tools-list exchange in the base-only venv would strengthen the boundary test.
+- Do not claim the corrected CI is green until a new run on the corrected branch head completes.

@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "dependency_compatibility_probe.py"
 EXPECTED_FLOORS = {
     "duckdb": "1.1.0",
-    "fastapi": "0.141.1",
     "filelock": "3.16.0",
+    "pydantic": "2.9.0",
     "requests": "2.32.0",
 }
 
@@ -40,7 +40,7 @@ def _build_wheel(tmp_path: Path) -> Path:
         capture_output=True,
         text=True,
     )
-    return next(dist.glob("arancel_mx-0.3.12-*.whl"))
+    return next(dist.glob("arancel_mx-0.4.0-*.whl"))
 
 
 def _dataset(tmp_path: Path) -> Path:
@@ -60,7 +60,7 @@ def _run_probe(tmp_path: Path, *, mode: str) -> dict[str, object]:
             "--mode",
             mode,
             "--expected-version",
-            "0.3.12",
+            "0.4.0",
             "--dataset",
             str(_dataset(tmp_path)),
         ],

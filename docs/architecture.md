@@ -54,7 +54,7 @@ Cada permiso de escritura vive sólo en el job que lo necesita. `tests/test_work
 | Python | `Dataset.version("data-YYYY.MM.DD")`, `Dataset.latest()`, `Dataset.open(path)`. | [Consumo externo](external-consumption.md) |
 | CLI | `arancel-mx doctor`, `data …`, `lookup`, `search`, `ficha`, `provenance`, etc. | [CLI de consumo](consumer-cli.md) |
 | API estática | `GET /data/v1/meta.json`, `records/{hs2}.json`, `search-index.json`… | [Consumo externo](external-consumption.md#api-http-pública) |
-| Servidor propio | `uvicorn arancel_mx.api.app:app` con `ARANCEL_MX_API_DATASET`. | [Consumo externo](external-consumption.md) |
+| Servidor propio | `pip install "arancel-mx[api]"` y `uvicorn arancel_mx.api.app:app` con `ARANCEL_MX_API_DATASET`. | [Consumo externo](external-consumption.md) |
 | `/v1` en Vercel | Retirada el 2026-11-20; redirige a `/data/v1` o a `/documentation`. | [Retiro de la API dinámica](operations/v1-sunset.md) |
 
 ### Archivos de la API estática

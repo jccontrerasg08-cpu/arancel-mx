@@ -41,6 +41,19 @@ def smoke_commands(dist_path: Path, work_dir: Path) -> list[list[str]]:
         "assert not found, f'maintainer dependencies leaked into base install: {found}'"
     )
 
+    mcp_probe = (
+        "import json, subprocess, sys; "
+        "msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', "
+        "'capabilities': {}, 'clientInfo': {'name': 'certify', 'version': '0'}}}, "
+        "{'jsonrpc': '2.0', 'method': 'notifications/initialized'}, "
+        "{'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}]; "
+        "out = subprocess.run([sys.executable, '-m', 'arancel_mx', 'mcp'], "
+        "input=''.join(json.dumps(m) + chr(10) for m in msgs), capture_output=True, text=True, timeout=60, check=True).stdout; "
+        "replies = {r.get('id'): r for r in map(json.loads, filter(None, out.splitlines()))}; "
+        "names = {t['name'] for t in replies[2]['result']['tools']}; "
+        "assert {'lookup', 'dof_buscar'} <= names, names"
+    )
+
     return [
         [
             str(python),
@@ -59,8 +72,14 @@ def smoke_commands(dist_path: Path, work_dir: Path) -> list[list[str]]:
         [
             str(python),
             "-c",
-            "from arancel_mx.api.app import app; assert app.title == 'Arancel MX API'",
+            (
+                "import importlib.util, arancel_mx.mcp_server; "
+                "assert importlib.util.find_spec('fastapi') is None, "
+                "'the base install must not need FastAPI'"
+            ),
         ],
+        # A real MCP handshake on the base install: initialize, then tools/list (no network needed).
+        [str(python), "-c", mcp_probe],
         [str(python), "-m", "arancel_mx", "--help"],
         [str(console_script), "--help"],
         [
@@ -74,6 +93,21 @@ def smoke_commands(dist_path: Path, work_dir: Path) -> list[list[str]]:
             ),
         ],
         [str(python), "-c", heavy_probe],
+        # The self-hosted HTTP server is the `api` extra.
+        [
+            str(python),
+            "-m",
+            "pip",
+            "install",
+            "--disable-pip-version-check",
+            f"{artifact}[api]",
+        ],
+        [str(python), "-m", "pip", "check"],
+        [
+            str(python),
+            "-c",
+            "from arancel_mx.api.app import app; assert app.title == 'Arancel MX API'",
+        ],
     ]
 
 
