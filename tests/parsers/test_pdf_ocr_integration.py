@@ -9,8 +9,11 @@ def _write_image_only_pdf(path: Path) -> None:
     """Create a deterministic synthetic scan without Pillow or external assets."""
     svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="320">
       <rect width="100%" height="100%" fill="white"/>
-      <text x="48" y="210" font-family="sans-serif" font-size="132" fill="black">
-        ARANCEL OCR TEST 2026
+      <text x="48" y="125" font-family="sans-serif" font-size="100" fill="black">
+        ARANCEL OCR TEST
+      </text>
+      <text x="48" y="265" font-family="sans-serif" font-size="100" fill="black">
+        2026
       </text>
     </svg>"""
     with pymupdf.open(stream=svg, filetype="svg") as svg_document:
