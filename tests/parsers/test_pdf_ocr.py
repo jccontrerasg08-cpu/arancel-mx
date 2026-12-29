@@ -72,6 +72,7 @@ def test_ocr_receives_explicit_tessdata_directory(monkeypatch, tmp_path):
         {"dpi": 40},
         {"dpi": 401},
         {"min_native_chars": -1},
+        {"min_native_chars": 0},
         {"max_pages": 0},
         {"max_pages": 501},
     ],
@@ -86,7 +87,7 @@ def test_page_limit_fails_closed(monkeypatch):
         pdf_ocr.pymupdf, "open", lambda _path: FakeDocument([FakePage("")] * 2)
     )
 
-    with pytest.raises(ValueError, match="page limit"):
+    with pytest.raises(ValueError, match="limit is"):
         pdf_ocr.extract_pdf_pages_with_ocr(Path("fixture.pdf"), max_pages=1)
 
 
