@@ -168,9 +168,10 @@ La guía de rutas y límites está en [`/documentation`](https://arancel-mx.verc
 
 Las rutas `/v1/meta`, `/v1/search?q=…`, `/v1/lookup/8517130100` y `/readyz` existen en dos lugares:
 
-- **En tu propio servidor.** El paquete incluye un servidor FastAPI GET-only:
+- **En tu propio servidor.** El paquete incluye un servidor FastAPI GET-only. Instálalo con su extra, porque la CLI y el MCP no necesitan FastAPI:
 
   ```bash
+  python -m pip install "arancel-mx[api]"
   ARANCEL_MX_API_DATASET=data-YYYY.MM.DD uvicorn arancel_mx.api.app:app
   ```
 

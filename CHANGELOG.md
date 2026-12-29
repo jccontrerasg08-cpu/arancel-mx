@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Dependencias
+
+- FastAPI pasa a ser el extra `api`: `pip install arancel-mx` instala solo lo que usan la CLI y el MCP (`duckdb`, `filelock`, `pydantic`, `requests`; de 65 a 16 paquetes en un entorno limpio). Ya no arrastra `fastapi[standard]`, que traía `uvicorn`, `opentelemetry`, `protobuf` 7 y `sentry-sdk`; en una instalación de Windows ese `protobuf` chocó con `google-cloud-vision`. El servidor propio se instala con `pip install "arancel-mx[api]"`. Sale con la próxima versión del paquete.
+
 ### MCP: búsqueda en la wiki
 
 - `wiki_buscar` cuenta palabras completas, ignora palabras vacías y pesa más las palabras raras, así que «Segunda» y «Cuarta Resolución de Modificaciones RGCE 2026» ya no dan el mismo resultado (antes cualquier consulta con «de» devolvía unas 90 páginas). Encuentra notas SIDOF e ids de fuente aunque estén entre paréntesis o en código, devuelve `coincidencia` (`frase_exacta`, `todas_las_palabras` o `parcial`) y un fragmento alrededor de la coincidencia, sin HTML.

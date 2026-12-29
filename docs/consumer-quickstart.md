@@ -61,6 +61,7 @@ curl "$ARANCEL_MX_API_URL/data/v1/search-index.json"
 Si necesitas rutas dinámicas como `/v1/meta`, `/v1/lookup/{code}` o `/readyz`, ejecuta el servidor incluido en el paquete sobre una release fijada:
 
 ```bash
+python -m pip install "arancel-mx[api]"
 ARANCEL_MX_API_DATASET=data-YYYY.MM.DD uvicorn arancel_mx.api.app:app
 ```
 
