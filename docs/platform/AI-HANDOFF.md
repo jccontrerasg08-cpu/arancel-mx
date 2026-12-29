@@ -12,6 +12,13 @@
 - Draft #556 head `1d463c06b44e9b05116162448e7cb135a8da3be8` on `codex/dof-ledger-append-only-20261229`: append-only durable-ledger merge primitive and negative tests. Vercel preview READY; CodeQL Python/Actions/JS analyses PASS; repository CI has not run. No local test execution is claimed.
 - Durable workflow integration remains blocked on a dedicated ledger branch/ruleset. Existing `main-production` protection covers only the default branch. Keep document parsing in read-only jobs and any ledger writer in a separate least-privilege job.
 - PRs #362-365 are closed/stale; do not reopen them. Continue with fresh branches from current main, preserving the original phase separation. No merge/deploy/publication of legal automation without explicit authorization.
+## Current state — 2026-12-29
+
+- Current `main`: `af459df431acad37726e9e04ed13b965e7dce6b6`; CI run #52500233448 passed (5/5), OpenSSF Scorecard passed, and the scheduled official pipeline #52544535547 passed.
+- Current legal automation remains shadow-only. #429 and the later #440/#441 changes are already in main; #362-365 are closed and their old branches diverge (156 commits behind). Do not reopen or replay those branches as-is.
+- New draft PR #555, branch `codex/legal-shadow-blocked-disposition-20261229`, current head pending correction after initial CI. It adds explicit instrument-level `blocked` disposition with required reason; coverage stays failed. Vercel preview is READY. Initial CI #52563929992 found a mypy narrowing error (`str | None` assigned to `str`); Ruff and official-sources passed before the type-check stopped the test job. A minimal type-narrowing correction is being applied; do not claim the PR green until a fresh full run passes.
+- Dependabot PR #540 remains open. Four of five CI jobs pass (`test`, `api-runtime`, `official-sources`, `cross-browser`); `browser-smoke` fails at published frontend asset parity after React Router 7.18.8 changes bundle hashes. Regenerate the complete tracked frontend output from the PR lockfile before integration. Do not relax the gate.
+- No legal publication, data mutation, merge, or production deployment is authorized.
 
 ## 1. Mission and product boundary
 

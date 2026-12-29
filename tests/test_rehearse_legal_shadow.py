@@ -629,6 +629,90 @@ def test_discovery_accounts_for_explicitly_reviewed_no_change_instrument(tmp_pat
     assert result["publishable"] is False
 
 
+def test_discovery_accounts_for_explicitly_blocked_instrument_without_completing_coverage(
+    tmp_path, prepared_batch,
+):
+    baseline, _, _ = prepared_batch
+    discovery = {
+        "status": "ok",
+        "days_checked": ["2025-12-01"],
+        "failures": [],
+        "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}],
+        "unclassified_untitled_notes": [],
+    }
+    reason = "unsupported transitory provision requires independent review"
+
+    result = rehearse(
+        baseline=baseline,
+        operations=[],
+        evidence_dir=tmp_path,
+        effective_as_of=date(2026, 12, 10),
+        discovery_report=discovery,
+        discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+        instrument_review=[{
+            "note_id": 1,
+            "operation_ids": [],
+            "disposition": "blocked",
+            "reason": reason,
+        }],
+    )
+
+    coverage = result["discovery_coverage"]
+    assert coverage["matches"] is False
+    assert coverage["candidate_notes_without_operations"] == []
+    assert coverage["candidate_notes_blocked"] == [{"note_id": 1, "reason": reason}]
+    assert coverage["candidate_notes_without_review"] == []
+    assert coverage["reviewed_instrument_operations"] == [{
+        "note_id": 1,
+        "operation_ids": [],
+        "disposition": "blocked",
+        "reason": reason,
+    }]
+    assert result["publishable"] is False
+    assert result["release_gate_passed"] is False
+
+
+@pytest.mark.parametrize(
+    "review, message",
+    [
+        (
+            {"note_id": 1, "operation_ids": [], "disposition": "blocked"},
+            "requires a non-empty canonical reason",
+        ),
+        (
+            {"note_id": 1, "operation_ids": ["op-" + "a" * 64], "disposition": "blocked", "reason": "ambiguous"},
+            "invalid reviewed operation IDs",
+        ),
+        (
+            {"note_id": 1, "operation_ids": [], "disposition": "no_change", "reason": "not applicable"},
+            "only valid for blocked disposition",
+        ),
+    ],
+)
+def test_discovery_rejects_invalid_blocked_instrument_review(tmp_path, prepared_batch, review, message):
+    baseline, _, _ = prepared_batch
+    discovery = {
+        "status": "ok",
+        "days_checked": ["2025-12-01"],
+        "failures": [],
+        "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}],
+        "unclassified_untitled_notes": [],
+    }
+
+    with pytest.raises(ValueError, match=message):
+        rehearse(
+            baseline=baseline,
+            operations=[],
+            evidence_dir=tmp_path,
+            effective_as_of=date(2026, 12, 10),
+            discovery_report=discovery,
+            discovery_window=(date(2025, 12, 1), date(2025, 12, 1)),
+            instrument_review=[review],
+        )
+
+
 def test_discovery_does_not_accept_empty_operations_without_no_change_disposition(tmp_path, prepared_batch):
     baseline, _, _ = prepared_batch
     discovery = {
