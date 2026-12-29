@@ -200,3 +200,90 @@ def test_append_keeps_the_ledger_permissions(tmp_path):
     (tmp_path / "ledger.jsonl").chmod(0o644)
     ledger.append(day=date(2026, 12, 2), status="complete")
     assert (tmp_path / "ledger.jsonl").stat().st_mode & 0o777 == 0o644
+
+
+
+def test_merge_extension_appends_verified_events_atomically(tmp_path: Path) -> None:
+    durable_path = tmp_path / "durable.jsonl"
+    incoming_path = tmp_path / "incoming.jsonl"
+    durable = DiscoveryLedger(durable_path)
+    durable.append(day=date(2026, 12, 1), status="complete")
+    incoming = DiscoveryLedger(incoming_path)
+    incoming.append(day=date(2026, 12, 1), status="complete")
+    incoming.append(day=date(2026, 12, 2), status="degraded", failures=[{"error": "timeout"}])
+
+    assert durable.merge_extension(incoming_path) == 1
+    assert [event.event_hash for event in durable.read()] == [
+        event.event_hash for event in incoming.read()
+    ]
+    assert durable.confirmed_checkpoint() == date(2026, 12, 1)
+
+
+def test_merge_extension_is_idempotent_for_the_same_snapshot(tmp_path: Path) -> None:
+    durable_path = tmp_path / "durable.jsonl"
+    incoming_path = tmp_path / "incoming.jsonl"
+    durable = DiscoveryLedger(durable_path)
+    durable.append(day=date(2026, 12, 1), status="complete")
+    incoming = DiscoveryLedger(incoming_path)
+    incoming.append(day=date(2026, 12, 1), status="complete")
+    before = durable_path.read_bytes()
+
+    assert durable.merge_extension(incoming_path) == 0
+    assert durable_path.read_bytes() == before
+
+
+def test_merge_extension_rejects_truncated_snapshot_without_mutation(tmp_path: Path) -> None:
+    durable_path = tmp_path / "durable.jsonl"
+    incoming_path = tmp_path / "incoming.jsonl"
+    durable = DiscoveryLedger(durable_path)
+    durable.append(day=date(2026, 12, 1), status="complete")
+    durable.append(day=date(2026, 12, 2), status="complete")
+    incoming = DiscoveryLedger(incoming_path)
+    incoming.append(day=date(2026, 12, 1), status="complete")
+    before = durable_path.read_bytes()
+
+    with pytest.raises(ValueError, match="truncate"):
+        durable.merge_extension(incoming_path)
+    assert durable_path.read_bytes() == before
+
+
+def test_merge_extension_rejects_divergent_hash_chain_without_mutation(tmp_path: Path) -> None:
+    durable_path = tmp_path / "durable.jsonl"
+    incoming_path = tmp_path / "incoming.jsonl"
+    durable = DiscoveryLedger(durable_path)
+    durable.append(day=date(2026, 12, 1), status="complete")
+    incoming = DiscoveryLedger(incoming_path)
+    incoming.append(day=date(2026, 12, 1), status="degraded", failures=[{"error": "different"}])
+    before = durable_path.read_bytes()
+
+    with pytest.raises(ValueError, match="does not extend"):
+        durable.merge_extension(incoming_path)
+    assert durable_path.read_bytes() == before
+
+
+def test_merge_extension_rejects_tampered_incoming_snapshot(tmp_path: Path) -> None:
+    durable_path = tmp_path / "durable.jsonl"
+    incoming_path = tmp_path / "incoming.jsonl"
+    durable = DiscoveryLedger(durable_path)
+    durable.append(day=date(2026, 12, 1), status="complete")
+    incoming = DiscoveryLedger(incoming_path)
+    incoming.append(day=date(2026, 12, 1), status="complete")
+    incoming.append(day=date(2026, 12, 2), status="complete")
+    lines = incoming_path.read_text(encoding="utf-8").splitlines()
+    record = json.loads(lines[1])
+    record["status"] = "failed"
+    lines[1] = json.dumps(record)
+    incoming_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="event hash mismatch"):
+        durable.merge_extension(incoming_path)
+    assert len(durable.read()) == 1
+
+
+def test_merge_extension_rejects_same_input_and_destination(tmp_path: Path) -> None:
+    path = tmp_path / "ledger.jsonl"
+    ledger = DiscoveryLedger(path)
+    ledger.append(day=date(2026, 12, 1), status="complete")
+
+    with pytest.raises(ValueError, match="must be different"):
+        ledger.merge_extension(path)

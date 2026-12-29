@@ -148,6 +148,62 @@ class DiscoveryLedger:
             previous = event.event_hash
         return events
 
+    def merge_extension(self, incoming_path: Path) -> int:
+        """Atomically merge a verified append-only ledger snapshot.
+
+        The incoming chain must contain the current chain as an exact event-hash
+        prefix. Replays are idempotent; truncation, divergence and tampering fail
+        closed. This is intended for a separate, low-privilege ledger-writer job.
+        """
+        incoming_path = Path(incoming_path)
+        if incoming_path.resolve() == self.path.resolve():
+            raise ValueError("incoming and current discovery ledgers must be different files")
+        incoming_events = DiscoveryLedger(incoming_path).read()
+        incoming_bytes = incoming_path.read_bytes()
+        # Re-read after validation so a concurrently replaced input cannot be
+        # copied under the identity of the previously validated chain.
+        if DiscoveryLedger(incoming_path).read() != incoming_events:
+            raise ValueError("incoming discovery ledger changed during validation")
+        if incoming_bytes and not incoming_bytes.endswith(b"\n"):
+            raise ValueError("incoming discovery ledger must end with a newline")
+
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with FileLock(str(self.lock_path)):
+            current_events = self._read_unlocked()
+            current_hashes = [event.event_hash for event in current_events]
+            incoming_hashes = [event.event_hash for event in incoming_events]
+            if len(incoming_hashes) < len(current_hashes):
+                raise ValueError("incoming discovery ledger would truncate the durable ledger")
+            if incoming_hashes[:len(current_hashes)] != current_hashes:
+                raise ValueError("incoming discovery ledger does not extend the durable hash chain")
+            appended = len(incoming_hashes) - len(current_hashes)
+            if appended == 0:
+                return 0
+
+            descriptor, temporary_name = tempfile.mkstemp(
+                prefix=f".{self.path.name}.", suffix=".tmp", dir=self.path.parent,
+            )
+            try:
+                if not self.path.exists():
+                    os.close(os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o666))
+                os.fchmod(descriptor, self.path.stat().st_mode & 0o777)
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(incoming_bytes)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary_name, self.path)
+                directory_fd = os.open(self.path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+            finally:
+                try:
+                    os.unlink(temporary_name)
+                except FileNotFoundError:
+                    pass
+        return appended
+
     def append(
         self, *, day: date, status: str, editions: Iterable[str] = (),
         notes: Iterable[Mapping[str, Any]] = (), failures: Iterable[Mapping[str, str]] = (),

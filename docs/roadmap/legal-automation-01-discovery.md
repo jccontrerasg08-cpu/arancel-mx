@@ -85,3 +85,23 @@ Esta captura preserva evidencia; no verifica la firma electrónica, la identidad
 autorización del firmante, no interpreta el contenido y no certifica datos. Esas
 comprobaciones permanecen en el procedimiento independiente de certificación.
 La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub. El workflow `legal-shadow-coverage.yml` guarda los archivos bajo `out/evidence/signed-editions` y adjunta `out/` como artefacto de ejecución con la retención configurada de 30 días; esto conserva evidencia operativa, no constituye un archivo legal permanente.
+
+
+## Append-only persistence primitive (draft #556)
+
+\`DiscoveryLedger.merge_extension()\` and \`scripts.merge_dof_ledger\` provide the
+fail-closed merge contract for a future isolated ledger-writer job. The incoming
+snapshot must validate its complete SHA-256 chain and contain the durable chain
+as an exact event-hash prefix. A replay of the same snapshot is idempotent;
+truncation, divergent history, tampering, and same-path input are rejected
+without changing the durable file. Replacement is atomic and fsynced.
+
+This is a tested persistence primitive, **not yet an active durable CI store**.
+The current daily coverage workflow still retains its evidence artifact for
+30 days. Before enabling writes, provision a dedicated ledger branch with an
+explicit branch ruleset (no force-push or deletion; writer-only update path),
+and split the read-only discovery job from the low-privilege writer job. The
+repository's current \`main-production\` ruleset applies only to the default
+branch; no ledger-branch ruleset exists yet. Do not grant write permissions to
+the job that downloads or parses DOF/SIDOF documents. No new storage service,
+Neon dependency, or production publication is introduced by this slice.
