@@ -507,3 +507,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Follow-up risks: PR #549 changes `uv.lock` revision 5 to 3; validate with the repository's intended uv version using `uv lock --check` and `uv sync --locked`. Add a base-only MCP initialize/tools-list smoke test if it can be done deterministically without network access.
 - Safety: no new PR created, no merge, no main-branch write, no deployment, no PyPI release, no production setting change.
 - Next: inspect fresh CI on the corrected head; resolve any failures before considering the dependency boundary complete.
+
+
+## 2026-12-29 18:30 UTC: optional local PDF OCR integration validation
+
+- Base `main`: `af459df431acad37726e9e04ed13b965e7dce6b6`; existing draft PR #557, branch `feat/optional-pdf-ocr-fallback-20261229`.
+- CI on prior head `b4b8feecf0cb322706a9b7e537c3db18368645fc`: `test`, `api-runtime`, `browser-smoke`, and `cross-browser` succeeded; `official-sources` failed because all eight documented SNICE URLs returned HTTP 502 after bounded retries. The same source-probe failure occurred on #556. No source check was weakened.
+- Added `tests/parsers/test_pdf_ocr_integration.py`: creates a synthetic image-only PDF locally from inline SVG, verifies native text is absent, then exercises real `PyMuPDF -> Tesseract` extraction and checks recognized text. No official document, user data, network request, cloud API, or paid OCR provider is used.
+- Added isolated `ocr-integration` CI job installing Tesseract and Spanish/English language packs, then running only the real integration test. This is a validation-only job; it does not wire OCR into scheduled or production workflows.
+- Updated OCR architecture documentation and queue/handoff. Next action: verify CI on the new head and record measured runtime; then review the OCR module for any remaining edge cases. No merge, package release, dataset publication, or deployment.
