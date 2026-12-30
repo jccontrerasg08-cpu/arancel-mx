@@ -115,5 +115,7 @@ test('note 5780168 separates the operative paragraph 776 scope from contextual f
   const nicoOnly = evidence.nicoExclusions.filter((item) => item.scope === 'nico_only');
   assert.equal(nicoOnly.length, 4);
   assert.ok(nicoOnly.every((item) => item.nicos.length > 0));
+  assert.equal(evidence.rule8OperationDescriptionExclusions.length, 11);
+  assert.ok(evidence.sourceLocators.some((item) => item.paragraph === '42(e)'));
   assert.ok(evidence.interpretationLimits.some((item) => item.includes('no genera códigos adicionales automáticamente')));
 });

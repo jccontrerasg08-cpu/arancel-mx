@@ -43,6 +43,10 @@
         {
           "paragraph": "776",
           "purpose": "Punto resolutivo que declara el inicio y enumera el alcance arancelario expreso."
+        },
+        {
+          "paragraph": "42(e)",
+          "purpose": "Exclusión de operaciones bajo Regla Octava según términos de descripción."
         }
       ],
       "procedureOriginScopes": {
@@ -218,7 +222,21 @@
         "El punto 776 enumera expresamente 29 fracciones: 14 TIGIE y 15 de Regla Octava.",
         "Las fracciones adicionales deben conservar su localizador y contexto; cuatro se identifican expresamente como fuera de la investigación y dos aparecen en exclusiones específicas por NICO.",
         "La frase «o por cualquier otra» se conserva literalmente y no genera códigos adicionales automáticamente.",
-        "La resolución inicia investigaciones; no establece por sí misma una cuota compensatoria definitiva ni determina la aplicabilidad a una operación concreta."
+        "La resolución inicia investigaciones; no establece por sí misma una cuota compensatoria definitiva ni determina la aplicabilidad a una operación concreta.",
+        "El punto 42(e) excluye determinadas operaciones bajo Regla Octava por el texto de su descripción; no basta con que el código de Regla Octava aparezca en la lista para ignorar esas condiciones."
+      ],
+      "rule8OperationDescriptionExclusions": [
+        "aceros laminados en caliente",
+        "eléctrico",
+        "inoxidable",
+        "bandas de sujeción",
+        "corbatas de alambre",
+        "bandas metálicas",
+        "galvanizado",
+        "recubierto",
+        "aluminizado",
+        "pintado",
+        "revestido"
       ]
     }
   }
