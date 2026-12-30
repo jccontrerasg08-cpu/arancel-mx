@@ -172,3 +172,13 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - El segundo run sobre el cambio de categoría volvió a fallar en browser-smoke, otra vez en el gate de assets estáticos. El log vuelve a mostrar eliminación del bundle rastreado y alta de un nuevo conjunto de chunks, incluido `index-26c59c688e7b.js`.
 - En la última consulta: api-runtime y official-sources pasaron; browser-smoke falló; test, ocr-integration y cross-browser seguían en curso. No hay aprobación global.
 - Esto confirma que el bloqueo de assets es independiente de la corrección semántica `trade_remedy`. Debe resolverse mediante build reproducible y sincronización de artefactos, no alterando las pruebas ni el parser de medidas.
+
+
+## 13. Corrección de regresión E2E y revisión de nota 5780168 (2026-12-30)
+
+- Revisión de la rama `bot/trade-measures` confirmó que la nota 5780168 ya está clasificada como `trade_remedy`, etapa `inicio`, procedimiento combinado antidumping/antisubvención y origen global vacío. No está clasificada como cuota compensatoria impuesta.
+- La lectura oficial de SIDOF/DOF confirma que se trata de una resolución de inicio. El punto 776 identifica dos alcances: antidumping para China, Estados Unidos y Malasia; antisubvención para Estados Unidos, bajo los regímenes indicados y con fracciones TIGIE más códigos de Regla Octava. La resolución entra en vigor al día siguiente de su publicación. Véase https://sidof.segob.gob.mx/notas/docFuente/5780168 y PDF oficial https://www.gob.mx/cms/uploads/attachment/file/1065453/20260216_RIAd_Aceros_laminados_en_fr_o.pdf .
+- La ficha mantiene 35 fracciones agregadas citadas en la captura, pero no las separa por punto/párrafo. Por ello sigue siendo un catálogo de menciones y no una relación de aplicabilidad por producto/origen/régimen.
+- Se encontró una aserción E2E contradictoria: el test declaraba que ningún registro debía usar `countervailing_duty`, pero después esperaba ese valor para la nota 5797809, que es un remedio comercial antidumping en etapa final. Se corrigió la expectativa a `trade_remedy` y se añadió la comprobación de etapa `final`.
+- Commit correctivo E2E: `562c4eecdd42587e0a6f1286f40b7014f134577f`. CI nuevo asociado al SHA: run `52712777386`, pendiente al momento de documentar. No afirmar aprobación hasta consultar jobs completos.
+- PR #560 sigue draft, sin merge. La rama aún requiere reconciliación con main (5 commits behind al último compare) y regeneración limpia de los assets estáticos; no relajar el gate de browser-smoke.
