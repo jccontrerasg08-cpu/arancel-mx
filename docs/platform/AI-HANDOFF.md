@@ -411,3 +411,9 @@ For the owner (not changed here):
 - Required data model: preserve 8-digit tariff fraction and 10-digit NICO separately; attach each relation to a DOF paragraph and exact text span; record modality (antidumping/antisubsidy), product conditions, origin, customs regime, Rule Eight and explicit exclusions. Use relation values mentioned/included/excluded/unresolved; only reviewed evidence can promote a relation to applies_to.
 - The catch-all phrase “o por cualquier otra” must remain a source-backed unresolved scope clause until interpreted in its legal context. Never expand it mechanically to all tariff lines.
 - Source: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
+
+## 2026-12-30: latest observed #560 head update
+
+- A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
+- Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
+- Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
