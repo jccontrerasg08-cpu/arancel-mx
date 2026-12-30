@@ -252,3 +252,19 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - Latest PR head at 2026-12-30 08:34Z: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`, title “Test mixed trade remedy initiation stage semantics”. It adds a unit regression for the mixed antidumping/antisubsidy initiation in note 5780168.
 - CI run `52712845119` is in progress; browser-smoke has already failed again on the generated static asset consistency gate. At last inspection, OCR integration, test, cross-browser, API runtime and official-sources were still running.
 - Branch comparison: 15 commits ahead, 5 behind main. PR #560 remains draft, 41 changed files, not merged. Do not infer the other jobs' results until completed.
+
+## #560: latest scope-evidence increment (2026-12-30)
+
+- [x] Add a separate source-backed evidence ledger for DOF note 5780168.
+- [x] Separate 35 aggregate mentions from 29 explicit point-776 codes (14 TIGIE + 15 Rule Eight).
+- [x] Record four tariff fractions expressly outside the investigation in point 43.
+- [x] Record NICO-only exclusions from point 42(c), including exclusions under 7225.50.91 without excluding the whole fraction.
+- [x] Preserve the “o por cualquier otra” clause without expanding it into unlisted codes.
+- [x] Add E2E assertions for the evidence ledger and non-inference rules.
+- [ ] Run the new E2E assertions and full CI on head f255535756aaf81b513a889d947362d9ff9ea081 via workflow_dispatch; current connector did not return a run for this head.
+- [ ] Render the curated evidence ledger in the UI with paragraph links, separate included/excluded/mentioned/unresolved relations and clear non-certification language.
+- [ ] Extend the evidence model to preserve the exact NICO, product description, material conditions, customs regime and Rule Eight relation per source paragraph.
+- [ ] Add negative tests: fraction mention does not imply applicability; NICO exclusion does not spread to all NICO; catch-all clause does not auto-expand.
+- [ ] Reconcile #560 with the five newer main commits (CI, OCR, DOF ledger, legal-shadow, release publish) without force-push or loss of work.
+- [ ] Rebuild static frontend under Node 22 with npm ci; inspect all generated changes and rerun the strict asset gate.
+- [ ] Keep #560 draft. No merge, release, deployment, certification or new PR.

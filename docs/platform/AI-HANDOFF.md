@@ -431,3 +431,16 @@ For the owner (not changed here):
 - Latest PR head at 2026-12-30 08:34Z: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`, title “Test mixed trade remedy initiation stage semantics”. It adds a unit regression for the mixed antidumping/antisubsidy initiation in note 5780168.
 - CI run `52712845119` is in progress; browser-smoke has already failed again on the generated static asset consistency gate. At last inspection, OCR integration, test, cross-browser, API runtime and official-sources were still running.
 - Branch comparison: 15 commits ahead, 5 behind main. PR #560 remains draft, 41 changed files, not merged. Do not infer the other jobs' results until completed.
+
+## 2026-12-30: #560 paragraph-level scope evidence follow-up
+
+- Current #560 head: f255535756aaf81b513a889d947362d9ff9ea081; PR title corrected to “Catálogo de medidas de comercio exterior citadas por fracción”; PR remains draft.
+- Added frontend/src/trade-measure-scope-evidence.json as a separate curated evidence ledger, not generated parser output. It records paragraph locators and preserves the difference between point 776 operative list and contextual/exclusion mentions.
+- For note 5780168: aggregate capture = 35 mentions; point 776 = 29 explicit tariff codes (14 TIGIE + 15 Rule Eight); six extra codes are separately classified. Four are expressly outside the investigation in point 43. Two more appear in point 42(c) with NICO-specific exclusions. NICO exclusions also affect selected NICO under 7225.50.91, despite that fraction appearing in point 776.
+- The source's “o por cualquier otra” is not expanded. legalEffect=investigation_initiated_not_duty_imposed; applicabilityStatus=not_determined.
+- E2E assertions added for the ledger counts, disjoint semantic classes, explicit exclusions and non-expansion of catch-all wording. These assertions have not yet run in CI.
+- CI 52712845119 on previous head: four successful jobs, browser-smoke failed on static assets, Python test job cancelled after branch update. No new workflow run observed on f255535. Do not report CI green.
+- Manual workflow dispatch is needed on the latest head; the installed GitHub connector exposes no dispatch action. The existing CI workflow supports workflow_dispatch.
+- Branch is 16 commits ahead and 5 behind main. Main's newer commits touch CI, OCR, DOF ledger, legal-shadow and release publishing. Reconcile carefully before rebuilding frontend.
+- UI does not yet display the new evidence ledger. Keep this explicitly pending; do not claim the ledger is user-visible.
+- Build issue: npm ci succeeds and Vite build completes, but generated content-hashed static bundles differ from tracked output. Do not weaken the cleanliness gate or update hashes manually.

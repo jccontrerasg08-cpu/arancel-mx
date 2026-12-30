@@ -204,3 +204,17 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - Latest PR head at 2026-12-30 08:34Z: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`, title “Test mixed trade remedy initiation stage semantics”. It adds a unit regression for the mixed antidumping/antisubsidy initiation in note 5780168.
 - CI run `52712845119` is in progress; browser-smoke has already failed again on the generated static asset consistency gate. At last inspection, OCR integration, test, cross-browser, API runtime and official-sources were still running.
 - Branch comparison: 15 commits ahead, 5 behind main. PR #560 remains draft, 41 changed files, not merged. Do not infer the other jobs' results until completed.
+
+## 2026-12-30: #560 evidence ledger and current CI state
+
+- PR #560 remains open and draft. Its title is now “Catálogo de medidas de comercio exterior citadas por fracción”; it is not merged or deployed.
+- Latest branch head: f255535756aaf81b513a889d947362d9ff9ea081. The commit adds frontend/src/trade-measure-scope-evidence.json and E2E assertions for note 5780168.
+- Evidence ledger separates 35 aggregate mentions from the 29 tariff fractions expressly enumerated in point 776: 14 TIGIE + 15 Rule Eight. Six additional mentions are preserved with context: four fractions expressly outside the investigation under point 43, and two additional fractions referenced in NICO-specific exclusions under point 42(c).
+- Point 42(c) also identifies NICO-only exclusions within 7225.50.91, which is itself among the 29 codes listed in point 776. Do not propagate a NICO exclusion to every NICO under that fraction.
+- The catch-all text “o por cualquier otra” remains unexpanded. The resolution initiates investigations; it does not itself impose a final compensatory duty. The evidence ledger is machine-readable and not yet rendered in the UI.
+- Official source: https://sidof.segob.gob.mx/notas/docFuente/5780168 . Point 776, point 42(c) and point 43 contain the operative list and exclusions.
+- Last observed CI run 52712845119 on the previous head: OCR integration, cross-browser, API runtime and official sources succeeded; browser-smoke failed at the strict generated-asset consistency gate; test was cancelled after a later branch update. This is not a green CI.
+- The new head has no workflow run associated in the connector response. The workflow file states that commits created by the workflow token do not trigger another workflow; the current connection has no workflow-dispatch action. Arrange a manual workflow_dispatch on the new head before calling the new E2E assertion validated.
+- PR branch comparison: 16 commits ahead, 5 behind main. Main's five newer commits include CI workflow changes, OCR fallback, durable DOF ledger, legal-shadow disposition recording and release-publish fixes. Review those commits before reconciling; do not force-push or merge blindly.
+- Static asset failure remains independent: npm ci succeeds, Vite build completes, but sync emits a different set of content-hashed bundles than those tracked. Preserve the strict gate. Regenerate from Node 22 + lockfile after reconciling with main and inspect all generated files.
+- No merge, release, deployment, legal certification or new PR.
