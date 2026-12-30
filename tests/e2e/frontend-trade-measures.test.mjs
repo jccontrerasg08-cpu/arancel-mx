@@ -81,3 +81,39 @@ test('complex legal titles preserve multiple origins, annexes and instruments wi
   assert.deepEqual(byNote['5671926'].relatedKinds, ['tigie_amendment', 'prosec', 'quota']);
   assert.equal(byNote['5783297'].kind, 'multi_instrument_amendment');
 });
+
+
+test('note 5780168 separates the operative paragraph 776 scope from contextual fraction mentions', async () => {
+  const scope = JSON.parse(await readFile(new URL('../../frontend/src/trade-measure-scope-evidence.json', import.meta.url)));
+  const record = data.measures.find((m) => m.note === '5780168');
+  const evidence = scope.notes['5780168'];
+  assert.ok(record);
+  assert.equal(record.fractions.length, 35);
+  assert.equal(evidence.legalEffect, 'investigation_initiated_not_duty_imposed');
+  assert.equal(evidence.applicabilityStatus, 'not_determined');
+  assert.equal(evidence.operativeTariffScope.paragraph, '776');
+  assert.equal(evidence.operativeTariffScope.tigieFractions.length, 14);
+  assert.equal(evidence.operativeTariffScope.rule8Fractions.length, 15);
+  assert.equal(evidence.operativeTariffScope.explicitFractionCount, 29);
+  assert.equal(evidence.operativeTariffScope.sharedListForBothInvestigations, true);
+  assert.equal(evidence.operativeTariffScope.otherCodesExpanded, false);
+  const explicit = [
+    ...evidence.operativeTariffScope.tigieFractions,
+    ...evidence.operativeTariffScope.rule8Fractions,
+  ];
+  assert.equal(new Set(explicit).size, 29);
+  assert.ok(explicit.every((fraction) => record.fractions.includes(fraction)));
+  assert.equal(evidence.otherMentions.count, 6);
+  assert.deepEqual(
+    evidence.otherMentions.fractions.map((item) => item.fraction).sort(),
+    ['72251101', '72251999', '72255007', '72261101', '72261999', '72262001'].sort(),
+  );
+  assert.deepEqual(
+    evidence.fractionExclusions.map((item) => item.fraction).sort(),
+    ['72251101', '72251999', '72261101', '72261999'].sort(),
+  );
+  const nicoOnly = evidence.nicoExclusions.filter((item) => item.scope === 'nico_only');
+  assert.equal(nicoOnly.length, 4);
+  assert.ok(nicoOnly.every((item) => item.nicos.length > 0));
+  assert.ok(evidence.interpretationLimits.some((item) => item.includes('no genera códigos adicionales automáticamente')));
+});

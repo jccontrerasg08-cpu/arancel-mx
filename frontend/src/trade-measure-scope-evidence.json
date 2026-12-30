@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "authority": "Secretaría de Economía, Diario Oficial de la Federación",
+    "publicationDate": "2026-02-16",
+    "note": "5780168",
+    "url": "https://sidof.segob.gob.mx/notas/docFuente/5780168"
+  },
+  "notes": {
+    "5780168": {
+      "reviewStatus": "transcribed_from_official_source",
+      "legalEffect": "investigation_initiated_not_duty_imposed",
+      "applicabilityStatus": "not_determined",
+      "sourceLocators": [
+        {
+          "paragraph": "1",
+          "purpose": "Solicitud: identifica países investigados, regímenes aduaneros y uso de Regla Octava."
+        },
+        {
+          "paragraph": "5",
+          "purpose": "Descripción general del producto objeto de investigación."
+        },
+        {
+          "paragraph": "7",
+          "purpose": "Exclusiones de producto por espesor y tipos de acero."
+        },
+        {
+          "paragraph": "12",
+          "purpose": "14 fracciones TIGIE identificadas para el producto."
+        },
+        {
+          "paragraph": "14",
+          "purpose": "15 fracciones TIGIE de Regla Octava."
+        },
+        {
+          "paragraph": "42(c)",
+          "purpose": "Exclusiones específicas por fracción y NICO."
+        },
+        {
+          "paragraph": "43",
+          "purpose": "Cuatro fracciones que expresamente no forman parte de la investigación."
+        },
+        {
+          "paragraph": "776",
+          "purpose": "Punto resolutivo que declara el inicio y enumera el alcance arancelario expreso."
+        }
+      ],
+      "procedureOriginScopes": {
+        "antidumping": [
+          "China",
+          "Estados Unidos",
+          "Malasia"
+        ],
+        "antisubsidies": [
+          "Estados Unidos"
+        ]
+      },
+      "regimes": [
+        "definitivo",
+        "temporal",
+        "depósito fiscal (incluyendo automotriz)",
+        "elaboración, transformación o reparación en recinto fiscalizado",
+        "recinto fiscalizado estratégico",
+        "Regla Octava"
+      ],
+      "operativeTariffScope": {
+        "paragraph": "776",
+        "tigieFractions": [
+          "72091504",
+          "72091601",
+          "72091701",
+          "72091801",
+          "72092501",
+          "72092601",
+          "72092701",
+          "72092801",
+          "72099099",
+          "72112303",
+          "72112999",
+          "72119099",
+          "72255091",
+          "72269206"
+        ],
+        "rule8Fractions": [
+          "98020001",
+          "98020002",
+          "98020003",
+          "98020004",
+          "98020006",
+          "98020007",
+          "98020010",
+          "98020012",
+          "98020013",
+          "98020014",
+          "98020015",
+          "98020017",
+          "98020019",
+          "98020020",
+          "98020021"
+        ],
+        "explicitFractionCount": 29,
+        "sharedListForBothInvestigations": true,
+        "otherCodesClause": "o por cualquier otra",
+        "otherCodesExpanded": false
+      },
+      "otherMentions": {
+        "count": 6,
+        "note": "La captura agregada contiene 35 fracciones mencionadas. Seis aparecen en apartados contextuales o de exclusión y no deben confundirse con la lista expresa del punto 776.",
+        "fractions": [
+          {
+            "fraction": "72251101",
+            "paragraph": "43",
+            "classification": "expressly_outside_investigation"
+          },
+          {
+            "fraction": "72251999",
+            "paragraph": "43",
+            "classification": "expressly_outside_investigation"
+          },
+          {
+            "fraction": "72255007",
+            "paragraph": "42(c)",
+            "classification": "specific_nico_exclusions_only"
+          },
+          {
+            "fraction": "72261101",
+            "paragraph": "43",
+            "classification": "expressly_outside_investigation"
+          },
+          {
+            "fraction": "72261999",
+            "paragraph": "43",
+            "classification": "expressly_outside_investigation"
+          },
+          {
+            "fraction": "72262001",
+            "paragraph": "42(c)",
+            "classification": "specific_nico_exclusions_only"
+          }
+        ]
+      },
+      "fractionExclusions": [
+        {
+          "fraction": "72251101",
+          "paragraph": "43",
+          "reason": "Aceros al silicio eléctricos o magnéticos; expresamente señalada como fuera de la investigación."
+        },
+        {
+          "fraction": "72251999",
+          "paragraph": "43",
+          "reason": "Aceros al silicio eléctricos o magnéticos; expresamente señalada como fuera de la investigación."
+        },
+        {
+          "fraction": "72261101",
+          "paragraph": "43",
+          "reason": "Aceros al silicio eléctricos o magnéticos; expresamente señalada como fuera de la investigación."
+        },
+        {
+          "fraction": "72261999",
+          "paragraph": "43",
+          "reason": "Aceros al silicio eléctricos o magnéticos; expresamente señalada como fuera de la investigación."
+        }
+      ],
+      "nicoExclusions": [
+        {
+          "fraction": "72262001",
+          "nicos": [
+            "00"
+          ],
+          "paragraph": "42(c)",
+          "scope": "nico_only"
+        },
+        {
+          "fraction": "72255007",
+          "nicos": [
+            "08",
+            "91",
+            "07",
+            "10"
+          ],
+          "paragraph": "42(c)",
+          "scope": "nico_only"
+        },
+        {
+          "fraction": "72251999",
+          "nicos": [
+            "00"
+          ],
+          "paragraph": "42(c)",
+          "scope": "nico_only"
+        },
+        {
+          "fraction": "72255091",
+          "nicos": [
+            "91",
+            "07",
+            "10"
+          ],
+          "paragraph": "42(c)",
+          "scope": "nico_only"
+        }
+      ],
+      "product": {
+        "description": "Aceros laminados en frío, aleados o sin alear, sin chapar ni revestir, de espesor inferior a 4.75 mm, independientemente del ancho; incluye lámina cruda y recocida.",
+        "exclusions": [
+          "espesor igual o superior a 4.75 mm",
+          "acero rápido",
+          "aceros al silicio magnéticos",
+          "aceros al silicio de grano orientado"
+        ],
+        "sourceParagraphs": [
+          "5",
+          "7"
+        ]
+      },
+      "interpretationLimits": [
+        "La lista de 35 fracciones del catálogo es un agregado de menciones del documento, no una lista de 35 fracciones incluidas en el punto resolutivo.",
+        "El punto 776 enumera expresamente 29 fracciones: 14 TIGIE y 15 de Regla Octava.",
+        "Las fracciones adicionales deben conservar su localizador y contexto; cuatro se identifican expresamente como fuera de la investigación y dos aparecen en exclusiones específicas por NICO.",
+        "La frase «o por cualquier otra» se conserva literalmente y no genera códigos adicionales automáticamente.",
+        "La resolución inicia investigaciones; no establece por sí misma una cuota compensatoria definitiva ni determina la aplicabilidad a una operación concreta."
+      ]
+    }
+  }
+}
