@@ -49,7 +49,7 @@ _OTHER = (
 # The partner of a treaty, read from "... entre X y Y": the side that is not Mexico.
 _PARTNER = re.compile(r"entre (.+?) y (.+?)(?:\.|,|$)")
 _MEXICO = re.compile(r"estados unidos mexicanos", re.I)
-_ORIGIN = re.compile(r"originari[oa]s? de (?:la |el |los |las )?(.+?)(?:, independientemente|\.$|$)", re.I)
+_ORIGIN = re.compile(r"originari[oa]s?\s+(?:de la|de los|de las|del|de)\s+(.+?)(?=,\s*independientemente|,\s*y\s+de\s+la\s+investigaci[oó]n|[.;]|$)", re.I)
 
 
 def _fold(text: str) -> str:
@@ -87,15 +87,23 @@ _RGCE = re.compile(r"reglas generales de comercio exterior")
 _RGCE_ANNEXES = re.compile(r"anexos? ((?:\d+(?:, | y )?)+)")
 
 
-def classify(title: str, text: str = "") -> dict[str, str] | None:
+def classify(title: str, text: str = "") -> dict[str, Any] | None:
     """Kind, procedure, stage and origin read from the title; None when the note is not a trade measure.
 
     The text is read only for amendments to the SE foreign-trade rules, to name the annex they change."""
     folded = _fold(title)
     if _RGCE.search(folded):
         listed = _RGCE_ANNEXES.search(folded)
-        if listed and "10" in re.findall(r"\d+", listed.group(1)):
+        annexes = re.findall(r"\d+", listed.group(1)) if listed else []
+        if annexes == ["10"]:
             return {"kind": "sector_register", "procedure": "modificación del Anexo 10 de las RGCE", "stage": "", "origin": ""}
+        if "10" in annexes:
+            return {
+                "kind": "rgce_amendment",
+                "procedure": "modificación de los Anexos " + listed.group(1).strip(),
+                "stage": "",
+                "origin": "",
+            }
         return None
     if _SE_RULES.search(folded):
         annexes = sorted(set(_ANNEX.findall(text)))
@@ -105,6 +113,52 @@ def classify(title: str, text: str = "") -> dict[str, str] | None:
             return {"kind": "permit", "procedure": "modificación del Anexo " + " y ".join(annexes), "stage": "", "origin": ""}
         return None
     if not _REMEDY.search(folded):
+        has_tigie = bool(re.search(r"modifica la tarifa de la ley de los impuestos generales", folded))
+        has_prosec = bool(re.search(r"programas? de promocion sectorial|\bprosec\b", folded))
+        has_quota = bool(re.search(r"\baranceles?-cupo\b|\bcupos?\b", folded))
+        has_other_instruments = bool(re.search(
+            r"decreto para el apoyo de la competitividad|decreto para el fomento de la industria manufacturera|"
+            r"region fronteriza|zona libre de chetumal|importacion definitiva de vehiculos usados",
+            folded,
+        ))
+        if has_tigie and (has_prosec or has_quota or has_other_instruments):
+            related_kinds = ["tigie_amendment"]
+            if has_prosec:
+                related_kinds.append("prosec")
+            if has_quota:
+                related_kinds.append("quota")
+            broad_scope = has_other_instruments
+            if broad_scope:
+                procedure = "modificación de TIGIE y varios decretos asociados"
+            elif has_prosec and has_quota:
+                procedure = "modificación de TIGIE y PROSEC y cupos"
+            elif has_prosec:
+                procedure = "modificación de TIGIE y PROSEC"
+            else:
+                procedure = "modificación de TIGIE y cupos"
+            return {
+                "kind": "multi_instrument_amendment",
+                "procedure": procedure,
+                "stage": "",
+                "origin": "",
+                "relatedKinds": related_kinds,
+                "scopeNote": (
+                    "El título enumera varios instrumentos, incluidos decretos sectoriales, IMMEX, disposiciones "
+                    "fronterizas y/o vehículos usados. Esta clasificación no determina el efecto de cada reforma "
+                    "ni qué mercancías quedan afectadas; revisar artículos, anexos y transitorios del DOF."
+                    if broad_scope else
+                    "El título agrupa modificaciones a más de un instrumento. No se infiere qué fracciones, "
+                    "productos o condiciones quedan afectados; revisar artículos y transitorios del DOF."
+                ),
+                "scopeNoteEn": (
+                    "The title lists several instruments, including sectoral decrees, IMMEX, border provisions "
+                    "and/or used vehicles. This label does not determine each amendment's effect or the goods "
+                    "affected; review the DOF articles, annexes and transitory provisions."
+                    if broad_scope else
+                    "The title groups amendments to more than one instrument. It does not establish which tariff "
+                    "lines, goods or conditions are affected; review the DOF articles and transitory provisions."
+                ),
+            }
         kind = next(((kind, label) for kind, label, pattern in _OTHER if pattern.search(folded)), None)
         if kind is None:
             return None
@@ -123,10 +177,22 @@ def classify(title: str, text: str = "") -> dict[str, str] | None:
         procedure = "investigación antisubvenciones"
     else:
         procedure = "investigación antidumping"
+    if "antidumping" in folded and "antisubvenci" in folded:
+        procedure = "investigaciones antidumping y antisubvenciones"
     stage = next((label for word, label in (("inicio", "inicio"), ("preliminar", "preliminar"), ("final", "final")) if word in folded), "")
-    origin = _ORIGIN.search(" ".join(title.split()))
-    return {"kind": "countervailing_duty", "procedure": procedure, "stage": stage,
-            "origin": origin.group(1).strip() if origin else ""}
+    origin_matches = list(_ORIGIN.finditer(" ".join(title.split()))
+    origin = origin_matches[0].group(1).strip() if len(origin_matches) == 1 else ""
+    result = {"kind": "countervailing_duty", "procedure": procedure, "stage": stage, "origin": origin}
+    if len(origin_matches) > 1:
+        result["scopeNote"] = (
+            "El título contiene varias investigaciones con ámbitos de origen distintos; "
+            "revisar cada alcance en el texto oficial del DOF."
+        )
+        result["scopeNoteEn"] = (
+            "The title describes multiple investigations with different origin scopes; "
+            "verify each scope in the official DOF text."
+        )
+    return result
 
 
 def measures(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
