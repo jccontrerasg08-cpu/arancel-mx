@@ -147,3 +147,19 @@ def test_tigie_and_prosec_and_multi_decree_instruments_are_not_reduced_to_one_ke
     assert broad["kind"] == "multi_instrument_amendment"
     assert broad["relatedKinds"] == ["tigie_amendment", "prosec", "quota"]
     assert "varios instrumentos" in broad["scopeNote"]
+
+
+def test_mixed_antidumping_antisubsidy_initiation_is_not_a_duty_imposition():
+    title = (
+        "Resolución por la que se acepta la solicitud de parte interesada y se declara el inicio del procedimiento "
+        "administrativo de investigación antidumping sobre las importaciones de aceros laminados en frío originarias "
+        "de los Estados Unidos de América, Federación de Malasia y la República Popular China, y de la investigación "
+        "antisubvención sobre las importaciones de aceros laminados en frío originarias de los Estados Unidos de América, "
+        "independientemente del país de procedencia."
+    )
+    result = classify(title)
+    assert result["kind"] == "trade_remedy"
+    assert result["procedure"] == "investigaciones antidumping y antisubvenciones"
+    assert result["stage"] == "inicio"
+    assert result["origin"] == ""
+    assert "ámbitos de origen distintos" in result["scopeNote"]
