@@ -17,6 +17,8 @@ Esta sección prevalece sobre las filas históricas que siguen debajo cuando des
 | Ledger DOF | Persistencia temporal mediante artefactos del pipeline principal, retención 90 días, restore del último artefacto válido y validación de hash chain | Diseñar archivo permanente/recovery más allá de Actions antes de llamarlo almacenamiento durable a largo plazo. |
 | Pipeline oficial | Run #52699648559 falló en descubrimiento DOF; `publish` y `pages` se omitieron | Investigar el fallo de fuente; conservar última release verificada. |
 
+**Hallazgos adicionales para #560:** corregir extracción de origen con “del”; evitar concatenar orígenes de procedimientos distintos; distinguir una modificación RGCE multi-anexo de un cambio exclusivo del Anexo 10; preservar la doble naturaleza TIGIE/PROSEC o marcarla como mixta. Añadir tests unitarios con las notas 5791119, 5780168, 5608676 y 5785818, regenerar el dataset desde capturas verificadas y repetir auditoría semántica.
+
 **Reglas:** no abrir PRs nuevos ni duplicar ramas; no fusionar PRs pendientes por inferencia; no relajar gates; no activar fuentes, publicación jurídica ni releases manuales sin evidencia y autorización explícita. Los artefactos y controles técnicos no equivalen a certificación jurídica.
 
 
