@@ -46,7 +46,8 @@ test('estimated prices, quotas and permits from the captures are linked too', ()
   assert.equal(kinds['5805250'], 'estimated_price');
   assert.equal(kinds['5799245'], 'quota');
   assert.equal(kinds['5800055'], 'permit');
-  assert.equal(kinds['5797809'], 'countervailing_duty');
+  assert.equal(kinds['5797809'], 'trade_remedy');
+  assert.equal(data.measures.find((m) => m.note === '5797809').stage, 'final');
 });
 
 test('amendments to the SE foreign-trade rules are typed by the annex they change', () => {
