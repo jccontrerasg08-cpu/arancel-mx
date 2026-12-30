@@ -218,3 +218,13 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - PR branch comparison: 16 commits ahead, 5 behind main. Main's five newer commits include CI workflow changes, OCR fallback, durable DOF ledger, legal-shadow disposition recording and release-publish fixes. Review those commits before reconciling; do not force-push or merge blindly.
 - Static asset failure remains independent: npm ci succeeds, Vite build completes, but sync emits a different set of content-hashed bundles than those tracked. Preserve the strict gate. Regenerate from Node 22 + lockfile after reconciling with main and inspect all generated files.
 - No merge, release, deployment, legal certification or new PR.
+
+## 2026-12-30: merge main into #560 work branch
+
+- The five commits that had landed on main after the #560 merge base were integrated into bot/trade-measures with merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476. This updates only the feature branch; main was not changed.
+- The tree-level reconciliation compared file changes on both sides from the common base. There were zero overlapping changed file paths; the PR branch changes were overlaid on current main and the merge commit has both parents.
+- Current comparison: bot/trade-measures is 17 commits ahead and 0 behind main. PR #560 remains open, draft, not merged, and not deployed.
+- The PR description/title were updated to describe a neutral discovery catalog, not automatic compensatory duties.
+- Latest head 587a22c74b2ba08c2edc8bb28b04036670c16476 has no workflow run associated in the connector response. Previous run 52712845119 is not validation of this head: four jobs passed, browser-smoke failed on generated assets, and test was cancelled after branch movement.
+- Raw GitHub PR state reports mergeable=true but mergeable_state=blocked; do not confuse mergeability with CI approval or readiness. The PR remains draft.
+- Remaining blockers: run full CI on current head; regenerate and verify static assets with Node 22/npm ci; render the new evidence ledger in the UI; replay the builder against retained daily captures; retain all non-inference tests.

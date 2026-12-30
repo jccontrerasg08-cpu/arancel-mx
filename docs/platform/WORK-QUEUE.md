@@ -268,3 +268,15 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Reconcile #560 with the five newer main commits (CI, OCR, DOF ledger, legal-shadow, release publish) without force-push or loss of work.
 - [ ] Rebuild static frontend under Node 22 with npm ci; inspect all generated changes and rerun the strict asset gate.
 - [ ] Keep #560 draft. No merge, release, deployment, certification or new PR.
+
+## #560: reconcile with main and validate current head
+
+- [x] Integrate five newer main commits into bot/trade-measures with merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476.
+- [x] Verify no overlapping changed file paths between main and #560 from the common merge base.
+- [x] Confirm feature branch is 17 commits ahead and 0 behind main.
+- [ ] Run full CI on merge head 587a22c74b2ba08c2edc8bb28b04036670c16476; no run was returned by the connector.
+- [ ] Resolve static-asset drift with Node 22 and locked npm dependencies; inspect full generated diff and keep strict gate.
+- [ ] Execute new E2E test for paragraph-level evidence ledger and the complete test suite.
+- [ ] Render the evidence ledger in the frontend with paragraph-level citations and explicit relation labels.
+- [ ] Replay the builder against retained daily DOF captures and compare full output, including byFraction.
+- [ ] Keep #560 draft. No merge into main, release, deployment or certification.

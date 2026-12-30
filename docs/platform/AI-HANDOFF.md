@@ -444,3 +444,12 @@ For the owner (not changed here):
 - Branch is 16 commits ahead and 5 behind main. Main's newer commits touch CI, OCR, DOF ledger, legal-shadow and release publishing. Reconcile carefully before rebuilding frontend.
 - UI does not yet display the new evidence ledger. Keep this explicitly pending; do not claim the ledger is user-visible.
 - Build issue: npm ci succeeds and Vite build completes, but generated content-hashed static bundles differ from tracked output. Do not weaken the cleanliness gate or update hashes manually.
+
+## 2026-12-30: #560 reconciled with main
+
+- Merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476 integrates current main into bot/trade-measures. This is a feature-branch reconciliation, not a merge of PR #560 into main.
+- Tree comparison from common base found zero overlapping changed file paths. Current branch comparison: 17 ahead, 0 behind.
+- PR #560 remains draft/open/not merged. Raw GitHub says mergeable=true but mergeable_state=blocked; CI and review are still required.
+- Latest merge head has no workflow run observed. Run 52712845119 on previous head had 4 passing jobs, browser-smoke failure on generated static assets, and test cancelled after branch movement.
+- Evidence ledger for note 5780168 is committed, machine-readable and guarded by E2E assertions, but not yet rendered in UI or executed in CI.
+- Do not report green CI, do not weaken asset gate, do not merge to main or deploy. Manually dispatch CI on latest head, then reconcile/regenerate static assets and verify every job.
