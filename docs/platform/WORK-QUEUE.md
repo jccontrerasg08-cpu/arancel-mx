@@ -1,7 +1,24 @@
 # Active work queue
 
-**Updated:** 2026-12-29 UTC  
+**Updated:** 2026-12-30 UTC  
 **Rule:** one active integration slice at a time. Refresh repository state and this queue before each run. Do not treat planned work as implemented.
+
+## Reconciliación verificada — 2026-12-30
+
+Esta sección prevalece sobre las filas históricas que siguen debajo cuando describen estados anteriores.
+
+| Elemento | Estado actual verificado | Acción siguiente |
+|---|---|---|
+| Main | `39ec83e182591eab19daf979f58acc5b7b297ef3` | Mantenerlo como baseline hasta nuevo cambio verificado. |
+| PR #564 | Abierto, draft; head `96406cb3bd33fbef6a9b878271ed335ea0f13174` | Esperar CI #52707800021 completo; el job `test` seguía en ejecución. |
+| PR #560 | Abierto, draft; head `1444f5b418d4ffb7ccbffffd2b951bcb6c539f32`; 5 commits detrás | Rebase/rebuild, revisar las 73 notas añadidas y validar semántica; `certified: false` debe conservarse. |
+| PR #540 | Abierto; head `8cd621a886139e7659f50be098c84440125cddfe`; 5 commits detrás | Resolver asset parity con build reproducible y CI completo. |
+| PRs #549, #556, #557, #563 | Integrados | No repetir su trabajo: extra API, merge primitive de ledger, OCR local opt-in y prefill de revisión ya están en main. |
+| Ledger DOF | Persistencia temporal mediante artefactos del pipeline principal, retención 90 días, restore del último artefacto válido y validación de hash chain | Diseñar archivo permanente/recovery más allá de Actions antes de llamarlo almacenamiento durable a largo plazo. |
+| Pipeline oficial | Run #52699648559 falló en descubrimiento DOF; `publish` y `pages` se omitieron | Investigar el fallo de fuente; conservar última release verificada. |
+
+**Reglas:** no abrir PRs nuevos ni duplicar ramas; no fusionar PRs pendientes por inferencia; no relajar gates; no activar fuentes, publicación jurídica ni releases manuales sin evidencia y autorización explícita. Los artefactos y controles técnicos no equivalen a certificación jurídica.
+
 
 ## Current blockers and PRs
 
