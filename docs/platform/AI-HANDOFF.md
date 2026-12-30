@@ -7,8 +7,8 @@
 
 ## Current continuation state — 2026-12-30
 
-- `main` is `4934865fcfab2da20af15d5342ad75f2ed367e4e` after squash-merge of PR #565. Issue #415 was closed by the owner at merge time; this continuation does not reopen or close it.
-- New branch `cursor/shadow-transitory-disposition-a731` continues shadow-only certification. A transitory provision in the bound PDF now blocks the instrument unless independently supplied effective dates match the artifact. The verifier does not interpret the transitory. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
+- `main` is `8443fef515d94d438a6e6b6fa8d41f9466d1c893` after squash-merge of PR #567. PR #565 was already on `main` as `4934865`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
+- The shadow verifier on `main` blocks an uninterpreted transitory unless independently supplied effective dates match the artifact. It does not interpret the transitory. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
 - Do not merge, publish, deploy, or wire a publication gate from this slice.
 
 ## Current continuation state — 2026-12-29
