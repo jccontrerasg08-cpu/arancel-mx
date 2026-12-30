@@ -425,3 +425,9 @@ For the owner (not changed here):
 - Added a Python unit regression asserting a mixed antidumping/antisubsidy initiation stays `trade_remedy` / `inicio` with no global origin.
 - Latest #560 head: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`. PR remains draft. No CI run was returned for this latest SHA at the time of inspection. A prior pending run on the previous SHA is not validation of this head.
 - The full CI's browser-smoke asset-cleanliness failure remains unresolved; main/base drift and a clean locked frontend rebuild remain required. Keep the gate strict.
+
+### Latest moving head / CI 52712845119
+
+- Latest PR head at 2026-12-30 08:34Z: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`, title “Test mixed trade remedy initiation stage semantics”. It adds a unit regression for the mixed antidumping/antisubsidy initiation in note 5780168.
+- CI run `52712845119` is in progress; browser-smoke has already failed again on the generated static asset consistency gate. At last inspection, OCR integration, test, cross-browser, API runtime and official-sources were still running.
+- Branch comparison: 15 commits ahead, 5 behind main. PR #560 remains draft, 41 changed files, not merged. Do not infer the other jobs' results until completed.
