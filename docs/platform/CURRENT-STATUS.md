@@ -1,8 +1,8 @@
 # Estado operativo y de implementación
 
-**Corte de evidencia:** 2026-12-20 UTC (estado de PRs, automatización y producción); la auditoría Markdown de la sección 9 conserva su corte del 2026-12-19  
+**Corte de evidencia:** 2026-12-30 UTC (estado de main, PRs y CI); la auditoría Markdown de la sección 9 conserva su corte histórico del 2026-12-19  
 **Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)  
-**Baseline observado:** `main` = `52b45d8d8f57013aca343d30559099f32caef752` (#441)
+**Baseline observado:** `main` = `39ec83e182591eab19daf979f58acc5b7b297ef3`
 
 Este documento es la fuente de verdad documental para distinguir el producto operativo actual del objetivo de plataforma nacional. Es una fotografía fechada: cada agente debe refrescar GitHub, ramas, PRs, checks y fuentes antes de actuar.
 
@@ -14,19 +14,19 @@ Este documento es la fuente de verdad documental para distinguir el producto ope
 
 El segundo punto es una dirección de producto, no una afirmación de que ya exista cobertura nacional completa. Los mapas de fuentes y documentos de diseño son planes y registros de investigación hasta que exista evidencia de captura, universo, extracción, revisión y cobertura.
 
-## 2. Estado de PRs observado
+## 2. Estado de PRs y CI observado al 2026-12-30
 
-Al corte no hay PRs abiertos. Todo lo que estaba en draft al 2026-12-19 se integró por squash el 2026-12-20, con CI verde en el SHA final y con autorización explícita del propietario para fusionar trabajo verificado. El detalle de cada PR, su SHA en `main` y la evidencia está en [WORK-QUEUE.md](WORK-QUEUE.md).
-
-| PR | Integración en `main` | Alcance y límite |
+| PR | Estado | Evidencia / siguiente acción |
 |---|---|---|
-| [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) | `74692d6` | Replay/reconciliación legal en shadow mode. `publishable` y `release_gate_passed` siguen fijos en `false`; no habilita publicación legal. |
-| [#431](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/431) | `7d5e1fd` | Diseño de plataforma nacional y auditoría Markdown; sin cambios de runtime. |
-| [#432](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/432) | `fc269a3` | Handoff portable, cola y bitácora (ahora en `main`). |
-| [#433](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433) | `b6a58a0` | Contrato aislado Source Registry v2; no conectado al runtime. |
-| [#440](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/440), [#441](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/441) | `bd71a3e`, `52b45d8` | Estado del roadmap legal tras #429; disposición explícita `no_change` para instrumentos revisados sin operaciones (solo shadow). |
+| #564 | Abierto, draft | Head `96406cb3bd33fbef6a9b878271ed335ea0f13174`. CI #52707800021: cinco jobs pasaron; el job `test` seguía en ejecución al último sondeo. No aprobar ni fusionar hasta completar tests, firma, builds, compatibilidad DuckDB y smoke de distribuciones. |
+| #560 | Abierto, draft | Head `1444f5b418d4ffb7ccbffffd2b951bcb6c539f32`, cinco commits detrás de main. Dataset de medidas crece de 30 a 103 notas, pero sigue `certified: false`. Rebase, revisión semántica y CI completo pendientes. |
+| #540 | Abierto | Dependabot React Router 7.18.8, head `8cd621a886139e7659f50be098c84440125cddfe`, cinco commits detrás. Resolver la paridad exacta de assets generados; no relajar el gate de browser smoke. |
+| #563 | Integrado | Actualización del prefill de revisión legal; #564 añade el control de firma posterior. |
+| #556 | Integrado | Primitiva de merge de ledger append-only y pruebas negativas. |
+| #557 | Integrado | OCR local opcional; la integración real se prueba en un job dedicado. |
+| #549 | Integrado | FastAPI separado como extra `api`; el paquete base y MCP no requieren FastAPI. |
 
-Verificación en producción tras la primera corrida programada posterior (pipeline `50621247050`, 2026-12-20): release `data-2026.12.20` publicada; `meta.json` expone `release_manifest_sha256` y `release_duckdb_sha256`; los canarios encadenados y `pypi-freshness` (incluida la paridad de hashes PyPI/Vercel) pasaron; el vigilante de automatización corre en su horario sin abrir alertas. Un estado verde es técnico: no certifica vigencia jurídica.
+CI #564 (run `52707800021`) tenía cinco jobs exitosos y el job principal de tests aún en ejecución al último sondeo. El pipeline oficial programado `52699648559` falló en descubrimiento DOF; `publish` y `pages` se omitieron. La última release verificada debe conservarse; un fallo de fuente no es `no_change`.
 
 ## 3. Source Registry v2: separación obligatoria
 
@@ -68,16 +68,16 @@ Un hash demuestra integridad de bytes, no exhaustividad, vigencia ni interpretac
 
 ## 6. Cola de implementación
 
-- **P0:** inventario completo de productores/consumidores, workflows, endpoints, datasets, artefactos y tests; caracterizar el registro operativo.
-- **P1:** cerrar contrato Source Registry v2, paridad schema/validador, fixtures oficiales, inventario verificable y adaptador sin alterar runtime.
-- **P2:** captura durable direccionada por contenido, ledger append-only e idempotencia.
-- **P3:** corpus DOF por instrumento/publicación/versión/provisión, con locators y contabilidad de cobertura.
-- **P4:** efectos jurídicos tipados y modelo bitemporal.
-- **P5-P9:** slices verticales medibles de RRNA/NOM, tratados/origen, programas/procedimientos, API/búsqueda y estadísticas separadas del derecho.
-- **P10:** certificación independiente y gates universales.
-- **P11:** expansión nacional colección por colección, con cobertura declarada.
+- **P0 (parcial):** baseline de main y principales workflows/consumidores identificados; falta cerrar un inventario completo y comprobable de productores, consumidores, endpoints, datasets, artefactos y permisos.
+- **P1 (parcial):** Source Registry v2 tiene schema, validador stdlib y pruebas negativas con fixtures sintéticos. Faltan fixtures oficiales verificados, inventario nacional con universo declarado, validación cruzada continua schema/validador y adaptador compatible. Sigue aislado del runtime.
+- **P2 (parcial):** existe ledger JSONL encadenado por SHA-256, append/merge atómico con lock y fsync. El pipeline oficial restaura el último artefacto de ledger no expirado de main y guarda el siguiente con retención de 90 días. Falta archivo permanente fuera de Actions, política de recuperación más allá de la retención y demostrar replay byte-identical de capturas documentales originales.
+- **P3 (incompleto):** corpus DOF por instrumento/publicación/versión/provisión, locators y contabilidad exhaustiva de cobertura.
+- **P4 (incompleto):** efectos jurídicos tipados, temporalidad bitemporal y tratamiento de transitorios/correcciones/derogaciones con evidencia independiente.
+- **P5-P9:** verticales medibles de RRNA/NOM, tratados/origen, programas/procedimientos, API/búsqueda y estadísticas separadas del derecho.
+- **P10 (bloqueado):** certificación jurídica independiente y gates universales fail-closed.
+- **P11:** expansión nacional colección por colección con cobertura declarada.
 
-No declarar una fase completa por tener documentación, endpoints o un catálogo de fuentes.
+No declarar una fase completa por tener documentación, endpoints, artefactos de CI o catálogos parciales. No activar publicación jurídica automática.
 
 ## 7. Seguridad operativa y automatización
 
@@ -98,7 +98,7 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 7. Revisar el diff completo y actualizar la cola y el handoff en la misma rama de trabajo cuando corresponda; la bitácora es append-only.
 8. Mantener el PR en draft salvo autorización explícita del propietario para fusionar, y detenerse antes de cualquier operación de producción (publicación jurídica, release manual, activación de fuentes, secretos o permisos).
 
-**Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 integrado pero aislado del runtime; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.
+**Estado final al corte (2026-12-30):** producto operativo LIGIE/NICO; plataforma nacional en construcción por fases; ledger DOF con persistencia temporal en artefactos de Actions, no archivo permanente; Source Registry v2 aislado y con fixtures sintéticos; PR #564 CI incompleta; publicación jurídica automática bloqueada.
 
 
 ## 9. Auditoría documental Markdown
