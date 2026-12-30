@@ -247,3 +247,13 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - Do not restore old hashed assets manually. Regenerate with the locked Node/npm environment and inspect the full diff. Preserve the strict gate.
 - Build warnings: classic site-bridge.js and hub-interactions.js are not bundled as modules; /assets/site-brand.css is not present in frontend build input and remains a runtime URL. Verify their intentional static hosting and deployment availability separately.
 - PR #560 description now records the fresh run and exact CI status. PR remains open/draft/unmerged.
+
+
+## 2026-12-30: CI run 52714005613 completed
+
+- Run 52714005613 completed with overall conclusion FAILURE on current feature head 7d8a53f78488a01c49453e1d46dd4e830db8d2c3.
+- Five of six jobs succeeded: test, official-sources, api-runtime, ocr-integration and cross-browser.
+- The only failing job is browser-smoke, specifically “Verify published frontend assets match the locked build”.
+- The test job, including the new E2E scope-evidence assertions, completed successfully.
+- The failure is not an application test failure. npm ci succeeded, Vite build succeeded, but the generated static output differs from the committed static site and fails the intentional clean-tree gate.
+- PR #560 body was updated with these final results. PR remains open/draft/unmerged.

@@ -469,3 +469,11 @@ For the owner (not changed here):
 - No source component, tests or trade-measures source JSON was deleted. The only removed PR path is the obsolete hashed bundle trade-measures-section-lfDArjGi.js, replaced by trade-measures-section-BaYt8evd.js. Remaining hashed bundles are renames.
 - Do not restore or rename assets by hand. Regenerate the static output and inspect all HTML entrypoints and JS imports. Review classic script and site-brand.css build warnings separately.
 - PR #560 remains draft/open. Do not claim full CI success.
+
+
+## 2026-12-30: final result for run 52714005613
+
+- The full run completed with failure only in browser-smoke's strict generated-assets cleanliness gate.
+- The Python/unit/E2E test job succeeded; official-sources, api-runtime, OCR integration and cross-browser also succeeded.
+- This means the new evidence-ledger tests are executed and passing on the current head, but the full workflow is not green.
+- Next work is deterministic asset regeneration and verification, not weakening the gate.

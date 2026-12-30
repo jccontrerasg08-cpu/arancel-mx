@@ -303,3 +303,16 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Investigate classic-script and missing site-brand.css build warnings.
 - [ ] Render paragraph-level scope evidence in the UI only after the static build is clean.
 - [ ] Keep PR #560 draft; no merge, release, deployment or certification.
+
+
+## #560: CI run 52714005613 final status
+
+- [x] Test job passed, including the new evidence-ledger E2E assertions.
+- [x] Official source checks passed.
+- [x] API runtime passed.
+- [x] OCR integration passed.
+- [x] Cross-browser passed.
+- [ ] Browser smoke asset consistency gate: still failing because build output differs from committed static output.
+- [ ] Regenerate and review static assets using Node 22.24.0 / npm 10.9.9 and locked npm dependencies.
+- [ ] Verify all generated HTML references, JS imports, CSS links, and stale/orphan asset cleanup.
+- [ ] Keep PR #560 draft; no merge, release, deployment or certification.
