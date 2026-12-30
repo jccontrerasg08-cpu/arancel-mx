@@ -417,3 +417,11 @@ For the owner (not changed here):
 - A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
 - Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
 - Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
+
+## 2026-12-30: semantic stage regression test
+
+- The existing #560 branch data for note 5780168 is correctly `trade_remedy`, stage `inicio`, combined antidumping/antisubsidy procedure, and blank global origin because its origin scopes differ. Do not relabel it as an imposed countervailing duty.
+- Fixed stale E2E assertion for note 5797809 from `countervailing_duty` to `trade_remedy`, with explicit `stage === "final"`.
+- Added a Python unit regression asserting a mixed antidumping/antisubsidy initiation stays `trade_remedy` / `inicio` with no global origin.
+- Latest #560 head: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`. PR remains draft. No CI run was returned for this latest SHA at the time of inspection. A prior pending run on the previous SHA is not validation of this head.
+- The full CI's browser-smoke asset-cleanliness failure remains unresolved; main/base drift and a clean locked frontend rebuild remain required. Keep the gate strict.
