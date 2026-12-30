@@ -453,3 +453,10 @@ For the owner (not changed here):
 - Latest merge head has no workflow run observed. Run 52712845119 on previous head had 4 passing jobs, browser-smoke failure on generated static assets, and test cancelled after branch movement.
 - Evidence ledger for note 5780168 is committed, machine-readable and guarded by E2E assertions, but not yet rendered in UI or executed in CI.
 - Do not report green CI, do not weaken asset gate, do not merge to main or deploy. Manually dispatch CI on latest head, then reconcile/regenerate static assets and verify every job.
+
+## 2026-12-30: latest evidence-ledger refinement
+
+- Current #560 head 7d8a53f78488a01c49453e1d46dd4e830db8d2c3 adds paragraph 42(e) and eleven Rule Eight operation-description exclusions to the curated evidence ledger for note 5780168.
+- E2E assertions cover the new list and locator. They remain unexecuted in CI.
+- Branch is 18 ahead and 0 behind main after merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476. Main was not modified.
+- No workflow run observed for current head; old run 52712845119 had asset gate failure and cancelled test. Keep PR draft and do not claim green CI.

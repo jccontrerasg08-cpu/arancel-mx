@@ -228,3 +228,11 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - Latest head 587a22c74b2ba08c2edc8bb28b04036670c16476 has no workflow run associated in the connector response. Previous run 52712845119 is not validation of this head: four jobs passed, browser-smoke failed on generated assets, and test was cancelled after branch movement.
 - Raw GitHub PR state reports mergeable=true but mergeable_state=blocked; do not confuse mergeability with CI approval or readiness. The PR remains draft.
 - Remaining blockers: run full CI on current head; regenerate and verify static assets with Node 22/npm ci; render the new evidence ledger in the UI; replay the builder against retained daily captures; retain all non-inference tests.
+
+## 2026-12-30: Rule Eight exclusions added to 5780168 evidence
+
+- Latest #560 head: 7d8a53f78488a01c49453e1d46dd4e830db8d2c3. The evidence ledger now includes point 42(e) and eleven description terms that exclude certain Rule Eight operations.
+- E2E assertions now check the 11 terms and paragraph locator 42(e). The new assertions have not been executed in CI.
+- Current branch comparison: 18 commits ahead, 0 behind main. Merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476 integrates the five newer main commits. Main remains unchanged.
+- No workflow run is associated with the latest head. Previous run 52712845119 is stale: browser-smoke failed on assets and test was cancelled. Manual workflow_dispatch is required.
+- PR #560 remains draft/open/not merged. No deploy, release or certification. The evidence ledger is not yet rendered in UI.

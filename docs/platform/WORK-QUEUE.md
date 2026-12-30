@@ -280,3 +280,13 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Render the evidence ledger in the frontend with paragraph-level citations and explicit relation labels.
 - [ ] Replay the builder against retained daily DOF captures and compare full output, including byFraction.
 - [ ] Keep #560 draft. No merge into main, release, deployment or certification.
+
+## #560: Rule Eight exclusions follow-up
+
+- [x] Add paragraph 42(e) locator to the evidence ledger for note 5780168.
+- [x] Preserve 11 description terms that exclude certain Rule Eight operations.
+- [x] Add E2E assertions for the Rule Eight exclusions.
+- [ ] Execute E2E and full CI on current head 7d8a53f78488a01c49453e1d46dd4e830db8d2c3.
+- [ ] Render the evidence ledger in the UI.
+- [ ] Resolve static asset drift and verify strict build cleanliness.
+- [ ] Keep PR #560 draft; no merge into main, deploy, release or certification.
