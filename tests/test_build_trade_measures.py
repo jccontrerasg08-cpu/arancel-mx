@@ -8,13 +8,13 @@ def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
         "Resolución preliminar del procedimiento administrativo de investigación antidumping sobre las importaciones "
         "de cables de acero originarias de la Federación de Malasia y la República Socialista de Vietnam, "
         "independientemente del país de procedencia."
-    ) == {"kind": "countervailing_duty", "procedure": "investigación antidumping", "stage": "preliminar",
+    ) == {"kind": "trade_remedy", "procedure": "investigación antidumping", "stage": "preliminar",
           "origin": "Federación de Malasia y la República Socialista de Vietnam"}
     assert classify("Resolución por la que se declara el inicio del procedimiento administrativo de examen de vigencia "
                     "de la cuota compensatoria impuesta a las importaciones de ferrosilicomanganeso originarias de la "
                     "República de la India, independientemente del país de procedencia.")["procedure"] == "examen de vigencia"
     assert classify("Aviso sobre la vigencia de cuotas compensatorias.") == {
-        "kind": "countervailing_duty", "procedure": "aviso", "stage": "", "origin": ""}
+        "kind": "trade_remedy", "procedure": "aviso", "stage": "", "origin": ""}
     assert classify("Resolución que modifica el Anexo 2 de la diversa que establece el mecanismo para garantizar el pago de "
                     "contribuciones en mercancías sujetas a precios estimados por la Secretaría de Hacienda y Crédito "
                     "Público.")["kind"] == "estimated_price"
