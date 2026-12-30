@@ -194,3 +194,17 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Repetir CI hasta que todos los jobs requeridos estén completos y exitosos. No relajar el gate.
 - [ ] Repetir tests de parser, E2E y auditoría estructural después de la regeneración.
 - [ ] Mantener #560 draft; no merge, deploy ni publicación jurídica.
+
+
+## DOF 5780168: scope and evidence granularity
+
+- [x] Read the official DOF publication directly and compare the text with the current 5780168 record.
+- [x] Confirm the record currently aggregates 35 tariff fractions without paragraph-level provenance.
+- [x] Record that the official resolution distinguishes antidumping and antisubsidy modalities, product exclusions, customs regimes and Rule Eight/Chapter 98.
+- [ ] Introduce per-mention evidence records: publication_id, paragraph locator, exact text span, tariff code, modality, product scope, origin, customs regime, Rule Eight flag and mention/applicability relation.
+- [ ] Preserve source-specific fraction groups instead of one undifferentiated array.
+- [ ] Extract product descriptions and explicit exclusions as structured conditions, with source locators.
+- [ ] Model "o por cualquier otra" as a source-backed open-ended scope clause, not as an automatically expanded list or a blanket applicability assertion.
+- [ ] Add negative tests: a cited tariff code alone must never become an applies_to relation; an unresolved catch-all clause must not expand into tariff lines.
+- [ ] Add record-level evidence UI that shows paragraph and original DOF link for every relationship.
+- [ ] Keep all unresolved scope conditions out of compliance conclusions until independently reviewed.
