@@ -246,3 +246,9 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Reconcile branch with main (last observed 5 commits behind).
 - [ ] Regenerate static assets with locked Node/npm build and inspect complete diff.
 - [ ] Add per-paragraph evidence scopes for note 5780168 and tests preventing mentions from being interpreted as applicability.
+
+### Latest moving head / CI 52712845119
+
+- Latest PR head at 2026-12-30 08:34Z: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`, title “Test mixed trade remedy initiation stage semantics”. It adds a unit regression for the mixed antidumping/antisubsidy initiation in note 5780168.
+- CI run `52712845119` is in progress; browser-smoke has already failed again on the generated static asset consistency gate. At last inspection, OCR integration, test, cross-browser, API runtime and official-sources were still running.
+- Branch comparison: 15 commits ahead, 5 behind main. PR #560 remains draft, 41 changed files, not merged. Do not infer the other jobs' results until completed.
