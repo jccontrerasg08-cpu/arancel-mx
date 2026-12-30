@@ -225,6 +225,9 @@ esa disposición, o con fechas distintas, bloquea el instrumento.
 Un registro de descubrimiento ausente bloquea el ensayo como evidencia
 faltante. Una cadena alterada del registro también bloquea. Tras restaurar
 la evidencia, un reintento debe repetir el mismo informe en sombra.
+Un instrumento revisado como `no_change` exige alcance arancelario no vacío,
+cubierto por la baseline y la referencia fijadas, y reconcilia la herencia
+NICO de esas fracciones aunque no haya cambio de cuota.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \

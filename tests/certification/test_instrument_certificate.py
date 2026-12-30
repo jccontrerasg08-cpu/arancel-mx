@@ -1064,6 +1064,94 @@ def test_failed_shadow_verification_can_be_retried_with_restored_evidence(prepar
     assert nico["nico_reference"][0].read_bytes() == pinned["nico_reference"]
 
 
+def _no_change_inputs(prepared):
+    legal = [
+        {"code": CODE, "field": "igi", "value": "Ex.", "effective_from": "2022-12-12", "effective_to": None},
+        {"code": CODE, "field": "ige", "value": "Ex.", "effective_from": "2022-12-12", "effective_to": None},
+    ]
+    legal_sha = _write_json(prepared["legal_baseline"], legal)
+    reference_sha = _write_json(prepared["reference"], legal)
+    review = [{"note_id": NOTE_ID, "operation_ids": [], "disposition": "no_change"}]
+    nico = {
+        "nico_baseline": _nico_snapshot(
+            prepared["tmp_path"] / "nico-baseline.duckdb", day="2026-10-13", igi="Ex.",
+        ),
+        "nico_reference": _nico_snapshot(
+            prepared["tmp_path"] / "nico-reference.duckdb", day=EFFECTIVE, igi="Ex.",
+        ),
+    }
+    return legal_sha, reference_sha, review, nico
+
+
+def _no_change_artifact(prepared, review, *, tariff_scope=None):
+    return build_instrument_certificate(
+        instrument_id="tarifa16",
+        note_id=NOTE_ID,
+        edition_id=123,
+        edition_name="Matutina",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
+        source_urls=[SOURCE_URL],
+        source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
+        tariff_scope=[CODE] if tariff_scope is None else tariff_scope,
+        baseline_release_id=RELEASE_ID,
+        baseline_sha256=prepared["baseline_sha"],
+        operations=[],
+        disposition="no_change",
+        discovery_window=WINDOW,
+        discovery_report=prepared["discovery"],
+        instrument_review=review,
+    )
+
+
+def test_reviewed_no_change_reconciles_unchanged_nico_inheritance(prepared):
+    legal_sha, reference_sha, review, nico = _no_change_inputs(prepared)
+    artifact = _no_change_artifact(prepared, review)
+    report = _verify(
+        prepared,
+        artifact=artifact,
+        instrument_review=review,
+        expected_legal_baseline_sha256=legal_sha,
+        expected_reference_sha256=reference_sha,
+        **nico,
+    )
+    assert report["shadow_checks_passed"] is True
+    assert report["publishable"] is False
+    assert report["shadow_replay"]["extracted_operation_ids"] == []
+    assert report["shadow_replay"]["nico_reconciliation"]["matches"] is True
+
+
+def test_no_change_rejects_empty_or_uncovered_tariff_scope(prepared):
+    legal_sha, reference_sha, review, nico = _no_change_inputs(prepared)
+    with pytest.raises(ValueError, match="tariff_scope must be a non-empty list"):
+        _no_change_artifact(prepared, review, tariff_scope=[])
+
+    artifact = _no_change_artifact(prepared, review, tariff_scope=[CODE, "99000001"])
+    with pytest.raises(ValueError, match="tariff scope is not covered"):
+        _verify(
+            prepared,
+            artifact=artifact,
+            instrument_review=review,
+            expected_legal_baseline_sha256=legal_sha,
+            expected_reference_sha256=reference_sha,
+            **nico,
+        )
+
+    bad = _nico_snapshot(prepared["tmp_path"] / "nico-mismatch.duckdb", day=EFFECTIVE, igi="10")
+    artifact = _no_change_artifact(prepared, review)
+    with pytest.raises(ValueError, match="NICO inheritance"):
+        _verify(
+            prepared,
+            artifact=artifact,
+            instrument_review=review,
+            expected_legal_baseline_sha256=legal_sha,
+            expected_reference_sha256=reference_sha,
+            nico_baseline=nico["nico_baseline"],
+            nico_reference=bad,
+        )
+
+
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
     assert "instrument_certificate" not in PIPELINE
     assert "verify_instrument_certificate" not in PIPELINE

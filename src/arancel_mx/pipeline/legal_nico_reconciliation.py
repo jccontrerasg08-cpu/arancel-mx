@@ -72,13 +72,17 @@ def reconcile_inherited_nico(
     effective_as_of: date,
     baseline: tuple[Path, str],
     reference: tuple[Path, str],
+    fractions: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Compare applied fraction duties with NICO children at two pinned cuts."""
     changes = _ordered_duty_changes(operations)
     first_change: dict[tuple[str, str], Mapping[str, Any]] = {}
     for operation in changes:
         first_change.setdefault((operation["code"], _DUTIES[operation["kind"]]), operation)
-    fractions = sorted({code for code, _ in first_change})
+    scoped = {code for code, _ in first_change}
+    if fractions is not None:
+        scoped.update(fractions)
+    fractions = sorted(scoped)
     before_version, before_date, before = _read_snapshot(baseline, fractions)
     after_version, after_date, after = _read_snapshot(reference, fractions)
     if after_date != effective_as_of or before_date >= after_date:

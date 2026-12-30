@@ -7,9 +7,9 @@
 
 ## Current continuation state — 2026-12-30
 
-- `main` is `5c63fa76fa26f5310791cbaa338bf0ecc27b468f` after squash-merge of PR #568. PRs #565 and #567 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
-- The shadow verifier on `main` blocks an uninterpreted transitory unless independently supplied effective dates match the artifact. It does not interpret the transitory. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
-- Branch `cursor/shadow-verifier-recovery-a731` makes a missing discovery ledger fail closed as missing evidence, and adds recovery tests for restored evidence. Do not merge, publish, deploy, or wire a publication gate from this slice.
+- `main` is `10a5e95e44a46ee966d8f0a888a048f1724396ec` after squash-merge of PR #569. PRs #565, #567 and #568 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
+- The shadow verifier on `main` blocks an uninterpreted transitory unless independently supplied effective dates match the artifact. It does not interpret the transitory. A missing discovery ledger fails closed as missing evidence. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
+- Branch `cursor/shadow-no-change-nico-a731` lets a reviewed `no_change` instrument reconcile unchanged NICO inheritance for a non-empty declared scope. Do not merge, publish, deploy, or wire a publication gate from this slice.
 
 ## Current continuation state — 2026-12-29
 
