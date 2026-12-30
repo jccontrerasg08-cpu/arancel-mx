@@ -9,11 +9,16 @@ test('trade measures stay uncertified, link to the DOF and carry no duty figures
   assert.ok(data.measures.length);
   for (const m of data.measures) {
     assert.match(m.url, /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+/);
-    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom', 'treaty', 'tigie_amendment', 'nico', 'sector_register', 'prosec'].includes(m.kind), m.kind);
+    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom', 'treaty', 'tigie_amendment', 'nico', 'sector_register', 'rgce_amendment', 'multi_instrument_amendment', 'prosec'].includes(m.kind), m.kind);
     assert.match(m.published, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(m.textSha256, /^[a-f\d]{64}$/);
     assert.ok(m.fractions.every((f) => /^\d{8}$/.test(f)));
-    assert.deepEqual(Object.keys(m).sort(), ['fractions', 'kind', 'note', 'origin', 'procedure', 'published', 'stage', 'textSha256', 'title', 'url']);
+    const required = ['fractions', 'kind', 'note', 'origin', 'procedure', 'published', 'stage', 'textSha256', 'title', 'url'];
+    const optional = ['relatedKinds', 'scopeNote', 'scopeNoteEn'];
+    assert.ok(required.every((key) => Object.hasOwn(m, key)));
+    assert.ok(Object.keys(m).every((key) => required.includes(key) || optional.includes(key)));
+    if (m.relatedKinds) assert.ok(m.relatedKinds.every((kind) => ['tigie_amendment', 'prosec', 'quota'].includes(kind)));
+    if (m.scopeNote) assert.ok(m.scopeNoteEn);
   }
   for (const [fraction, indexes] of Object.entries(data.byFraction)) {
     assert.match(fraction, /^\d{8}$/);
@@ -50,4 +55,21 @@ test('treaty decisions name the partner; TIGIE decrees and NICO changes reach th
   assert.deepEqual([byNote['5804508'].kind, byNote['5804508'].origin], ['treaty', 'República de Chile']);
   assert.equal(byNote['5800977'].kind, 'tigie_amendment');
   assert.equal(byNote['5804791'].kind, 'nico');
+});
+
+
+test('complex legal titles preserve multiple origins, annexes and instruments without implying legal effect', () => {
+  const byNote = Object.fromEntries(data.measures.map((m) => [m.note, m]));
+  assert.equal(byNote['5791119'].origin, 'Reino de Tailandia, la República de Filipinas y la República de Indonesia');
+  assert.equal(byNote['5772394'].origin, 'Reino de España');
+  assert.equal(byNote['5780168'].procedure, 'investigaciones antidumping y antisubvenciones');
+  assert.equal(byNote['5780168'].origin, '');
+  assert.ok(byNote['5780168'].scopeNote);
+  assert.equal(byNote['5608676'].kind, 'rgce_amendment');
+  assert.equal(byNote['5778241'].kind, 'rgce_amendment');
+  assert.equal(byNote['5785818'].kind, 'multi_instrument_amendment');
+  assert.deepEqual(byNote['5785818'].relatedKinds, ['tigie_amendment', 'prosec']);
+  assert.equal(byNote['5671926'].kind, 'multi_instrument_amendment');
+  assert.deepEqual(byNote['5671926'].relatedKinds, ['tigie_amendment', 'prosec', 'quota']);
+  assert.equal(byNote['5783297'].kind, 'multi_instrument_amendment');
 });
