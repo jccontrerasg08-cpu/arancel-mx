@@ -134,3 +134,15 @@ La auditoría estática del 2026-12-19 registra los hallazgos A-01 (analítica d
 - La rama de trabajo está 5 commits detrás de main. Debe reconciliarse el branch con la base actual antes de regenerar los assets; después ejecutar npm ci y npm run build:frontend con Node 22, inspeccionar la lista completa de altas/bajas/modificaciones y commitear el resultado exacto.
 - La instalación npm reportó 28 paquetes añadidos y cero vulnerabilidades. Esto no significa que el resto de los tests hayan pasado.
 - La lectura oficial del DOF de la nota 5780168 confirma que el punto 776 distingue una investigación antidumping sobre China, Estados Unidos y Malasia de una investigación antisubvención sobre Estados Unidos. La nota también enumera fracciones, regímenes y la cláusula «o por cualquier otra». El catálogo debe preservar esos campos como relaciones estructuradas y no convertir la mera mención de fracciones en una conclusión de aplicabilidad. Fuente: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
+
+
+## 12. Lectura directa de DOF 5780168: brecha de alcance estructurado
+
+Fuente primaria consultada: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
+
+- La ficha actual contiene 35 fracciones para esta nota, pero no conserva un localizador de párrafo por cada mención ni distingue las listas de fracciones citadas en los puntos 12, 14 y 776.
+- El DOF describe el producto como aceros laminados en frío y enumera exclusiones materiales explícitas (por ejemplo, espesores iguales o superiores a 4.75 mm y ciertos tipos de acero). El dataset actual no expresa ese alcance por producto ni las exclusiones.
+- El documento distingue modalidades antidumping para Estados Unidos, Malasia y China y antisubvención para Estados Unidos. También separa regímenes aduaneros y menciona Regla Octava/Capítulo 98.
+- El punto 776 enumera fracciones de TIGIE y Regla Octava y termina con «o por cualquier otra». No se debe interpretar esa cláusula como una lista cerrada ni como cobertura automática de todo código sin leer su contexto y condiciones.
+- La captura de 35 fracciones es útil como conjunto de menciones, pero no basta para demostrar qué fracción/producto/origen/régimen queda cubierto por cada modalidad. No convertir el conjunto agregado en una afirmación de aplicabilidad.
+- Próxima mejora de esquema: relaciones de fracción con localizador (punto/párrafo), modalidad de investigación, producto, origen, régimen aduanero, Regla Octava, tipo de mención y evidencia textual. Mantener las exclusiones de producto como condiciones separadas. Si una relación no puede mapearse con certeza, marcarla como unresolved y no propagarla a una proyección de cumplimiento.
