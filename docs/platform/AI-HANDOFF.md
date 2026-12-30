@@ -366,3 +366,20 @@ For the owner (not changed here):
 - Added a dedicated CI job to install Tesseract Spanish/English and exercise a generated image-only synthetic PDF through PyMuPDF's real OCR integration. The fixture contains no official or personal data and uses no network.
 - Last fully observed CI for the prior head: tests, API runtime, browser smoke and cross-browser passed; `official-sources` failed because SNICE endpoints returned HTTP 502. The dedicated integration job passed 2/2 OCR cases in 7.84 seconds; the general test job initially failed because Tesseract is not installed there. A skip guard now confines real OCR tests to the dedicated job; fresh CI pending.
 - Next action: inspect the exact new CI run; if OCR integration passes, record duration and confirm the default job remains unaffected. Do not enable scheduled OCR or legal-operation interpretation.
+
+
+## 2026-12-30: Trade-measure semantic parser correction in existing PR #560
+
+- Work branch: `bot/trade-measures`; existing draft PR #560 remains open and draft. No new PR was created, and no merge, release, deploy or main write occurred.
+- Latest observed PR head after this correction: `d90cfe420b1121e8e86d5bfba97a18727b25662b`.
+- Parser fixes:
+  - `_ORIGIN` now recognizes `del` and multiword prepositions, and stops before the next separately introduced investigation.
+  - Titles with separate antidumping and antisubsidy investigations expose the combined procedure but suppress the single-origin field when the origin scopes differ; a bilingual review warning is shown.
+  - RGCE notes listing Annex 10 together with other annexes are typed as `rgce_amendment`; only a title listing Annex 10 alone remains `sector_register`.
+  - A TIGIE title that also modifies PROSEC, quotas or other decrees is represented as `multi_instrument_amendment`, with secondary subject labels and a warning that the title does not establish article-level legal effects.
+- Frontend now renders the additional kinds, related subject labels and bilingual scope warnings.
+- Regression coverage added to `tests/test_build_trade_measures.py` and `tests/e2e/frontend-trade-measures.test.mjs`.
+- Targeted generated metadata refresh touched eight existing records only: 5772394, 5791119, 5780168, 5608676, 5778241, 5785818, 5671926 and 5783297. Dates, DOF URLs, `textSha256`, fraction lists and the 7,370-key reverse index were preserved. Dataset remains 103 measures and `certified: false`.
+- CI caveat: run `52711238856` was associated with intermediate head `44124ab5ddbf212cc93fb5bf9776262514071c73`; jobs were cancelled after later branch updates. No completed CI run has been observed for final head `d90cfe420b1121e8e86d5bfba97a18727b25662b`. Do not claim the tests passed.
+- The targeted metadata edit follows the parser's deterministic title-only rules for these records, but it is not a full replay of all daily DOF captures. A clean full builder replay from retained `dof-diff-lab` captures remains required.
+- Next: obtain a fresh CI run on the exact latest PR head; inspect every job and the full diff; perform a clean capture replay; then audit the remaining 103 titles and add source-backed fixtures for any further ambiguous multi-instrument or origin clauses. Keep the PR draft and publication shadow-only.
