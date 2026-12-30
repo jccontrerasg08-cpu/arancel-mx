@@ -15,7 +15,23 @@ const KIND = {
   tigie_amendment: ['Decreto que modifica la TIGIE (la tasa de esta ficha sale del release)', 'Decree amending the TIGIE (the rate on this page comes from the release)'],
   nico: ['Cambio de NICO', 'NICO change'],
   sector_register: ['Cambio al padrón de importadores sectorial (Anexo 10 de las RGCE)', 'Change to the sector importer register (RGCE Annex 10)'],
+  rgce_amendment: ['Modificación de las RGCE (varios anexos)', 'RGCE amendment (multiple annexes)'],
+  multi_instrument_amendment: ['Decreto que modifica varios instrumentos', 'Decree amending multiple instruments'],
   prosec: ['Decreto PROSEC', 'PROSEC decree'],
+};
+
+const DEFAULT_PROCEDURE = {
+  estimated_price: 'precios estimados',
+  quota: 'cupo',
+  permit: 'permiso o regulación',
+  nom: 'modificación del Anexo 2.4.1',
+  treaty: 'decisión de comisión de tratado',
+  tigie_amendment: 'decreto que modifica la TIGIE',
+  nico: 'cambio de NICO',
+  sector_register: 'modificación del Anexo 10 de las RGCE',
+  rgce_amendment: 'modificación de RGCE',
+  prosec: 'decreto PROSEC',
+  multi_instrument_amendment: 'modificación de varios instrumentos',
 };
 
 export function measuresFor(code) {
@@ -61,7 +77,8 @@ export default function TradeMeasuresSection({ code, language }) {
     )}</p>
     {exemption && <BasketExemption item={exemption} t={t} />}
     {measures.map((m) => <div key={m.note}>
-      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.kind === 'permit' && m.procedure !== 'permiso o regulación')) && ` · ${m.procedure}`}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
+      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.procedure && m.procedure !== DEFAULT_PROCEDURE[m.kind])) && ` · ${m.procedure}`}{(m.relatedKinds ?? []).map((kind) => KIND[kind]?.[language === 'en' ? 1 : 0] ?? kind).map((label) => ` · ${label}`)}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
+      {m.scopeNote && <p className="field-hint">{language === 'en' ? (m.scopeNoteEn ?? m.scopeNote) : m.scopeNote}</p>}
       <p lang="es-MX">{m.title}</p>
       <p>{DOF_NOTE.test(m.url)
         ? <a href={m.url} target="_blank" rel="noreferrer">{t('Nota en el DOF', 'Note in the Official Gazette')} {m.note}</a>
