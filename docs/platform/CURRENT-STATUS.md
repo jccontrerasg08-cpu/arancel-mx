@@ -18,15 +18,15 @@ El segundo punto es una dirección de producto, no una afirmación de que ya exi
 
 | PR | Estado | Evidencia / siguiente acción |
 |---|---|---|
-| #564 | Abierto, draft | Head `96406cb3bd33fbef6a9b878271ed335ea0f13174`. CI #52707800021: cinco jobs pasaron; el job `test` seguía en ejecución al último sondeo. No aprobar ni fusionar hasta completar tests, firma, builds, compatibilidad DuckDB y smoke de distribuciones. |
-| #560 | Abierto, draft | Head `1444f5b418d4ffb7ccbffffd2b951bcb6c539f32`, cinco commits detrás de main. Dataset de medidas crece de 30 a 103 notas, pero sigue `certified: false`. Rebase, revisión semántica y CI completo pendientes. |
-| #540 | Abierto | Dependabot React Router 7.18.8, head `8cd621a886139e7659f50be098c84440125cddfe`, cinco commits detrás. Resolver la paridad exacta de assets generados; no relajar el gate de browser smoke. |
+| #564 | Abierto, draft | Head `96406cb3bd33fbef6a9b878271ed335ea0f13174`. CI #52707800021 terminó con los seis jobs exitosos. No se registraron aprobaciones de revisión al consultar; CI verde no implica autorización de merge ni certificación legal. |
+| #560 | Abierto, draft | Head `1444f5b418d4ffb7ccbffffd2b951bcb6c539f32`, cinco commits detrás de main. Dataset crece de 30 a 103 notas, sigue `certified: false`. CI #52622469412 terminó `action_required` sin jobs visibles; no cuenta como validación. Rebase, revisión semántica y CI completo pendientes. |
+| #540 | Abierto | Dependabot React Router 7.18.8, head `8cd621a886139e7659f50be098c84440125cddfe`, cinco commits detrás. CI #52500637254 falló en la comparación de assets compilados con los archivos publicados; las pruebas de navegador se omitieron. Regenerar/commitear assets reproducibles; no relajar el gate. |
 | #563 | Integrado | Actualización del prefill de revisión legal; #564 añade el control de firma posterior. |
 | #556 | Integrado | Primitiva de merge de ledger append-only y pruebas negativas. |
 | #557 | Integrado | OCR local opcional; la integración real se prueba en un job dedicado. |
 | #549 | Integrado | FastAPI separado como extra `api`; el paquete base y MCP no requieren FastAPI. |
 
-CI #564 (run `52707800021`) tenía cinco jobs exitosos y el job principal de tests aún en ejecución al último sondeo. El pipeline oficial programado `52699648559` falló en descubrimiento DOF; `publish` y `pages` se omitieron. La última release verificada debe conservarse; un fallo de fuente no es `no_change`.
+CI #564 (run `52707800021`) terminó con los seis jobs exitosos. #560 no tiene una ejecución validada (`action_required`, sin jobs visibles); #540 falló en la paridad de assets generados. El pipeline oficial programado `52699648559` falló en descubrimiento DOF; `publish` y `pages` se omitieron. La última release verificada debe conservarse; un fallo de fuente no es `no_change`.
 
 ## 3. Source Registry v2: separación obligatoria
 
