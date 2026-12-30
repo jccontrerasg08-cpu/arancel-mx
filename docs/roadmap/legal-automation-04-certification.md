@@ -217,6 +217,11 @@ al cambio y otro en la fecha de corte. Compara la herencia NICO de las
 fracciones cuyo IGI o IGE cambió. Un corte ausente, un hash distinto, un
 padre que no hereda o un NICO añadido o ausente bloquean el instrumento.
 La coincidencia cubre ese alcance, no el dataset completo.
+Si el PDF fijado contiene un transitorio, el verificador exige las fechas
+de vigencia revisadas por separado y comprueba que coinciden con el
+artefacto. No interpreta el transitorio: el informe deja
+`transitory_provisions.interpretation` en `unverified`. Un transitorio sin
+esa disposición, o con fechas distintas, bloquea el instrumento.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \

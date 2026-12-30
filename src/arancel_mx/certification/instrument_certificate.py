@@ -25,6 +25,7 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit
 
 import duckdb
+import pymupdf
 
 from arancel_mx.certification.dof_signature import inspect_signed_edition_pdf
 from arancel_mx.certification.legal_shadow import (
@@ -511,6 +512,15 @@ def _active_duties(rows: list[dict[str, Any]], day: date) -> dict[str, dict[str,
     return active
 
 
+def _transitory_present(pdf_path: Path, edition_pages: tuple[int, int] | None) -> bool:
+    with pymupdf.open(pdf_path) as document:
+        first, last = edition_pages if edition_pages is not None else (1, len(document))
+        if not 1 <= first <= last <= len(document):
+            raise ValueError("PDF page range is outside the source document")
+        text = "\n".join(document[index].get_text() for index in range(first - 1, last))
+    return "TRANSITORIO" in text.upper()
+
+
 def _source_pdf(artifact: Mapping[str, Any]) -> dict[str, Any]:
     role = "edition_pdf" if any(sidof_edition(url) is not None for url in artifact["source_urls"]) else "source_pdf"
     documents = [item for item in artifact["source_documents"] if item["role"] == role]
@@ -646,6 +656,8 @@ def verify_instrument_certificate(
     edition_pages: tuple[int, int] | None = None,
     nico_baseline: tuple[Path, str] | None = None,
     nico_reference: tuple[Path, str] | None = None,
+    transitory_effective_from: str | None = None,
+    transitory_effective_to: str | None = None,
 ) -> dict[str, Any]:
     """Independently verify a shadow artifact against hash-bound evidence.
 
@@ -743,6 +755,20 @@ def verify_instrument_certificate(
         nico_baseline=(nico_baseline[0], _sha256(nico_baseline[1], "nico_baseline_sha256")),
         nico_reference=(nico_reference[0], _sha256(nico_reference[1], "nico_reference_sha256")),
     )
+    source = _source_pdf(canonical)
+    transitory_present = _transitory_present(evidence_dir / source["sha256"], edition_pages)
+    if transitory_present:
+        if transitory_effective_from is None or (
+            canonical["effective_to"] is not None and transitory_effective_to is None
+        ):
+            raise ValueError("uninterpreted transitory provision blocks the entire instrument")
+        if (
+            transitory_effective_from != canonical["effective_from"]
+            or transitory_effective_to != canonical["effective_to"]
+        ):
+            raise ValueError("transitory disposition dates differ from the certified instrument")
+    elif transitory_effective_from is not None or transitory_effective_to is not None:
+        raise ValueError("transitory disposition supplied but no transitory provision was found")
     return {
         "mode": "shadow",
         "artifact_id": canonical["artifact_id"],
@@ -753,6 +779,10 @@ def verify_instrument_certificate(
         "baseline_sha256": canonical["baseline"]["sha256"],
         "discovery_coverage": coverage,
         "shadow_replay": replay,
+        "transitory_provisions": {
+            "present": transitory_present,
+            "interpretation": "unverified" if transitory_present else "not_applicable",
+        },
         "operation_dispositions": [
             {
                 "operation_id": operation["operation_id"],

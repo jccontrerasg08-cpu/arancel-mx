@@ -641,10 +641,20 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Next: keep draft PR #565 unmerged; do not close #415.
 
 
+## 2026-12-30 18:00 UTC: shadow transitory disposition
+
+- Started from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`, the squash of merged PR #565. Branch `cursor/shadow-transitory-disposition-a731`. The owner closed #415 at merge time; this slice does not reopen or close it.
+- Production `meta.json` on Vercel and GitHub Pages both serve `data-2026.12.30` with matching manifest and DuckDB SHA-256 values, and `legal_certification.status` remains `not_certified`. The published release target is `39ec83e`, behind current `main`.
+- The merged shadow verifier ignored transitory text in the bound PDF. Official fixtures for Tarifa 16 and SIDOF edition 330185 contain `TRANSITORIO`. The verifier now blocks the instrument unless independently supplied effective dates match the artifact, and records `interpretation: unverified`.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2179 passed, 2 skipped, coverage 90.34%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.
+
+
 ## 2026-12-30 18:20 UTC: refresh stale CURRENT-STATUS cut
 
-- Branched from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`. Draft PR #567 remains open at `77bc566` with CI green; this branch does not add commits to #567.
-- `docs/platform/CURRENT-STATUS.md` still named `main` as `52b45d8` and said no PRs were open. The new cut records current `main`, production `data-2026.12.30` hashes, `legal_certification.status = not_certified`, open PRs #567/#564/#560/#540, and that #415 was closed by the owner at the #565 merge without its acceptance boxes being checked.
+- Branched from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`. After #567 merged, `main` became `8443fef515d94d438a6e6b6fa8d41f9466d1c893`. This branch was updated onto that main.
+- `docs/platform/CURRENT-STATUS.md` still named `main` as `52b45d8` and said no PRs were open. The new cut records current `main`, production `data-2026.12.30` hashes, `legal_certification.status = not_certified`, open PRs #564/#560/#540, and that #415 was closed by the owner at the #565 merge without its acceptance boxes being checked.
 - Not changed: publication workflow, legal certification status, releases, Pages, or deploy.
 - Verification for this documentation change: `git diff --check`. No runtime behavior changed.
 - Next: open a draft PR; do not merge.
