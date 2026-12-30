@@ -6,7 +6,7 @@ const DOF_NOTE = /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\
 
 // Label for each kind of measure; the note itself says what it requires.
 const KIND = {
-  countervailing_duty: ['Cuota compensatoria', 'Countervailing duty'],
+  trade_remedy: ['Remedio comercial', 'Trade remedy'],
   estimated_price: ['Precio estimado (garantía)', 'Estimated price (guarantee)'],
   quota: ['Cupo', 'Quota'],
   permit: ['Permiso o regulación', 'Permit or regulation'],
@@ -77,7 +77,7 @@ export default function TradeMeasuresSection({ code, language }) {
     )}</p>
     {exemption && <BasketExemption item={exemption} t={t} />}
     {measures.map((m) => <div key={m.note}>
-      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'countervailing_duty' || (m.procedure && m.procedure !== DEFAULT_PROCEDURE[m.kind])) && ` · ${m.procedure}`}{(m.relatedKinds ?? []).map((kind) => KIND[kind]?.[language === 'en' ? 1 : 0] ?? kind).map((label) => ` · ${label}`)}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
+      <h3>{KIND[m.kind]?.[language === 'en' ? 1 : 0] ?? m.kind}{(m.kind === 'trade_remedy' || (m.procedure && m.procedure !== DEFAULT_PROCEDURE[m.kind])) && ` · ${m.procedure}`}{(m.relatedKinds ?? []).map((kind) => KIND[kind]?.[language === 'en' ? 1 : 0] ?? kind).map((label) => ` · ${label}`)}{m.stage && ` · ${m.stage}`}{m.origin && ` · ${m.origin}`}</h3>
       {m.scopeNote && <p className="field-hint">{language === 'en' ? (m.scopeNoteEn ?? m.scopeNote) : m.scopeNote}</p>}
       <p lang="es-MX">{m.title}</p>
       <p>{DOF_NOTE.test(m.url)
