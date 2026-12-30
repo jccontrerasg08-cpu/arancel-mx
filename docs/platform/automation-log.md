@@ -507,3 +507,63 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Follow-up risks: PR #549 changes `uv.lock` revision 5 to 3; validate with the repository's intended uv version using `uv lock --check` and `uv sync --locked`. Add a base-only MCP initialize/tools-list smoke test if it can be done deterministically without network access.
 - Safety: no new PR created, no merge, no main-branch write, no deployment, no PyPI release, no production setting change.
 - Next: inspect fresh CI on the corrected head; resolve any failures before considering the dependency boundary complete.
+
+
+## 2026-12-29 18:30 UTC: optional local PDF OCR integration validation
+
+- Base `main`: `af459df431acad37726e9e04ed13b965e7dce6b6`; existing draft PR #557, branch `feat/optional-pdf-ocr-fallback-20261229`.
+- CI on prior head `b4b8feecf0cb322706a9b7e537c3db18368645fc`: `test`, `api-runtime`, `browser-smoke`, and `cross-browser` succeeded; `official-sources` failed because all eight documented SNICE URLs returned HTTP 502 after bounded retries. The same source-probe failure occurred on #556. No source check was weakened.
+- Added `tests/parsers/test_pdf_ocr_integration.py`: creates a synthetic image-only PDF locally from inline SVG, verifies native text is absent, then exercises real `PyMuPDF -> Tesseract` extraction and checks recognized text. No official document, user data, network request, cloud API, or paid OCR provider is used.
+- Added isolated `ocr-integration` CI job installing Tesseract and Spanish/English language packs, then running only the real integration test. This is a validation-only job; it does not wire OCR into scheduled or production workflows.
+- Updated OCR architecture documentation and queue/handoff. Next action: verify CI on the new head and record measured runtime; then review the OCR module for any remaining edge cases. No merge, package release, dataset publication, or deployment.
+
+
+## 2026-12-29 18:32 UTC: real OCR test failure analysis and official-page fixture
+
+- CI run `52585969398` installed Tesseract and executed the new integration path. PyMuPDF/Tesseract successfully recognized `ARANCEL OCR TEST`; the test's additional `2026` assertion failed because the synthetic SVG text exceeded the image width. This was a fixture-layout defect, not an OCR runtime failure.
+- Corrected the synthetic fixture to place the year on a separate line within the image bounds.
+- Added a second integration case that rasterizes page 2 of the existing official `LIGIE_2022_tarifa16_13oct26.pdf` fixture and checks OCR recognition of fraction `9803.00.01`. The original PDF fixture is read-only; no network or official-source download is used.
+- CI for the corrected head is pending. The prior run's other jobs were still running when inspected; its OCR integration job failed only on the over-wide fixture assertion. SNICE URL checks remain a separate external 502 failure.
+- Next action: inspect the new CI run, especially both OCR assertions and measured job duration. This still does not establish complete OCR extraction, a true independently scanned official original, legal interpretation, or publication permission.
+
+
+## 2026-12-29 18:38 UTC: full-suite environment isolation for OCR integration
+
+- CI run `52586621212` on head `04c5906d6ed8d5f6834603349547e11276b69442`: Ruff and mypy passed; browser smoke, cross-browser, API runtime and dedicated `ocr-integration` passed. The dedicated OCR job completed both tests (synthetic scan and rasterized official tariff page) in 7.84 seconds of pytest time; job wall time was 49 seconds including environment setup.
+- The full required `test` job ran 2,122 passed and 2 skipped, but failed on the two OCR integration tests because the general test runner intentionally does not install Tesseract. This is a test-environment isolation defect: OCR-specific integration belongs only in the dedicated job.
+- Added a module-level `skipif(shutil.which("tesseract") is None)` guard. The dedicated job installs Tesseract and therefore still executes both integration cases; the general suite skips them rather than requiring Tesseract globally.
+- Official URL probe again received HTTP 502 for all eight SNICE URLs from the GitHub runner. An independent Exa fetch retrieved seven of the eight pages; `hce.mi.fraccion.arancelaria.html` also returned 502 there. This indicates route/source-specific reachability differences, not proof that all SNICE pages are globally unavailable. The URL check remains strict and unchanged.
+- Latest correction commit: `88bbf5d47cddb6aa71a40072995208929497487d`. Fresh CI is pending. No merge, publication, release or deployment.
+## 2026-12-29 UTC: durable DOF ledger append-only merge primitive
+
+- Verified #555 CI run [#52564336236](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52564336236): all five jobs completed successfully, including Python tests, API runtime, official sources, cross-browser and browser smoke. PR remains draft and unmerged.
+- Confirmed `main` remains `af459df431acad37726e9e04ed13b965e7dce6b6`; the latest scheduled official pipeline [#52573226460](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52573226460) passed. Production Vercel deployment is READY on that main commit.
+- Opened the next implementation slice on `codex/dof-ledger-append-only-20261229`: `DiscoveryLedger.merge_extension()` plus `scripts.merge_dof_ledger`. It validates both hash chains, requires the incoming snapshot to preserve the durable chain as an exact prefix, supports idempotent replay, rejects truncation/divergence/tampering, and atomically fsyncs the replacement.
+- Added tests for valid extension, idempotency, truncation, divergent history, tampered input and same-path rejection. No local test execution is claimed; GitHub Actions CI will provide verification.
+- Protection inspection: active `main-production` ruleset protects only the default branch, requires the `test` status and linear history, and disallows deletion/non-fast-forward. No dedicated ledger branch or ruleset exists. Therefore this PR deliberately adds the persistence primitive but does not activate a writer job or grant workflow write permissions. A protected writer path must be provisioned before durable CI persistence is enabled.
+- No Neon, new external storage service, main merge, publication, deployment or legal certification.
+
+
+## 2026-12-29 UTC: #556 verification update
+
+- Test-first specification commit: `cf39d21a51647464cc53828c9846ae258cc173c4`; implementation restored in `1d463c06b44e9b05116162448e7cb135a8da3be8`. The tests are present in the PR, but no failing test execution was observed before implementation; do not describe this as a verified red/green cycle.
+- Vercel preview for `1d463c0` is READY. CodeQL run [#52574500590](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52574500590) completed successfully for Python, Actions and JavaScript/TypeScript analyses.
+- The repository CI workflow has not run on the current #556 head. The connected browser automation could not dispatch it because its wallet was below zero; no retry was made. This is an execution blocker, not a code failure. The PR body records the status. Do not merge until full CI is run and green.
+- PR #556 remains open/draft and mergeable; main remains unchanged.
+## 2026-12-29 UTC: blocked instrument disposition in legal shadow
+
+- Refreshed `main` at `af459df431acad37726e9e04ed13b965e7dce6b6`. Main CI #52500233448 passed; scheduled official pipeline #52544535547 passed. The PR #362-365 branches are closed and 156 commits behind; their shadow primitives are already partly represented in main through #429 and #440/#441.
+- Opened draft PR #555 from `codex/legal-shadow-blocked-disposition-20261229`, head `43f9df2f207b0065a8597de2256aa146f48e67d0`. It adds a strict `blocked` instrument disposition requiring an empty operation list and a non-empty reason; the report records the block separately and coverage remains false.
+- Changed `src/arancel_mx/certification/legal_shadow.py`, `tests/test_rehearse_legal_shadow.py`, and `docs/roadmap/legal-automation-04-certification.md`. Negative cases cover missing reason, operations attached to a blocked note, and reason attached to a non-blocked disposition.
+- Vercel preview for the exact head is READY: `https://arancel-e53dssvoz-j-4933.vercel.app`. GitHub Actions has not returned a CI run for the head at this check; no local checkout/test run was available. CI and test status remain unverified, not passed.
+- PR #540 remains blocked on frontend asset parity after React Router 7.18.8. The job log shows Vite 8.4.5 build output and the tracked static assets are stale; no assets or production files were changed.
+- Safety: no merge, publication, production deploy, legal interpretation, or certification performed.
+- Next: obtain a fresh CI run for #555 and inspect its complete results; then continue the next P0 gap only after the current slice is green. Separately regenerate #540 assets from its exact lockfile and rerun all five checks.
+
+
+## 2026-12-29 UTC: CI feedback and minimal type correction for #555
+
+- CI run [#52563929992](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52563929992) on head `6ad7a6b66819d0da7209e64b175d27579aa0a7a5` ran Ruff successfully and `official-sources` successfully. The `test` job failed at `python -m mypy src/arancel_mx`: `reason` remained inferred as `str | None` at the blocked-reason assignment. The test suite did not complete in that job; other jobs were still running when inspected.
+- Minimal correction: capture the validated reason in a `str | None` local inside the `blocked` branch and assign only after the non-empty string check. No behavior or publication boundary changed.
+- PR #540 CI details rechecked: `test`, `api-runtime`, `official-sources`, and `cross-browser` succeeded; `browser-smoke` alone failed on generated frontend asset parity.
+- Next: wait for the fresh #555 CI on the corrected head; require all five jobs and preview readiness before considering this slice prepared.

@@ -301,6 +301,10 @@ def test_remote_digest_mismatch_blocks_publication_and_deletes_draft(tmp_path, m
     assert "publish_draft" not in client.events
     assert client.events[-1] == "delete_draft"
     assert client.release is None
+    # GitHub responde 415 al DELETE de una release con Accept: application/octet-stream.
+    assert client.mutations[-1][2]["accept"] == "application/vnd.github+json"
+    # Activos de ~40 MB: 30 s no alcanzan para subirlos.
+    assert all(kwargs["timeout"] >= 120 for method, _url, kwargs in client.mutations if method == "UPLOAD")
 
 
 def test_cleanup_failure_preserves_original_publication_category_and_context(

@@ -25,6 +25,17 @@ CI completa, replay real, canario live, dry run oficial, igualdad DuckDB/CSV/JSO
 ## Runbook
 Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintentos acotados y recuperación desde checkpoint. Revisar shadow reports y fixtures antes de habilitar gate. No desactivar controles para obtener CI verde. Sin Neon, sin nuevos servicios obligatorios, sin dependencia de IA en runtime. Documentar limitaciones en README y guía de operación. No merge ni publicación hasta validación y autorización aplicable.
 
+## Disposición explícita de instrumentos bloqueados
+
+El inventario de revisión admite `disposition: "blocked"` únicamente con
+`operation_ids: []` y una razón no vacía. La cobertura conserva el identificador
+de nota y la razón en `candidate_notes_blocked`, pero el resultado de cobertura
+permanece en fallo: documentar un bloqueo no equivale a resolver el instrumento,
+a completar su interpretación ni a autorizar publicación. Si aparecen operaciones
+para una nota declarada bloqueada, la diferencia de operaciones también bloquea
+el ensayo. La disposición es un registro técnico de trabajo pendiente, no una
+conclusión jurídica.
+
 ## Ensayo local de reproducción
 
 ```sh
