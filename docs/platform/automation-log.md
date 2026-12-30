@@ -567,3 +567,125 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Minimal correction: capture the validated reason in a `str | None` local inside the `blocked` branch and assign only after the non-empty string check. No behavior or publication boundary changed.
 - PR #540 CI details rechecked: `test`, `api-runtime`, `official-sources`, and `cross-browser` succeeded; `browser-smoke` alone failed on generated frontend asset parity.
 - Next: wait for the fresh #555 CI on the corrected head; require all five jobs and preview readiness before considering this slice prepared.
+
+
+## 2026-12-30 UTC: shadow instrument certification artifact and independent verifier
+
+- Base `main`: `39ec83e182591eab19daf979f58acc5b7b297ef3`. Branch `cursor/instrument-certification-shadow-a731`. Issue #415 remains open.
+- Added `schemas/instrument-certification-v1.schema.json`, `src/arancel_mx/certification/instrument_certificate.py`, `scripts/verify_instrument_certificate.py`, and `tests/certification/test_instrument_certificate.py`.
+- The artifact binds instrument identity, edition/note IDs, official source URLs, source-document hashes, publication/effective dates, tariff scope, parser/schema versions, baseline release identity, and exact proposed operations. The verifier re-reads hash-bound evidence, recomputes identities, and does not trust a builder publication boolean.
+- Signature authenticity stays `unverified` or `not_applicable`. HTTPS, hostname and SHA-256 are not treated as proof of DOF signature authenticity.
+- Negative tests cover missing evidence, tampered source, stale baseline, incomplete discovery, unresolved candidate, partial instrument, blocked instrument, UNKNOWN operations, claimed signature verification, and a builder `publishable` flag.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2154 passed, 2 skipped, coverage 90.43%; later focused run `tests/certification/test_instrument_certificate.py` reported 19 passed after additional schema/hash negatives. `python -m build` succeeded. `git diff --check` passed.
+- Not changed: `.github/workflows/official-data-pipeline.yml`, `legal_certification.status`, publication, Pages, release, or merge. No runtime AI, Neon, or new external service.
+- Remaining #415 gaps: signed-edition authenticity/authorization/revocation/signing time; full operation taxonomy; independent reference snapshots; publication gate on `built`/`no_change`/Pages; canary, rollback and explicit release authorization.
+- Next: keep the draft PR unmerged; do not close #415.
+
+
+## 2026-12-30 15:18 UTC: shadow SIDOF signature integrity checks
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `14ec0640e14c28b6949e76a9bc410e61405b6b99`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open.
+- Next #415 criterion after the instrument artifact is signed DOF edition authenticity. This slice adds shadow integrity checks only: detached PKCS#7 digest, whole-document ByteRange, and chain verification against pinned Banxico `0005` and SAT `AC-Sat1190` certificates whose DER SHA-256 values match the issue record.
+- Official edition `330185` was downloaded from SIDOF; its SHA-256 is `0e41ca4a9a0aeb4c3dab4f8302537f8940b51f99c61311444b3f1f9456ed0bd2`, matching #415. The fixture is stored at `tests/fixtures/pdf/sidof/330185.pdf`.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown. HTTPS, hostname and SHA-256 are still not treated as signature proof.
+- Negative tests cover unsigned PDFs, tampered official bytes, and operation pages outside the signed edition.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2165 passed, 2 skipped, coverage 90.42%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, discovery completeness on the publication path, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 15:57 UTC: shadow discovery completeness for instrument certification
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `62686c72f69ee46823bc73c5c6e55f7fb362043b`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open. CI on the previous head, including `cross-browser`, succeeded.
+- Next #415 criterion after signed-edition integrity is discovery completeness. The shadow instrument verifier now requires the edition catalog pin, the discovery ledger, a verified index for every edition in the window, and SIDOF captures for every date. Untitled notes, unresolved candidates, unavailable indexes, duplicate note IDs, and contradictory receipts fail closed.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown.
+- Negative tests cover a missing index, a duplicate note ID, a contradictory SIDOF/ledger receipt, and a missing SIDOF capture.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2167 passed, 2 skipped, coverage 90.43%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, extraction/replay/reconciliation connected in shadow, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 16:46 UTC: shadow extraction, replay, and reconciliation
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `cae7674c6dccecb2b29919e9c76aa4e26e0b6380`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open. CI on the previous head succeeded.
+- Next #415 criterion is connecting extraction to replay and reconciliation in shadow mode. The independent verifier re-extracts IGI/IGE operations from the bound PDF, requires an exact match with the certified batch, replays against a pinned legal baseline, and reconciles the result against an independently prepared reference. A blocked extraction row, a partial batch, or a reference mismatch rejects the whole instrument.
+- The match covers the supplied reference scope only. It is not certification of the whole dataset, and it does not authorize publication.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown.
+- Negative tests cover a reference value mismatch and a legal baseline that does not support the certified before-value.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2168 passed, 2 skipped, coverage 90.35%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, full operation taxonomy, independent reference snapshots for the whole dataset, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 17:20 UTC: shadow disposition of unsupported operation classes
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `4e340360629a3476dc0c32feea22f32f10778259`. CI on that head succeeded, including `cross-browser`. Issue #415 remains open.
+- Next #415 criterion is the operation taxonomy. Shadow replay supports `UPDATE_IGI`, `UPDATE_IGE`, `UPDATE_DESCRIPTION`, and `UPDATE_UNIT`. Any other class, including CREATE/DELETE, NICO, temporary or scheduled rates, repeal, corrigendum, and `UNKNOWN`, blocks the whole instrument and names the kind. This is an explicit block, not support for those legal effects.
+- Transitory provisions are still not interpreted. Signer authorization, revocation, and independent signing time remain unverified.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2177 passed, 2 skipped, coverage 90.35%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 17:55 UTC: shadow NICO reconciliation against pinned snapshots
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `9c575a9ad3244527c45ffdfe68dc3ecb5e33b2d8`. CI on that head succeeded, including `cross-browser`. Issue #415 remains open.
+- The shadow verifier now requires pinned DuckDB baseline and reference snapshots and reconciles inherited NICO duties for fractions whose IGI or IGE changed. A missing snapshot, hash mismatch, parent mismatch, or unexplained NICO addition or removal blocks the instrument. The check covers the supplied snapshot scope, not the whole dataset.
+- Negative tests cover an as-of date before entry into force and a reference snapshot whose NICO duty does not inherit the replayed rate.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2178 passed, 2 skipped, coverage 90.36%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining gaps that cannot be finished in shadow code alone: signer authorization, revocation, independent signing time, extractors and independent annotation for unsupported operation classes and transitory provisions, whole-dataset reference snapshots, the publication gate, production rollback proof, independent legal review, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 18:00 UTC: shadow transitory disposition
+
+- Started from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`, the squash of merged PR #565. Branch `cursor/shadow-transitory-disposition-a731`. The owner closed #415 at merge time; this slice does not reopen or close it.
+- Production `meta.json` on Vercel and GitHub Pages both serve `data-2026.12.30` with matching manifest and DuckDB SHA-256 values, and `legal_certification.status` remains `not_certified`. The published release target is `39ec83e`, behind current `main`.
+- The merged shadow verifier ignored transitory text in the bound PDF. Official fixtures for Tarifa 16 and SIDOF edition 330185 contain `TRANSITORIO`. The verifier now blocks the instrument unless independently supplied effective dates match the artifact, and records `interpretation: unverified`.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2179 passed, 2 skipped, coverage 90.34%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 18:20 UTC: refresh stale CURRENT-STATUS cut
+
+- Branched from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`. After #567 merged, `main` became `8443fef515d94d438a6e6b6fa8d41f9466d1c893`. This branch was updated onto that main.
+- `docs/platform/CURRENT-STATUS.md` still named `main` as `52b45d8` and said no PRs were open. The new cut records current `main`, production `data-2026.12.30` hashes, `legal_certification.status = not_certified`, open PRs #564/#560/#540, and that #415 was closed by the owner at the #565 merge without its acceptance boxes being checked.
+- Not changed: publication workflow, legal certification status, releases, Pages, or deploy.
+- Verification for this documentation change: `git diff --check`. No runtime behavior changed.
+- Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 18:40 UTC: shadow verifier missing-ledger and recovery checks
+
+- Started from `main` `5c63fa76fa26f5310791cbaa338bf0ecc27b468f`, the squash of merged PR #568. Branch `cursor/shadow-verifier-recovery-a731`.
+- Production `meta.json` on Vercel and GitHub Pages still serve `data-2026.12.30` with matching hashes, and `legal_certification.status` remains `not_certified`.
+- Characterization: a missing reference and a missing NICO snapshot already failed closed. A tampered discovery-ledger hash chain already failed closed. A missing ledger file was reported as incomplete discovery, because `DiscoveryLedger.read()` treats an absent file as an empty chain. The shadow verifier now rejects a missing ledger as missing evidence. Recovery tests restore tampered source bytes and require the same shadow report, with pinned inputs unchanged.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2182 passed, 2 skipped, coverage 90.36%; `python -m build` succeeded; `git diff --check` passed.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 19:10 UTC: shadow no_change NICO inheritance
+
+- Started from `main` `10a5e95e44a46ee966d8f0a888a048f1724396ec`, the squash of merged PR #569. Branch `cursor/shadow-no-change-nico-a731`.
+- Characterization: a reviewed `no_change` instrument whose extracted rates already match the pinned baseline failed shadow verification with `reconciliation failed: NICO inheritance differs from the pinned snapshots`, because NICO reconciliation only inspected fractions with duty-changing operations. Empty `tariff_scope` on `no_change` was also accepted by the artifact validator.
+- The verifier now requires a non-empty tariff scope unless the instrument is blocked, requires that scope to be covered by the pinned legal baseline and reference, and reconciles NICO inheritance for those scoped fractions even when no duty changed.
+- Production now serves `data-2026.12.30.r0001`. Vercel and Pages `meta.json` match the release manifest and DuckDB SHA-256 values. `legal_certification.status` remains `not_certified`.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2184 passed, 2 skipped, coverage 90.37%; `python -m build` succeeded; `git diff --check` passed.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 20:05 UTC: regenerate frontend assets for react-router-dom 7.18.8
+
+- Started from `main` `b3feb8debc206393a9a0e55d7e71bf7af109522e`, the squash of merged PR #570. Branch `cursor/react-router-assets-a731`.
+- Characterization: current `main` assets already match `npm run build:frontend` on Node 22. #540 failed `browser-smoke` because it bumped `react-router-dom` to 7.18.8 without committing the new hashed bundles. #560 also failed that check; its committed hashes do not match a fresh locked build of the catalog branch.
+- This slice applies the same `react-router-dom` 7.18.8 lockfile bump on current `main` and regenerates `src/arancel_mx/api/static/site`. The rebuilt hashes match the #540 CI output. No legal data, publication workflow, or production config changed.
+- Verification: Node 22 `npm ci` and `npm run build:frontend` left `git status --porcelain -- src/arancel_mx/api/static/site` empty after the regenerated assets were committed. `node --test tests/e2e/frontend-*.test.mjs tests/e2e/set-site-origin.test.mjs` reported 162 passed. Local static serve returned `/assets/index-e6eb83a5a9a9.js`.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy. #564 stays open for the owner's signature decision.
+- Next: open a draft PR; do not merge.
