@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arancel-mx.vercel.app/schemas/instrument-certification-v1.schema.json",
+  "title": "arancel-mx instrument-level legal certification artifact v1",
+  "description": "Canonical shadow artifact that binds one official instrument to hash-bound evidence. It is not a publication authorization and does not prove DOF signature authenticity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "artifact_schema_version",
+    "artifact_id",
+    "mode",
+    "instrument_id",
+    "note_id",
+    "edition_id",
+    "edition_name",
+    "published_at",
+    "effective_from",
+    "effective_to",
+    "source_urls",
+    "source_documents",
+    "tariff_scope",
+    "parser_version",
+    "schema_version",
+    "baseline",
+    "operations",
+    "disposition",
+    "blocked_reason",
+    "discovery_window",
+    "discovery_report_sha256",
+    "instrument_review_sha256",
+    "signature_authenticity"
+  ],
+  "properties": {
+    "artifact_schema_version": { "const": "1" },
+    "artifact_id": { "type": "string", "pattern": "^ic-[0-9a-f]{64}$" },
+    "mode": { "const": "shadow" },
+    "instrument_id": { "type": "string", "minLength": 1 },
+    "note_id": { "type": "integer", "minimum": 1 },
+    "edition_id": { "type": "integer", "minimum": 1 },
+    "edition_name": { "enum": ["Matutina", "Vespertina", "Extraordinaria"] },
+    "published_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "effective_from": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "effective_to": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "source_urls": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/httpsUrl" }
+    },
+    "source_documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/sourceDocument" }
+    },
+    "tariff_scope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "parser_version": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "string", "minLength": 1 },
+    "baseline": { "$ref": "#/$defs/baseline" },
+    "operations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/operation" }
+    },
+    "disposition": { "enum": ["operations", "no_change", "blocked"] },
+    "blocked_reason": { "type": ["string", "null"] },
+    "discovery_window": { "$ref": "#/$defs/discoveryWindow" },
+    "discovery_report_sha256": { "$ref": "#/$defs/sha256" },
+    "instrument_review_sha256": { "$ref": "#/$defs/sha256" },
+    "signature_authenticity": { "$ref": "#/$defs/signatureAuthenticity" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "httpsUrl": { "type": "string", "pattern": "^https://" },
+    "sourceDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "url", "sha256"],
+      "properties": {
+        "role": { "enum": ["edition_pdf", "source_pdf", "sidof_note_html", "dof_index_html"] },
+        "url": { "$ref": "#/$defs/httpsUrl" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["release_id", "sha256"],
+      "properties": {
+        "release_id": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "discoveryWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "end": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "signatureAuthenticity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "enum": ["unverified", "not_applicable"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "instrument_id",
+        "note_id",
+        "sha256",
+        "source_url",
+        "page",
+        "article",
+        "evidence",
+        "kind",
+        "code",
+        "scope",
+        "before",
+        "after",
+        "published_at",
+        "effective_from",
+        "effective_to",
+        "dependencies"
+      ],
+      "properties": {
+        "operation_id": { "type": "string", "pattern": "^op-[0-9a-f]{64}$" },
+        "instrument_id": { "type": "string", "minLength": 1 },
+        "note_id": { "type": "integer", "minimum": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "source_url": { "$ref": "#/$defs/httpsUrl" },
+        "page": { "type": "integer", "minimum": 1 },
+        "article": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": [
+            "CREATE_FRACTION",
+            "DELETE_FRACTION",
+            "UPDATE_IGI",
+            "UPDATE_IGE",
+            "UPDATE_DESCRIPTION",
+            "UPDATE_UNIT",
+            "CREATE_NICO",
+            "DELETE_NICO",
+            "UPDATE_NICO",
+            "TEMPORARY_RATE",
+            "SCHEDULED_RATE",
+            "REPEAL",
+            "CORRIGENDUM",
+            "UNKNOWN"
+          ]
+        },
+        "code": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1 },
+        "before": {},
+        "after": {},
+        "published_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "effective_from": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "effective_to": { "type": ["string", "null"] },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

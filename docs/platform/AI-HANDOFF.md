@@ -5,6 +5,12 @@
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
 
+## Current continuation state — 2026-12-30
+
+- `main` is `b3feb8debc206393a9a0e55d7e71bf7af109522e` after squash-merge of PR #570. PRs #565, #567, #568 and #569 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
+- The shadow verifier on `main` reconciles unchanged NICO inheritance for a reviewed `no_change` instrument. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
+- Branch `cursor/react-router-assets-a731` bumps `react-router-dom` to 7.18.8 and regenerates the committed frontend assets. Do not merge #564, #540, or #560 from this slice. Do not publish, deploy, or wire a publication gate.
+
 ## Current continuation state — 2026-12-29
 
 - `main` is `af459df431acad37726e9e04ed13b965e7dce6b6`. Latest scheduled official pipeline #52573226460 passed; production Vercel deployment is READY on this commit.
