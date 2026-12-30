@@ -223,7 +223,7 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 
 - The five commits that had landed on main after the #560 merge base were integrated into bot/trade-measures with merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476. This updates only the feature branch; main was not changed.
 - The tree-level reconciliation compared file changes on both sides from the common base. There were zero overlapping changed file paths; the PR branch changes were overlaid on current main and the merge commit has both parents.
-- Current comparison: bot/trade-measures is 17 commits ahead and 0 behind main. PR #560 remains open, draft, not merged, and not deployed.
+- Current comparison: bot/trade-measures is 18 commits ahead and 0 behind main. PR #560 remains open, draft, not merged, and not deployed.
 - The PR description/title were updated to describe a neutral discovery catalog, not automatic compensatory duties.
 - Latest head 587a22c74b2ba08c2edc8bb28b04036670c16476 has no workflow run associated in the connector response. Previous run 52712845119 is not validation of this head: four jobs passed, browser-smoke failed on generated assets, and test was cancelled after branch movement.
 - Raw GitHub PR state reports mergeable=true but mergeable_state=blocked; do not confuse mergeability with CI approval or readiness. The PR remains draft.
@@ -236,3 +236,14 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - Current branch comparison: 18 commits ahead, 0 behind main. Merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476 integrates the five newer main commits. Main remains unchanged.
 - No workflow run is associated with the latest head. Previous run 52712845119 is stale: browser-smoke failed on assets and test was cancelled. Manual workflow_dispatch is required.
 - PR #560 remains draft/open/not merged. No deploy, release or certification. The evidence ledger is not yet rendered in UI.
+
+
+## 2026-12-30: fresh CI run and deletion audit
+
+- Current feature head remains 7d8a53f78488a01c49453e1d46dd4e830db8d2c3; main remains 39ec83e182591eab19daf979f58acc5b7b297ef3; feature is 18 ahead / 0 behind.
+- Fresh CI run 52714005613 is in progress on the exact current head. official-sources, api-runtime, ocr-integration and cross-browser succeeded. browser-smoke failed at “Verify published frontend assets match the locked build”. The Python test job remained in progress at the last poll.
+- The browser-smoke log confirms Node 22.24.0 / npm 10.9.9, npm ci succeeded with 0 vulnerabilities, and Vite built successfully. The strict git-cleanliness check fails because generated static bundles and route HTML differ from the checked-in published copy.
+- The only PR file marked removed is a hashed frontend bundle, trade-measures-section-lfDArjGi.js, replaced by trade-measures-section-BaYt8evd.js. No source component, tests, or source data file is deleted. Other content-hashed JS bundles are reported as renames.
+- Do not restore old hashed assets manually. Regenerate with the locked Node/npm environment and inspect the full diff. Preserve the strict gate.
+- Build warnings: classic site-bridge.js and hub-interactions.js are not bundled as modules; /assets/site-brand.css is not present in frontend build input and remains a runtime URL. Verify their intentional static hosting and deployment availability separately.
+- PR #560 description now records the fresh run and exact CI status. PR remains open/draft/unmerged.

@@ -460,3 +460,12 @@ For the owner (not changed here):
 - E2E assertions cover the new list and locator. They remain unexecuted in CI.
 - Branch is 18 ahead and 0 behind main after merge commit 587a22c74b2ba08c2edc8bb28b04036670c16476. Main was not modified.
 - No workflow run observed for current head; old run 52712845119 had asset gate failure and cancelled test. Keep PR draft and do not claim green CI.
+
+
+## 2026-12-30: fresh CI and deleted-file clarification
+
+- Latest #560 head 7d8a53f78488a01c49453e1d46dd4e830db8d2c3 has CI run 52714005613 in progress. Four jobs passed: official-sources, api-runtime, ocr-integration, cross-browser. browser-smoke failed on the strict generated-static-assets cleanliness check. Python test job still in progress at last poll.
+- npm ci and Vite build both succeed under Node 22.24.0 / npm 10.9.9; the generated output differs from the committed static site. The gate is correctly catching drift.
+- No source component, tests or trade-measures source JSON was deleted. The only removed PR path is the obsolete hashed bundle trade-measures-section-lfDArjGi.js, replaced by trade-measures-section-BaYt8evd.js. Remaining hashed bundles are renames.
+- Do not restore or rename assets by hand. Regenerate the static output and inspect all HTML entrypoints and JS imports. Review classic script and site-brand.css build warnings separately.
+- PR #560 remains draft/open. Do not claim full CI success.

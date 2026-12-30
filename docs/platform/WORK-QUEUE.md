@@ -290,3 +290,16 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Render the evidence ledger in the UI.
 - [ ] Resolve static asset drift and verify strict build cleanliness.
 - [ ] Keep PR #560 draft; no merge into main, deploy, release or certification.
+
+
+## #560: latest verification and deletion audit (2026-12-30)
+
+- [x] Recheck live main, feature and docs refs.
+- [x] Audit PR file statuses: no source component, test file or trade-measures source dataset deleted; one old content-hashed JS bundle is replaced by its newer bundle.
+- [x] Inspect browser-smoke logs: Node 22.24.0/npm 10.9.9, npm ci succeeds, Vite build succeeds, strict static-output cleanliness check fails.
+- [x] Refresh PR #560 description with CI run 52714005613.
+- [ ] Wait for Python test job in run 52714005613 and inspect its final result.
+- [ ] Regenerate static assets locally with locked Node/npm; inspect all generated file changes and verify every HTML/JS/CSS reference.
+- [ ] Investigate classic-script and missing site-brand.css build warnings.
+- [ ] Render paragraph-level scope evidence in the UI only after the static build is clean.
+- [ ] Keep PR #560 draft; no merge, release, deployment or certification.
