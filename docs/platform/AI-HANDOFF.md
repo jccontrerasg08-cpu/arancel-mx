@@ -1,24 +1,22 @@
 # arancel-mx: portable AI handoff
 
-**Last refreshed:** 2026-12-21 UTC  
+**Last refreshed:** 2026-12-30 UTC  
 **Repository:** https://github.com/jccontrerasg08-cpu/arancel-mx  
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
 
-## Current continuation state — 2026-12-29
+## Current continuation state — 2026-12-30
 
-- `main` is `af459df431acad37726e9e04ed13b965e7dce6b6`. Latest scheduled official pipeline #52573226460 passed; production Vercel deployment is READY on this commit.
-- Draft #555 (`codex/legal-shadow-blocked-disposition-20261229`, head `206c993341db7abc394f5bf4a6e9ee83c660d854`) has all five CI jobs green. It adds explicit blocked-instrument accounting; it is not merged or publishable.
-- Draft #556 head `1d463c06b44e9b05116162448e7cb135a8da3be8` on `codex/dof-ledger-append-only-20261229`: append-only durable-ledger merge primitive and negative tests. Vercel preview READY; CodeQL Python/Actions/JS analyses PASS; repository CI has not run. No local test execution is claimed.
-- Durable workflow integration remains blocked on a dedicated ledger branch/ruleset. Existing `main-production` protection covers only the default branch. Keep document parsing in read-only jobs and any ledger writer in a separate least-privilege job.
-- PRs #362-365 are closed/stale; do not reopen them. Continue with fresh branches from current main, preserving the original phase separation. No merge/deploy/publication of legal automation without explicit authorization.
-## Current state — 2026-12-29
-
-- Current `main`: `af459df431acad37726e9e04ed13b965e7dce6b6`; CI run #52500233448 passed (5/5), OpenSSF Scorecard passed, and the scheduled official pipeline #52544535547 passed.
-- Current legal automation remains shadow-only. #429 and the later #440/#441 changes are already in main; #362-365 are closed and their old branches diverge (156 commits behind). Do not reopen or replay those branches as-is.
-- New draft PR #555, branch `codex/legal-shadow-blocked-disposition-20261229`, current head pending correction after initial CI. It adds explicit instrument-level `blocked` disposition with required reason; coverage stays failed. Vercel preview is READY. Initial CI #52563929992 found a mypy narrowing error (`str | None` assigned to `str`); Ruff and official-sources passed before the type-check stopped the test job. A minimal type-narrowing correction is being applied; do not claim the PR green until a fresh full run passes.
-- Dependabot PR #540 remains open. Four of five CI jobs pass (`test`, `api-runtime`, `official-sources`, `cross-browser`); `browser-smoke` fails at published frontend asset parity after React Router 7.18.8 changes bundle hashes. Regenerate the complete tracked frontend output from the PR lockfile before integration. Do not relax the gate.
-- No legal publication, data mutation, merge, or production deployment is authorized.
+- Verified `main`: `39ec83e182591eab19daf979f58acc5b7b297ef3`.
+- PRs #549 (base/API dependency split), #556 (append-only ledger merge primitive), #557 (optional local OCR), and #563 (legal review prefill) are closed as merged. Do not treat the older 2026-12-29 queue entries below as current.
+- PR #564 remains open and draft, head `96406cb3bd33fbef6a9b878271ed335ea0f13174`. CI run [52707800021](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52707800021) has five jobs successful: API runtime, official sources, browser smoke, cross-browser and OCR integration. The main `test` job is still running; its test step has not completed, and package build / DuckDB compatibility steps remain pending. Do not mark CI green or merge until the complete run succeeds.
+- PR #560 remains open and draft. Its head `1444f5b418d4ffb7ccbffffd2b951bcb6c539f32` is five commits behind current main. It expands the DOF measures catalogue from 30 to 103 notes and remains explicitly `certified: false`. Structural checks do not establish legal interpretation or current applicability. Rebase/rebuild and full CI are required before review.
+- PR #540 remains open. Its head `8cd621a886139e7659f50be098c84440125cddfe` is five commits behind main and changes only the React Router dependency lock. Its browser asset-parity issue must be solved by reproducing and committing the exact locked build output; never weaken the gate.
+- The latest scheduled official data pipeline run checked here, [52699648559](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52699648559), failed during DOF discovery (HTTP 504 / index-read failures). The `publish` and `pages` jobs were skipped, preserving the last known-good release. Do not interpret this as `no_change`.
+- DOF discovery persistence is partially integrated: the production pipeline restores the newest retained, non-expired ledger artifact from a same-repository `main` run, validates the hash chain, and uploads a new checkpoint with 90-day retention. The local JSONL ledger and merge primitive also use locking, atomic replacement and fsync. This is not permanent archival storage or proof of complete legal discovery.
+- The national Source Registry v2 remains an isolated schema/validator contract with synthetic fixtures only. It is not wired into the runtime and has no verified official-source catalogue.
+- Legal publication remains shadow-only and blocked. No CI pass, checksum, DOF discovery ledger, OCR result or source catalogue is a legal certification.
+- This reconciliation was read-only: no main-branch commit, merge, release, production deployment, source activation or new PR was performed.
 
 ## 1. Mission and product boundary
 
