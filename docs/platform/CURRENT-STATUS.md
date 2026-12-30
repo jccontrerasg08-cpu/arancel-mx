@@ -1,6 +1,6 @@
 # Estado operativo y de implementación
 
-**Corte vigente:** 2026-12-30 UTC. `main` = `10a5e95e44a46ee966d8f0a888a048f1724396ec` (squash de #569).
+**Corte vigente:** 2026-12-30 UTC. `main` = `b3feb8debc206393a9a0e55d7e71bf7af109522e` (squash de #570).
 **Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)
 
 Este corte reemplaza como estado operativo el corte histórico del 2026-12-20 que sigue más abajo. Ese texto se conserva como registro; no describe `main` actual.
@@ -10,7 +10,7 @@ Este corte reemplaza como estado operativo el corte histórico del 2026-12-20 qu
 - Producción: Vercel `/data/v1/meta.json` y Pages `/v1/meta.json` sirven `data-2026.12.30.r0001`. `release_manifest_sha256` = `136637ac421194ec180ba0882ef57f2c8088697a4511b1571dfd241d5898de2e`. `release_duckdb_sha256` = `a29e8f46a22c51ffd31b1720753608ad65d8db849016cf1d4650e68ab02bacde`. Ambos coinciden con los assets de la release. `legal_certification.status` = `not_certified`.
 - La release `data-2026.12.30.r0001` apunta a `8443fef515d94d438a6e6b6fa8d41f9466d1c893`, anterior a `main`.
 - PRs abiertos al corte: draft #564, draft #560, Dependabot #540 (`browser-smoke` exige assets generados desde el lockfile).
-- #565, #567, #568 y #569 quedaron fusionados. El propietario cerró #415 al fusionar #565. Los criterios de la issue siguen sin marcarse como cumplidos en su cuerpo. La publicación jurídica automática sigue bloqueada: el pipeline oficial no consume el verificador de instrumento. #567 bloquea un transitorio no interpretado; no lo interpreta.
+- #565, #567, #568, #569 y #570 quedaron fusionados. El propietario cerró #415 al fusionar #565. Los criterios de la issue siguen sin marcarse como cumplidos en su cuerpo. La publicación jurídica automática sigue bloqueada: el pipeline oficial no consume el verificador de instrumento. #567 bloquea un transitorio no interpretado; no lo interpreta.
 - Siguiente trabajo seguro: no cablear la compuerta de publicación. Quedan autorización del firmante, revocación, tiempo de firma independiente, extractores de clases no soportadas, interpretación del transitorio, snapshots del dataset completo, revisión jurídica independiente y autorización de release.
 
 **Corte histórico:** 2026-12-20 UTC (estado de PRs, automatización y producción); la auditoría Markdown de la sección 9 conserva su corte del 2026-12-19
