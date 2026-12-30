@@ -188,3 +188,13 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
 - Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
 - Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
+
+
+## 14. Estado tras última regresión E2E (2026-12-30)
+
+- Head actual de #560: `2780ad5c9b7974016d3e6d627940bba45e1b64b0`; PR draft y no fusionado.
+- Se corrigió la expectativa E2E obsoleta para 5797809 (`trade_remedy`, etapa `final`) y se agregó prueba unitaria para que 5780168 se mantenga como investigación mixta en etapa `inicio`.
+- Run anterior `52712777386` fue cancelado en todos sus jobs al recibir commits posteriores; no es evidencia de fallo del código ni de éxito.
+- Nuevo run `52712845119` está `queued` para el SHA actual. No hay jobs ni resultados aún. Verificar su conclusión antes de avanzar.
+- La rama `bot/trade-measures` sigue 5 commits detrás de `main` y toca 41 archivos, incluidos assets estáticos. No actualizar esos assets manualmente ni relajar el gate; primero reconciliar la base y reproducir el build bloqueado.
+- La rama documental está 30 commits ahead y 0 behind, limitada a los tres documentos de plataforma.
