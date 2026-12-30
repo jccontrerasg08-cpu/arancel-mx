@@ -180,3 +180,17 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Expand semantic audit to all 103 titles: multiple instruments, multiple investigations, origins, dates/stages, RGCE annex lists, quotas and cross-references. Add source-backed fixtures for every new parser rule.
 - [ ] Verify each high-impact classification against the original DOF publication and relevant transitory provisions. A title-level category is discovery metadata, not a legal determination.
 - [ ] Keep #560 draft. No merge, release, deployment or legal publication without separate explicit authorization and completed gates.
+
+## #560: CI final head y reconciliación de frontend (2026-12-30)
+
+- [x] Ejecutar CI sobre el SHA final d90cfe420b1121e8e86d5bfba97a18727b25662b.
+- [x] Confirmar 4 jobs exitosos: OCR integration, official sources, API runtime y cross-browser.
+- [x] Identificar fallo concreto en browser-smoke: build limpio genera nuevos assets estáticos que no coinciden con los assets rastreados.
+- [ ] Esperar a que termine el job test; registrar su conclusión y resumen real.
+- [ ] Reconciliar los 5 commits de divergencia con main sin descartar cambios de #560.
+- [ ] Con Node 22 y lockfile: npm ci; npm run build:frontend; comprobar git status --porcelain -- src/arancel_mx/api/static/site.
+- [ ] Inspeccionar cada archivo generado: altas, bajas, HTML entrypoints, hashes, imports entre chunks, CSS, JSON y rutas.
+- [ ] Commit de assets reproducidos en la rama existente #560; no crear otro PR.
+- [ ] Repetir CI hasta que todos los jobs requeridos estén completos y exitosos. No relajar el gate.
+- [ ] Repetir tests de parser, E2E y auditoría estructural después de la regeneración.
+- [ ] Mantener #560 draft; no merge, deploy ni publicación jurídica.
