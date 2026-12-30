@@ -639,3 +639,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Remaining gaps that cannot be finished in shadow code alone: signer authorization, revocation, independent signing time, extractors and independent annotation for unsupported operation classes and transitory provisions, whole-dataset reference snapshots, the publication gate, production rollback proof, independent legal review, and explicit release authorization.
 - Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 18:20 UTC: refresh stale CURRENT-STATUS cut
+
+- Branched from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`. Draft PR #567 remains open at `77bc566` with CI green; this branch does not add commits to #567.
+- `docs/platform/CURRENT-STATUS.md` still named `main` as `52b45d8` and said no PRs were open. The new cut records current `main`, production `data-2026.12.30` hashes, `legal_certification.status = not_certified`, open PRs #567/#564/#560/#540, and that #415 was closed by the owner at the #565 merge without its acceptance boxes being checked.
+- Not changed: publication workflow, legal certification status, releases, Pages, or deploy.
+- Verification for this documentation change: `git diff --check`. No runtime behavior changed.
+- Next: open a draft PR; do not merge.

@@ -1,8 +1,20 @@
 # Estado operativo y de implementación
 
-**Corte de evidencia:** 2026-12-20 UTC (estado de PRs, automatización y producción); la auditoría Markdown de la sección 9 conserva su corte del 2026-12-19  
-**Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)  
-**Baseline observado:** `main` = `52b45d8d8f57013aca343d30559099f32caef752` (#441)
+**Corte vigente:** 2026-12-30 UTC. `main` = `4934865fcfab2da20af15d5342ad75f2ed367e4e` (squash de #565).
+**Repositorio:** [jccontrerasg08-cpu/arancel-mx](https://github.com/jccontrerasg08-cpu/arancel-mx)
+
+Este corte reemplaza como estado operativo el corte histórico del 2026-12-20 que sigue más abajo. Ese texto se conserva como registro; no describe `main` actual.
+
+## Corte 2026-12-30
+
+- Producción: Vercel `/data/v1/meta.json` y Pages `/v1/meta.json` sirven `data-2026.12.30`. `release_manifest_sha256` = `13b5d972fcf486daf6f58284f198cef4a3d3ba8c8d647dbd06ae7654984804a3`. `release_duckdb_sha256` = `f75bb754ebb0c3cb8f8bf2f43b88e801875469a09ebb690126b12eb80cee0b8a`. Ambos coinciden con los assets de la release. `legal_certification.status` = `not_certified`.
+- La release `data-2026.12.30` apunta a `39ec83e182591eab19daf979f58acc5b7b297ef3`, anterior a `main`. El pipeline programado [52763971073](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52763971073) terminó bien. El anterior, [52699648559](https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52699648559), falló por HTTP 504 de `dof.gob.mx`.
+- PRs abiertos al corte: draft #567 (transitorio en sombra, CI verde en `77bc566`), draft #564, draft #560, Dependabot #540 (`browser-smoke` exige assets generados desde el lockfile).
+- #565 quedó fusionado. El propietario cerró #415 en ese merge. Los criterios de la issue siguen sin marcarse como cumplidos en su cuerpo. La publicación jurídica automática sigue bloqueada: el pipeline oficial no consume el verificador de instrumento.
+- Siguiente trabajo seguro: no cablear la compuerta de publicación. Quedan autorización del firmante, revocación, tiempo de firma independiente, extractores de clases no soportadas, interpretación del transitorio, snapshots del dataset completo, revisión jurídica independiente y autorización de release.
+
+**Corte histórico:** 2026-12-20 UTC (estado de PRs, automatización y producción); la auditoría Markdown de la sección 9 conserva su corte del 2026-12-19
+**Baseline histórico:** `main` = `52b45d8d8f57013aca343d30559099f32caef752` (#441)
 
 Este documento es la fuente de verdad documental para distinguir el producto operativo actual del objetivo de plataforma nacional. Es una fotografía fechada: cada agente debe refrescar GitHub, ramas, PRs, checks y fuentes antes de actuar.
 
