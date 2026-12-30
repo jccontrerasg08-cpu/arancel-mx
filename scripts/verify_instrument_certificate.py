@@ -1,0 +1,56 @@
+"""Verify one instrument-level certification artifact in shadow mode.
+
+The command re-reads hash-bound evidence and never authorizes publication.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import date
+import json
+from pathlib import Path
+import sys
+from typing import Any, Sequence
+
+from arancel_mx.certification.instrument_certificate import verify_instrument_certificate
+
+
+def _read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--artifact", type=Path, required=True)
+    parser.add_argument("--evidence-dir", type=Path, required=True)
+    parser.add_argument("--baseline", type=Path, required=True)
+    parser.add_argument("--expected-baseline-release-id", required=True)
+    parser.add_argument("--expected-baseline-sha256", required=True)
+    parser.add_argument("--discovery-report", type=Path, required=True)
+    parser.add_argument("--discovery-window", nargs=2, type=date.fromisoformat, metavar=("START", "END"), required=True)
+    parser.add_argument("--instrument-review", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        artifact = _read_json(args.artifact)
+        discovery = _read_json(args.discovery_report)
+        review = _read_json(args.instrument_review)
+        if not isinstance(artifact, dict) or not isinstance(discovery, dict) or not isinstance(review, list):
+            raise ValueError("artifact and discovery report must be objects; instrument review must be a list")
+        report = verify_instrument_certificate(
+            artifact,
+            evidence_dir=args.evidence_dir,
+            baseline_path=args.baseline,
+            expected_baseline_release_id=args.expected_baseline_release_id,
+            expected_baseline_sha256=args.expected_baseline_sha256,
+            discovery_report=discovery,
+            discovery_window=(args.discovery_window[0], args.discovery_window[1]),
+            instrument_review=review,
+        )
+    except (OSError, TypeError, ValueError, KeyError) as error:
+        print(f"instrument certification failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

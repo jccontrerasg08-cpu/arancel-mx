@@ -567,3 +567,16 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Minimal correction: capture the validated reason in a `str | None` local inside the `blocked` branch and assign only after the non-empty string check. No behavior or publication boundary changed.
 - PR #540 CI details rechecked: `test`, `api-runtime`, `official-sources`, and `cross-browser` succeeded; `browser-smoke` alone failed on generated frontend asset parity.
 - Next: wait for the fresh #555 CI on the corrected head; require all five jobs and preview readiness before considering this slice prepared.
+
+
+## 2026-12-30 UTC: shadow instrument certification artifact and independent verifier
+
+- Base `main`: `39ec83e182591eab19daf979f58acc5b7b297ef3`. Branch `cursor/instrument-certification-shadow-a731`. Issue #415 remains open.
+- Added `schemas/instrument-certification-v1.schema.json`, `src/arancel_mx/certification/instrument_certificate.py`, `scripts/verify_instrument_certificate.py`, and `tests/certification/test_instrument_certificate.py`.
+- The artifact binds instrument identity, edition/note IDs, official source URLs, source-document hashes, publication/effective dates, tariff scope, parser/schema versions, baseline release identity, and exact proposed operations. The verifier re-reads hash-bound evidence, recomputes identities, and does not trust a builder publication boolean.
+- Signature authenticity stays `unverified` or `not_applicable`. HTTPS, hostname and SHA-256 are not treated as proof of DOF signature authenticity.
+- Negative tests cover missing evidence, tampered source, stale baseline, incomplete discovery, unresolved candidate, partial instrument, blocked instrument, UNKNOWN operations, claimed signature verification, and a builder `publishable` flag.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2154 passed, 2 skipped, coverage 90.43%; later focused run `tests/certification/test_instrument_certificate.py` reported 19 passed after additional schema/hash negatives. `python -m build` succeeded. `git diff --check` passed.
+- Not changed: `.github/workflows/official-data-pipeline.yml`, `legal_certification.status`, publication, Pages, release, or merge. No runtime AI, Neon, or new external service.
+- Remaining #415 gaps: signed-edition authenticity/authorization/revocation/signing time; full operation taxonomy; independent reference snapshots; publication gate on `built`/`no_change`/Pages; canary, rollback and explicit release authorization.
+- Next: keep the draft PR unmerged; do not close #415.

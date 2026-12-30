@@ -162,6 +162,45 @@ del registro de instrumentos revisado. La tasa posterior al vencimiento exige
 evidencia y una operación explícita en el replay.
 
 
+## Artefacto de certificación por instrumento (sombra)
+
+El contrato canónico vive en `schemas/instrument-certification-v1.schema.json` y
+`arancel_mx.certification.instrument_certificate`. El artefacto ata, para un
+instrumento:
+
+- identidad inmutable (`instrument_id`, `note_id`, `edition_id`, `edition_name`);
+- URLs oficiales y SHA-256 de los documentos fuente;
+- fechas de publicación y vigencia;
+- alcance arancelario y las operaciones propuestas exactas;
+- versiones de parser y esquema;
+- identidad de la release baseline (`release_id` y SHA-256);
+- huellas del reporte de descubrimiento y de la revisión por instrumento;
+- estado de autenticidad de firma, que permanece `unverified` o
+  `not_applicable`.
+
+HTTPS, el hostname oficial y el SHA-256 identifican bytes capturados. No
+prueban la autenticidad de la firma del DOF, la autorización del firmante, la
+revocación ni un tiempo de firma independiente. El artefacto no incluye
+`publishable` ni `release_gate_passed`.
+
+El verificador independiente (`scripts/verify_instrument_certificate.py`)
+vuelve a leer la evidencia, recalcula hashes e identificadores de operación,
+repite la cobertura de descubrimiento y compara la baseline fijada. No acepta
+un booleano de publicación producido por el constructor. Falla cerrado ante
+evidencia ausente, fuente alterada, baseline obsoleta, descubrimiento
+incompleto, candidato sin resolver, instrumento parcial o bloqueado, y
+operaciones `UNKNOWN`. El resultado conserva `publishable: false`. Esta pieza
+no se conecta al pipeline oficial ni cambia `legal_certification.status`.
+
+```sh
+python -m scripts.verify_instrument_certificate --artifact instrumento.json \
+  --evidence-dir evidencia --baseline baseline.json \
+  --expected-baseline-release-id data-YYYY.MM.DD \
+  --expected-baseline-sha256 SHA256 \
+  --discovery-report dof-watch.json --discovery-window INICIO FIN \
+  --instrument-review instrumentos-revisados.json
+```
+
 ## Estado de integración actual
 
 El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).

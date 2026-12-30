@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Legal certification (shadow)
+
+- Adds a canonical instrument-level certification artifact and an independent shadow verifier. The artifact binds instrument identity, edition/note IDs, source URLs and hashes, dates, tariff scope, parser/schema versions, baseline release identity, and the exact proposed operations. The verifier re-reads hash-bound evidence and does not trust a builder `publishable` flag. HTTPS, hostname and SHA-256 are not treated as proof of DOF signature authenticity. The official publication pipeline is unchanged, and `legal_certification.status` remains `not_certified`.
+
 ### Package 0.4.0
 
 - Junta los tres cambios de abajo: FastAPI como extra `api`, `wiki_buscar` más preciso con `fuentes_revisadas_hasta`, y `dof_nota` con `buscar`. Sube a 0.4.0 porque cambian las dependencias base y un campo de la ficha de la wiki. Tag `pkg-v0.4.0`.

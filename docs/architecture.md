@@ -89,7 +89,7 @@ Un archivo por capítulo en lugar de uno por código reduce el árbol de unos 13
 | `pipeline/` | Orquesta el build oficial: captura, jerarquía, cobertura NICO, reconciliación legal y exportación. | `official_dataset.py`, `official_sources.py`, `build.py`, `hierarchy.py`, `reconcile.py`, `update.py` |
 | `storage/` | Esquema y conexión DuckDB. | `duckdb.py` |
 | `release/` | Empaquetado de release, verificación de bundle e identidad de fuentes. | `package.py`, `metadata.py` |
-| `certification/` | Certificación del bundle y del DuckDB antes de publicar. | `bundle.py`, `consumer.py`, `reports.py` |
+| `certification/` | Certificación del bundle y del DuckDB antes de publicar. El artefacto por instrumento y su verificador corren sólo en sombra. | `bundle.py`, `consumer.py`, `legal_shadow.py`, `instrument_certificate.py` |
 | `consumer/` | Cliente público: descarga, caché, verificación, consultas, CLI de consumo, errores tipados. | `dataset.py`, `manager.py`, `release_api.py`, `query.py`, `integrity.py`, `cli.py` |
 | `api/` | Servidor FastAPI de sólo lectura; también sirve el sitio y `/data/v1`. | `app.py`, `routes.py`, `models.py`, `config.py` |
 | `benchmark/` | Evaluación offline de recuperación sobre un conjunto etiquetado. | `classification.py` |
