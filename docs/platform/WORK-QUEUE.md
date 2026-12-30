@@ -230,3 +230,9 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Añadir pruebas que comprueben que una exclusión NICO no se propaga a todos los NICO de la fracción ni que una mención general anula una exclusión específica.
 - [ ] Añadir pruebas para la cláusula «o por cualquier otra»: no expandir a fracciones no listadas sin interpretación y evidencia explícita.
 - [ ] Mostrar al usuario por qué una coincidencia se considera mención, inclusión, exclusión o pendiente; nunca mostrar una mención como una medida aplicable.
+
+## 2026-12-30: latest observed #560 head update
+
+- A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
+- Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
+- Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
