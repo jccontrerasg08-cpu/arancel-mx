@@ -658,3 +658,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: publication workflow, legal certification status, releases, Pages, or deploy.
 - Verification for this documentation change: `git diff --check`. No runtime behavior changed.
 - Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 18:40 UTC: shadow verifier missing-ledger and recovery checks
+
+- Started from `main` `5c63fa76fa26f5310791cbaa338bf0ecc27b468f`, the squash of merged PR #568. Branch `cursor/shadow-verifier-recovery-a731`.
+- Production `meta.json` on Vercel and GitHub Pages still serve `data-2026.12.30` with matching hashes, and `legal_certification.status` remains `not_certified`.
+- Characterization: a missing reference and a missing NICO snapshot already failed closed. A tampered discovery-ledger hash chain already failed closed. A missing ledger file was reported as incomplete discovery, because `DiscoveryLedger.read()` treats an absent file as an empty chain. The shadow verifier now rejects a missing ledger as missing evidence. Recovery tests restore tampered source bytes and require the same shadow report, with pinned inputs unchanged.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2182 passed, 2 skipped, coverage 90.36%; `python -m build` succeeded; `git diff --check` passed.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.

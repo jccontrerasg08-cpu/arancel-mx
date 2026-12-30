@@ -714,6 +714,10 @@ def verify_instrument_certificate(
         or recorded_catalog.get("sha256") != catalog_pin
     ):
         raise ValueError("discovery report catalog pin differs from the independently supplied catalog")
+    # DiscoveryLedger.read() treats a missing file as an empty chain, which would
+    # look like incomplete official coverage after an interrupted run.
+    if not discovery_ledger.is_file():
+        raise ValueError("missing discovery ledger")
     catalog = verify_edition_catalog_coverage(
         catalog_digest=catalog_pin,
         evidence_dir=evidence_dir,

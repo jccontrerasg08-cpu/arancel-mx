@@ -222,6 +222,9 @@ de vigencia revisadas por separado y comprueba que coinciden con el
 artefacto. No interpreta el transitorio: el informe deja
 `transitory_provisions.interpretation` en `unverified`. Un transitorio sin
 esa disposición, o con fechas distintas, bloquea el instrumento.
+Un registro de descubrimiento ausente bloquea el ensayo como evidencia
+faltante. Una cadena alterada del registro también bloquea. Tras restaurar
+la evidencia, un reintento debe repetir el mismo informe en sombra.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \

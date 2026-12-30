@@ -284,10 +284,11 @@ def _verify(prepared, **overrides):
         "effective_as_of": date.fromisoformat(EFFECTIVE),
         "article": ARTICLE,
         "scope": SCOPE,
-        **_nico_inputs(prepared["tmp_path"]),
         "transitory_effective_from": EFFECTIVE,
         "transitory_effective_to": EFFECTIVE_TO,
     }
+    if "nico_baseline" not in overrides and "nico_reference" not in overrides:
+        values.update(_nico_inputs(prepared["tmp_path"]))
     values.update(overrides)
     artifact = values.pop("artifact")
     return verify_instrument_certificate(artifact, **values)
@@ -992,9 +993,10 @@ def test_unsupported_legal_effect_blocks_the_whole_instrument(prepared, kind):
 def test_nico_parent_mismatch_and_date_boundary_fail_closed(prepared):
     with pytest.raises(ValueError, match="as-of precedes"):
         _verify(prepared, effective_as_of=date.fromisoformat(PUBLISHED))
+    nico = _nico_inputs(prepared["tmp_path"])
     bad = _nico_snapshot(prepared["tmp_path"] / "nico-mismatch.duckdb", day=EFFECTIVE, igi="10")
     with pytest.raises(ValueError, match="NICO inheritance"):
-        _verify(prepared, nico_reference=bad)
+        _verify(prepared, nico_baseline=nico["nico_baseline"], nico_reference=bad)
 
 
 def test_uninterpreted_or_mismatched_transitory_blocks_the_instrument(prepared):
@@ -1006,6 +1008,60 @@ def test_uninterpreted_or_mismatched_transitory_blocks_the_instrument(prepared):
     empty_sha = _write_json(empty, [])
     with pytest.raises(ValueError, match="non-empty"):
         _verify(prepared, reference_path=empty, expected_reference_sha256=empty_sha)
+
+
+def test_missing_reference_nico_and_ledger_fail_closed(prepared):
+    reference_bytes = prepared["reference"].read_bytes()
+    prepared["reference"].unlink()
+    with pytest.raises(ValueError, match="missing reference"):
+        _verify(prepared)
+    prepared["reference"].write_bytes(reference_bytes)
+
+    nico = _nico_inputs(prepared["tmp_path"])
+    nico["nico_reference"][0].unlink()
+    with pytest.raises(ValueError, match="NICO snapshot missing"):
+        _verify(prepared, nico_baseline=nico["nico_baseline"], nico_reference=nico["nico_reference"])
+
+    prepared["ledger_path"].unlink()
+    with pytest.raises(ValueError, match="missing discovery ledger"):
+        _verify(prepared)
+
+
+def test_tampered_discovery_ledger_fails_closed(prepared):
+    raw = prepared["ledger_path"].read_bytes()
+    prepared["ledger_path"].write_bytes(raw.replace(b'"complete"', b'"failed"', 1))
+    with pytest.raises(ValueError, match="event hash mismatch"):
+        _verify(prepared)
+
+
+def test_failed_shadow_verification_can_be_retried_with_restored_evidence(prepared):
+    nico = _nico_inputs(prepared["tmp_path"])
+    source = prepared["tmp_path"] / prepared["digest"]
+    pinned = {
+        "source": source.read_bytes(),
+        "baseline": prepared["baseline"].read_bytes(),
+        "legal_baseline": prepared["legal_baseline"].read_bytes(),
+        "reference": prepared["reference"].read_bytes(),
+        "ledger": prepared["ledger_path"].read_bytes(),
+        "nico_baseline": nico["nico_baseline"][0].read_bytes(),
+        "nico_reference": nico["nico_reference"][0].read_bytes(),
+    }
+    first = _verify(prepared, **nico)
+    source.write_bytes(b"substituted official bytes")
+    with pytest.raises(ValueError, match="tampered source"):
+        _verify(prepared, **nico)
+    source.write_bytes(pinned["source"])
+    second = _verify(prepared, **nico)
+    assert first == second
+    assert second["publishable"] is False
+    assert second["release_gate_passed"] is False
+    assert source.read_bytes() == pinned["source"]
+    assert prepared["baseline"].read_bytes() == pinned["baseline"]
+    assert prepared["legal_baseline"].read_bytes() == pinned["legal_baseline"]
+    assert prepared["reference"].read_bytes() == pinned["reference"]
+    assert prepared["ledger_path"].read_bytes() == pinned["ledger"]
+    assert nico["nico_baseline"][0].read_bytes() == pinned["nico_baseline"]
+    assert nico["nico_reference"][0].read_bytes() == pinned["nico_reference"]
 
 
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
