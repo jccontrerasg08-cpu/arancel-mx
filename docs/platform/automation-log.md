@@ -593,3 +593,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Remaining #415 gaps: signer authorization, revocation, independent signing time, discovery completeness on the publication path, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
 - Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 15:57 UTC: shadow discovery completeness for instrument certification
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `62686c72f69ee46823bc73c5c6e55f7fb362043b`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open. CI on the previous head, including `cross-browser`, succeeded.
+- Next #415 criterion after signed-edition integrity is discovery completeness. The shadow instrument verifier now requires the edition catalog pin, the discovery ledger, a verified index for every edition in the window, and SIDOF captures for every date. Untitled notes, unresolved candidates, unavailable indexes, duplicate note IDs, and contradictory receipts fail closed.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown.
+- Negative tests cover a missing index, a duplicate note ID, a contradictory SIDOF/ledger receipt, and a missing SIDOF capture.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2167 passed, 2 skipped, coverage 90.43%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, extraction/replay/reconciliation connected in shadow, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.

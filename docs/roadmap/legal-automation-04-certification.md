@@ -193,12 +193,16 @@ revocación ni un tiempo de firma independiente. El artefacto no incluye
 
 El verificador independiente (`scripts/verify_instrument_certificate.py`)
 vuelve a leer la evidencia, recalcula hashes e identificadores de operación,
-repite la cobertura de descubrimiento y compara la baseline fijada. No acepta
-un booleano de publicación producido por el constructor. Falla cerrado ante
-evidencia ausente, fuente alterada, baseline obsoleta, descubrimiento
-incompleto, candidato sin resolver, instrumento parcial o bloqueado, y
-operaciones `UNKNOWN`. El resultado conserva `publishable: false`. Esta pieza
-no se conecta al pipeline oficial ni cambia `legal_certification.status`.
+repite la cobertura de descubrimiento y compara la baseline fijada. Exige
+también el catálogo de ediciones, el registro diario, un índice verificado
+por cada edición del periodo y las capturas SIDOF de cada fecha. Un índice
+ausente, un identificador duplicado, una captura contradictoria o un
+candidato sin disposición bloquean el ensayo. No acepta un booleano de
+publicación producido por el constructor. Falla cerrado ante evidencia
+ausente, fuente alterada, baseline obsoleta, descubrimiento incompleto,
+candidato sin resolver, instrumento parcial o bloqueado, y operaciones
+`UNKNOWN`. El resultado conserva `publishable: false`. Esta pieza no se
+conecta al pipeline oficial ni cambia `legal_certification.status`.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \
@@ -206,7 +210,8 @@ python -m scripts.verify_instrument_certificate --artifact instrumento.json \
   --expected-baseline-release-id data-YYYY.MM.DD \
   --expected-baseline-sha256 SHA256 \
   --discovery-report dof-watch.json --discovery-window INICIO FIN \
-  --instrument-review instrumentos-revisados.json
+  --instrument-review instrumentos-revisados.json \
+  --edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl
 ```
 
 ## Estado de integración actual

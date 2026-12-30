@@ -28,6 +28,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--discovery-report", type=Path, required=True)
     parser.add_argument("--discovery-window", nargs=2, type=date.fromisoformat, metavar=("START", "END"), required=True)
     parser.add_argument("--instrument-review", type=Path, required=True)
+    parser.add_argument("--edition-catalog-sha256", required=True)
+    parser.add_argument("--discovery-ledger", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         artifact = _read_json(args.artifact)
@@ -44,6 +46,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             discovery_report=discovery,
             discovery_window=(args.discovery_window[0], args.discovery_window[1]),
             instrument_review=review,
+            edition_catalog_sha256=args.edition_catalog_sha256,
+            discovery_ledger=args.discovery_ledger,
         )
     except (OSError, TypeError, ValueError, KeyError) as error:
         print(f"instrument certification failed: {error}", file=sys.stderr)

@@ -5,8 +5,10 @@ verifier re-reads evidence, recomputes hashes and discovery predicates, and
 never trusts a publishable flag from the builder. SIDOF editions must carry a
 PDF whose detached signature and pinned Banxico/SAT chain can be checked.
 That integrity check is not DOF signature authenticity, signer authorization,
-revocation, or an independent signing time. This module does not authorize
-publication or change legal certification status.
+revocation, or an independent signing time. Discovery must also close for the
+window: catalog editions, verified indexes, SIDOF captures, and candidate
+dispositions. This module does not authorize publication or change legal
+certification status.
 """
 from __future__ import annotations
 
@@ -19,8 +21,12 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit
 
 from arancel_mx.certification.dof_signature import inspect_signed_edition_pdf
-from arancel_mx.certification.legal_shadow import verify_discovery_coverage
+from arancel_mx.certification.legal_shadow import (
+    verify_discovery_coverage,
+    verify_edition_catalog_coverage,
+)
 from arancel_mx.parsers.legal_operations import OPERATION_KINDS, create_operation
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.sidof_note import (
     SIDOF_NOTE_EVIDENCE_SEPARATOR,
     read_verified_sidof_note,
@@ -460,11 +466,15 @@ def verify_instrument_certificate(
     discovery_report: Mapping[str, Any],
     discovery_window: tuple[date, date],
     instrument_review: Iterable[Mapping[str, Any]],
+    edition_catalog_sha256: str,
+    discovery_ledger: Path,
 ) -> dict[str, Any]:
     """Independently verify a shadow artifact against hash-bound evidence.
 
     The verifier recomputes identities and discovery predicates. It ignores any
-    publication claim and always reports ``publishable: false``.
+    publication claim and always reports ``publishable: false``. Discovery must
+    close for the whole window: catalog editions, verified indexes, SIDOF
+    captures, and candidate dispositions.
     """
     canonical = validate_instrument_artifact(artifact)
     expected_release = _nonempty_str(expected_baseline_release_id, "expected_baseline_release_id")
@@ -507,6 +517,30 @@ def verify_instrument_certificate(
         raise ValueError("blocked instrument cannot be certified")
     if not coverage["matches"]:
         raise ValueError("incomplete discovery: coverage predicates did not close")
+    catalog_pin = _sha256(edition_catalog_sha256, "edition_catalog_sha256")
+    recorded_catalog = discovery_report.get("edition_catalog")
+    if (
+        not isinstance(recorded_catalog, Mapping)
+        or recorded_catalog.get("sha256") != catalog_pin
+    ):
+        raise ValueError("discovery report catalog pin differs from the independently supplied catalog")
+    catalog = verify_edition_catalog_coverage(
+        catalog_digest=catalog_pin,
+        evidence_dir=evidence_dir,
+        ledger=DiscoveryLedger(discovery_ledger),
+        window=discovery_window,
+        discovery_candidates=discovery_report["candidates"],
+        verified_indexes=coverage["verified_index_headings"],
+        require_index_coverage=True,
+        sidof_captures=discovery_report.get("sidof_day_captures"),
+        require_sidof_captures=True,
+    )
+    coverage["edition_catalog"] = catalog
+    coverage["matches"] = coverage["matches"] and catalog["matches"]
+    if not catalog["matches"]:
+        raise ValueError(
+            "incomplete discovery: edition catalog, index, or SIDOF capture coverage did not close"
+        )
     if canonical["disposition"] != "operations" and canonical["disposition"] != "no_change":
         raise ValueError("unsupported instrument disposition")
     return {

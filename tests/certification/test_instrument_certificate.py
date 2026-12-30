@@ -16,6 +16,8 @@ from arancel_mx.certification.instrument_certificate import (
     verify_instrument_certificate,
 )
 from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.sources.dof_ledger import DiscoveryLedger
+from arancel_mx.sources.sidof import notes_by_date_url
 from arancel_mx.static_api import LEGAL_CERTIFICATION
 from scripts.verify_instrument_certificate import main
 
@@ -51,10 +53,107 @@ def _operation(digest: str, *, source_url: str = SOURCE_URL, evidence: str = "Sy
     ).to_dict()
 
 
+_MONTHS = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
+TARIFF_TITLE = "Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación"
+
+
+def _catalog_day(day: date) -> str:
+    return f"{day:%d}-{_MONTHS[day.month - 1]}-{day.year}"
+
+
+def _note(*, note_id: int, edition_id: int, day: date, title: str = TARIFF_TITLE) -> dict:
+    return {
+        "cod_nota": note_id,
+        "cod_diario": edition_id,
+        "published_on": day.isoformat(),
+        "edition": "MAT",
+        "section": "1",
+        "title": title,
+        "organism": "SE",
+        "page": 1,
+        "has_doc": True,
+        "has_pdf": True,
+    }
+
+
+def attach_discovery_completeness(
+    tmp_path: Path,
+    discovery: dict,
+    *,
+    day: date,
+    note: dict,
+) -> tuple[str, Path]:
+    """Archive a strictly interior catalog, ledger, index, and SIDOF capture."""
+    before = date.fromordinal(day.toordinal() - 1)
+    after = date.fromordinal(day.toordinal() + 1)
+    catalog = {
+        "total_object": 3,
+        "list": [
+            {"cod_diario": str(note["cod_diario"] + 2), "fecha": _catalog_day(after), "edicion": "MAT"},
+            {"cod_diario": str(note["cod_diario"]), "fecha": _catalog_day(day), "edicion": "MAT"},
+            {"cod_diario": str(note["cod_diario"] + 1), "fecha": _catalog_day(before), "edicion": "MAT"},
+        ],
+    }
+    catalog_bytes = json.dumps(catalog).encode()
+    catalog_digest = sha256(catalog_bytes).hexdigest()
+    (tmp_path / catalog_digest).write_bytes(catalog_bytes)
+    ledger_path = tmp_path / "dof-ledger.jsonl"
+    DiscoveryLedger(ledger_path).append(
+        day=day, status="complete", editions=["MAT"], notes=[note],
+    )
+    html = (
+        f"Fecha: {day:%d/%m/%Y} - Edición Matutina\n"
+        f'<a href="nota_detalle.php?codigo={note["cod_nota"]}">nota</a>\n'
+    ).encode()
+    index_digest = sha256(html).hexdigest()
+    (tmp_path / index_digest).write_bytes(html)
+    payload = {
+        "messageCode": 200,
+        "response": "OK",
+        "NotasMatutinas": [{
+            "codNota": note["cod_nota"],
+            "codDiario": note["cod_diario"],
+            "fecha": day.strftime("%d-%m-%Y"),
+            "codSeccion": note["section"],
+            "titulo": note["title"],
+            "codOrgaDos": note["organism"],
+            "pagina": note["page"],
+            "existeDoc": "S",
+            "existePdf": "S",
+        }],
+    }
+    capture = json.dumps(payload, ensure_ascii=False).encode()
+    capture_digest = sha256(capture).hexdigest()
+    (tmp_path / capture_digest).write_bytes(capture)
+    discovery["edition_catalog"] = {
+        "url": "https://diariooficial.gob.mx/BB_menuPrincipal.php",
+        "sha256": catalog_digest,
+    }
+    discovery["verified_index_headings"] = [{
+        "date": day.isoformat(),
+        "edition": "MAT",
+        "ids": [],
+        "url": f"https://dof.gob.mx/index.php?year={day.year}&month={day:%m}&day={day:%d}&edicion=MAT",
+        "sha256": index_digest,
+    }]
+    discovery["sidof_day_captures"] = [{
+        "date": day.isoformat(),
+        "url": notes_by_date_url(day),
+        "sha256": capture_digest,
+    }]
+    return catalog_digest, ledger_path
+
+
 def _discovery(*, untitled: list[int] | None = None, extra_candidate: bool = False) -> dict:
-    candidates = [{"cod_nota": 1, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123}]
+    candidates = [{
+        "cod_nota": 1, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123,
+        "title": TARIFF_TITLE,
+    }]
     if extra_candidate:
-        candidates.append({"cod_nota": 3, "published_on": "2025-12-01"})
+        candidates.append({
+            "cod_nota": 3, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123,
+            "title": TARIFF_TITLE,
+        })
     return {
         "status": "ok",
         "days_checked": ["2025-12-01"],
@@ -75,6 +174,9 @@ def prepared(tmp_path: Path):
     baseline_sha = sha256_bytes(baseline.read_bytes())
     operation = _operation(digest)
     discovery = _discovery()
+    catalog_digest, ledger_path = attach_discovery_completeness(
+        tmp_path, discovery, day=WINDOW[0], note=_note(note_id=1, edition_id=123, day=WINDOW[0]),
+    )
     review = [{"note_id": 1, "operation_ids": [operation["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
@@ -104,6 +206,8 @@ def prepared(tmp_path: Path):
         "discovery": discovery,
         "review": review,
         "artifact": artifact,
+        "catalog_digest": catalog_digest,
+        "ledger_path": ledger_path,
     }
 
 
@@ -117,6 +221,8 @@ def _verify(prepared, **overrides):
         "discovery_report": prepared["discovery"],
         "discovery_window": WINDOW,
         "instrument_review": prepared["review"],
+        "edition_catalog_sha256": prepared["catalog_digest"],
+        "discovery_ledger": prepared["ledger_path"],
     }
     values.update(overrides)
     artifact = values.pop("artifact")
@@ -377,6 +483,7 @@ def _signed_discovery() -> dict:
         "backfill_remaining": False,
         "candidates": [{
             "cod_nota": 5800977, "published_on": "2026-10-13", "edition": "MAT", "cod_diario": 330185,
+            "title": TARIFF_TITLE,
         }],
         "unclassified_untitled_notes": [],
     }
@@ -397,6 +504,9 @@ def test_unsigned_sidof_pdf_fails_closed(tmp_path: Path):
         evidence=f"Synthetic fixture | SHA-256 ficha SIDOF={note_digest}",
     )
     discovery = _discovery()
+    catalog_digest, ledger_path = attach_discovery_completeness(
+        tmp_path, discovery, day=WINDOW[0], note=_note(note_id=1, edition_id=123, day=WINDOW[0]),
+    )
     review = [{"note_id": 1, "operation_ids": [operation["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
@@ -431,6 +541,8 @@ def test_unsigned_sidof_pdf_fails_closed(tmp_path: Path):
             discovery_report=discovery,
             discovery_window=WINDOW,
             instrument_review=review,
+            edition_catalog_sha256=catalog_digest,
+            discovery_ledger=ledger_path,
         )
 
 
@@ -446,6 +558,12 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
     baseline_sha = sha256_bytes(baseline.read_bytes())
     operation = _signed_operation(digest, note_digest)
     discovery = _signed_discovery()
+    catalog_digest, ledger_path = attach_discovery_completeness(
+        tmp_path,
+        discovery,
+        day=SIGNED_WINDOW[0],
+        note=_note(note_id=5800977, edition_id=330185, day=SIGNED_WINDOW[0]),
+    )
     review = [{"note_id": 5800977, "operation_ids": [operation["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
@@ -478,6 +596,8 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
         discovery_report=discovery,
         discovery_window=SIGNED_WINDOW,
         instrument_review=review,
+        edition_catalog_sha256=catalog_digest,
+        discovery_ledger=ledger_path,
     )
     integrity = report["signature_integrity"]
     assert integrity["digest_valid"] is True
@@ -503,6 +623,8 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
             discovery_report=discovery,
             discovery_window=SIGNED_WINDOW,
             instrument_review=review,
+            edition_catalog_sha256=catalog_digest,
+            discovery_ledger=ledger_path,
         )
 
     (tmp_path / digest).write_bytes(pdf)
@@ -540,6 +662,8 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
             discovery_report=discovery,
             discovery_window=SIGNED_WINDOW,
             instrument_review=outside_review,
+            edition_catalog_sha256=catalog_digest,
+            discovery_ledger=ledger_path,
         )
 
 
@@ -559,6 +683,8 @@ def test_cli_reports_shadow_success_and_fail_closed_errors(prepared, capsys):
         "--discovery-report", str(discovery_path),
         "--discovery-window", "2025-12-01", "2025-12-01",
         "--instrument-review", str(review_path),
+        "--edition-catalog-sha256", prepared["catalog_digest"],
+        "--discovery-ledger", str(prepared["ledger_path"]),
     ]
     assert main(args) == 0
     report = json.loads(capsys.readouterr().out)
@@ -591,6 +717,60 @@ def test_verifier_rejects_tampered_discovery_or_review_hashes(prepared):
     review = [{"note_id": 1, "operation_ids": ["op-" + "a" * 64]}]
     with pytest.raises(ValueError, match="instrument review hash"):
         _verify(prepared, instrument_review=review)
+
+
+def test_unavailable_index_duplicate_id_and_contradictory_receipt_fail_closed(prepared):
+    index_digest = prepared["discovery"]["verified_index_headings"][0]["sha256"]
+    (prepared["tmp_path"] / index_digest).unlink()
+    with pytest.raises(ValueError, match="incomplete discovery"):
+        _verify(prepared)
+    html = (
+        f"Fecha: {WINDOW[0]:%d/%m/%Y} - Edición Matutina\n"
+        f'<a href="nota_detalle.php?codigo=1">nota</a>\n'
+    ).encode()
+    (prepared["tmp_path"] / index_digest).write_bytes(html)
+
+    note = _note(note_id=1, edition_id=123, day=WINDOW[0])
+    DiscoveryLedger(prepared["ledger_path"]).append(
+        day=WINDOW[0], status="complete", editions=["MAT"], notes=[note, note],
+    )
+    with pytest.raises(ValueError, match="duplicate note ID"):
+        _verify(prepared)
+
+    DiscoveryLedger(prepared["ledger_path"]).append(
+        day=WINDOW[0],
+        status="complete",
+        editions=["MAT"],
+        notes=[{**note, "title": "Acuerdo arancelario distinto"}],
+    )
+    with pytest.raises(ValueError, match="incomplete discovery"):
+        _verify(prepared)
+
+
+def test_missing_sidof_capture_fails_closed(prepared):
+    discovery = dict(prepared["discovery"])
+    discovery["sidof_day_captures"] = []
+    artifact = build_instrument_certificate(
+        instrument_id="tarifa16",
+        note_id=1,
+        edition_id=123,
+        edition_name="Matutina",
+        published_at="2025-12-01",
+        effective_from="2026-01-01",
+        effective_to=None,
+        source_urls=[SOURCE_URL],
+        source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
+        tariff_scope=["72091601"],
+        baseline_release_id=RELEASE_ID,
+        baseline_sha256=prepared["baseline_sha"],
+        operations=[prepared["operation"]],
+        disposition="operations",
+        discovery_window=WINDOW,
+        discovery_report=discovery,
+        instrument_review=prepared["review"],
+    )
+    with pytest.raises(ValueError, match="incomplete discovery"):
+        _verify(prepared, artifact=artifact, discovery_report=discovery)
 
 
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
