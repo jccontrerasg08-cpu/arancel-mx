@@ -580,3 +580,16 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: `.github/workflows/official-data-pipeline.yml`, `legal_certification.status`, publication, Pages, release, or merge. No runtime AI, Neon, or new external service.
 - Remaining #415 gaps: signed-edition authenticity/authorization/revocation/signing time; full operation taxonomy; independent reference snapshots; publication gate on `built`/`no_change`/Pages; canary, rollback and explicit release authorization.
 - Next: keep the draft PR unmerged; do not close #415.
+
+
+## 2026-12-30 15:18 UTC: shadow SIDOF signature integrity checks
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `14ec0640e14c28b6949e76a9bc410e61405b6b99`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open.
+- Next #415 criterion after the instrument artifact is signed DOF edition authenticity. This slice adds shadow integrity checks only: detached PKCS#7 digest, whole-document ByteRange, and chain verification against pinned Banxico `0005` and SAT `AC-Sat1190` certificates whose DER SHA-256 values match the issue record.
+- Official edition `330185` was downloaded from SIDOF; its SHA-256 is `0e41ca4a9a0aeb4c3dab4f8302537f8940b51f99c61311444b3f1f9456ed0bd2`, matching #415. The fixture is stored at `tests/fixtures/pdf/sidof/330185.pdf`.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown. HTTPS, hostname and SHA-256 are still not treated as signature proof.
+- Negative tests cover unsigned PDFs, tampered official bytes, and operation pages outside the signed edition.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2165 passed, 2 skipped, coverage 90.42%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, discovery completeness on the publication path, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.

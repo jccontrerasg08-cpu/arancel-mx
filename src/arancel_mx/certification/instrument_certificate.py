@@ -2,9 +2,11 @@
 
 The builder serializes hash-bound identity for one official instrument. The
 verifier re-reads evidence, recomputes hashes and discovery predicates, and
-never trusts a publishable flag from the builder. This module does not verify
-DOF signature authenticity, authorize publication, or change legal
-certification status.
+never trusts a publishable flag from the builder. SIDOF editions must carry a
+PDF whose detached signature and pinned Banxico/SAT chain can be checked.
+That integrity check is not DOF signature authenticity, signer authorization,
+revocation, or an independent signing time. This module does not authorize
+publication or change legal certification status.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ import re
 from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit
 
+from arancel_mx.certification.dof_signature import inspect_signed_edition_pdf
 from arancel_mx.certification.legal_shadow import verify_discovery_coverage
 from arancel_mx.parsers.legal_operations import OPERATION_KINDS, create_operation
 from arancel_mx.sources.sidof_note import (
@@ -377,11 +380,24 @@ def build_instrument_certificate(
 
 def _verify_source_documents(
     artifact: Mapping[str, Any], evidence_dir: Path,
-) -> dict[int, set[tuple[int, str]]]:
+) -> tuple[dict[int, set[tuple[int, str]]], dict[str, Any] | None]:
     documents = {(item["role"], item["sha256"]): item for item in artifact["source_documents"]}
     source_hashes = {item["sha256"] for item in artifact["source_documents"]}
     for digest in source_hashes:
         _read_evidence(evidence_dir, digest)
+    signature_integrity = None
+    sidof_urls = [url for url in artifact["source_urls"] if sidof_edition(url) is not None]
+    if sidof_urls:
+        edition_docs = [item for item in artifact["source_documents"] if item["role"] == "edition_pdf"]
+        if len(edition_docs) != 1:
+            raise ValueError("SIDOF instruments require exactly one signed edition PDF")
+        edition_doc = edition_docs[0]
+        if edition_doc["url"] not in artifact["source_urls"]:
+            raise ValueError("signed edition PDF URL is not bound in source_urls")
+        signature_integrity = inspect_signed_edition_pdf(_read_evidence(evidence_dir, edition_doc["sha256"]))
+        page_count = signature_integrity["page_count"]
+        if any(operation["page"] > page_count for operation in artifact["operations"]):
+            raise ValueError("operation page is outside the signed edition")
     verified_editions: dict[int, set[tuple[int, str]]] = {}
     for operation in artifact["operations"]:
         if operation["instrument_id"] != artifact["instrument_id"]:
@@ -431,7 +447,7 @@ def _verify_source_documents(
             for operation in artifact["operations"]
         ):
             raise ValueError("operation effective dates differ from the certified instrument")
-    return verified_editions
+    return verified_editions, signature_integrity
 
 
 def verify_instrument_certificate(
@@ -474,7 +490,7 @@ def verify_instrument_certificate(
     window = (date.fromisoformat(canonical["discovery_window"]["start"]), date.fromisoformat(canonical["discovery_window"]["end"]))
     if window != discovery_window:
         raise ValueError("discovery window differs from the independently supplied window")
-    verified_editions = _verify_source_documents(canonical, evidence_dir)
+    verified_editions, signature_integrity = _verify_source_documents(canonical, evidence_dir)
     coverage = verify_discovery_coverage(
         discovery_report,
         canonical["operations"],
@@ -503,6 +519,7 @@ def verify_instrument_certificate(
         "baseline_sha256": canonical["baseline"]["sha256"],
         "discovery_coverage": coverage,
         "signature_authenticity": canonical["signature_authenticity"],
+        **({"signature_integrity": signature_integrity} if signature_integrity is not None else {}),
         "shadow_checks_passed": True,
         # Shadow verification never authorizes publication, even when identity checks pass.
         "release_gate_passed": False,

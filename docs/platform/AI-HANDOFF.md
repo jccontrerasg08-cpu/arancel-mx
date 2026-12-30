@@ -7,7 +7,7 @@
 
 ## Current continuation state — 2026-12-30
 
-- Issue #415 next safe slice: canonical instrument-level certification artifact and independent shadow verifier. Branch `cursor/instrument-certification-shadow-a731` from `main` `39ec83e182591eab19daf979f58acc5b7b297ef3`. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`. Signed DOF authenticity, the publication gate, and production authorization remain open.
+- Issue #415 draft PR #565 on `cursor/instrument-certification-shadow-a731`: shadow instrument artifact, independent verifier, and SIDOF PDF signature-integrity checks against pinned Banxico/SAT anchors. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`. Signer authorization, revocation, independent signing time, the publication gate, and production authorization remain open.
 - Do not merge, publish, deploy, or close #415 from this slice.
 
 ## Current continuation state — 2026-12-29

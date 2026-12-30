@@ -178,6 +178,14 @@ instrumento:
 - estado de autenticidad de firma, que permanece `unverified` o
   `not_applicable`.
 
+Cuando el instrumento cita una edición SIDOF, el verificador exige el PDF de
+esa edición, comprueba que la firma PKCS#7 cubre el documento completo, valida
+el digest y encadena el certificado del firmante a los anclas fijadas de
+Banxico `0005` y SAT `AC-Sat1190`. Una firma ausente, inválida o fuera de esa
+cadena bloquea el ensayo. El informe registra integridad de firma, no
+autenticidad: la autorización del firmante, la revocación y un tiempo de firma
+independiente siguen sin probarse.
+
 HTTPS, el hostname oficial y el SHA-256 identifican bytes capturados. No
 prueban la autenticidad de la firma del DOF, la autorización del firmante, la
 revocación ni un tiempo de firma independiente. El artefacto no incluye

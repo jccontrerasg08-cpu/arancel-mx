@@ -341,7 +341,48 @@ def test_unknown_operation_and_claimed_signature_fail_closed(prepared):
         validate_instrument_artifact(claimed)
 
 
-def test_sidof_artifact_binds_note_html_and_keeps_signature_unverified(tmp_path: Path):
+SIGNED_EDITION = ROOT / "tests" / "fixtures" / "pdf" / "sidof" / "330185.pdf"
+SIGNED_URL = "https://sidof.segob.gob.mx/notas/getNewsletter/13-10-2026/Matutina/330185"
+SIGNED_NOTE_HTML = (
+    b'<a href="/notas/docFuente/5800977">PDF</a>'
+    b'<a href="/notas/getNewsletter/13-10-2026/Matutina/330185">Edition</a>'
+)
+SIGNED_WINDOW = (date(2026, 10, 13), date(2026, 10, 13))
+
+
+def _signed_operation(digest: str, note_digest: str, *, page: int = 5) -> dict:
+    return create_operation(
+        instrument_id="tarifa16",
+        note_id=5800977,
+        sha256=digest,
+        source_url=SIGNED_URL,
+        page=page,
+        article="Unico",
+        evidence=f"9803.00.01 | SHA-256 ficha SIDOF={note_digest}",
+        kind="UPDATE_IGI",
+        code="98030001",
+        scope="fraction",
+        before="10",
+        after="Ex.",
+        published_at="2026-10-13",
+        effective_from="2026-10-14",
+    ).to_dict()
+
+
+def _signed_discovery() -> dict:
+    return {
+        "status": "ok",
+        "days_checked": ["2026-10-13"],
+        "failures": [],
+        "backfill_remaining": False,
+        "candidates": [{
+            "cod_nota": 5800977, "published_on": "2026-10-13", "edition": "MAT", "cod_diario": 330185,
+        }],
+        "unclassified_untitled_notes": [],
+    }
+
+
+def test_unsigned_sidof_pdf_fails_closed(tmp_path: Path):
     pdf = b"%PDF-sidof edition"
     digest = sha256(pdf).hexdigest()
     (tmp_path / digest).write_bytes(pdf)
@@ -380,20 +421,7 @@ def test_sidof_artifact_binds_note_html_and_keeps_signature_unverified(tmp_path:
         instrument_review=review,
     )
     assert artifact["signature_authenticity"]["status"] == "unverified"
-    report = verify_instrument_certificate(
-        artifact,
-        evidence_dir=tmp_path,
-        baseline_path=baseline,
-        expected_baseline_release_id=RELEASE_ID,
-        expected_baseline_sha256=baseline_sha,
-        discovery_report=discovery,
-        discovery_window=WINDOW,
-        instrument_review=review,
-    )
-    assert report["shadow_checks_passed"] is True
-    assert report["publishable"] is False
-    (tmp_path / note_digest).unlink()
-    with pytest.raises(ValueError, match="missing evidence"):
+    with pytest.raises(ValueError, match="signature|PDF"):
         verify_instrument_certificate(
             artifact,
             evidence_dir=tmp_path,
@@ -403,6 +431,115 @@ def test_sidof_artifact_binds_note_html_and_keeps_signature_unverified(tmp_path:
             discovery_report=discovery,
             discovery_window=WINDOW,
             instrument_review=review,
+        )
+
+
+def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path: Path):
+    pdf = SIGNED_EDITION.read_bytes()
+    digest = sha256(pdf).hexdigest()
+    assert digest == "0e41ca4a9a0aeb4c3dab4f8302537f8940b51f99c61311444b3f1f9456ed0bd2"
+    (tmp_path / digest).write_bytes(pdf)
+    note_digest = sha256(SIGNED_NOTE_HTML).hexdigest()
+    (tmp_path / note_digest).write_bytes(SIGNED_NOTE_HTML)
+    baseline = tmp_path / "baseline.json"
+    baseline.write_bytes(b"baseline")
+    baseline_sha = sha256_bytes(baseline.read_bytes())
+    operation = _signed_operation(digest, note_digest)
+    discovery = _signed_discovery()
+    review = [{"note_id": 5800977, "operation_ids": [operation["operation_id"]]}]
+    artifact = build_instrument_certificate(
+        instrument_id="tarifa16",
+        note_id=5800977,
+        edition_id=330185,
+        edition_name="Matutina",
+        published_at="2026-10-13",
+        effective_from="2026-10-14",
+        effective_to=None,
+        source_urls=[SIGNED_URL],
+        source_documents=[
+            {"role": "edition_pdf", "url": SIGNED_URL, "sha256": digest},
+            {"role": "sidof_note_html", "url": "https://sidof.segob.gob.mx/notas/5800977", "sha256": note_digest},
+        ],
+        tariff_scope=["98030001"],
+        baseline_release_id=RELEASE_ID,
+        baseline_sha256=baseline_sha,
+        operations=[operation],
+        disposition="operations",
+        discovery_window=SIGNED_WINDOW,
+        discovery_report=discovery,
+        instrument_review=review,
+    )
+    report = verify_instrument_certificate(
+        artifact,
+        evidence_dir=tmp_path,
+        baseline_path=baseline,
+        expected_baseline_release_id=RELEASE_ID,
+        expected_baseline_sha256=baseline_sha,
+        discovery_report=discovery,
+        discovery_window=SIGNED_WINDOW,
+        instrument_review=review,
+    )
+    integrity = report["signature_integrity"]
+    assert integrity["digest_valid"] is True
+    assert integrity["chain_valid"] is True
+    assert integrity["whole_document"] is True
+    assert integrity["authenticity"] == "unverified"
+    assert integrity["signer_authorization"] == "unverified"
+    assert integrity["revocation_status"] == "unknown"
+    assert integrity["independent_signing_time"] == "unknown"
+    assert report["signature_authenticity"]["status"] == "unverified"
+    assert report["publishable"] is False
+
+    tampered = bytearray(pdf)
+    tampered[10] ^= 0x01
+    (tmp_path / digest).write_bytes(tampered)
+    with pytest.raises(ValueError, match="tampered source"):
+        verify_instrument_certificate(
+            artifact,
+            evidence_dir=tmp_path,
+            baseline_path=baseline,
+            expected_baseline_release_id=RELEASE_ID,
+            expected_baseline_sha256=baseline_sha,
+            discovery_report=discovery,
+            discovery_window=SIGNED_WINDOW,
+            instrument_review=review,
+        )
+
+    (tmp_path / digest).write_bytes(pdf)
+    outside = _signed_operation(digest, note_digest, page=999)
+    outside_review = [{"note_id": 5800977, "operation_ids": [outside["operation_id"]]}]
+    outside_artifact = build_instrument_certificate(
+        instrument_id="tarifa16",
+        note_id=5800977,
+        edition_id=330185,
+        edition_name="Matutina",
+        published_at="2026-10-13",
+        effective_from="2026-10-14",
+        effective_to=None,
+        source_urls=[SIGNED_URL],
+        source_documents=[
+            {"role": "edition_pdf", "url": SIGNED_URL, "sha256": digest},
+            {"role": "sidof_note_html", "url": "https://sidof.segob.gob.mx/notas/5800977", "sha256": note_digest},
+        ],
+        tariff_scope=["98030001"],
+        baseline_release_id=RELEASE_ID,
+        baseline_sha256=baseline_sha,
+        operations=[outside],
+        disposition="operations",
+        discovery_window=SIGNED_WINDOW,
+        discovery_report=discovery,
+        instrument_review=outside_review,
+    )
+    with pytest.raises(ValueError, match="outside the signed edition"):
+        verify_instrument_certificate(
+            outside_artifact,
+            evidence_dir=tmp_path,
+            baseline_path=baseline,
+            expected_baseline_release_id=RELEASE_ID,
+            expected_baseline_sha256=baseline_sha,
+            discovery_report=discovery,
+            discovery_window=SIGNED_WINDOW,
+            instrument_review=outside_review,
         )
 
 
