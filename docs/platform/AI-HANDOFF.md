@@ -7,9 +7,9 @@
 
 ## Current continuation state — 2026-12-30
 
-- `main` is `8443fef515d94d438a6e6b6fa8d41f9466d1c893` after squash-merge of PR #567. PR #565 was already on `main` as `4934865`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
+- `main` is `5c63fa76fa26f5310791cbaa338bf0ecc27b468f` after squash-merge of PR #568. PRs #565 and #567 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
 - The shadow verifier on `main` blocks an uninterpreted transitory unless independently supplied effective dates match the artifact. It does not interpret the transitory. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
-- Do not merge, publish, deploy, or wire a publication gate from this slice.
+- Branch `cursor/shadow-verifier-recovery-a731` makes a missing discovery ledger fail closed as missing evidence, and adds recovery tests for restored evidence. Do not merge, publish, deploy, or wire a publication gate from this slice.
 
 ## Current continuation state — 2026-12-29
 
