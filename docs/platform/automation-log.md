@@ -639,3 +639,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Remaining gaps that cannot be finished in shadow code alone: signer authorization, revocation, independent signing time, extractors and independent annotation for unsupported operation classes and transitory provisions, whole-dataset reference snapshots, the publication gate, production rollback proof, independent legal review, and explicit release authorization.
 - Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 18:00 UTC: shadow transitory disposition
+
+- Started from `main` `4934865fcfab2da20af15d5342ad75f2ed367e4e`, the squash of merged PR #565. Branch `cursor/shadow-transitory-disposition-a731`. The owner closed #415 at merge time; this slice does not reopen or close it.
+- Production `meta.json` on Vercel and GitHub Pages both serve `data-2026.12.30` with matching manifest and DuckDB SHA-256 values, and `legal_certification.status` remains `not_certified`. The published release target is `39ec83e`, behind current `main`.
+- The merged shadow verifier ignored transitory text in the bound PDF. Official fixtures for Tarifa 16 and SIDOF edition 330185 contain `TRANSITORIO`. The verifier now blocks the instrument unless independently supplied effective dates match the artifact, and records `interpretation: unverified`.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2179 passed, 2 skipped, coverage 90.34%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.

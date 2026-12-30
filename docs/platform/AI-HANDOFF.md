@@ -7,8 +7,9 @@
 
 ## Current continuation state — 2026-12-30
 
-- Issue #415 draft PR #565 on `cursor/instrument-certification-shadow-a731`: shadow instrument artifact, independent verifier, SIDOF PDF signature-integrity checks against pinned Banxico/SAT anchors, discovery-completeness checks, shadow extraction/replay/reconciliation with atomic instrument rejection, explicit blocking of unsupported operation classes, and NICO reconciliation against pinned DuckDB snapshots. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`. Signer authorization, revocation, independent signing time, the publication gate, and production authorization remain open.
-- Do not merge, publish, deploy, or close #415 from this slice.
+- `main` is `4934865fcfab2da20af15d5342ad75f2ed367e4e` after squash-merge of PR #565. Issue #415 was closed by the owner at merge time; this continuation does not reopen or close it.
+- New branch `cursor/shadow-transitory-disposition-a731` continues shadow-only certification. A transitory provision in the bound PDF now blocks the instrument unless independently supplied effective dates match the artifact. The verifier does not interpret the transitory. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
+- Do not merge, publish, deploy, or wire a publication gate from this slice.
 
 ## Current continuation state — 2026-12-29
 
