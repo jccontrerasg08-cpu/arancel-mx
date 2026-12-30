@@ -605,3 +605,26 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Remaining #415 gaps: signer authorization, revocation, independent signing time, extraction/replay/reconciliation connected in shadow, full operation taxonomy, independent reference snapshots, publication gate, canary/rollback, and explicit release authorization.
 - Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 16:46 UTC: shadow extraction, replay, and reconciliation
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `cae7674c6dccecb2b29919e9c76aa4e26e0b6380`. `main` remains `39ec83e182591eab19daf979f58acc5b7b297ef3`. Issue #415 remains open. CI on the previous head succeeded.
+- Next #415 criterion is connecting extraction to replay and reconciliation in shadow mode. The independent verifier re-extracts IGI/IGE operations from the bound PDF, requires an exact match with the certified batch, replays against a pinned legal baseline, and reconciles the result against an independently prepared reference. A blocked extraction row, a partial batch, or a reference mismatch rejects the whole instrument.
+- The match covers the supplied reference scope only. It is not certification of the whole dataset, and it does not authorize publication.
+- Signature authenticity remains `unverified`. Signer authorization, revocation, and independent signing time are still unknown.
+- Negative tests cover a reference value mismatch and a legal baseline that does not support the certified before-value.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2168 passed, 2 skipped, coverage 90.35%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining #415 gaps: signer authorization, revocation, independent signing time, full operation taxonomy, independent reference snapshots for the whole dataset, publication gate, canary/rollback, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 17:20 UTC: shadow disposition of unsupported operation classes
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `4e340360629a3476dc0c32feea22f32f10778259`. CI on that head succeeded, including `cross-browser`. Issue #415 remains open.
+- Next #415 criterion is the operation taxonomy. Shadow replay supports `UPDATE_IGI`, `UPDATE_IGE`, `UPDATE_DESCRIPTION`, and `UPDATE_UNIT`. Any other class, including CREATE/DELETE, NICO, temporary or scheduled rates, repeal, corrigendum, and `UNKNOWN`, blocks the whole instrument and names the kind. This is an explicit block, not support for those legal effects.
+- Transitory provisions are still not interpreted. Signer authorization, revocation, and independent signing time remain unverified.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2177 passed, 2 skipped, coverage 90.35%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: keep draft PR #565 unmerged; do not close #415.

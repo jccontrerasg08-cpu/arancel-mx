@@ -901,6 +901,52 @@ def test_blocked_extraction_and_reference_mismatch_reject_the_whole_instrument(p
         _verify(prepared, legal_baseline_path=wrong_baseline, expected_legal_baseline_sha256=wrong_sha)
 
 
+@pytest.mark.parametrize("kind", [
+    "CREATE_FRACTION", "DELETE_FRACTION", "CREATE_NICO", "DELETE_NICO", "UPDATE_NICO",
+    "TEMPORARY_RATE", "SCHEDULED_RATE", "REPEAL", "CORRIGENDUM",
+])
+def test_unsupported_legal_effect_blocks_the_whole_instrument(prepared, kind):
+    operation = create_operation(
+        instrument_id="tarifa16",
+        note_id=NOTE_ID,
+        sha256=prepared["digest"],
+        source_url=SOURCE_URL,
+        page=2,
+        article=ARTICLE,
+        evidence="unsupported effect",
+        kind=kind,
+        code=CODE,
+        scope=SCOPE,
+        before="10",
+        after="Ex.",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
+    ).to_dict()
+    review = [{"note_id": NOTE_ID, "operation_ids": [operation["operation_id"]]}]
+    artifact = build_instrument_certificate(
+        instrument_id="tarifa16",
+        note_id=NOTE_ID,
+        edition_id=123,
+        edition_name="Matutina",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
+        source_urls=[SOURCE_URL],
+        source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
+        tariff_scope=[CODE],
+        baseline_release_id=RELEASE_ID,
+        baseline_sha256=prepared["baseline_sha"],
+        operations=[operation],
+        disposition="operations",
+        discovery_window=WINDOW,
+        discovery_report=prepared["discovery"],
+        instrument_review=review,
+    )
+    with pytest.raises(ValueError, match=f"unsupported legal effect: {kind}"):
+        _verify(prepared, artifact=artifact, instrument_review=review)
+
+
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
     assert "instrument_certificate" not in PIPELINE
     assert "verify_instrument_certificate" not in PIPELINE

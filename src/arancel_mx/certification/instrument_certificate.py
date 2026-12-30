@@ -49,6 +49,7 @@ from arancel_mx.sources.sidof_note import (
 ARTIFACT_SCHEMA_VERSION = "1"
 PARSER_VERSION = "legal_operations.v1"
 OPERATION_SCHEMA_VERSION = "legal_operation.v1"
+SHADOW_REPLAY_KINDS = frozenset({"UPDATE_IGI", "UPDATE_IGE", "UPDATE_DESCRIPTION", "UPDATE_UNIT"})
 SIGNATURE_UNVERIFIED_REASON = (
     "HTTPS, official hostname and SHA-256 identify captured bytes; they do not "
     "prove DOF signature authenticity, signer authorization, revocation status, "
@@ -433,6 +434,10 @@ def _verify_source_documents(
             raise ValueError(f"unsupported operation kind: {operation['kind']}")
         if operation["kind"] == "UNKNOWN":
             raise ValueError("UNKNOWN operations block the entire instrument")
+        if operation["kind"] not in SHADOW_REPLAY_KINDS:
+            raise ValueError(
+                f"unsupported legal effect: {operation['kind']} blocks the entire instrument"
+            )
         edition = sidof_edition(operation["source_url"])
         if edition is None:
             continue
@@ -729,6 +734,14 @@ def verify_instrument_certificate(
         "baseline_sha256": canonical["baseline"]["sha256"],
         "discovery_coverage": coverage,
         "shadow_replay": replay,
+        "operation_dispositions": [
+            {
+                "operation_id": operation["operation_id"],
+                "kind": operation["kind"],
+                "disposition": "shadow_replay",
+            }
+            for operation in canonical["operations"]
+        ],
         "signature_authenticity": canonical["signature_authenticity"],
         **({"signature_integrity": signature_integrity} if signature_integrity is not None else {}),
         "shadow_checks_passed": True,

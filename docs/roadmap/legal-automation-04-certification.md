@@ -207,6 +207,11 @@ instrumento parcial o bloqueado, y operaciones `UNKNOWN`. El resultado
 conserva `publishable: false`. Esta pieza no se conecta al pipeline oficial
 ni cambia `legal_certification.status`. La coincidencia acredita el alcance
 de la referencia entregada; no certifica el dataset completo.
+Las operaciones de actualización de IGI, IGE, descripción y unidad pueden
+reproducirse en sombra. Cualquier otra clase —altas, bajas, NICO, tasas
+temporales o escalonadas, abrogación, corrección u `UNKNOWN`— bloquea el
+instrumento entero y queda nombrada en el error. Un efecto no soportado no
+desaparece del lote.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \
