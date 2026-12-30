@@ -146,3 +146,11 @@ Fuente primaria consultada: https://www.dof.gob.mx/nota_detalle.php?codigo=57801
 - El punto 776 enumera fracciones de TIGIE y Regla Octava y termina con «o por cualquier otra». No se debe interpretar esa cláusula como una lista cerrada ni como cobertura automática de todo código sin leer su contexto y condiciones.
 - La captura de 35 fracciones es útil como conjunto de menciones, pero no basta para demostrar qué fracción/producto/origen/régimen queda cubierto por cada modalidad. No convertir el conjunto agregado en una afirmación de aplicabilidad.
 - Próxima mejora de esquema: relaciones de fracción con localizador (punto/párrafo), modalidad de investigación, producto, origen, régimen aduanero, Regla Octava, tipo de mención y evidencia textual. Mantener las exclusiones de producto como condiciones separadas. Si una relación no puede mapearse con certeza, marcarla como unresolved y no propagarla a una proyección de cumplimiento.
+
+## 13. Corrección de etiqueta para remedios comerciales (#560, 2026-12-30)
+
+- Hallazgo: 60 registros usaban `countervailing_duty`, que la interfaz traducía como «Cuota compensatoria», aunque incluyen inicios de investigación antidumping, investigaciones antisubvención, resoluciones preliminares/finales, exámenes de vigencia, revisiones y avisos. La etiqueta podía sugerir erróneamente que ya existía una cuota impuesta.
+- Corrección en la rama #560: nuevo tipo neutral `trade_remedy`, mostrado como «Remedio comercial» / «Trade remedy». La ficha conserva el detalle en `procedure` y `stage`.
+- Parser, pruebas unitarias, E2E y los 60 registros del JSON derivados actualizados. Se agregó una regresión para exigir 60 registros `trade_remedy` y cero registros con el tipo antiguo.
+- Comprobación estructural posterior: 103 medidas, 7,370 claves inversas, reversibilidad exacta, 0 tipos antiguos, `certified: false`. No equivale a ejecución de tests.
+- Nuevo head: `792faf249f3fa8c1180aa204d18cd74dcf1ddea4`. Run CI 52712552169 estaba pending al consultar. El run anterior 52711345969 tuvo 4 jobs exitosos, browser-smoke fallido por assets generados desfasados y test aún en curso. No declarar CI verde.
