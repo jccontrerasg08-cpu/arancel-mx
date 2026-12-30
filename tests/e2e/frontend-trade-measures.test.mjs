@@ -34,6 +34,13 @@ test('the antidumping resolutions the daily monitor missed are linked to their f
   }
 });
 
+test('trade remedy records use a neutral label instead of claiming a compensatory duty exists', () => {
+  const remedyRecords = data.measures.filter((m) => m.kind === 'trade_remedy');
+  assert.equal(remedyRecords.length, 60);
+  assert.ok(remedyRecords.every((m) => typeof m.procedure === 'string' && m.procedure.length > 0));
+  assert.ok(data.measures.every((m) => m.kind !== 'countervailing_duty'));
+});
+
 test('estimated prices, quotas and permits from the captures are linked too', () => {
   const kinds = Object.fromEntries(data.measures.map((m) => [m.note, m.kind]));
   assert.equal(kinds['5805250'], 'estimated_price');
