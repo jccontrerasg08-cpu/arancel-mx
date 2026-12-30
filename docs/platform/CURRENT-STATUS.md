@@ -124,3 +124,13 @@ La auditoría estática del 2026-12-19 registra los hallazgos A-01 (analítica d
 - **CI no validada para el SHA final.** El run 52711238856 pertenecía al SHA intermedio 44124ab5ddbf212cc93fb5bf9776262514071c73; los jobs fueron cancelados al actualizarse la rama. No hay evidencia de un run completo sobre d90cfe420b1121e8e86d5bfba97a18727b25662b.
 - La actualización de los ocho registros es una regeneración puntual de metadatos title-only a partir de los títulos ya capturados. No sustituye una ejecución limpia de `scripts.build_trade_measures` sobre todas las capturas diarias retenidas.
 - Próximos gates: (1) CI completo sobre SHA final; (2) replay limpio del builder y comparación byte/hash; (3) auditoría semántica del resto del catálogo; (4) verificación contra cada publicación DOF para cualquier afirmación sobre alcance, producto, origen o vigencia. Ningún resultado de esta slice certifica legalmente una medida.
+
+## 11. CI sobre el SHA final de #560 (2026-12-30)
+
+- PR #560 sigue abierto, draft y sin merge. Head: d90cfe420b1121e8e86d5bfba97a18727b25662b. Run: https://github.com/jccontrerasg08-cpu/arancel-mx/actions/runs/52711345969 .
+- Último estado consultado: ocr-integration, official-sources, api-runtime y cross-browser completados con éxito; browser-smoke falló; job test seguía en curso. Por tanto, CI no está aprobado.
+- Causa concreta del fallo de browser-smoke: el build frontend terminó, pero git status --porcelain -- src/arancel_mx/api/static/site detectó diferencias. Vite 8.4.5 generó nuevos chunks y sync-frontend-static.mjs cambió el nombre estable del bundle principal; el sitio estático rastreado conservaba assets anteriores. La comprobación estricta salió con código 1.
+- El gate detecta deriva real entre fuente/build y artefactos publicados. No desactivarlo ni cambiarlo a warning.
+- La rama de trabajo está 5 commits detrás de main. Debe reconciliarse el branch con la base actual antes de regenerar los assets; después ejecutar npm ci y npm run build:frontend con Node 22, inspeccionar la lista completa de altas/bajas/modificaciones y commitear el resultado exacto.
+- La instalación npm reportó 28 paquetes añadidos y cero vulnerabilidades. Esto no significa que el resto de los tests hayan pasado.
+- La lectura oficial del DOF de la nota 5780168 confirma que el punto 776 distingue una investigación antidumping sobre China, Estados Unidos y Malasia de una investigación antisubvención sobre Estados Unidos. La nota también enumera fracciones, regímenes y la cláusula «o por cualquier otra». El catálogo debe preservar esos campos como relaciones estructuradas y no convertir la mera mención de fracciones en una conclusión de aplicabilidad. Fuente: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
