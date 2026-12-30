@@ -21,7 +21,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 from urllib.parse import urlsplit
 
 import duckdb
@@ -282,6 +282,8 @@ def validate_instrument_artifact(artifact: object) -> dict[str, Any]:
         raise ValueError("tariff_scope must be a list of canonical tariff codes")
     if scope != sorted(set(scope)):
         raise ValueError("tariff_scope must be unique and sorted")
+    if payload["disposition"] != "blocked" and not scope:
+        raise ValueError("tariff_scope must be a non-empty list")
     if payload["parser_version"] != PARSER_VERSION:
         raise ValueError("parser_version does not match the verifier")
     if payload["schema_version"] != OPERATION_SCHEMA_VERSION:
@@ -541,6 +543,7 @@ def _replay_instrument(
     edition_pages: tuple[int, int] | None,
     nico_baseline: tuple[Path, str],
     nico_reference: tuple[Path, str],
+    tariff_scope: Sequence[str],
 ) -> dict[str, Any]:
     if artifact["disposition"] == "operations" and effective_as_of < date.fromisoformat(artifact["effective_from"]):
         raise ValueError("shadow replay as-of precedes the instrument effective date")
@@ -602,6 +605,7 @@ def _replay_instrument(
             effective_as_of=effective_as_of,
             baseline=nico_baseline,
             reference=nico_reference,
+            fractions=tariff_scope,
         )
     comparison = reconcile_projected_fields(
         reference,
@@ -745,6 +749,10 @@ def verify_instrument_certificate(
         _pinned_json(reference_path, expected_reference_sha256, "reference"),
         "reference",
     )
+    baseline_codes = {row.get("code") for row in legal_baseline}
+    reference_codes = {row.get("code") for row in reference}
+    if any(code not in baseline_codes or code not in reference_codes for code in canonical["tariff_scope"]):
+        raise ValueError("tariff scope is not covered by the pinned legal baseline and reference")
     if nico_baseline is None or nico_reference is None:
         raise ValueError("pinned NICO baseline and reference snapshots are required")
     replay = _replay_instrument(
@@ -758,6 +766,7 @@ def verify_instrument_certificate(
         edition_pages=edition_pages,
         nico_baseline=(nico_baseline[0], _sha256(nico_baseline[1], "nico_baseline_sha256")),
         nico_reference=(nico_reference[0], _sha256(nico_reference[1], "nico_reference_sha256")),
+        tariff_scope=canonical["tariff_scope"],
     )
     source = _source_pdf(canonical)
     transitory_present = _transitory_present(evidence_dir / source["sha256"], edition_pages)

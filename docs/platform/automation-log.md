@@ -668,3 +668,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2182 passed, 2 skipped, coverage 90.36%; `python -m build` succeeded; `git diff --check` passed.
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 19:10 UTC: shadow no_change NICO inheritance
+
+- Started from `main` `10a5e95e44a46ee966d8f0a888a048f1724396ec`, the squash of merged PR #569. Branch `cursor/shadow-no-change-nico-a731`.
+- Characterization: a reviewed `no_change` instrument whose extracted rates already match the pinned baseline failed shadow verification with `reconciliation failed: NICO inheritance differs from the pinned snapshots`, because NICO reconciliation only inspected fractions with duty-changing operations. Empty `tariff_scope` on `no_change` was also accepted by the artifact validator.
+- The verifier now requires a non-empty tariff scope unless the instrument is blocked, requires that scope to be covered by the pinned legal baseline and reference, and reconciles NICO inheritance for those scoped fractions even when no duty changed.
+- Production now serves `data-2026.12.30.r0001`. Vercel and Pages `meta.json` match the release manifest and DuckDB SHA-256 values. `legal_certification.status` remains `not_certified`.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2184 passed, 2 skipped, coverage 90.37%; `python -m build` succeeded; `git diff --check` passed.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Next: open a draft PR; do not merge.
