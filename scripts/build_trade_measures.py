@@ -180,7 +180,7 @@ def classify(title: str, text: str = "") -> dict[str, Any] | None:
     if "antidumping" in folded and "antisubvenci" in folded:
         procedure = "investigaciones antidumping y antisubvenciones"
     stage = next((label for word, label in (("inicio", "inicio"), ("preliminar", "preliminar"), ("final", "final")) if word in folded), "")
-    origin_matches = list(_ORIGIN.finditer(" ".join(title.split()))
+    origin_matches = list(_ORIGIN.finditer(" ".join(title.split())))
     origin = origin_matches[0].group(1).strip() if len(origin_matches) == 1 else ""
     result = {"kind": "countervailing_duty", "procedure": procedure, "stage": stage, "origin": origin}
     if len(origin_matches) > 1:
