@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from arancel_mx.certification.instrument_certificate import (
@@ -283,6 +284,7 @@ def _verify(prepared, **overrides):
         "effective_as_of": date.fromisoformat(EFFECTIVE),
         "article": ARTICLE,
         "scope": SCOPE,
+        **_nico_inputs(prepared["tmp_path"]),
     }
     values.update(overrides)
     artifact = values.pop("artifact")
@@ -517,6 +519,36 @@ SIGNED_NOTE_HTML = (
 SIGNED_WINDOW = (date(2026, 10, 13), date(2026, 10, 13))
 
 
+def _nico_snapshot(path: Path, *, day: str, igi: str, ige: str = "Ex.") -> tuple[Path, str]:
+    path.unlink(missing_ok=True)
+    with duckdb.connect(str(path)) as db:
+        db.execute(
+            "CREATE TABLE dataset_release (dataset_version VARCHAR, effective_as_of DATE, validation_status VARCHAR)"
+        )
+        db.execute("INSERT INTO dataset_release VALUES (?, ?, 'passed')", (day, day))
+        db.execute("""
+            CREATE TABLE canonical_record (
+                code VARCHAR, fraccion8 VARCHAR, level VARCHAR, values_from_level VARCHAR,
+                igi_text VARCHAR, ige_text VARCHAR, is_current BOOLEAN
+            )
+        """)
+        db.execute(
+            "INSERT INTO canonical_record VALUES (?, ?, 'fraccion8', 'fraccion8', ?, ?, true)",
+            [CODE, CODE, igi, ige],
+        )
+        db.execute(
+            "INSERT INTO canonical_record VALUES (?, ?, 'nico10', 'fraccion8', ?, ?, true)",
+            ["9803000100", CODE, igi, ige],
+        )
+    return path, sha256(path.read_bytes()).hexdigest()
+
+
+def _nico_inputs(tmp_path: Path) -> dict:
+    baseline = _nico_snapshot(tmp_path / "nico-baseline.duckdb", day="2026-10-13", igi="10")
+    reference = _nico_snapshot(tmp_path / "nico-reference.duckdb", day=EFFECTIVE, igi="Ex.")
+    return {"nico_baseline": baseline, "nico_reference": reference}
+
+
 def _replay_inputs(tmp_path: Path) -> dict:
     legal_baseline = tmp_path / "legal-baseline.json"
     reference = tmp_path / "reference.json"
@@ -528,6 +560,7 @@ def _replay_inputs(tmp_path: Path) -> dict:
         "effective_as_of": date.fromisoformat(EFFECTIVE),
         "article": ARTICLE,
         "scope": SCOPE,
+        **_nico_inputs(tmp_path),
     }
 
 
@@ -777,6 +810,7 @@ def test_cli_reports_shadow_success_and_fail_closed_errors(prepared, capsys):
     artifact_path.write_text(json.dumps(prepared["artifact"]), encoding="utf-8")
     discovery_path.write_text(json.dumps(prepared["discovery"]), encoding="utf-8")
     review_path.write_text(json.dumps(prepared["review"]), encoding="utf-8")
+    nico = _nico_inputs(prepared["tmp_path"])
     args = [
         "--artifact", str(artifact_path),
         "--evidence-dir", str(prepared["tmp_path"]),
@@ -795,6 +829,8 @@ def test_cli_reports_shadow_success_and_fail_closed_errors(prepared, capsys):
         "--as-of", EFFECTIVE,
         "--article", ARTICLE,
         "--scope", SCOPE,
+        "--nico-baseline", str(nico["nico_baseline"][0]), nico["nico_baseline"][1],
+        "--nico-reference", str(nico["nico_reference"][0]), nico["nico_reference"][1],
     ]
     assert main(args) == 0
     report = json.loads(capsys.readouterr().out)
@@ -945,6 +981,14 @@ def test_unsupported_legal_effect_blocks_the_whole_instrument(prepared, kind):
     )
     with pytest.raises(ValueError, match=f"unsupported legal effect: {kind}"):
         _verify(prepared, artifact=artifact, instrument_review=review)
+
+
+def test_nico_parent_mismatch_and_date_boundary_fail_closed(prepared):
+    with pytest.raises(ValueError, match="as-of precedes"):
+        _verify(prepared, effective_as_of=date.fromisoformat(PUBLISHED))
+    bad = _nico_snapshot(prepared["tmp_path"] / "nico-mismatch.duckdb", day=EFFECTIVE, igi="10")
+    with pytest.raises(ValueError, match="NICO inheritance"):
+        _verify(prepared, nico_reference=bad)
 
 
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():

@@ -212,6 +212,11 @@ reproducirse en sombra. Cualquier otra clase —altas, bajas, NICO, tasas
 temporales o escalonadas, abrogación, corrección u `UNKNOWN`— bloquea el
 instrumento entero y queda nombrada en el error. Un efecto no soportado no
 desaparece del lote.
+El ensayo también exige dos cortes DuckDB fijados por SHA-256: uno anterior
+al cambio y otro en la fecha de corte. Compara la herencia NICO de las
+fracciones cuyo IGI o IGE cambió. Un corte ausente, un hash distinto, un
+padre que no hereda o un NICO añadido o ausente bloquean el instrumento.
+La coincidencia cubre ese alcance, no el dataset completo.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \

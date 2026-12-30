@@ -38,6 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--article", required=True)
     parser.add_argument("--scope", required=True)
     parser.add_argument("--edition-pages", nargs=2, type=int, metavar=("FIRST", "LAST"))
+    parser.add_argument("--nico-baseline", nargs=2, required=True, metavar=("DUCKDB", "SHA256"))
+    parser.add_argument("--nico-reference", nargs=2, required=True, metavar=("DUCKDB", "SHA256"))
     args = parser.parse_args(argv)
     try:
         artifact = _read_json(args.artifact)
@@ -64,6 +66,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             article=args.article,
             scope=args.scope,
             edition_pages=tuple(args.edition_pages) if args.edition_pages else None,
+            nico_baseline=(Path(args.nico_baseline[0]), args.nico_baseline[1]),
+            nico_reference=(Path(args.nico_reference[0]), args.nico_reference[1]),
         )
     except (OSError, TypeError, ValueError, KeyError) as error:
         print(f"instrument certification failed: {error}", file=sys.stderr)

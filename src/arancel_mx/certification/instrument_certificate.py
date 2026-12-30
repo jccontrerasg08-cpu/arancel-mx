@@ -34,6 +34,7 @@ from arancel_mx.certification.legal_shadow import (
 from arancel_mx.parsers.legal_operations import OPERATION_KINDS, create_operation
 from arancel_mx.parsers.legal_tariff_operations import extract_tariff_operations
 from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
+from arancel_mx.pipeline.legal_nico_reconciliation import reconcile_inherited_nico
 from arancel_mx.pipeline.legal_replay import (
     apply_shadow_operations,
     initialize_shadow_schema,
@@ -528,6 +529,8 @@ def _replay_instrument(
     article: str,
     scope: str,
     edition_pages: tuple[int, int] | None,
+    nico_baseline: tuple[Path, str],
+    nico_reference: tuple[Path, str],
 ) -> dict[str, Any]:
     if artifact["disposition"] == "operations" and effective_as_of < date.fromisoformat(artifact["effective_from"]):
         raise ValueError("shadow replay as-of precedes the instrument effective date")
@@ -583,6 +586,13 @@ def _replay_instrument(
         observed = connection.execute(
             "SELECT code, field, value, effective_from, effective_to FROM legal_shadow_state"
         ).fetchall()
+        nico_report = reconcile_inherited_nico(
+            connection,
+            artifact["operations"],
+            effective_as_of=effective_as_of,
+            baseline=nico_baseline,
+            reference=nico_reference,
+        )
     comparison = reconcile_projected_fields(
         reference,
         (
@@ -598,6 +608,8 @@ def _replay_instrument(
     )
     if not comparison.matches:
         raise ValueError("reconciliation failed: replayed fields differ from the pinned reference")
+    if not nico_report["matches"]:
+        raise ValueError("reconciliation failed: NICO inheritance differs from the pinned snapshots")
     return {
         "extraction_sha256": extraction.source_sha256,
         "extracted_operation_ids": extracted_ids,
@@ -608,6 +620,7 @@ def _replay_instrument(
             "result_sha256": replay["result_sha256"],
         },
         "field_reconciliation": {**asdict(comparison), "matches": comparison.matches, "coverage": comparison.coverage},
+        "nico_reconciliation": nico_report,
     }
 
 
@@ -631,6 +644,8 @@ def verify_instrument_certificate(
     article: str,
     scope: str,
     edition_pages: tuple[int, int] | None = None,
+    nico_baseline: tuple[Path, str] | None = None,
+    nico_reference: tuple[Path, str] | None = None,
 ) -> dict[str, Any]:
     """Independently verify a shadow artifact against hash-bound evidence.
 
@@ -714,6 +729,8 @@ def verify_instrument_certificate(
         _pinned_json(reference_path, expected_reference_sha256, "reference"),
         "reference",
     )
+    if nico_baseline is None or nico_reference is None:
+        raise ValueError("pinned NICO baseline and reference snapshots are required")
     replay = _replay_instrument(
         canonical,
         evidence_dir=evidence_dir,
@@ -723,6 +740,8 @@ def verify_instrument_certificate(
         article=_nonempty_str(article, "article"),
         scope=_nonempty_str(scope, "scope"),
         edition_pages=edition_pages,
+        nico_baseline=(nico_baseline[0], _sha256(nico_baseline[1], "nico_baseline_sha256")),
+        nico_reference=(nico_reference[0], _sha256(nico_reference[1], "nico_reference_sha256")),
     )
     return {
         "mode": "shadow",

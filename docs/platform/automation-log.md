@@ -628,3 +628,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2177 passed, 2 skipped, coverage 90.35%.
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Next: keep draft PR #565 unmerged; do not close #415.
+
+
+## 2026-12-30 17:55 UTC: shadow NICO reconciliation against pinned snapshots
+
+- Continued draft PR #565 on `cursor/instrument-certification-shadow-a731` from head `9c575a9ad3244527c45ffdfe68dc3ecb5e33b2d8`. CI on that head succeeded, including `cross-browser`. Issue #415 remains open.
+- The shadow verifier now requires pinned DuckDB baseline and reference snapshots and reconciles inherited NICO duties for fractions whose IGI or IGE changed. A missing snapshot, hash mismatch, parent mismatch, or unexplained NICO addition or removal blocks the instrument. The check covers the supplied snapshot scope, not the whole dataset.
+- Negative tests cover an as-of date before entry into force and a reference snapshot whose NICO duty does not inherit the replayed rate.
+- Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2178 passed, 2 skipped, coverage 90.36%.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
+- Remaining gaps that cannot be finished in shadow code alone: signer authorization, revocation, independent signing time, extractors and independent annotation for unsupported operation classes and transitory provisions, whole-dataset reference snapshots, the publication gate, production rollback proof, independent legal review, and explicit release authorization.
+- Next: keep draft PR #565 unmerged; do not close #415.
