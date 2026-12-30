@@ -165,3 +165,18 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - Prior CI run #50536936803: `api-runtime` failed because a test still expected the obsolete hosted-`/v1` retirement date `2027-01-31` and mismatched case for `Deprecation`; 91 passed, 1 failed.
 - Corrected the test to require `2026-11-20` and lowercase `deprecation`. This correction is committed, but no new GitHub Actions run had appeared for the exact latest SHA at the latest lookup. Vercel check is failing with build-rate-limit, not an application build log.
 - Do not call PR #431 green. Wait for CI on the latest SHA or diagnose why the workflow did not trigger.
+
+
+## Trade-measure semantic parser correction (#560, 2026-12-30)
+
+- [x] Fix origin extraction for `originarias del ...` and prevent two separate investigation clauses from being collapsed into one origin.
+- [x] Preserve mixed antidumping/antisubsidy procedure labels and suppress a misleading single-origin value when scopes differ.
+- [x] Distinguish RGCE Annex 10-only amendments from multi-annex amendments that happen to include Annex 10.
+- [x] Preserve TIGIE + PROSEC + quota/multi-decree titles as multi-instrument amendments rather than selecting the first keyword.
+- [x] Render secondary subject labels and bilingual scope warnings in the record-page component.
+- [x] Add focused parser and E2E regression cases; update eight affected records in the generated JSON while preserving source hashes and fraction mappings.
+- [ ] Obtain a complete CI run for the exact latest #560 head `d90cfe420b1121e8e86d5bfba97a18727b25662b`. Run 52711238856 was for an intermediate head and was cancelled; do not count it as validation.
+- [ ] Run `scripts.build_trade_measures` from a clean environment against retained daily captures; compare output, counts, hashes and `byFraction` with the branch artifact.
+- [ ] Expand semantic audit to all 103 titles: multiple instruments, multiple investigations, origins, dates/stages, RGCE annex lists, quotas and cross-references. Add source-backed fixtures for every new parser rule.
+- [ ] Verify each high-impact classification against the original DOF publication and relevant transitory provisions. A title-level category is discovery metadata, not a legal determination.
+- [ ] Keep #560 draft. No merge, release, deployment or legal publication without separate explicit authorization and completed gates.
