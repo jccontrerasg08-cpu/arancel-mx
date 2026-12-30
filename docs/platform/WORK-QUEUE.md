@@ -217,3 +217,16 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [x] Verificar integridad estructural y el índice inverso después del cambio.
 - [ ] Validar ejecución de tests y CI en el nuevo head 792faf249f3fa8c1180aa204d18cd74dcf1ddea4.
 - [ ] Auditar si la distinción entre investigación, examen de vigencia, revisión, resolución final y aviso necesita subtipos estructurados separados, sin inferir imposición o vigencia de una cuota a partir del título.
+
+## DOF 5780168: NICO, producto y exclusiones expresas
+
+- [x] Detectar en lectura directa que el punto 42(c) enumera exclusiones específicas por fracción + NICO.
+- [x] Detectar exclusiones de producto por propiedades del acero y exclusiones de operaciones bajo Regla Octava.
+- [x] Confirmar que el registro actual solo guarda códigos de 8 dígitos y no modela NICO ni exclusiones.
+- [ ] Añadir nivel de código 10 dígitos (fracción + NICO) sin perder compatibilidad con el nivel de 8 dígitos.
+- [ ] Crear relaciones positivas y negativas por alcance: included, excluded, mentioned, unresolved.
+- [ ] Modelar condiciones de producto: espesor, tipo de acero, aleación, revestimiento, forma/presentación y características materiales.
+- [ ] Modelar condiciones de régimen y Regla Octava con evidencia y localizador.
+- [ ] Añadir pruebas que comprueben que una exclusión NICO no se propaga a todos los NICO de la fracción ni que una mención general anula una exclusión específica.
+- [ ] Añadir pruebas para la cláusula «o por cualquier otra»: no expandir a fracciones no listadas sin interpretación y evidencia explícita.
+- [ ] Mostrar al usuario por qué una coincidencia se considera mención, inclusión, exclusión o pendiente; nunca mostrar una mención como una medida aplicable.
