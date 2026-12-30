@@ -401,3 +401,13 @@ For the owner (not changed here):
 - Structural check after this change: 103 measures; 7,370 reverse-index keys; all reverse mappings match; no `countervailing_duty` remains; `certified: false` preserved. This is structural verification only, not test execution.
 - New head: `792faf249f3fa8c1180aa204d18cd74dcf1ddea4`. New PR CI run 52712552169 was pending at last inspection. Earlier run 52711345969 had 4 jobs successful, browser-smoke failed on generated static asset drift, and test was still in progress. Do not treat either as green.
 - This naming correction is intentionally conservative: a procedure category is not a statement that a final quota or duty is currently imposed. Actual duty amounts, legal validity and applicability require instrument-level evidence and a separately verified projection.
+
+
+## 2026-12-30: DOF 5780168 source-level scope audit
+
+- The current 5780168 row has 35 eight-digit fraction codes in one undifferentiated array. It does not retain paragraph-level locators, NICO conditions or explicit product exclusions.
+- Direct DOF reading identifies product exclusions by characteristics and specific fraction+NICO combinations (point 42(c)); it also excludes certain Rule Eight operations based on their descriptions (point 42(e)). Point 43 states that some tariff fractions for electrical/magnetic steels are outside the investigation. Point 776 gives the initial listed tariff and Rule Eight codes and ends with “o por cualquier otra”.
+- Do not interpret the 35 codes as 35 applicable tariff lines. At most they are aggregated mentions pending per-paragraph evidence. Some are cited in explanatory/classification contexts, while some combinations are expressly excluded.
+- Required data model: preserve 8-digit tariff fraction and 10-digit NICO separately; attach each relation to a DOF paragraph and exact text span; record modality (antidumping/antisubsidy), product conditions, origin, customs regime, Rule Eight and explicit exclusions. Use relation values mentioned/included/excluded/unresolved; only reviewed evidence can promote a relation to applies_to.
+- The catch-all phrase “o por cualquier otra” must remain a source-backed unresolved scope clause until interpreted in its legal context. Never expand it mechanically to all tariff lines.
+- Source: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
