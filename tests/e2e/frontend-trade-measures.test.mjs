@@ -9,7 +9,7 @@ test('trade measures stay uncertified, link to the DOF and carry no duty figures
   assert.ok(data.measures.length);
   for (const m of data.measures) {
     assert.match(m.url, /^https:\/\/(?:www\.)?dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+/);
-    assert.ok(['countervailing_duty', 'estimated_price', 'quota', 'permit', 'nom', 'treaty', 'tigie_amendment', 'nico', 'sector_register', 'rgce_amendment', 'multi_instrument_amendment', 'prosec'].includes(m.kind), m.kind);
+    assert.ok(['trade_remedy', 'estimated_price', 'quota', 'permit', 'nom', 'treaty', 'tigie_amendment', 'nico', 'sector_register', 'rgce_amendment', 'multi_instrument_amendment', 'prosec'].includes(m.kind), m.kind);
     assert.match(m.published, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(m.textSha256, /^[a-f\d]{64}$/);
     assert.ok(m.fractions.every((f) => /^\d{8}$/.test(f)));
