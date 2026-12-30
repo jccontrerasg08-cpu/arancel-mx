@@ -208,3 +208,12 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - [ ] Add negative tests: a cited tariff code alone must never become an applies_to relation; an unresolved catch-all clause must not expand into tariff lines.
 - [ ] Add record-level evidence UI that shows paragraph and original DOF link for every relationship.
 - [ ] Keep all unresolved scope conditions out of compliance conclusions until independently reviewed.
+
+## #560: etiqueta de remedios comerciales
+
+- [x] Reemplazar el tipo engañoso `countervailing_duty` por `trade_remedy` en 60 registros de procedimientos y avisos.
+- [x] Cambiar la etiqueta UI a «Remedio comercial» / «Trade remedy» y mantener visibles procedimiento y etapa.
+- [x] Añadir regresión E2E: 60 registros neutrales, todos con procedimiento y cero usos del tipo anterior.
+- [x] Verificar integridad estructural y el índice inverso después del cambio.
+- [ ] Validar ejecución de tests y CI en el nuevo head 792faf249f3fa8c1180aa204d18cd74dcf1ddea4.
+- [ ] Auditar si la distinción entre investigación, examen de vigencia, revisión, resolución final y aviso necesita subtipos estructurados separados, sin inferir imposición o vigencia de una cuota a partir del título.
