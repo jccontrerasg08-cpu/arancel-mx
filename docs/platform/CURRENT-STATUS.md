@@ -154,3 +154,14 @@ Fuente primaria consultada: https://www.dof.gob.mx/nota_detalle.php?codigo=57801
 - Parser, pruebas unitarias, E2E y los 60 registros del JSON derivados actualizados. Se agregó una regresión para exigir 60 registros `trade_remedy` y cero registros con el tipo antiguo.
 - Comprobación estructural posterior: 103 medidas, 7,370 claves inversas, reversibilidad exacta, 0 tipos antiguos, `certified: false`. No equivale a ejecución de tests.
 - Nuevo head: `792faf249f3fa8c1180aa204d18cd74dcf1ddea4`. Run CI 52712552169 estaba pending al consultar. El run anterior 52711345969 tuvo 4 jobs exitosos, browser-smoke fallido por assets generados desfasados y test aún en curso. No declarar CI verde.
+
+## 14. DOF 5780168: exclusions explícitas y NICO (2026-12-30)
+
+Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?codigo=5780168&fecha=16/02/2026 .
+
+- El registro del catálogo conserva 35 códigos de 8 dígitos en un solo array. Eso no conserva la procedencia de cada mención ni permite distinguir códigos usados como ejemplo, códigos citados como clasificación arancelaria, códigos incluidos en la investigación y códigos expresamente excluidos.
+- El punto 42(c) del DOF identifica exclusiones expresas por combinación de fracción y NICO: 7226.20.01 NICO 00; 7225.50.07 NICO 08; 7225.19.99 NICO 00; 7225.50.07 NICO 91, 07 y 10; y 7225.50.91 NICO 91, 07 y 10. El punto 42(a)-(b) también describe exclusiones de producto por características del acero; el punto 42(e) excluye determinadas operaciones bajo Regla Octava según la descripción.
+- El punto 43 indica además que determinadas fracciones de aceros eléctricos/magnéticos no forman parte de la investigación. Por tanto, una relación binaria a nivel de fracción de 8 dígitos no es suficiente: puede haber NICO incluidos y excluidos bajo una misma fracción, además de condiciones materiales y de operación.
+- El punto 776 enumera la cobertura inicial por fracciones, regímenes y Regla Octava, pero incluye «o por cualquier otra». Esa cláusula requiere interpretación contextual y no debe convertirse automáticamente en una expansión indiscriminada a todas las fracciones.
+- Conclusión: las 35 entradas actuales solo pueden considerarse menciones agregadas hasta que cada código se vincule a su párrafo, modalidad, NICO, producto, origen, régimen, exclusión y naturaleza de la relación. No deben presentarse como 35 fracciones afectadas.
+- Prioridad nueva: NICO de 2 dígitos, descripción del producto, espesor, aleación, exclusiones, régimen y Regla Octava deben formar parte de la evidencia de alcance. Mantener las exclusiones explícitas como condiciones negativas que prevalecen sobre una mención general cuando el texto y el contexto así lo indiquen; si hay ambigüedad, estado unresolved.
