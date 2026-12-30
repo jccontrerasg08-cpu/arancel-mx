@@ -113,3 +113,14 @@ La corrección documental se integró con PR #431 (`7d5e1fd`, 2026-12-20). `test
 ## Auditoría de producto y frontend
 
 La auditoría estática del 2026-12-19 registra los hallazgos A-01 (analítica de releases), A-02 (descripciones genéricas en documentación) y A-03 (fecha de revisión del glosario). Consultar [PRODUCT-AUDIT-2026-12-19.md](PRODUCT-AUDIT-2026-12-19.md). Los hallazgos no implican que las pruebas interactivas, el dataset completo ni la vigencia jurídica hayan sido validados. La remediación debe seguir el orden y los criterios de aceptación del informe. Estado al 2026-12-20: A-01 y A-02 resueltos en PR #434 (`f61c148`); A-03 parcial (herramienta lista, falta la captura oficial de ANAM). El mismo PR aplicó una `Content-Security-Policy` y corrigió el contraste WCAG 2.1 AA.
+
+
+## 10. Corrección semántica de medidas comerciales (#560, 2026-12-30)
+
+- Rama `bot/trade-measures`; PR #560 continúa abierto y draft. SHA final observado: `d90cfe420b1121e8e86d5bfba97a18727b25662b`.
+- Cambios realizados: parser de origen con soporte para «del» y límites entre investigaciones; clasificación explícita de modificaciones RGCE con varios anexos; clasificación multiinstrumento para títulos que combinan TIGIE con PROSEC/cupos/otros decretos; visualización de etiquetas secundarias y advertencias bilingües; regresiones unitarias y E2E.
+- Registros derivados actualizados: 8 de 103. Se preservaron publicación, URL, SHA-256 de captura, fracciones y asociaciones inversas. Conteos posteriores a la actualización: 103 medidas, 7,370 claves en `byFraction`; `certified: false`.
+- Los títulos de las notas 5780168, 5608676, 5778241, 5785818, 5671926 y 5783297 ya no se presentan como una única categoría/alcance cuando el propio título enumera más de una investigación, anexo o instrumento.
+- **CI no validada para el SHA final.** El run 52711238856 pertenecía al SHA intermedio 44124ab5ddbf212cc93fb5bf9776262514071c73; los jobs fueron cancelados al actualizarse la rama. No hay evidencia de un run completo sobre d90cfe420b1121e8e86d5bfba97a18727b25662b.
+- La actualización de los ocho registros es una regeneración puntual de metadatos title-only a partir de los títulos ya capturados. No sustituye una ejecución limpia de `scripts.build_trade_measures` sobre todas las capturas diarias retenidas.
+- Próximos gates: (1) CI completo sobre SHA final; (2) replay limpio del builder y comparación byte/hash; (3) auditoría semántica del resto del catálogo; (4) verificación contra cada publicación DOF para cualquier afirmación sobre alcance, producto, origen o vigencia. Ningún resultado de esta slice certifica legalmente una medida.
