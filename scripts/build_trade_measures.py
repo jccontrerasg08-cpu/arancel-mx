@@ -182,7 +182,7 @@ def classify(title: str, text: str = "") -> dict[str, Any] | None:
     stage = next((label for word, label in (("inicio", "inicio"), ("preliminar", "preliminar"), ("final", "final")) if word in folded), "")
     origin_matches = list(_ORIGIN.finditer(" ".join(title.split())))
     origin = origin_matches[0].group(1).strip() if len(origin_matches) == 1 else ""
-    result = {"kind": "countervailing_duty", "procedure": procedure, "stage": stage, "origin": origin}
+    result = {"kind": "trade_remedy", "procedure": procedure, "stage": stage, "origin": origin}
     if len(origin_matches) > 1:
         result["scopeNote"] = (
             "El título contiene varias investigaciones con ámbitos de origen distintos; "
