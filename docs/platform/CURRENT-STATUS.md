@@ -182,3 +182,9 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - Se encontró una aserción E2E contradictoria: el test declaraba que ningún registro debía usar `countervailing_duty`, pero después esperaba ese valor para la nota 5797809, que es un remedio comercial antidumping en etapa final. Se corrigió la expectativa a `trade_remedy` y se añadió la comprobación de etapa `final`.
 - Commit correctivo E2E: `562c4eecdd42587e0a6f1286f40b7014f134577f`. CI nuevo asociado al SHA: run `52712777386`, pendiente al momento de documentar. No afirmar aprobación hasta consultar jobs completos.
 - PR #560 sigue draft, sin merge. La rama aún requiere reconciliación con main (5 commits behind al último compare) y regeneración limpia de los assets estáticos; no relajar el gate de browser-smoke.
+
+## 2026-12-30: latest observed #560 head update
+
+- A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
+- Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
+- Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
