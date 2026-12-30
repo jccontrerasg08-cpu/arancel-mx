@@ -285,6 +285,8 @@ def _verify(prepared, **overrides):
         "article": ARTICLE,
         "scope": SCOPE,
         **_nico_inputs(prepared["tmp_path"]),
+        "transitory_effective_from": EFFECTIVE,
+        "transitory_effective_to": EFFECTIVE_TO,
     }
     values.update(overrides)
     artifact = values.pop("artifact")
@@ -561,6 +563,8 @@ def _replay_inputs(tmp_path: Path) -> dict:
         "article": ARTICLE,
         "scope": SCOPE,
         **_nico_inputs(tmp_path),
+        "transitory_effective_from": EFFECTIVE,
+        "transitory_effective_to": EFFECTIVE_TO,
     }
 
 
@@ -831,6 +835,8 @@ def test_cli_reports_shadow_success_and_fail_closed_errors(prepared, capsys):
         "--scope", SCOPE,
         "--nico-baseline", str(nico["nico_baseline"][0]), nico["nico_baseline"][1],
         "--nico-reference", str(nico["nico_reference"][0]), nico["nico_reference"][1],
+        "--transitory-effective-from", EFFECTIVE,
+        "--transitory-effective-to", EFFECTIVE_TO,
     ]
     assert main(args) == 0
     report = json.loads(capsys.readouterr().out)
@@ -989,6 +995,17 @@ def test_nico_parent_mismatch_and_date_boundary_fail_closed(prepared):
     bad = _nico_snapshot(prepared["tmp_path"] / "nico-mismatch.duckdb", day=EFFECTIVE, igi="10")
     with pytest.raises(ValueError, match="NICO inheritance"):
         _verify(prepared, nico_reference=bad)
+
+
+def test_uninterpreted_or_mismatched_transitory_blocks_the_instrument(prepared):
+    with pytest.raises(ValueError, match="uninterpreted transitory"):
+        _verify(prepared, transitory_effective_from=None, transitory_effective_to=None)
+    with pytest.raises(ValueError, match="transitory disposition dates"):
+        _verify(prepared, transitory_effective_from="2026-10-15")
+    empty = prepared["tmp_path"] / "empty-reference.json"
+    empty_sha = _write_json(empty, [])
+    with pytest.raises(ValueError, match="non-empty"):
+        _verify(prepared, reference_path=empty, expected_reference_sha256=empty_sha)
 
 
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
