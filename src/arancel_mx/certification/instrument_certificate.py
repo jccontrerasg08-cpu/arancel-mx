@@ -7,11 +7,15 @@ PDF whose detached signature and pinned Banxico/SAT chain can be checked.
 That integrity check is not DOF signature authenticity, signer authorization,
 revocation, or an independent signing time. Discovery must also close for the
 window: catalog editions, verified indexes, SIDOF captures, and candidate
-dispositions. This module does not authorize publication or change legal
+dispositions. The verifier re-extracts tariff operations from the bound PDF,
+replays them against a pinned legal baseline, and reconciles the result
+against an independently prepared reference. A blocked row rejects the whole
+instrument. This module does not authorize publication or change legal
 certification status.
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date
 import hashlib
 import json
@@ -20,12 +24,21 @@ import re
 from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit
 
+import duckdb
+
 from arancel_mx.certification.dof_signature import inspect_signed_edition_pdf
 from arancel_mx.certification.legal_shadow import (
     verify_discovery_coverage,
     verify_edition_catalog_coverage,
 )
 from arancel_mx.parsers.legal_operations import OPERATION_KINDS, create_operation
+from arancel_mx.parsers.legal_tariff_operations import extract_tariff_operations
+from arancel_mx.pipeline.legal_field_reconciliation import reconcile_projected_fields
+from arancel_mx.pipeline.legal_replay import (
+    apply_shadow_operations,
+    initialize_shadow_schema,
+    shadow_state_sha256,
+)
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.sidof_note import (
     SIDOF_NOTE_EVIDENCE_SEPARATOR,
@@ -456,6 +469,143 @@ def _verify_source_documents(
     return verified_editions, signature_integrity
 
 
+def _pinned_json(path: Path, expected_sha256: str, label: str) -> Any:
+    try:
+        content = path.read_bytes()
+    except OSError as exc:
+        raise ValueError(f"missing {label}") from exc
+    if sha256_bytes(content) != _sha256(expected_sha256, f"expected_{label}_sha256"):
+        raise ValueError(f"{label} SHA-256 does not match the independently pinned digest")
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{label} must be JSON") from exc
+
+
+def _legal_rows(payload: object, label: str) -> list[dict[str, Any]]:
+    if not isinstance(payload, list) or not payload or any(not isinstance(row, dict) for row in payload):
+        raise ValueError(f"{label} must be a non-empty JSON array of objects")
+    return payload
+
+
+def _active_duties(rows: list[dict[str, Any]], day: date) -> dict[str, dict[str, str]]:
+    active: dict[str, dict[str, str]] = {}
+    for row in rows:
+        code, field, value = row.get("code"), row.get("field"), row.get("value")
+        if not isinstance(code, str) or not isinstance(field, str) or not isinstance(value, str):
+            raise ValueError("legal baseline rows need text code, field, and value")
+        start = date.fromisoformat(str(row["effective_from"]))
+        raw_end = row.get("effective_to")
+        end = date.fromisoformat(raw_end) if raw_end is not None else None
+        if start <= day and (end is None or day < end):
+            duties = active.setdefault(code, {})
+            if field in duties:
+                raise ValueError(f"overlapping legal baseline for {code}.{field}")
+            duties[field] = value
+    return active
+
+
+def _source_pdf(artifact: Mapping[str, Any]) -> dict[str, Any]:
+    role = "edition_pdf" if any(sidof_edition(url) is not None for url in artifact["source_urls"]) else "source_pdf"
+    documents = [item for item in artifact["source_documents"] if item["role"] == role]
+    if len(documents) != 1:
+        raise ValueError(f"instrument certification requires exactly one {role}")
+    return documents[0]
+
+
+def _replay_instrument(
+    artifact: Mapping[str, Any],
+    *,
+    evidence_dir: Path,
+    legal_baseline: list[dict[str, Any]],
+    reference: list[dict[str, Any]],
+    effective_as_of: date,
+    article: str,
+    scope: str,
+    edition_pages: tuple[int, int] | None,
+) -> dict[str, Any]:
+    if artifact["disposition"] == "operations" and effective_as_of < date.fromisoformat(artifact["effective_from"]):
+        raise ValueError("shadow replay as-of precedes the instrument effective date")
+    if any(operation["article"] != article or operation["scope"] != scope for operation in artifact["operations"]):
+        raise ValueError("operation article or scope differs from the independently supplied review inputs")
+    source = _source_pdf(artifact)
+    note_docs = [item for item in artifact["source_documents"] if item["role"] == "sidof_note_html"]
+    extraction = extract_tariff_operations(
+        evidence_dir / source["sha256"],
+        instrument_id=artifact["instrument_id"],
+        note_id=artifact["note_id"],
+        source_url=source["url"],
+        published_at=artifact["published_at"],
+        effective_from=artifact["effective_from"],
+        effective_to=artifact["effective_to"],
+        article=article,
+        scope=scope,
+        baseline=_active_duties(legal_baseline, date.fromisoformat(artifact["effective_from"])),
+        edition_pages=edition_pages,
+        expected_source_sha256=source["sha256"],
+        note_html_path=(evidence_dir / note_docs[0]["sha256"]) if note_docs else None,
+        expected_note_sha256=note_docs[0]["sha256"] if note_docs else None,
+    )
+    if not extraction.complete or extraction.blocked:
+        raise ValueError("blocked instrument: extraction left an unresolved tariff row")
+    extracted_ids = sorted(operation.operation_id for operation in extraction.operations)
+    artifact_ids = sorted(operation["operation_id"] for operation in artifact["operations"])
+    if extracted_ids != artifact_ids:
+        raise ValueError("partial instrument: extracted operations do not match the certified batch")
+    if artifact["disposition"] == "operations" and not extracted_ids:
+        raise ValueError("operations disposition requires extracted tariff changes")
+    if artifact["disposition"] == "no_change" and extracted_ids:
+        raise ValueError("no_change disposition cannot carry extracted tariff changes")
+
+    rows = []
+    for row in legal_baseline:
+        start = date.fromisoformat(str(row["effective_from"]))
+        raw_end = row.get("effective_to")
+        end = date.fromisoformat(raw_end) if raw_end is not None else None
+        rows.append((row["code"], row["field"], row["value"], start, end))
+    with duckdb.connect(":memory:") as connection:
+        initialize_shadow_schema(connection)
+        connection.executemany(
+            "INSERT INTO legal_shadow_state VALUES (?, ?, ?, ?, ?, 'baseline')",
+            rows,
+        )
+        replay = apply_shadow_operations(
+            connection,
+            artifact["operations"],
+            effective_as_of=effective_as_of,
+            expected_baseline_sha256=shadow_state_sha256(connection),
+        )
+        observed = connection.execute(
+            "SELECT code, field, value, effective_from, effective_to FROM legal_shadow_state"
+        ).fetchall()
+    comparison = reconcile_projected_fields(
+        reference,
+        (
+            {
+                "code": code,
+                "field": field,
+                "value": value,
+                "effective_from": start.isoformat(),
+                "effective_to": None if end is None else end.isoformat(),
+            }
+            for code, field, value, start, end in observed
+        ),
+    )
+    if not comparison.matches:
+        raise ValueError("reconciliation failed: replayed fields differ from the pinned reference")
+    return {
+        "extraction_sha256": extraction.source_sha256,
+        "extracted_operation_ids": extracted_ids,
+        "replay": {
+            "applied": replay["applied"],
+            "skipped": replay["skipped"],
+            "baseline_sha256": replay["baseline_sha256"],
+            "result_sha256": replay["result_sha256"],
+        },
+        "field_reconciliation": {**asdict(comparison), "matches": comparison.matches, "coverage": comparison.coverage},
+    }
+
+
 def verify_instrument_certificate(
     artifact: Mapping[str, Any],
     *,
@@ -468,6 +618,14 @@ def verify_instrument_certificate(
     instrument_review: Iterable[Mapping[str, Any]],
     edition_catalog_sha256: str,
     discovery_ledger: Path,
+    legal_baseline_path: Path,
+    expected_legal_baseline_sha256: str,
+    reference_path: Path,
+    expected_reference_sha256: str,
+    effective_as_of: date,
+    article: str,
+    scope: str,
+    edition_pages: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """Independently verify a shadow artifact against hash-bound evidence.
 
@@ -543,6 +701,24 @@ def verify_instrument_certificate(
         )
     if canonical["disposition"] != "operations" and canonical["disposition"] != "no_change":
         raise ValueError("unsupported instrument disposition")
+    legal_baseline = _legal_rows(
+        _pinned_json(legal_baseline_path, expected_legal_baseline_sha256, "legal baseline"),
+        "legal baseline",
+    )
+    reference = _legal_rows(
+        _pinned_json(reference_path, expected_reference_sha256, "reference"),
+        "reference",
+    )
+    replay = _replay_instrument(
+        canonical,
+        evidence_dir=evidence_dir,
+        legal_baseline=legal_baseline,
+        reference=reference,
+        effective_as_of=effective_as_of,
+        article=_nonempty_str(article, "article"),
+        scope=_nonempty_str(scope, "scope"),
+        edition_pages=edition_pages,
+    )
     return {
         "mode": "shadow",
         "artifact_id": canonical["artifact_id"],
@@ -552,6 +728,7 @@ def verify_instrument_certificate(
         "baseline_release_id": canonical["baseline"]["release_id"],
         "baseline_sha256": canonical["baseline"]["sha256"],
         "discovery_coverage": coverage,
+        "shadow_replay": replay,
         "signature_authenticity": canonical["signature_authenticity"],
         **({"signature_integrity": signature_integrity} if signature_integrity is not None else {}),
         "shadow_checks_passed": True,

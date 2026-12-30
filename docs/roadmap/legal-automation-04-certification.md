@@ -195,14 +195,18 @@ El verificador independiente (`scripts/verify_instrument_certificate.py`)
 vuelve a leer la evidencia, recalcula hashes e identificadores de operación,
 repite la cobertura de descubrimiento y compara la baseline fijada. Exige
 también el catálogo de ediciones, el registro diario, un índice verificado
-por cada edición del periodo y las capturas SIDOF de cada fecha. Un índice
-ausente, un identificador duplicado, una captura contradictoria o un
-candidato sin disposición bloquean el ensayo. No acepta un booleano de
-publicación producido por el constructor. Falla cerrado ante evidencia
-ausente, fuente alterada, baseline obsoleta, descubrimiento incompleto,
-candidato sin resolver, instrumento parcial o bloqueado, y operaciones
-`UNKNOWN`. El resultado conserva `publishable: false`. Esta pieza no se
-conecta al pipeline oficial ni cambia `legal_certification.status`.
+por cada edición del periodo y las capturas SIDOF de cada fecha. Después
+vuelve a extraer las operaciones IGI/IGE del PDF fijado, las reproduce
+contra una baseline legal fijada y reconcilia el estado con una referencia
+preparada por separado. Si una fila queda bloqueada, si la extracción no
+coincide con el lote certificado o si la referencia no cuadra, rechaza el
+instrumento entero. No acepta un booleano de publicación producido por el
+constructor. Falla cerrado ante evidencia ausente, fuente alterada,
+baseline obsoleta, descubrimiento incompleto, candidato sin resolver,
+instrumento parcial o bloqueado, y operaciones `UNKNOWN`. El resultado
+conserva `publishable: false`. Esta pieza no se conecta al pipeline oficial
+ni cambia `legal_certification.status`. La coincidencia acredita el alcance
+de la referencia entregada; no certifica el dataset completo.
 
 ```sh
 python -m scripts.verify_instrument_certificate --artifact instrumento.json \
@@ -211,7 +215,12 @@ python -m scripts.verify_instrument_certificate --artifact instrumento.json \
   --expected-baseline-sha256 SHA256 \
   --discovery-report dof-watch.json --discovery-window INICIO FIN \
   --instrument-review instrumentos-revisados.json \
-  --edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl
+  --edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl \
+  --legal-baseline legal-baseline.json \
+  --expected-legal-baseline-sha256 SHA256 \
+  --reference referencia.json --expected-reference-sha256 SHA256 \
+  --as-of YYYY-MM-DD --article "Artículo Único" --scope fraction \
+  --edition-pages PRIMERA ULTIMA
 ```
 
 ## Estado de integración actual

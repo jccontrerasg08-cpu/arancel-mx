@@ -30,6 +30,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--instrument-review", type=Path, required=True)
     parser.add_argument("--edition-catalog-sha256", required=True)
     parser.add_argument("--discovery-ledger", type=Path, required=True)
+    parser.add_argument("--legal-baseline", type=Path, required=True)
+    parser.add_argument("--expected-legal-baseline-sha256", required=True)
+    parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--expected-reference-sha256", required=True)
+    parser.add_argument("--as-of", type=date.fromisoformat, required=True)
+    parser.add_argument("--article", required=True)
+    parser.add_argument("--scope", required=True)
+    parser.add_argument("--edition-pages", nargs=2, type=int, metavar=("FIRST", "LAST"))
     args = parser.parse_args(argv)
     try:
         artifact = _read_json(args.artifact)
@@ -48,6 +56,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             instrument_review=review,
             edition_catalog_sha256=args.edition_catalog_sha256,
             discovery_ledger=args.discovery_ledger,
+            legal_baseline_path=args.legal_baseline,
+            expected_legal_baseline_sha256=args.expected_legal_baseline_sha256,
+            reference_path=args.reference,
+            expected_reference_sha256=args.expected_reference_sha256,
+            effective_as_of=args.as_of,
+            article=args.article,
+            scope=args.scope,
+            edition_pages=tuple(args.edition_pages) if args.edition_pages else None,
         )
     except (OSError, TypeError, ValueError, KeyError) as error:
         print(f"instrument certification failed: {error}", file=sys.stderr)

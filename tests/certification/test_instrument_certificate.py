@@ -16,6 +16,7 @@ from arancel_mx.certification.instrument_certificate import (
     verify_instrument_certificate,
 )
 from arancel_mx.parsers.legal_operations import create_operation
+from arancel_mx.parsers.legal_tariff_operations import extract_tariff_operations
 from arancel_mx.sources.dof_ledger import DiscoveryLedger
 from arancel_mx.sources.sidof import notes_by_date_url
 from arancel_mx.static_api import LEGAL_CERTIFICATION
@@ -24,32 +25,76 @@ from scripts.verify_instrument_certificate import main
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT / "schemas" / "instrument-certification-v1.schema.json").read_text(encoding="utf-8"))
 PIPELINE = (ROOT / ".github" / "workflows" / "official-data-pipeline.yml").read_text(encoding="utf-8")
-SOURCE_URL = "https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/LIGIE_2022_tarifa16.pdf"
-SIDOF_URL = "https://sidof.segob.gob.mx/notas/getNewsletter/01-12-2025/Matutina/123"
+TARIFA16 = ROOT / "tests" / "fixtures" / "pdf" / "decrees" / "LIGIE_2022_tarifa16_13oct26.pdf"
+SOURCE_URL = "https://www.diputados.gob.mx/LeyesBiblio/ref/ligie_2022/LIGIE_2022_tarifa16_13oct26.pdf"
+SIDOF_URL = "https://sidof.segob.gob.mx/notas/getNewsletter/13-10-2026/Matutina/330185"
 NOTE_HTML = (
-    b'<a href="/notas/docFuente/1">PDF</a>'
-    b'<a href="/notas/getNewsletter/01-12-2025/Matutina/123">Edition</a>'
+    b'<a href="/notas/docFuente/5800977">PDF</a>'
+    b'<a href="/notas/getNewsletter/13-10-2026/Matutina/330185">Edition</a>'
 )
-WINDOW = (date(2025, 12, 1), date(2025, 12, 1))
-RELEASE_ID = "data-2025.12.01"
+WINDOW = (date(2026, 10, 13), date(2026, 10, 13))
+RELEASE_ID = "data-2026.10.12"
+NOTE_ID = 5800977
+PUBLISHED = "2026-10-13"
+EFFECTIVE = "2026-10-14"
+EFFECTIVE_TO = "2031-10-15"
+ARTICLE = "Artículo Único"
+SCOPE = "fraction"
+CODE = "98030001"
+
+
+def _write_json(path: Path, payload: object) -> str:
+    path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def _legal_baseline() -> list[dict]:
+    return [
+        {"code": CODE, "field": "igi", "value": "10", "effective_from": "2022-12-12", "effective_to": None},
+        {"code": CODE, "field": "ige", "value": "Ex.", "effective_from": "2022-12-12", "effective_to": None},
+    ]
+
+
+def _reference() -> list[dict]:
+    return [
+        {"code": CODE, "field": "igi", "value": "10", "effective_from": "2022-12-12", "effective_to": EFFECTIVE},
+        {"code": CODE, "field": "igi", "value": "Ex.", "effective_from": EFFECTIVE, "effective_to": EFFECTIVE_TO},
+        {"code": CODE, "field": "ige", "value": "Ex.", "effective_from": "2022-12-12", "effective_to": None},
+    ]
 
 
 def _operation(digest: str, *, source_url: str = SOURCE_URL, evidence: str = "Synthetic fixture") -> dict:
+    extracted = extract_tariff_operations(
+        TARIFA16,
+        instrument_id="tarifa16",
+        note_id=NOTE_ID,
+        source_url=SOURCE_URL,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
+        article=ARTICLE,
+        scope=SCOPE,
+        baseline={CODE: {"igi": "10", "ige": "Ex."}},
+    )
+    operation = extracted.operations[0].to_dict()
+    if source_url == SOURCE_URL and digest == operation["sha256"] and evidence == "Synthetic fixture":
+        return operation
     return create_operation(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         sha256=digest,
         source_url=source_url,
-        page=1,
-        article="1",
+        page=operation["page"],
+        article=ARTICLE,
         evidence=evidence,
         kind="UPDATE_IGI",
-        code="72091601",
-        scope="fraction",
+        code=CODE,
+        scope=SCOPE,
         before="10",
-        after="15",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
+        after="Ex.",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
     ).to_dict()
 
 
@@ -146,17 +191,17 @@ def attach_discovery_completeness(
 
 def _discovery(*, untitled: list[int] | None = None, extra_candidate: bool = False) -> dict:
     candidates = [{
-        "cod_nota": 1, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123,
+        "cod_nota": NOTE_ID, "published_on": PUBLISHED, "edition": "MAT", "cod_diario": 123,
         "title": TARIFF_TITLE,
     }]
     if extra_candidate:
         candidates.append({
-            "cod_nota": 3, "published_on": "2025-12-01", "edition": "MAT", "cod_diario": 123,
+            "cod_nota": 3, "published_on": PUBLISHED, "edition": "MAT", "cod_diario": 123,
             "title": TARIFF_TITLE,
         })
     return {
         "status": "ok",
-        "days_checked": ["2025-12-01"],
+        "days_checked": [PUBLISHED],
         "failures": [],
         "backfill_remaining": False,
         "candidates": candidates,
@@ -166,29 +211,33 @@ def _discovery(*, untitled: list[int] | None = None, extra_candidate: bool = Fal
 
 @pytest.fixture
 def prepared(tmp_path: Path):
-    document = b"%PDF-synthetic instrument bytes"
+    document = TARIFA16.read_bytes()
     digest = sha256(document).hexdigest()
     (tmp_path / digest).write_bytes(document)
     baseline = tmp_path / "baseline.json"
     baseline.write_bytes(b'{"release":"pinned-baseline"}')
     baseline_sha = sha256_bytes(baseline.read_bytes())
+    legal_baseline = tmp_path / "legal-baseline.json"
+    legal_baseline_sha = _write_json(legal_baseline, _legal_baseline())
+    reference = tmp_path / "reference.json"
+    reference_sha = _write_json(reference, _reference())
     operation = _operation(digest)
     discovery = _discovery()
     catalog_digest, ledger_path = attach_discovery_completeness(
-        tmp_path, discovery, day=WINDOW[0], note=_note(note_id=1, edition_id=123, day=WINDOW[0]),
+        tmp_path, discovery, day=WINDOW[0], note=_note(note_id=NOTE_ID, edition_id=123, day=WINDOW[0]),
     )
-    review = [{"note_id": 1, "operation_ids": [operation["operation_id"]]}]
+    review = [{"note_id": NOTE_ID, "operation_ids": [operation["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": digest}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=baseline_sha,
         operations=[operation],
@@ -208,6 +257,10 @@ def prepared(tmp_path: Path):
         "artifact": artifact,
         "catalog_digest": catalog_digest,
         "ledger_path": ledger_path,
+        "legal_baseline": legal_baseline,
+        "legal_baseline_sha": legal_baseline_sha,
+        "reference": reference,
+        "reference_sha": reference_sha,
     }
 
 
@@ -223,6 +276,13 @@ def _verify(prepared, **overrides):
         "instrument_review": prepared["review"],
         "edition_catalog_sha256": prepared["catalog_digest"],
         "discovery_ledger": prepared["ledger_path"],
+        "legal_baseline_path": prepared["legal_baseline"],
+        "expected_legal_baseline_sha256": prepared["legal_baseline_sha"],
+        "reference_path": prepared["reference"],
+        "expected_reference_sha256": prepared["reference_sha"],
+        "effective_as_of": date.fromisoformat(EFFECTIVE),
+        "article": ARTICLE,
+        "scope": SCOPE,
     }
     values.update(overrides)
     artifact = values.pop("artifact")
@@ -239,15 +299,15 @@ def test_builder_and_verifier_are_deterministic_and_never_publishable(prepared):
     first = prepared["artifact"]
     second = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[prepared["operation"]],
@@ -300,15 +360,15 @@ def test_incomplete_discovery_and_unresolved_candidate_fail_closed(prepared):
     untitled = _discovery(untitled=[2])
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[prepared["operation"]],
@@ -323,15 +383,15 @@ def test_incomplete_discovery_and_unresolved_candidate_fail_closed(prepared):
     unresolved = _discovery(extra_candidate=True)
     unresolved_artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[prepared["operation"]],
@@ -346,22 +406,22 @@ def test_incomplete_discovery_and_unresolved_candidate_fail_closed(prepared):
 
 def test_partial_or_blocked_instruments_fail_closed(prepared):
     partial = dict(prepared["artifact"])
-    partial["tariff_scope"] = ["72091601", "72091602"]
+    partial["tariff_scope"] = [CODE, "99000001"]
     partial["artifact_id"] = "ic-" + "0" * 64
     with pytest.raises(ValueError, match="artifact_id"):
         validate_instrument_artifact(partial)
 
     rebuilt = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601", "72091602"],
+        tariff_scope=[CODE, "99000001"],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[prepared["operation"]],
@@ -373,15 +433,15 @@ def test_partial_or_blocked_instruments_fail_closed(prepared):
     with pytest.raises(ValueError, match="partial instrument"):
         _verify(prepared, artifact=rebuilt)
 
-    blocked_review = [{"note_id": 1, "operation_ids": [], "disposition": "blocked", "reason": "unsupported layout"}]
+    blocked_review = [{"note_id": NOTE_ID, "operation_ids": [], "disposition": "blocked", "reason": "unsupported layout"}]
     blocked = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
         tariff_scope=[],
@@ -401,32 +461,33 @@ def test_partial_or_blocked_instruments_fail_closed(prepared):
 def test_unknown_operation_and_claimed_signature_fail_closed(prepared):
     unknown = create_operation(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         sha256=prepared["digest"],
         source_url=SOURCE_URL,
-        page=1,
-        article="1",
+        page=2,
+        article=ARTICLE,
         evidence="Synthetic fixture",
         kind="UNKNOWN",
-        code="72091601",
-        scope="fraction",
+        code=CODE,
+        scope=SCOPE,
         before="10",
-        after="15",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
+        after="Ex.",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
     ).to_dict()
-    review = [{"note_id": 1, "operation_ids": [unknown["operation_id"]]}]
+    review = [{"note_id": NOTE_ID, "operation_ids": [unknown["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[unknown],
@@ -456,22 +517,56 @@ SIGNED_NOTE_HTML = (
 SIGNED_WINDOW = (date(2026, 10, 13), date(2026, 10, 13))
 
 
-def _signed_operation(digest: str, note_digest: str, *, page: int = 5) -> dict:
+def _replay_inputs(tmp_path: Path) -> dict:
+    legal_baseline = tmp_path / "legal-baseline.json"
+    reference = tmp_path / "reference.json"
+    return {
+        "legal_baseline_path": legal_baseline,
+        "expected_legal_baseline_sha256": _write_json(legal_baseline, _legal_baseline()),
+        "reference_path": reference,
+        "expected_reference_sha256": _write_json(reference, _reference()),
+        "effective_as_of": date.fromisoformat(EFFECTIVE),
+        "article": ARTICLE,
+        "scope": SCOPE,
+    }
+
+
+def _signed_operation(pdf_path: Path, note_path: Path, digest: str, note_digest: str, *, page: int | None = None) -> dict:
+    extracted = extract_tariff_operations(
+        pdf_path,
+        instrument_id="tarifa16",
+        note_id=NOTE_ID,
+        source_url=SIGNED_URL,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
+        article=ARTICLE,
+        scope=SCOPE,
+        baseline={CODE: {"igi": "10", "ige": "Ex."}},
+        edition_pages=(4, 5),
+        expected_source_sha256=digest,
+        note_html_path=note_path,
+        expected_note_sha256=note_digest,
+    )
+    operation = extracted.operations[0].to_dict()
+    if page is None:
+        return operation
     return create_operation(
         instrument_id="tarifa16",
-        note_id=5800977,
+        note_id=NOTE_ID,
         sha256=digest,
         source_url=SIGNED_URL,
         page=page,
-        article="Unico",
-        evidence=f"9803.00.01 | SHA-256 ficha SIDOF={note_digest}",
+        article=ARTICLE,
+        evidence=operation["evidence"],
         kind="UPDATE_IGI",
-        code="98030001",
-        scope="fraction",
+        code=CODE,
+        scope=SCOPE,
         before="10",
         after="Ex.",
-        published_at="2026-10-13",
-        effective_from="2026-10-14",
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
     ).to_dict()
 
 
@@ -505,23 +600,23 @@ def test_unsigned_sidof_pdf_fails_closed(tmp_path: Path):
     )
     discovery = _discovery()
     catalog_digest, ledger_path = attach_discovery_completeness(
-        tmp_path, discovery, day=WINDOW[0], note=_note(note_id=1, edition_id=123, day=WINDOW[0]),
+        tmp_path, discovery, day=WINDOW[0],         note=_note(note_id=NOTE_ID, edition_id=330185, day=WINDOW[0]),
     )
-    review = [{"note_id": 1, "operation_ids": [operation["operation_id"]]}]
+    review = [{"note_id": NOTE_ID, "operation_ids": [operation["operation_id"]]}]
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
-        edition_id=123,
+        note_id=NOTE_ID,
+        edition_id=330185,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SIDOF_URL],
         source_documents=[
             {"role": "edition_pdf", "url": SIDOF_URL, "sha256": digest},
-            {"role": "sidof_note_html", "url": "https://sidof.segob.gob.mx/notas/1", "sha256": note_digest},
+            {"role": "sidof_note_html", "url": "https://sidof.segob.gob.mx/notas/5800977", "sha256": note_digest},
         ],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=baseline_sha,
         operations=[operation],
@@ -543,6 +638,8 @@ def test_unsigned_sidof_pdf_fails_closed(tmp_path: Path):
             instrument_review=review,
             edition_catalog_sha256=catalog_digest,
             discovery_ledger=ledger_path,
+            edition_pages=(4, 5),
+            **_replay_inputs(tmp_path),
         )
 
 
@@ -556,7 +653,7 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
     baseline = tmp_path / "baseline.json"
     baseline.write_bytes(b"baseline")
     baseline_sha = sha256_bytes(baseline.read_bytes())
-    operation = _signed_operation(digest, note_digest)
+    operation = _signed_operation(tmp_path / digest, tmp_path / note_digest, digest, note_digest)
     discovery = _signed_discovery()
     catalog_digest, ledger_path = attach_discovery_completeness(
         tmp_path,
@@ -570,9 +667,9 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
         note_id=5800977,
         edition_id=330185,
         edition_name="Matutina",
-        published_at="2026-10-13",
-        effective_from="2026-10-14",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SIGNED_URL],
         source_documents=[
             {"role": "edition_pdf", "url": SIGNED_URL, "sha256": digest},
@@ -598,6 +695,8 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
         instrument_review=review,
         edition_catalog_sha256=catalog_digest,
         discovery_ledger=ledger_path,
+        edition_pages=(4, 5),
+        **_replay_inputs(tmp_path),
     )
     integrity = report["signature_integrity"]
     assert integrity["digest_valid"] is True
@@ -625,19 +724,21 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
             instrument_review=review,
             edition_catalog_sha256=catalog_digest,
             discovery_ledger=ledger_path,
+            edition_pages=(4, 5),
+            **_replay_inputs(tmp_path),
         )
 
     (tmp_path / digest).write_bytes(pdf)
-    outside = _signed_operation(digest, note_digest, page=999)
+    outside = _signed_operation(tmp_path / digest, tmp_path / note_digest, digest, note_digest, page=999)
     outside_review = [{"note_id": 5800977, "operation_ids": [outside["operation_id"]]}]
     outside_artifact = build_instrument_certificate(
         instrument_id="tarifa16",
         note_id=5800977,
         edition_id=330185,
         edition_name="Matutina",
-        published_at="2026-10-13",
-        effective_from="2026-10-14",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SIGNED_URL],
         source_documents=[
             {"role": "edition_pdf", "url": SIGNED_URL, "sha256": digest},
@@ -664,6 +765,8 @@ def test_official_signed_edition_integrity_does_not_claim_authenticity(tmp_path:
             instrument_review=outside_review,
             edition_catalog_sha256=catalog_digest,
             discovery_ledger=ledger_path,
+            edition_pages=(4, 5),
+            **_replay_inputs(tmp_path),
         )
 
 
@@ -681,10 +784,17 @@ def test_cli_reports_shadow_success_and_fail_closed_errors(prepared, capsys):
         "--expected-baseline-release-id", RELEASE_ID,
         "--expected-baseline-sha256", prepared["baseline_sha"],
         "--discovery-report", str(discovery_path),
-        "--discovery-window", "2025-12-01", "2025-12-01",
+        "--discovery-window", PUBLISHED, PUBLISHED,
         "--instrument-review", str(review_path),
         "--edition-catalog-sha256", prepared["catalog_digest"],
         "--discovery-ledger", str(prepared["ledger_path"]),
+        "--legal-baseline", str(prepared["legal_baseline"]),
+        "--expected-legal-baseline-sha256", prepared["legal_baseline_sha"],
+        "--reference", str(prepared["reference"]),
+        "--expected-reference-sha256", prepared["reference_sha"],
+        "--as-of", EFFECTIVE,
+        "--article", ARTICLE,
+        "--scope", SCOPE,
     ]
     assert main(args) == 0
     report = json.loads(capsys.readouterr().out)
@@ -714,7 +824,7 @@ def test_verifier_rejects_tampered_discovery_or_review_hashes(prepared):
     discovery["status"] = "degraded"
     with pytest.raises(ValueError, match="discovery report hash"):
         _verify(prepared, discovery_report=discovery)
-    review = [{"note_id": 1, "operation_ids": ["op-" + "a" * 64]}]
+    review = [{"note_id": NOTE_ID, "operation_ids": ["op-" + "a" * 64]}]
     with pytest.raises(ValueError, match="instrument review hash"):
         _verify(prepared, instrument_review=review)
 
@@ -726,11 +836,11 @@ def test_unavailable_index_duplicate_id_and_contradictory_receipt_fail_closed(pr
         _verify(prepared)
     html = (
         f"Fecha: {WINDOW[0]:%d/%m/%Y} - Edición Matutina\n"
-        f'<a href="nota_detalle.php?codigo=1">nota</a>\n'
+        f'<a href="nota_detalle.php?codigo={NOTE_ID}">nota</a>\n'
     ).encode()
     (prepared["tmp_path"] / index_digest).write_bytes(html)
 
-    note = _note(note_id=1, edition_id=123, day=WINDOW[0])
+    note = _note(note_id=NOTE_ID, edition_id=123, day=WINDOW[0])
     DiscoveryLedger(prepared["ledger_path"]).append(
         day=WINDOW[0], status="complete", editions=["MAT"], notes=[note, note],
     )
@@ -752,15 +862,15 @@ def test_missing_sidof_capture_fails_closed(prepared):
     discovery["sidof_day_captures"] = []
     artifact = build_instrument_certificate(
         instrument_id="tarifa16",
-        note_id=1,
+        note_id=NOTE_ID,
         edition_id=123,
         edition_name="Matutina",
-        published_at="2025-12-01",
-        effective_from="2026-01-01",
-        effective_to=None,
+        published_at=PUBLISHED,
+        effective_from=EFFECTIVE,
+        effective_to=EFFECTIVE_TO,
         source_urls=[SOURCE_URL],
         source_documents=[{"role": "source_pdf", "url": SOURCE_URL, "sha256": prepared["digest"]}],
-        tariff_scope=["72091601"],
+        tariff_scope=[CODE],
         baseline_release_id=RELEASE_ID,
         baseline_sha256=prepared["baseline_sha"],
         operations=[prepared["operation"]],
@@ -771,6 +881,24 @@ def test_missing_sidof_capture_fails_closed(prepared):
     )
     with pytest.raises(ValueError, match="incomplete discovery"):
         _verify(prepared, artifact=artifact, discovery_report=discovery)
+
+
+def test_blocked_extraction_and_reference_mismatch_reject_the_whole_instrument(prepared):
+    bad_reference = prepared["tmp_path"] / "bad-reference.json"
+    bad_sha = _write_json(bad_reference, [
+        {**row, "value": "15"} if row["field"] == "igi" and row["effective_from"] == EFFECTIVE else row
+        for row in _reference()
+    ])
+    with pytest.raises(ValueError, match="reconciliation failed"):
+        _verify(prepared, reference_path=bad_reference, expected_reference_sha256=bad_sha)
+
+    wrong_baseline = prepared["tmp_path"] / "wrong-legal-baseline.json"
+    wrong_sha = _write_json(wrong_baseline, [
+        {**row, "value": "5"} if row["field"] == "igi" else row
+        for row in _legal_baseline()
+    ])
+    with pytest.raises(ValueError, match="blocked instrument|precondition failed|partial instrument"):
+        _verify(prepared, legal_baseline_path=wrong_baseline, expected_legal_baseline_sha256=wrong_sha)
 
 
 def test_publication_pipeline_does_not_consume_the_shadow_instrument_verifier():
