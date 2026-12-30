@@ -236,3 +236,13 @@ Latest PR #431 head after audit report and index updates: `09c88c5e38a44432fe9d1
 - A follow-up commit `562c4eecdd42587e0a6f1286f40b7014f134577f` was observed after the trade-remedy relabeling. Its diff updates the E2E expectation for note 5797809 to `trade_remedy` and asserts its stage is `final`.
 - Latest PR head is now `562c4eecdd42587e0a6f1286f40b7014f134577f`; new CI run `52712777386` was queued at last inspection. Earlier run `52712552169` had browser-smoke fail on static-asset drift; other jobs were not all complete. Re-check the new run before claiming validation.
 - Latest structural read still shows 103 measures, 60 `trade_remedy`, zero old `countervailing_duty`, and `certified: false`.
+
+## #560 follow-up after DOF scope review
+
+- [x] Confirm 5780168 is an initiation, not a final duty imposition; retain `trade_remedy` + `stage= inicio`.
+- [x] Fix the contradictory E2E expected kind for final antidumping note 5797809; expect `trade_remedy` and stage `final`.
+- [x] Add unit test for mixed antidumping/antisubsidy initiation semantics.
+- [ ] Obtain full CI on latest head `2780ad5c9b7974016d3e6d627940bba45e1b64b0`.
+- [ ] Reconcile branch with main (last observed 5 commits behind).
+- [ ] Regenerate static assets with locked Node/npm build and inspect complete diff.
+- [ ] Add per-paragraph evidence scopes for note 5780168 and tests preventing mentions from being interpreted as applicability.
