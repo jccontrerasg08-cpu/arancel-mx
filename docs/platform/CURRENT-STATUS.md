@@ -165,3 +165,10 @@ Segunda lectura del documento oficial: https://www.dof.gob.mx/nota_detalle.php?c
 - El punto 776 enumera la cobertura inicial por fracciones, regímenes y Regla Octava, pero incluye «o por cualquier otra». Esa cláusula requiere interpretación contextual y no debe convertirse automáticamente en una expansión indiscriminada a todas las fracciones.
 - Conclusión: las 35 entradas actuales solo pueden considerarse menciones agregadas hasta que cada código se vincule a su párrafo, modalidad, NICO, producto, origen, régimen, exclusión y naturaleza de la relación. No deben presentarse como 35 fracciones afectadas.
 - Prioridad nueva: NICO de 2 dígitos, descripción del producto, espesor, aleación, exclusiones, régimen y Regla Octava deben formar parte de la evidencia de alcance. Mantener las exclusiones explícitas como condiciones negativas que prevalecen sobre una mención general cuando el texto y el contexto así lo indiquen; si hay ambigüedad, estado unresolved.
+
+
+### Resultado posterior de CI (run 52712552169)
+
+- El segundo run sobre el cambio de categoría volvió a fallar en browser-smoke, otra vez en el gate de assets estáticos. El log vuelve a mostrar eliminación del bundle rastreado y alta de un nuevo conjunto de chunks, incluido `index-26c59c688e7b.js`.
+- En la última consulta: api-runtime y official-sources pasaron; browser-smoke falló; test, ocr-integration y cross-browser seguían en curso. No hay aprobación global.
+- Esto confirma que el bloqueo de assets es independiente de la corrección semántica `trade_remedy`. Debe resolverse mediante build reproducible y sincronización de artefactos, no alterando las pruebas ni el parser de medidas.
