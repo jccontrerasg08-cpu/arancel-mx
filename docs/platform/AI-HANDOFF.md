@@ -7,9 +7,9 @@
 
 ## Current continuation state — 2026-12-30
 
-- `main` is `10a5e95e44a46ee966d8f0a888a048f1724396ec` after squash-merge of PR #569. PRs #565, #567 and #568 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
-- The shadow verifier on `main` blocks an uninterpreted transitory unless independently supplied effective dates match the artifact. It does not interpret the transitory. A missing discovery ledger fails closed as missing evidence. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
-- Branch `cursor/shadow-no-change-nico-a731` lets a reviewed `no_change` instrument reconcile unchanged NICO inheritance for a non-empty declared scope. Do not merge, publish, deploy, or wire a publication gate from this slice.
+- `main` is `b3feb8debc206393a9a0e55d7e71bf7af109522e` after squash-merge of PR #570. PRs #565, #567, #568 and #569 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.
+- The shadow verifier on `main` reconciles unchanged NICO inheritance for a reviewed `no_change` instrument. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`.
+- Branch `cursor/react-router-assets-a731` bumps `react-router-dom` to 7.18.8 and regenerates the committed frontend assets. Do not merge #564, #540, or #560 from this slice. Do not publish, deploy, or wire a publication gate.
 
 ## Current continuation state — 2026-12-29
 

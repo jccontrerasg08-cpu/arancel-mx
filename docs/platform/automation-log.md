@@ -679,3 +679,12 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: `python -m ruff check src tests scripts` passed; `python -m mypy src/arancel_mx` passed; `python -m pytest -q --cov=arancel_mx --cov-report=term-missing` reported 2184 passed, 2 skipped, coverage 90.37%; `python -m build` succeeded; `git diff --check` passed.
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy.
 - Next: open a draft PR; do not merge.
+
+
+## 2026-12-30 20:05 UTC: regenerate frontend assets for react-router-dom 7.18.8
+
+- Started from `main` `b3feb8debc206393a9a0e55d7e71bf7af109522e`, the squash of merged PR #570. Branch `cursor/react-router-assets-a731`.
+- Characterization: current `main` assets already match `npm run build:frontend` on Node 22. #540 failed `browser-smoke` because it bumped `react-router-dom` to 7.18.8 without committing the new hashed bundles. #560 also failed that check; its committed hashes do not match a fresh locked build of the catalog branch.
+- This slice applies the same `react-router-dom` 7.18.8 lockfile bump on current `main` and regenerates `src/arancel_mx/api/static/site`. The rebuilt hashes match the #540 CI output. No legal data, publication workflow, or production config changed.
+- Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy. #564 stays open for the owner's signature decision.
+- Next: run frontend contract tests and the asset lock check; open a draft PR; do not merge.
