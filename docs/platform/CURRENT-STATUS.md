@@ -26,7 +26,9 @@ El segundo punto es una dirección de producto, no una afirmación de que ya exi
 | #557 | Integrado | OCR local opcional; la integración real se prueba en un job dedicado. |
 | #549 | Integrado | FastAPI separado como extra `api`; el paquete base y MCP no requieren FastAPI. |
 
-CI #564 (run `52707800021`) terminó con los seis jobs exitosos. #560 no tiene una ejecución validada (`action_required`, sin jobs visibles); #540 falló en la paridad de assets generados. El pipeline oficial programado `52699648559` falló en descubrimiento DOF; `publish` y `pages` se omitieron. La última release verificada debe conservarse; un fallo de fuente no es `no_change`.
+CI #564 (run `52707800021`) terminó con los seis jobs exitosos. #560 no tiene una ejecución validada (`action_required`, sin jobs visibles); #540 falló en la paridad de assets generados.
+
+**Hallazgos semánticos de #560:** la estructura de 103 notas y 7,370 relaciones inversas es consistente, pero la revisión de títulos encontró cuatro riesgos: (1) `5791119` no extrae origen por la construcción “originarias del Reino de Tailandia”; (2) `5780168` mezcla dos cláusulas de origen de investigaciones distintas en un solo campo; (3) `5608676` se etiqueta como cambio del padrón sectorial aunque el título enumera múltiples anexos RGCE; (4) `5785818` modifica TIGIE y PROSEC pero el clasificador de primera coincidencia lo deja solo como PROSEC. Corregir parser, pruebas y salida generada antes de considerar la integración. No inferir vigencia ni alcance por la lista de fracciones citadas. El pipeline oficial programado `52699648559` falló en descubrimiento DOF; `publish` y `pages` se omitieron. La última release verificada debe conservarse; un fallo de fuente no es `no_change`.
 
 ## 3. Source Registry v2: separación obligatoria
 
