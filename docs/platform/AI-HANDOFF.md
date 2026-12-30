@@ -5,6 +5,11 @@
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
 
+## Current continuation state — 2026-12-30
+
+- Issue #415 draft PR #565 on `cursor/instrument-certification-shadow-a731`: shadow instrument artifact, independent verifier, SIDOF PDF signature-integrity checks against pinned Banxico/SAT anchors, discovery-completeness checks, shadow extraction/replay/reconciliation with atomic instrument rejection, explicit blocking of unsupported operation classes, and NICO reconciliation against pinned DuckDB snapshots. Not wired into `.github/workflows/official-data-pipeline.yml`. `legal_certification.status` remains `not_certified`. Signer authorization, revocation, independent signing time, the publication gate, and production authorization remain open.
+- Do not merge, publish, deploy, or close #415 from this slice.
+
 ## Current continuation state — 2026-12-29
 
 - `main` is `af459df431acad37726e9e04ed13b965e7dce6b6`. Latest scheduled official pipeline #52573226460 passed; production Vercel deployment is READY on this commit.

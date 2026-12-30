@@ -162,6 +162,77 @@ del registro de instrumentos revisado. La tasa posterior al vencimiento exige
 evidencia y una operación explícita en el replay.
 
 
+## Artefacto de certificación por instrumento (sombra)
+
+El contrato canónico vive en `schemas/instrument-certification-v1.schema.json` y
+`arancel_mx.certification.instrument_certificate`. El artefacto ata, para un
+instrumento:
+
+- identidad inmutable (`instrument_id`, `note_id`, `edition_id`, `edition_name`);
+- URLs oficiales y SHA-256 de los documentos fuente;
+- fechas de publicación y vigencia;
+- alcance arancelario y las operaciones propuestas exactas;
+- versiones de parser y esquema;
+- identidad de la release baseline (`release_id` y SHA-256);
+- huellas del reporte de descubrimiento y de la revisión por instrumento;
+- estado de autenticidad de firma, que permanece `unverified` o
+  `not_applicable`.
+
+Cuando el instrumento cita una edición SIDOF, el verificador exige el PDF de
+esa edición, comprueba que la firma PKCS#7 cubre el documento completo, valida
+el digest y encadena el certificado del firmante a los anclas fijadas de
+Banxico `0005` y SAT `AC-Sat1190`. Una firma ausente, inválida o fuera de esa
+cadena bloquea el ensayo. El informe registra integridad de firma, no
+autenticidad: la autorización del firmante, la revocación y un tiempo de firma
+independiente siguen sin probarse.
+
+HTTPS, el hostname oficial y el SHA-256 identifican bytes capturados. No
+prueban la autenticidad de la firma del DOF, la autorización del firmante, la
+revocación ni un tiempo de firma independiente. El artefacto no incluye
+`publishable` ni `release_gate_passed`.
+
+El verificador independiente (`scripts/verify_instrument_certificate.py`)
+vuelve a leer la evidencia, recalcula hashes e identificadores de operación,
+repite la cobertura de descubrimiento y compara la baseline fijada. Exige
+también el catálogo de ediciones, el registro diario, un índice verificado
+por cada edición del periodo y las capturas SIDOF de cada fecha. Después
+vuelve a extraer las operaciones IGI/IGE del PDF fijado, las reproduce
+contra una baseline legal fijada y reconcilia el estado con una referencia
+preparada por separado. Si una fila queda bloqueada, si la extracción no
+coincide con el lote certificado o si la referencia no cuadra, rechaza el
+instrumento entero. No acepta un booleano de publicación producido por el
+constructor. Falla cerrado ante evidencia ausente, fuente alterada,
+baseline obsoleta, descubrimiento incompleto, candidato sin resolver,
+instrumento parcial o bloqueado, y operaciones `UNKNOWN`. El resultado
+conserva `publishable: false`. Esta pieza no se conecta al pipeline oficial
+ni cambia `legal_certification.status`. La coincidencia acredita el alcance
+de la referencia entregada; no certifica el dataset completo.
+Las operaciones de actualización de IGI, IGE, descripción y unidad pueden
+reproducirse en sombra. Cualquier otra clase —altas, bajas, NICO, tasas
+temporales o escalonadas, abrogación, corrección u `UNKNOWN`— bloquea el
+instrumento entero y queda nombrada en el error. Un efecto no soportado no
+desaparece del lote.
+El ensayo también exige dos cortes DuckDB fijados por SHA-256: uno anterior
+al cambio y otro en la fecha de corte. Compara la herencia NICO de las
+fracciones cuyo IGI o IGE cambió. Un corte ausente, un hash distinto, un
+padre que no hereda o un NICO añadido o ausente bloquean el instrumento.
+La coincidencia cubre ese alcance, no el dataset completo.
+
+```sh
+python -m scripts.verify_instrument_certificate --artifact instrumento.json \
+  --evidence-dir evidencia --baseline baseline.json \
+  --expected-baseline-release-id data-YYYY.MM.DD \
+  --expected-baseline-sha256 SHA256 \
+  --discovery-report dof-watch.json --discovery-window INICIO FIN \
+  --instrument-review instrumentos-revisados.json \
+  --edition-catalog-sha256 SHA256 --discovery-ledger dof-ledger.jsonl \
+  --legal-baseline legal-baseline.json \
+  --expected-legal-baseline-sha256 SHA256 \
+  --reference referencia.json --expected-reference-sha256 SHA256 \
+  --as-of YYYY-MM-DD --article "Artículo Único" --scope fraction \
+  --edition-pages PRIMERA ULTIMA
+```
+
 ## Estado de integración actual
 
 El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no autoriza publicación. La pipeline operativa actual aún no consume un certificado jurídico independiente que cubra el universo de instrumentos, revisión autenticada, replay independiente y reconciliación semántica. Además, la ruta `no_change` omite `publish`, pero puede ejecutar `pages`; esa ruta también debe quedar protegida por el gate antes de habilitar publicación jurídica automática. Ver [CURRENT-STATUS](../platform/CURRENT-STATUS.md).

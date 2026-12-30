@@ -1,6 +1,6 @@
 # Active work queue
 
-**Updated:** 2026-12-29 UTC  
+**Updated:** 2026-12-30 UTC
 **Rule:** one active integration slice at a time. Refresh repository state and this queue before each run. Do not treat planned work as implemented.
 
 ## Current blockers and PRs
@@ -30,6 +30,7 @@
 | Legal roadmap status and `no_change` review disposition | **Merged** 2026-12-20: #440 (`bd71a3e`, roadmap phases 02-04 reflect the merged shadow work) and #441 (`52b45d8`, an instrument reviewed with no tariff operations is recorded as `disposition: "no_change"`; operations found for such a note are still reported as a difference). Shadow-only | None. |
 | Public status panels under the anonymous GitHub limit | `/trust` and `/changes` read the public GitHub API from the visitor's browser (60 requests/hour per IP). A refused request showed "Sin datos" while the summary still said no job needed attention. Fixed on branch `j/intelligent-gates-zzooj5`: refused requests show "No disponible" and the summary says how many jobs could not be checked; successful answers are reused for 10 minutes per browser session | A server-side status snapshot would remove the browser dependency on the GitHub API entirely; it needs a workflow that can write a public file, so it waits for an owner decision. |
 | Legal automatic publication | Blocked | Do not enable. Missing full evidence, independent legal review, replay, semantic reconciliation and universal gate proof. |
+| Issue #415 instrument certification | Shadow artifact, independent verifier, SIDOF signature-integrity checks, discovery-completeness checks, shadow extraction/replay/reconciliation, explicit blocking of unsupported operation classes, and NICO reconciliation against pinned DuckDB snapshots on `cursor/instrument-certification-shadow-a731`. Not wired into publication. | Keep draft-only. Remaining #415 gaps: signer authorization, revocation, independent signing time, extractors for unsupported operation classes and transitory provisions, independent reference snapshots for the whole dataset, publication gate on `built`/`no_change`/Pages, canary/rollback proof, and explicit release authorization. |
 | Dependabot `react-router-dom` 7.18.8 | Open PR #540. `test`, `api-runtime`, `official-sources` and `cross-browser` pass; `browser-smoke` fails at `Verify published frontend assets match the locked build` because the generated frontend assets are not committed. | Regenerate and review all frontend assets from the exact PR lockfile, then require all five CI jobs. Do not merge or relax the check. |
 | National source catalogue | P1 contract merged in #433 (`b6a58a0`); not wired into runtime | Add official inventory only with source evidence and a compatibility adapter. |
 | RGCE 2026 freshness | Metadata gap identified from SAT index | Capture and reconcile the actual DOF publications and transitories before changing legal data. |
