@@ -100,7 +100,7 @@ def test_sdist_contains_rebuild_inputs_and_public_package_docs(distributions: tu
     with tarfile.open(sdist, "r:gz") as archive:
         names = set(archive.getnames())
 
-    root = "arancel_mx-0.4.0"
+    root = "arancel_mx-0.4.1"
     required = {
         f"{root}/pyproject.toml",
         f"{root}/README.md",
@@ -134,7 +134,7 @@ def test_sdist_excludes_generated_data_private_workspaces_and_tests(distribution
     with tarfile.open(sdist, "r:gz") as archive:
         names = archive.getnames()
 
-    root = "arancel_mx-0.4.0/"
+    root = "arancel_mx-0.4.1/"
     forbidden_fragments = (
         f"{root}data/",
         f"{root}out/",

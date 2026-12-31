@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Package 0.4.1
+
+- Publica `canasta` en el MCP (ver la entrada siguiente). Sin dependencias nuevas. Tag `pkg-v0.4.1`.
+
 ### MCP: `canasta`
 
 - `arancel-mx mcp` suma `canasta`: dice si una fracción está exenta por el decreto de la canasta básica en una fecha, con la nota del DOF, la línea y la condición. Lee `frontend/src/basket-exemptions.json` de `main`. Así un asistente no toma la tasa general de `lookup` (p. ej. 10 % para 1109.00.01) cuando la fracción está exenta desde el 1-ene-2027. Sin dependencias ni claves nuevas.
