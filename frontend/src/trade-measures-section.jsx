@@ -40,7 +40,8 @@ export function measuresFor(code) {
 
 export function basketExemptionFor(code, today = new Date().toISOString().slice(0, 10)) {
   const item = basket.byFraction[String(code).slice(0, 8)];
-  if (!item) return null;
+  // A published change that starts later carries its date: list the fraction only from or until that day.
+  if (!item || (item.from && today < item.from) || (item.removedFrom && today >= item.removedFrom)) return null;
   // The term is read from the decree; past its end the exemption is shown as ended, whatever the build date.
   return today > basket.until.date ? { ...item, status: 'vencida' } : item;
 }
