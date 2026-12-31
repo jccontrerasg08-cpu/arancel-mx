@@ -172,169 +172,298 @@
       "id": "01.1",
       "description": "NOM/RRNA por fracción y NICO con acotación, vigencia, autoridad y tipo de fuente",
       "feature_id": "01",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/parsers/nom_annex.py",
+        "frontend/src/nom-state.js",
+        "tests/parsers/test_nom_annex.py",
+        "tests/e2e/frontend-nom-state.test.mjs"
+      ],
+      "implementation_note": "Cada fracción y NICO muestra la NOM del Anexo 2.4.1 con numeral, sección, acotación, página y fuente (data/v1/regulations/{hs2}.json). Falta la vigencia de cada fila (effective_from es null) y las RRNA que no son NOM (permisos, avisos y cupos solo se enlazan)."
     },
     {
       "id": "01.2",
       "description": "PEC, OEC, inspección/muestreo, equivalencia y reconocimiento mutuo con evidencia",
       "feature_id": "01",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "No hay catálogo de PEC, OEC, muestreo, equivalencia ni reconocimiento mutuo."
     },
     {
       "id": "01.3",
       "description": "Derechos por trámites reguladores solo desde fuente aplicable",
       "feature_id": "01",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "No hay derechos por trámites reguladores."
     },
     {
       "id": "01.4",
       "description": "Diferenciar anexo disponible, ausente y carried_forward",
       "feature_id": "01",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "built",
+      "evidence": [
+        "frontend/src/nom-state.js",
+        "src/arancel_mx/consumer/ficha_markdown.py",
+        "tests/e2e/frontend-nom-state.test.mjs",
+        "tests/consumer/test_ficha_markdown.py"
+      ],
+      "implementation_note": "Estados listed, not_listed, not_listed_carried, unavailable y unknown, nunca 'no aplica'."
     },
     {
       "id": "02.1",
       "description": "Valor en aduana e incrementables y métodos alternativos",
       "feature_id": "02",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/api/static/site/assets/trade-tools.js",
+        "tests/e2e/trade-tools.spec.mjs"
+      ],
+      "implementation_note": "Valor en aduana directo o armado con valor, flete, seguro e incrementables declarados. Sin métodos alternativos de valoración."
     },
     {
       "id": "02.2",
       "description": "IGI, DTA, IVA, IEPS por caso y base legal",
       "feature_id": "02",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/api/static/site/assets/trade-tools.js",
+        "tests/e2e/trade-tools.spec.mjs"
+      ],
+      "implementation_note": "Estimador orientativo de IGI (cargado desde la release), DTA por supuesto declarado del artículo 49 LFD, IEPS, cuota compensatoria e IVA, cada línea con su fundamento. No aplica una cuota mínima de DTA."
     },
     {
       "id": "02.3",
       "description": "INPC, actualizaciones, recargos y garantías por precios estimados",
       "feature_id": "02",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin INPC, actualizaciones, recargos ni garantías por precios estimados."
     },
     {
       "id": "02.4",
       "description": "Regímenes fiscales con inputs declarados y resultado orientativo",
       "feature_id": "02",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/api/static/site/assets/trade-tools.js",
+        "tests/e2e/trade-tools.spec.mjs"
+      ],
+      "implementation_note": "Solo los supuestos de DTA general e IMMEX declarados por el usuario; sin otros regímenes fiscales."
     },
     {
       "id": "03.1",
       "description": "Visor notas de sección, capítulo y notas nacionales",
       "feature_id": "03",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "built",
+      "evidence": [
+        "frontend/src/national-notes.js",
+        "frontend/src/national-notes-section.jsx",
+        "tests/e2e/frontend-national-notes.test.mjs"
+      ],
+      "implementation_note": "Notas de sección, de capítulo y nacionales por capítulo (data/v1/national-notes/{hs2}.json)."
     },
     {
       "id": "03.2",
       "description": "Índice de criterios SAT, consultas y precedentes judiciales distinguidos por tipo",
       "feature_id": "03",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin índice de criterios SAT, consultas ni precedentes."
     },
     {
       "id": "04.1",
       "description": "Comparación de IGI general contra tasas preferenciales oficiales por fecha y acuerdo",
       "feature_id": "04",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [
+        "scripts/tmec_tariff_layer.py",
+        "tests/test_tmec_tariff_layer.py"
+      ],
+      "implementation_note": "La release no trae tasas preferenciales (la ficha lo dice). tmec_tariff_layer.py es una verificación interna, no una comparación publicada."
     },
     {
       "id": "04.2",
       "description": "Reglas de origen, resoluciones, instrumentos y comprobación documental sin decidir elegibilidad",
       "feature_id": "04",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/api/static/site/assets/trade-tools.js",
+        "src/arancel_mx/api/static/site/trade.html",
+        "tests/e2e/trade-tools.spec.mjs"
+      ],
+      "implementation_note": "Panel T-MEC de la mesa: organiza evidencia de origen declarada y enlaza las reglas oficiales, sin decidir elegibilidad."
     },
     {
       "id": "05.1",
       "description": "Correlación TIGIE/NICO con SCIAN con versión/cardenalidad",
       "feature_id": "05",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "frontend/src/scian-section.jsx",
+        "src/arancel_mx/sources/scian_2025.json",
+        "tests/test_scian_crosswalk.py"
+      ],
+      "implementation_note": "Correlación con SCIAN 2025; falta exponer versión y cardinalidad por código."
     },
     {
       "id": "05.2",
       "description": "BCMM y BIE por periodo, flujo, país, producto, valor FOB, confidencialidad y vintage",
       "feature_id": "05",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "frontend/src/scian-trade-section.jsx",
+        "frontend/src/trade-maps-page.jsx",
+        "frontend/src/trade-balance.jsx",
+        "tests/test_scian_trade.py"
+      ],
+      "implementation_note": "Comercio por SCIAN, mapas por país y estado y balanza de INEGI; sin BCMM por fracción con confidencialidad y vintage."
     },
     {
       "id": "05.3",
       "description": "Balanza/crecimiento/consumo aparente solo con producción nacional comparable",
       "feature_id": "05",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin consumo aparente ni producción nacional comparable."
     },
     {
       "id": "06.1",
       "description": "Comparador entre versiones inmutables por código, NICO, tasa, descripción, notas y fechas",
       "feature_id": "06",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "built",
+      "evidence": [
+        "src/arancel_mx/diff_pages.py",
+        "src/arancel_mx/consumer/release_diff.py",
+        "frontend/src/release-diff-panel.jsx",
+        "tests/test_diff_pages.py",
+        "tests/consumer/test_release_diff.py"
+      ],
+      "implementation_note": "Diferencias entre releases inmutables por código, tasa y descripción (data/v1/diffs/)."
     },
     {
       "id": "06.2",
       "description": "Reuso del watcher DOF, feed de cambios y triage humano, sin duplicar bot",
       "feature_id": "06",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "built",
+      "evidence": [
+        "scripts/watch_dof.py",
+        "frontend/src/dof-changes-page.jsx",
+        "tests/test_watch_dof_script.py",
+        "tests/api/test_dof_changes_feed_route.py"
+      ],
+      "implementation_note": "Vigía del DOF, feed /changes y revisión humana; un solo bot."
     },
     {
       "id": "07.1",
       "description": "Consultas SQL locales opt-in, worker, SHA de release, caché y benchmarks reales",
       "feature_id": "07",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin SQL local en el navegador."
     },
     {
       "id": "08.1",
       "description": "SDKs TypeScript y Go con paridad Python/CLI, API estática y release fija",
       "feature_id": "08",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin SDK TypeScript ni Go."
     },
     {
       "id": "08.2",
       "description": "Descargas Parquet, SQLite y JSON-LD como derivados opcionales separados de seis assets",
       "feature_id": "08",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/consumer/export.py",
+        "tests/consumer/test_export.py"
+      ],
+      "implementation_note": "Exportación local a Parquet y SQLite desde el CLI; sin JSON-LD ni descargas publicadas."
     },
     {
       "id": "09.1",
       "description": "Exportar ficha imprimible de fracción/NICO con versión, notas, fuentes y secciones referenciales de NOM/TLC/impuestos",
       "feature_id": "09",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "frontend/src/ficha-markdown.js",
+        "src/arancel_mx/consumer/ficha_markdown.py",
+        "tests/e2e/frontend-ficha-markdown.test.mjs",
+        "tests/consumer/test_ficha_markdown.py"
+      ],
+      "implementation_note": "Ficha descargable en Markdown e imprimible con release, notas, NOM y fuentes; sin sección de impuestos."
     },
     {
       "id": "10.1",
       "description": "Recuperación semántica de candidatos, evaluación de calidad y abstención, nunca clasificación jurídica",
       "feature_id": "10",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "src/arancel_mx/benchmark/search_selfcheck.py",
+        "frontend/src/static-api.js",
+        "tests/benchmark/test_search_selfcheck.py"
+      ],
+      "implementation_note": "Búsqueda léxica con autoevaluación; sin recuperación semántica ni abstención."
     },
     {
       "id": "11.1",
       "description": "Guías por regímenes definitivos, temporales, depósito, tránsito, recintos e IMMEX",
       "feature_id": "11",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "frontend/src/pages.jsx",
+        "frontend/src/immex-annex-section.jsx",
+        "tests/e2e/frontend-immex-annexes.test.mjs"
+      ],
+      "implementation_note": "Página /moa con el Manual de ANAM y artículos de la Ley Aduanera, y anexos IMMEX; sin guía por régimen."
     },
     {
       "id": "11.2",
       "description": "Mapa de COVE, transmisión y prevalidación, Anexo 22 y autoridad",
       "feature_id": "11",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Sin mapa de COVE, transmisión, prevalidación ni Anexo 22."
     },
     {
       "id": "11.3",
       "description": "Checklists orientativos sin credenciales, trámites ni pedimento",
       "feature_id": "11",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "built",
+      "evidence": [
+        "src/arancel_mx/api/static/site/assets/trade-tools.js",
+        "tests/e2e/trade-tools.spec.mjs"
+      ],
+      "implementation_note": "Checklist informativa de despacho sin credenciales ni pedimento."
     },
     {
       "id": "12.1",
       "description": "Cinco unidades educativas propias sobre fuentes, regulación, cálculo, industria y notas",
       "feature_id": "12",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "partial",
+      "evidence": [
+        "frontend/src/learn-page.jsx",
+        "frontend/src/glossary-data.js",
+        "tests/e2e/frontend-route-pages.test.mjs"
+      ],
+      "implementation_note": "Página /learn y glosario; no las cinco unidades."
     },
     {
       "id": "12.2",
       "description": "Seis creaciones Studio identificadas con contenido aún no inspeccionado",
       "feature_id": "12",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Las creaciones de Studio siguen sin revisar."
     },
     {
       "id": "12.3",
       "description": "Once videos/cápsulas citados por Gemini y pendientes de verificación individual",
       "feature_id": "12",
-      "implementation_status": "specified_not_built"
+      "implementation_status": "missing",
+      "evidence": [],
+      "implementation_note": "Los videos siguen sin verificar."
     }
   ],
   "source_bindings": [
@@ -1091,5 +1220,15 @@
     "Separar dato oficial, referencia, declarado y orientativo.",
     "CI, fixture offline, tests, rendimiento, privacidad, i18n, accesibilidad y rollback.",
     "Revisión del propietario antes del merge y de nuevas releases/despliegues."
-  ]
+  ],
+  "implementation_review": {
+    "reviewed_at": "2026-12-31",
+    "main_commit": "a21413d",
+    "statuses": [
+      "built",
+      "partial",
+      "missing"
+    ],
+    "basis": "Archivos y pruebas en main; 'built' no es certificación jurídica."
+  }
 }
