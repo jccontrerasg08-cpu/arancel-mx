@@ -373,3 +373,9 @@ For the owner (not changed here):
 - Added a dedicated CI job to install Tesseract Spanish/English and exercise a generated image-only synthetic PDF through PyMuPDF's real OCR integration. The fixture contains no official or personal data and uses no network.
 - Last fully observed CI for the prior head: tests, API runtime, browser smoke and cross-browser passed; `official-sources` failed because SNICE endpoints returned HTTP 502. The dedicated integration job passed 2/2 OCR cases in 7.84 seconds; the general test job initially failed because Tesseract is not installed there. A skip guard now confines real OCR tests to the dedicated job; fresh CI pending.
 - Next action: inspect the exact new CI run; if OCR integration passes, record duration and confirm the default job remains unaffected. Do not enable scheduled OCR or legal-operation interpretation.
+
+
+## 2026-12-31: MCP server follow-up
+
+- Branch `fix/mcp-utf8-and-stale-release` (base `ed73b44`) fixes two defects of `arancel-mx mcp`: cp1252 stdio on Windows and a manifest read only once per session. Evidence is in `automation-log.md`. No merge, tag or release is authorized by this entry.
+- Next action: owner review, ideally before `pkg-v0.4.1` is tagged.

@@ -689,3 +689,13 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: Node 22 `npm ci` and `npm run build:frontend` left `git status --porcelain -- src/arancel_mx/api/static/site` empty after the regenerated assets were committed. `node --test tests/e2e/frontend-*.test.mjs tests/e2e/set-site-origin.test.mjs` reported 162 passed. Local static serve returned `/assets/index-e6eb83a5a9a9.js`.
 - Not changed: official publication workflow, `legal_certification.status`, merge, release, Pages, or deploy. #564 stays open for the owner's signature decision.
 - Next: open a draft PR; do not merge.
+
+
+## 2026-12-31 23:40 UTC: MCP server UTF-8 on Windows and release refresh
+
+- Started from `main` `a21413daa545d778a749b395691bb902ce14f096`, then moved onto `ed73b44` (squash of merged PR #587). Branch `fix/mcp-utf8-and-stale-release`.
+- Characterization: on Windows `arancel-mx mcp` read and wrote stdio in cp1252, so answers were invalid UTF-8 and `search` with an accent (`burdéganos`) returned nothing. The server also read `manifest.json` once; after `data-2026.12.31.r0003` replaced `r0002`, `lookup` of a chapter not loaded yet failed with the SHA-256 mismatch until restart. Both reproduced against the public site.
+- Change: `mcp_server.main` sets stdin/stdout to UTF-8. `Server` reopens and reverifies the release every 5 minutes, and once at a mismatch. A second mismatch is refused. An outage keeps the last verified release; an unverified new release stops tariff answers.
+- Verification: the 7 new tests failed before the change and pass after it. `python -m ruff check src tests scripts` passed; `python -m mypy --platform linux src/arancel_mx` passed; `python -m build` succeeded. The full suite on Windows, on base `a21413d`, reported 2100 passed, 61 failed, 1 skipped, 36 errors. Those failures are outside the MCP code; most come from `os.fchmod`, which that Python lacks. CI on Linux is the reference run and was pending when this entry was written.
+- Not changed: dataset, publication workflow, `legal_certification.status`, package version, merge, release, or deploy. The DOF, wiki and `canasta` data in `mcp_sources` are still cached for the whole session.
+- Next: owner reviews the draft PR, ideally before tagging `pkg-v0.4.1`.
