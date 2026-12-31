@@ -1,5 +1,31 @@
 const SOURCE_DATE = '2026-08-19';
 
+// Minimum DTA (Ley Federal de Derechos, artículo 49, fracción III, applied through its penultimate paragraph when
+// 8 al millar is lower). The law's amounts are updated each 1 January; these are the "cuota sin ajuste" the SAT
+// publishes in Anexo 4 of each year's Resolución Miscelánea Fiscal. Read from the DOF notes below on 2026-12-31;
+// the user still enters the amount, and the result only shows it as declared.
+export const DTA_MINIMUM_REFERENCES = Object.freeze([
+  Object.freeze({
+    amountMxn: 461.61,
+    from: '2026-01-01',
+    until: '2026-12-31',
+    title: 'Anexo 4 de la RMF para 2026, artículo 49, fracción III — DOF 28-12-2025',
+    url: 'https://dof.gob.mx/nota_detalle.php?codigo=5777219&fecha=28/12/2025',
+  }),
+  Object.freeze({
+    amountMxn: 479.47,
+    from: '2027-01-01',
+    until: '2027-12-31',
+    title: 'Anexo 4 de la RMF para 2027, artículo 49, fracción III — DOF 29-12-2026',
+    url: 'https://dof.gob.mx/nota_detalle.php?codigo=5809324&fecha=29/12/2026',
+  }),
+]);
+
+/** The published minimum DTA for an operation date (YYYY-MM-DD), or null when none of the references covers it. */
+export function dtaMinimumReference(date) {
+  return DTA_MINIMUM_REFERENCES.find((reference) => reference.from <= date && date <= reference.until) ?? null;
+}
+
 export const TRADE_SOURCES = Object.freeze({
   classification: Object.freeze({
     title: 'LIGIE, NICO y consulta de clasificación — SNICE/SAT',
@@ -198,8 +224,8 @@ export function calculateImportEstimate(input) {
   const igi = percentOf(customsValue, igiRate);
   const dtaRate = dtaScenario === 'general' ? 0.8 : dtaScenario === 'immex_fixed_assets' ? 0.176 : numberOrZero(input.dtaRatePercent, 'La tasa DTA');
   const fixedDta = numberOrZero(input.dtaFixedMxn, 'El DTA de cuota fija');
-  // A declared minimum DTA (Ley Federal de Derechos, artículo 49) only raises an ad valorem DTA. Its amount is the
-  // user's: this site has not verified the one in force, so the result marks it as declared and unverified.
+  // A declared minimum DTA (Ley Federal de Derechos, artículo 49) only raises an ad valorem DTA. The amount is the
+  // user's, so the result marks it as declared; DTA_MINIMUM_REFERENCES lists the published ones.
   const dtaMinimum = numberOrZero(input.dtaMinimumMxn, 'La cuota mínima de DTA');
   if (dtaScenario === 'immex_other' && fixedDta <= 0) {
     throw new Error('Indica la cuota fija vigente de DTA en MXN para este supuesto.');
@@ -236,7 +262,7 @@ export function calculateImportEstimate(input) {
     items: Object.freeze(items),
     dtaScenario,
     dtaMinimum: dtaMode !== 'fixed' && dtaMinimum > 0
-      ? Object.freeze({ amount: roundCurrency(dtaMinimum), applied: dtaMinimumApplied, verified: false })
+      ? Object.freeze({ amount: roundCurrency(dtaMinimum), applied: dtaMinimumApplied, declared: true })
       : null,
     iepsBase: iepsRate > 0 ? importBase : null,
     ivaBase,

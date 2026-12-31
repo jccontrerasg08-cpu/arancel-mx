@@ -5,6 +5,8 @@ import {
   buildPedimentoChecklist,
   calculateCustomsValue,
   calculateImportEstimate,
+  DTA_MINIMUM_REFERENCES,
+  dtaMinimumReference,
   evaluateRrnaOrientation,
   evaluateTmecOrientation,
   TRADE_SOURCES,
@@ -91,7 +93,7 @@ test('calculates only the declared Article 49 DTA scenario', () => {
   assert.throws(() => calculateImportEstimate({ ...input, dtaScenario: 'invalid' }), /supuesto de DTA/);
 });
 
-test('a declared minimum DTA raises a smaller ad valorem DTA and is marked unverified (worked by hand)', () => {
+test('a declared minimum DTA raises a smaller ad valorem DTA (worked by hand, 2026 amount)', () => {
   // By hand: 50,000 x 10% = 5,000.00 IGI; 50,000 x 0.8% = 400.00 < 461.61, so DTA = 461.61;
   // IVA base 50,000 + 5,000 + 461.61 = 55,461.61; IVA 16% = 8,873.8576 -> 8,873.86;
   // contributions 5,000 + 461.61 + 8,873.86 = 14,335.47.
@@ -103,7 +105,7 @@ test('a declared minimum DTA raises a smaller ad valorem DTA and is marked unver
   assert.equal(raised.items.find((item) => item.key === 'iva').amount, 8873.86);
   assert.equal(raised.totalContributions, 14335.47);
   assert.equal(raised.landedCost, 64335.47);
-  assert.deepEqual(raised.dtaMinimum, { amount: 461.61, applied: true, verified: false });
+  assert.deepEqual(raised.dtaMinimum, { amount: 461.61, applied: true, declared: true });
 
   // 100,000 x 0.8% = 800.00 is already above the declared minimum: the minimum does not apply.
   const above = calculateImportEstimate({ ...input, customsValueMxn: 100000, dtaMinimumMxn: 461.61 });
@@ -117,6 +119,27 @@ test('a declared minimum DTA raises a smaller ad valorem DTA and is marked unver
   assert.equal(fixed.items.find((item) => item.key === 'dta').amount, 345);
   assert.equal(fixed.dtaMinimum, null);
   assert.throws(() => calculateImportEstimate({ ...input, dtaMinimumMxn: -1 }), /cuota mínima de DTA/);
+});
+
+test('the published minimum DTA follows the year of the operation (worked by hand, 2027 amount)', () => {
+  // DOF 28-12-2025, Anexo 4 RMF 2026: 461.61. DOF 29-12-2026, Anexo 4 RMF 2027: 479.47 (461.61 x 1.0387, rule 7.1).
+  assert.equal(dtaMinimumReference('2026-12-31').amountMxn, 461.61);
+  assert.equal(dtaMinimumReference('2027-01-01').amountMxn, 479.47);
+  assert.equal(dtaMinimumReference('2025-12-31'), null);
+  assert.equal(dtaMinimumReference('2028-01-01'), null);
+  assert.equal(Math.round(461.61 * 1.0387 * 100) / 100, 479.47);
+  for (const reference of DTA_MINIMUM_REFERENCES) assert.match(reference.url, /^https:\/\/dof\.gob\.mx\/nota_detalle\.php\?codigo=\d+&fecha=/);
+
+  // By hand: 50,000 x 0.8% = 400.00 < 479.47, so DTA = 479.47; IGI 10% = 5,000.00;
+  // IVA base 55,479.47 x 16% = 8,876.7152 -> 8,876.72; contributions 5,000 + 479.47 + 8,876.72 = 14,356.19.
+  const estimate = calculateImportEstimate({
+    customsValueMxn: 50000, igiRatePercent: 10, ivaRatePercent: 16, dtaScenario: 'general',
+    dtaMinimumMxn: dtaMinimumReference('2027-01-15').amountMxn,
+  });
+  assert.equal(estimate.items.find((item) => item.key === 'dta').amount, 479.47);
+  assert.equal(estimate.ivaBase, 55479.47);
+  assert.equal(estimate.items.find((item) => item.key === 'iva').amount, 8876.72);
+  assert.equal(estimate.totalContributions, 14356.19);
 });
 
 test('rejects a simulation when the declared customs value is not positive', () => {

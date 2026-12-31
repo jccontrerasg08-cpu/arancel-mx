@@ -160,7 +160,7 @@ function renderEstimate(estimate, customsValue) {
     <div class="trade-breakdown">${rows}</div>
     <p class="trade-result__caption">${igiRateSource() === 'release' ? 'IGI tomado de la release consultada.' : 'IGI declarado para este escenario.'}</p>
     ${estimate.dtaScenario !== 'manual' ? `<p class="trade-result__caption">DTA según supuesto declarado: <strong>${DTA_SCENARIO_LABELS[estimate.dtaScenario]}</strong> · ${sourceLink(TRADE_SOURCES.dta)}</p>` : ''}
-    ${estimate.dtaMinimum?.applied ? `<p class="trade-result__caption" data-testid="dta-minimum-note">El DTA usa la cuota mínima que declaraste (${money.format(estimate.dtaMinimum.amount)}), mayor que el cálculo ad valorem. Monto no verificado por este sitio.</p>` : ''}
+    ${estimate.dtaMinimum?.applied ? `<p class="trade-result__caption" data-testid="dta-minimum-note">El DTA usa la cuota mínima que declaraste (${money.format(estimate.dtaMinimum.amount)}), mayor que el cálculo ad valorem. Confirma que corresponde al año de tu operación.</p>` : ''}
     ${estimate.iepsBase !== null ? `<p class="trade-result__caption">Base del IEPS ad valorem: <strong>${money.format(estimate.iepsBase)}</strong> · ${sourceLink(TRADE_SOURCES.importIeps)}</p>` : ''}
     <p class="trade-result__caption">Base del IVA: <strong>${money.format(estimate.ivaBase)}</strong></p>
     <ul class="trade-result__notes" data-testid="trade-legal-notes">
