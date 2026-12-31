@@ -36,7 +36,8 @@ test('the antidumping resolutions the daily monitor missed are linked to their f
 
 test('trade remedy records use a neutral label instead of claiming a compensatory duty exists', () => {
   const remedyRecords = data.measures.filter((m) => m.kind === 'trade_remedy');
-  assert.equal(remedyRecords.length, 60);
+  // The weekly refresh adds records as dof-diff-lab captures more days: a floor, never a fixed count.
+  assert.ok(remedyRecords.length >= 60, String(remedyRecords.length));
   assert.ok(remedyRecords.every((m) => typeof m.procedure === 'string' && m.procedure.length > 0));
   assert.ok(data.measures.every((m) => m.kind !== 'countervailing_duty'));
 });
