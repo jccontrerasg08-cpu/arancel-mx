@@ -16,7 +16,7 @@ Generada con `python -m scripts.legal_review_prefill`. Compara, fila por fila, t
 - Las tres lecturas no prueban que el decreto no tenga más tablas o anexos, ni interpretan transitorios, vigencias o notas. Eso sigue siendo de la persona.
 - Nada aquí cambia datos, flujos ni compuertas: `publishable` y `release_gate_passed` siguen en `false`.
 
-**Revisor:** ____________________  **Fecha:** __________
+**Revisor:** @jccontrerasg08-cpu (fusionó el PR #563)  **Fecha:** 2026-12-29
 
 ## LIGIE_2022_ref01_21jul25.pdf
 
