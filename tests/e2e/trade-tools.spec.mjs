@@ -91,6 +91,34 @@ test('calculates only the declared Article 49 DTA scenario', () => {
   assert.throws(() => calculateImportEstimate({ ...input, dtaScenario: 'invalid' }), /supuesto de DTA/);
 });
 
+test('a declared minimum DTA raises a smaller ad valorem DTA and is marked unverified (worked by hand)', () => {
+  // By hand: 50,000 x 10% = 5,000.00 IGI; 50,000 x 0.8% = 400.00 < 461.61, so DTA = 461.61;
+  // IVA base 50,000 + 5,000 + 461.61 = 55,461.61; IVA 16% = 8,873.8576 -> 8,873.86;
+  // contributions 5,000 + 461.61 + 8,873.86 = 14,335.47.
+  const input = { customsValueMxn: 50000, igiRatePercent: 10, ivaRatePercent: 16, dtaScenario: 'general' };
+  const raised = calculateImportEstimate({ ...input, dtaMinimumMxn: 461.61 });
+  assert.equal(raised.items.find((item) => item.key === 'igi').amount, 5000);
+  assert.equal(raised.items.find((item) => item.key === 'dta').amount, 461.61);
+  assert.equal(raised.ivaBase, 55461.61);
+  assert.equal(raised.items.find((item) => item.key === 'iva').amount, 8873.86);
+  assert.equal(raised.totalContributions, 14335.47);
+  assert.equal(raised.landedCost, 64335.47);
+  assert.deepEqual(raised.dtaMinimum, { amount: 461.61, applied: true, verified: false });
+
+  // 100,000 x 0.8% = 800.00 is already above the declared minimum: the minimum does not apply.
+  const above = calculateImportEstimate({ ...input, customsValueMxn: 100000, dtaMinimumMxn: 461.61 });
+  assert.equal(above.items.find((item) => item.key === 'dta').amount, 800);
+  assert.equal(above.dtaMinimum.applied, false);
+
+  // Without a declared minimum nothing changes, and a fixed DTA ignores the minimum.
+  assert.equal(calculateImportEstimate(input).dtaMinimum, null);
+  assert.equal(calculateImportEstimate(input).items.find((item) => item.key === 'dta').amount, 400);
+  const fixed = calculateImportEstimate({ ...input, dtaScenario: 'immex_other', dtaFixedMxn: 345, dtaMinimumMxn: 461.61 });
+  assert.equal(fixed.items.find((item) => item.key === 'dta').amount, 345);
+  assert.equal(fixed.dtaMinimum, null);
+  assert.throws(() => calculateImportEstimate({ ...input, dtaMinimumMxn: -1 }), /cuota mínima de DTA/);
+});
+
 test('rejects a simulation when the declared customs value is not positive', () => {
   assert.throws(
     () => calculateImportEstimate({ customsValueMxn: 0 }),

@@ -198,13 +198,18 @@ export function calculateImportEstimate(input) {
   const igi = percentOf(customsValue, igiRate);
   const dtaRate = dtaScenario === 'general' ? 0.8 : dtaScenario === 'immex_fixed_assets' ? 0.176 : numberOrZero(input.dtaRatePercent, 'La tasa DTA');
   const fixedDta = numberOrZero(input.dtaFixedMxn, 'El DTA de cuota fija');
+  // A declared minimum DTA (Ley Federal de Derechos, artículo 49) only raises an ad valorem DTA. Its amount is the
+  // user's: this site has not verified the one in force, so the result marks it as declared and unverified.
+  const dtaMinimum = numberOrZero(input.dtaMinimumMxn, 'La cuota mínima de DTA');
   if (dtaScenario === 'immex_other' && fixedDta <= 0) {
     throw new Error('Indica la cuota fija vigente de DTA en MXN para este supuesto.');
   }
+  const adValoremDta = percentOf(customsValue, dtaRate);
+  const dtaMinimumApplied = dtaMode !== 'fixed' && dtaMinimum > adValoremDta;
   const dta =
     dtaMode === 'fixed'
       ? roundCurrency(fixedDta)
-      : percentOf(customsValue, dtaRate);
+      : dtaMinimumApplied ? roundCurrency(dtaMinimum) : adValoremDta;
   const importBase = roundCurrency(customsValue + igi + dta + compensatoryQuota);
   const iepsAdValorem = percentOf(importBase, iepsRate);
   const ieps = roundCurrency(iepsAdValorem + iepsFixed);
@@ -230,6 +235,9 @@ export function calculateImportEstimate(input) {
     status: 'orientation_only',
     items: Object.freeze(items),
     dtaScenario,
+    dtaMinimum: dtaMode !== 'fixed' && dtaMinimum > 0
+      ? Object.freeze({ amount: roundCurrency(dtaMinimum), applied: dtaMinimumApplied, verified: false })
+      : null,
     iepsBase: iepsRate > 0 ? importBase : null,
     ivaBase,
     totalContributions,
