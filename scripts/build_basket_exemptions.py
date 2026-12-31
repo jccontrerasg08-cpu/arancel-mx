@@ -9,6 +9,9 @@ that list it, the fingerprint of the captured text and the end of the term with 
 The general IGI/IGE rate of the release is not changed. A row whose rate is not a plain «Ex.» is marked
 "por confirmar"; a row with a limitation (ACOTACIÓN column) keeps its text, because it narrows the goods covered.
 
+A new decree that changes the list goes into ``ARTICLES`` first; ``python -m scripts.basket_decree_ranges --note N
+--date AAAA-MM-DD`` proposes its line ranges and term lines for the person who checks them in the official text.
+
     python -m scripts.build_basket_exemptions --as-of 2026-12-26
     python -m scripts.build_basket_exemptions --as-of 2026-12-26 --captures 2023-01-06.jsonl.gz ...
 """
