@@ -42,6 +42,12 @@ KNOWLEDGE = {"schema_version": 1, "instruments": {}, "sources": {
     "pages": [{"path": "docs/wiki/programas/immex.md", "source_ids": ["mx_dof_immex", "no_listada"],
                "legal_review_status": "reviewed", "source_status": "partial", "current_through": ""}]}
 
+BASKET = {"asOf": "2027-01-01", "until": {"date": "2027-12-31", "note": "5809121"}, "byFraction": {
+    "11090001": {"status": "vigente", "igi": "Ex.", "ige": "Ex.", "qualifier": "", "note": "5809121", "line": 39},
+    "16041302": {"status": "vigente", "igi": "Ex.", "qualifier": "Únicamente sardina.", "note": "5676565"},
+    "20052001": {"status": "vigente", "igi": "Ex.", "note": "5676565", "removedFrom": "2027-06-01"},
+    "83099007": {"status": "por confirmar", "igi": "Ex", "note": "5746532"}}}
+
 
 def _files(**override: bytes | None) -> dict[str, bytes | None]:
     files = {
@@ -49,6 +55,7 @@ def _files(**override: bytes | None) -> dict[str, bytes | None]:
         f"{DOF}.revision-ia.json": json.dumps(AI).encode(),
         f"{WIKI}/search/search_index.json": json.dumps(SEARCH).encode(),
         f"{WIKI}/assets/data/knowledge-index.json": json.dumps(KNOWLEDGE).encode(),
+        mcp_sources.BASKET_URL: json.dumps(BASKET).encode(),
     }
     files.update(override)
     return files
@@ -68,7 +75,7 @@ def _call(name: str, arguments: dict[str, Any], files: dict[str, bytes | None] |
     server = mcp_server.Server(no_release, mcp_sources.Sources(fetch))
     answer = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                             "params": {"name": name, "arguments": arguments}})
-    assert all(url.startswith((mcp_sources.DOF_RELEASES, WIKI)) for url in seen)
+    assert all(url.startswith((mcp_sources.DOF_RELEASES, WIKI, mcp_sources.BASKET_URL)) for url in seen)
     return answer["result"]
 
 
@@ -83,7 +90,7 @@ def _ok(result: dict[str, Any]) -> dict[str, Any]:
 
 def test_the_new_tools_are_listed_read_only():
     tools = {t["name"]: t for t in mcp_server.TOOLS}
-    for name in ("dof_buscar", "dof_nota", "wiki_buscar", "wiki_leer"):
+    for name in ("dof_buscar", "dof_nota", "canasta", "wiki_buscar", "wiki_leer"):
         assert tools[name]["annotations"]["readOnlyHint"] is True
 
 
@@ -248,3 +255,28 @@ def test_wiki_read_returns_every_section_and_says_it_is_not_authoritative():
     page = payload["result"]["pagina"]
     assert [s["titulo"] for s in page["secciones"]] == ["IMMEX", "Anexo 24"]
     assert "no autoritativa" in page["autoridad"] and page["fuentes"][0]["url"] == "https://www.dof.gob.mx/immex"
+
+
+@pytest.mark.parametrize(("fraccion", "fecha", "exenta"), [
+    ("1109.00.01", "2027-01-01", True),
+    ("1109000100", "2027-03-15", True),   # a NICO answers for its fraction
+    ("1604.13.02", "2027-01-01", True),   # exempt only for what its qualifier names
+    ("2005.20.01", "2027-06-01", False),  # a published removal applies from its date
+    ("8309.90.07", "2027-01-01", False),  # a row still under review is never shown as exempt
+    ("0207.11.01", "2027-01-01", False),  # not on the list
+    ("1109.00.01", "2028-01-01", False),  # the decree ends on 2027-12-31
+])
+def test_canasta_says_whether_a_fraction_is_exempt_on_a_date(fraccion, fecha, exenta):
+    payload = _ok(_call("canasta", {"fraccion": fraccion, "fecha": fecha}))
+    assert payload["result"]["exenta_por_canasta"] is exenta
+    assert payload["result"]["decreto_vigente_hasta"]["date"] == "2027-12-31"
+
+
+def test_canasta_keeps_the_qualifier_and_warns_before_the_list_date():
+    result = _ok(_call("canasta", {"fraccion": "16041302", "fecha": "2026-12-01"}))["result"]
+    assert result["registro"]["qualifier"] == "Únicamente sardina."
+    assert "2027-01-01" in result["aviso"]
+
+
+def test_canasta_rejects_a_short_code():
+    assert _call("canasta", {"fraccion": "1109"})["isError"] is True

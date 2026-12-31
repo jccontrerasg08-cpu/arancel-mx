@@ -8,6 +8,8 @@ Both are public files, read over HTTPS with no keys:
   checked the same way and marked ``texto_de: word``. An entry with no title (``kind: seccion``) is the Word of a whole
   section of the DOF index, holding notes that come with their own text: it is skipped, not shown as a note.
   ``AAAA-MM-DD.revision-ia.json`` holds a language model's reading: it is returned only marked ``oficial: false``.
+* **Canasta:** the basket exemption list the site shows (``frontend/src/basket-exemptions.json`` on main), each
+  entry with its DOF note, line and the SHA-256 of that note's text. A change that starts later carries its date.
 * **Wiki:** the published site's ``search/search_index.json`` (page text) and ``assets/data/knowledge-index.json``
   (each curated page's official sources and review status). The wiki explains; it is not a legal source.
 
@@ -33,6 +35,8 @@ from arancel_mx.consumer.query import _normalize_text
 
 DOF_RELEASES = "https://github.com/jccontrerasg08-cpu/dof-diff-lab/releases/download"
 WIKI_SITE = "https://jccontrerasg08-cpu.github.io/wiki-comercio-exterior-mx"
+# The basket list the site shows, as merged to main after review (scripts/build_basket_exemptions.py)
+BASKET_URL = "https://raw.githubusercontent.com/jccontrerasg08-cpu/arancel-mx/main/frontend/src/basket-exemptions.json"
 MAX_DAYS = 31
 MAX_TEXT = 20_000
 TOPICS = ("administrative_calendar", "administrative_organization", "data_protection", "electoral", "energy",
@@ -135,6 +139,7 @@ class Sources:
         self._fetch = fetch
         self._days: dict[date, dict[str, Any]] = {}
         self._wiki: dict[str, Any] | None = None
+        self._basket: dict[str, Any] | None = None
 
     # DOF ---------------------------------------------------------------------------------------------------------
     def _dof_file(self, day: date, suffix: str) -> tuple[str, bytes | None]:
@@ -318,6 +323,31 @@ class Sources:
             "secciones": page["sections"], "autoridad": "explicación no autoritativa: cita la fuente oficial",
             **self._wiki_meta(location)}}
 
+    # Canasta ------------------------------------------------------------------------------------------------------
+    def basket(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        digits = "".join(ch for ch in str(arguments.get("fraccion", "")) if ch.isdigit())
+        if not isinstance(arguments.get("fraccion"), str) or len(digits) not in (8, 10):
+            raise QueryError("fraccion debe tener 8 dígitos (o un NICO de 10), con o sin puntos")
+        on = _day(arguments.get("fecha", date.today().isoformat()), "fecha")
+        if self._basket is None:
+            content = self._fetch(BASKET_URL)
+            if content is None:
+                raise QueryError("no se encontró la lista de la canasta básica publicada")
+            self._basket = json.loads(content)
+        basket = self._basket
+        code = digits[:8]
+        entry = basket["byFraction"].get(code)
+        until = basket.get("until") or {}
+        applies = (entry is not None and entry.get("status") == "vigente"
+                   and not (entry.get("from") and on.isoformat() < entry["from"])
+                   and not (entry.get("removedFrom") and on.isoformat() >= entry["removedFrom"])
+                   and not (until.get("date") and on.isoformat() > until["date"]))
+        return {"dataset_version": basket.get("asOf"), "fraccion": f"{code[:4]}.{code[4:6]}.{code[6:]}",
+                "fecha": on.isoformat(), "exenta_por_canasta": applies, "registro": entry,
+                "decreto_vigente_hasta": until or None,
+                **({"aviso": f"La lista es la vigente al {basket['asOf']}; para una fecha anterior consulta el DOF."}
+                   if basket.get("asOf") and on.isoformat() < basket["asOf"] else {})}
+
 
 def _verified(content: bytes | None) -> tuple[list[dict[str, Any]], int]:
     """Notes whose text matches its SHA-256, and how many were dropped."""
@@ -366,6 +396,12 @@ TOOLS = [
          "properties": {"fecha": {"type": "string", "description": "AAAA-MM-DD"}, "code": {"type": "string"},
                         "buscar": {"type": "string", "description": "Fracción o frase a localizar en todo el texto, "
                                    "aunque quede después del corte de texto (p. ej. 7209.16.01 o TRANSITORIO)"}}}},
+    {"name": "canasta", "description": "Si una fracción está exenta de arancel por el decreto de la canasta básica "
+     "en una fecha (por omisión, hoy), con la nota del DOF, la línea y la condición (p. ej. «Únicamente sardina»). "
+     "lookup da la tasa general de la LIGIE; esta exención va aparte.", "inputSchema": {
+         "type": "object", "additionalProperties": False, "required": ["fraccion"], "properties": {
+             "fraccion": {"type": "string", "description": "8 dígitos, con o sin puntos, p. ej. 1109.00.01"},
+             "fecha": {"type": "string", "description": "AAAA-MM-DD; por omisión, hoy"}}}},
     {"name": "wiki_buscar", "description": "Busca artículos de wiki-comercio-exterior-mx (aduanas, RGCE, tratados, "
      "IMMEX, NOM…) con sus fuentes oficiales.", "inputSchema": {
          "type": "object", "additionalProperties": False, "required": ["texto"], "properties": {
@@ -379,6 +415,7 @@ TOOLS = [
 SOURCES = {
     "dof_buscar": ("dof-diff-lab (texto de notas del DOF)", Sources.dof_search),
     "dof_nota": ("dof-diff-lab (texto de notas del DOF)", Sources.dof_note),
+    "canasta": ("arancel-mx (canasta básica, de notas del DOF)", Sources.basket),
     "wiki_buscar": ("wiki-comercio-exterior-mx", Sources.wiki_search),
     "wiki_leer": ("wiki-comercio-exterior-mx", Sources.wiki_read),
 }
