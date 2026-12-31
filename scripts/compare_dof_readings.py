@@ -6,7 +6,8 @@ listed without page text (``AAAA-MM-DD.sin-texto.json``) and, on some days, the 
 Word file (``AAAA-MM-DD.word.jsonl.gz``). A note in the index counts as captured like the others. For every note both
 readings have, this script checks that the number, the date, the title (spacing and letter case aside) and the edition
 are the same, and that dof-diff-lab's ``text_sha256`` is the SHA-256 of its own ``text`` (page text or Word text). A
-match says which kind it is: with page text, without page text but with the Word text, or without page text at all. A
+match says which kind it is: with page text, without page text but with the Word text, an index entry whose Word file
+is a whole section of the index (``kind: seccion``), or without page text at all. A
 note dof-diff-lab keeps with page text and also lists in the index as «solo_titulo» (its page text is only the title) is
 one note, checked on its Word text when there is one; any other note in both files is a repeated number.
 A note only one reading has is listed too.
@@ -124,7 +125,10 @@ def sidof_notes(receipt: Mapping[str, Any], evidence_dir: Path) -> list[dict[str
 
 WITH_TEXT, WITH_WORD, WITHOUT_TEXT = "con texto", "sin texto de página, con Word", "sin texto de página"
 TITLE_ONLY_WORD, TITLE_ONLY = "solo título en página, con Word", "solo título en página"
-KINDS = (WITH_TEXT, TITLE_ONLY_WORD, TITLE_ONLY, WITH_WORD, WITHOUT_TEXT)
+# An index entry whose Word file is a whole section of the DOF index (``kind: seccion``, no title of its own): both
+# readings list it, but its text is the section's notes, not a note's own text.
+SECTION = "sección del índice, con Word de la sección"
+KINDS = (WITH_TEXT, TITLE_ONLY_WORD, TITLE_ONLY, WITH_WORD, SECTION, WITHOUT_TEXT)
 
 
 def _url_date(url: object) -> str | None:
@@ -151,7 +155,8 @@ def untexted_rows(untexted: list[dict[str, Any]], word: list[dict[str, Any]] | N
                "publication_date": _url_date(entry.get("url")), "kind": WITHOUT_TEXT}
         if code in texts:
             text = texts[code]
-            row.update(text=text.get("text"), text_sha256=text.get("text_sha256"), kind=WITH_WORD)
+            section = text.get("kind") == "seccion" or not text.get("title")
+            row.update(text=text.get("text"), text_sha256=text.get("text_sha256"), kind=SECTION if section else WITH_WORD)
             row["publication_date"] = text.get("publication_date") or row["publication_date"]
         rows.append(row)
     return rows

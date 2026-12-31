@@ -183,10 +183,26 @@ def test_the_three_kinds_of_match_are_told_apart(tmp_path):
     day = report["days"][0]
     assert day["review"] == []
     assert day["matches_by_kind"] == {"con texto": 1, "solo título en página, con Word": 0, "solo título en página": 0,
-                                      "sin texto de página, con Word": 1, "sin texto de página": 1}
+                                      "sin texto de página, con Word": 1,
+                                      "sección del índice, con Word de la sección": 0, "sin texto de página": 1}
     assert day["hash_checked"] == 2 and day["untexted_listed"] == 2 and day["word_texts"] == 1
     assert ("coinciden con texto 1; solo título en página, con Word 0; solo título en página 0; "
-            "sin texto de página, con Word 1; sin texto de página 1") in readings.summary(report)
+            "sin texto de página, con Word 1; sección del índice, con Word de la sección 0; "
+            "sin texto de página 1") in readings.summary(report)
+
+
+def test_the_word_of_a_whole_index_section_is_not_counted_as_a_note_with_word_text(tmp_path):
+    # dof-diff-lab marks the Word of a whole DOF index section «kind: seccion», with no title of its own.
+    section = {**_record("2", "", text="todas las notas de la sección"), "kind": "seccion"}
+    untitled = _record("3", "", text="otra sección")
+    report = _day(tmp_path, [(1, "Aviso uno"), (2, "PRESIDENCIA"), (3, "SECRETARIA")], None,
+                  [_untexted("1", "Aviso uno"), _untexted("2", "PRESIDENCIA"), _untexted("3", "SECRETARIA")],
+                  [_record("1", "Aviso uno", text="texto de Word"), section, untitled])
+    day = report["days"][0]
+    assert day["review"] == [] and day["hash_checked"] == 3
+    assert day["matches_by_kind"]["sin texto de página, con Word"] == 1
+    assert day["matches_by_kind"]["sección del índice, con Word de la sección"] == 2
+    assert report["matches_by_kind"]["sección del índice, con Word de la sección"] == 2
 
 
 def test_a_note_without_page_text_is_compared_like_the_others(tmp_path):
@@ -250,7 +266,8 @@ def test_a_missing_title_is_empty_on_both_readings_and_a_real_title_still_counts
     untexted = [{**_untexted("2", ""), "title": None}, untitled("3"), {**_untexted("5", ""), "title": None}]
     day = _day(tmp_path, [(1, ""), (2, ""), (3, ""), (4, "Aviso cuatro"), (5, "Aviso cinco")], capture, untexted, None)["days"][0]
     assert day["matches_by_kind"] == {"con texto": 1, "solo título en página, con Word": 0, "solo título en página": 0,
-                                      "sin texto de página, con Word": 0, "sin texto de página": 2}
+                                      "sin texto de página, con Word": 0,
+                                      "sección del índice, con Word de la sección": 0, "sin texto de página": 2}
     assert sorted((i["note_id"], i["problem"]) for i in day["review"]) == [("4", "título distinto"), ("5", "título distinto")]
     assert readings.normalize_title(None) == readings.normalize_title("") == ""
 
