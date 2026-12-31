@@ -8,6 +8,8 @@ the website, over HTTPS:
 * it serves only a release whose ``meta.json`` says ``release_verified: true``, with ``manifest.json`` for the same
   ``dataset_version``;
 * it fetches only files listed in that manifest, and refuses any whose SHA-256 differs from it;
+* it checks for a newer release every ``REFRESH_SECONDS``, and at once when a file no longer matches the manifest it
+  holds, so a server left running follows the published release;
 * every answer carries ``dataset_version``, the record's sources (``provenance``) and ``legal_certification``
   (``not_certified``): the data are technical, and the DOF is the authoritative publication.
 
@@ -19,8 +21,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 import hashlib
+import io
 import json
 from pathlib import Path
+import time
 from typing import IO, Any
 import urllib.error
 import urllib.request
@@ -33,6 +37,7 @@ from arancel_mx.static_api import StaticApi
 DEFAULT_BASE_URL = "https://arancel-mx.vercel.app/data/v1"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_SEARCH = 20
+REFRESH_SECONDS = 300.0
 NOTICE = (
     "Datos técnicos de una release publicada, no certificados jurídicamente (legal_certification: not_certified). "
     "is_current describe la release observada, no una vigencia jurídica. El DOF es la publicación oficial: cita "
@@ -52,6 +57,10 @@ def http_fetch(url: str) -> bytes | None:
         if error.code == 404:
             return None
         raise
+
+
+class ReleaseMismatchError(ValueError):
+    """A published file differs from the manifest held in memory: usually a newer release replaced it."""
 
 
 class VerifiedRelease(StaticApi):
@@ -82,9 +91,9 @@ class VerifiedRelease(StaticApi):
                 return None
             content = self._fetch(f"{self.base_url}/{name}")
             if content is None:
-                raise ValueError(f"{name} está en el manifiesto pero no se publicó")
+                raise ReleaseMismatchError(f"{name} está en el manifiesto pero no se publicó")
             if hashlib.sha256(content).hexdigest() != expected["sha256"]:
-                raise ValueError(f"{name} no coincide con el SHA-256 del manifiesto: no se usa")
+                raise ReleaseMismatchError(f"{name} no coincide con el SHA-256 del manifiesto: no se usa")
             self._cache[name] = json.loads(content)
         return self._cache[name]
 
@@ -166,12 +175,44 @@ def call_tool(release: VerifiedRelease, name: str, arguments: dict[str, Any]) ->
 
 
 class Server:
-    """Answers MCP messages. The release is opened (and verified) on the first tariff tool call."""
+    """Answers MCP messages. The release is opened (and verified) on the first tariff tool call, then kept current."""
 
-    def __init__(self, open_release: Callable[[], VerifiedRelease], sources: mcp_sources.Sources | None = None) -> None:
+    def __init__(self, open_release: Callable[[], VerifiedRelease], sources: mcp_sources.Sources | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._open = open_release
+        self._clock = clock
+        self._checked_at = 0.0
         self._release: VerifiedRelease | None = None
         self._sources = sources if sources is not None else mcp_sources.Sources(http_fetch)
+
+    def _reopen(self) -> VerifiedRelease:
+        self._release = self._open()
+        self._checked_at = self._clock()
+        return self._release
+
+    def _current(self) -> VerifiedRelease:
+        held = self._release
+        if held is None:
+            return self._reopen()
+        if self._clock() - self._checked_at < REFRESH_SECONDS:
+            return held
+        self._checked_at = self._clock()
+        try:
+            latest = self._open()
+        except (OSError, ReleaseMismatchError):
+            return held  # the site is unreachable or mid-publication: keep the last verified release
+        except ValueError:
+            self._release = None  # the site now publishes a release that must not be served
+            raise
+        if latest.manifest != held.manifest:
+            self._release = held = latest
+        return held
+
+    def _tariff(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return call_tool(self._current(), name, arguments)
+        except ReleaseMismatchError:
+            return call_tool(self._reopen(), name, arguments)  # once: a second mismatch is an error, never served
 
     def handle(self, message: Any) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -201,9 +242,7 @@ class Server:
                 if params["name"] in mcp_sources.SOURCES:
                     payload = mcp_sources.call(self._sources, params["name"], arguments)
                 else:
-                    if self._release is None:
-                        self._release = self._open()
-                    payload = call_tool(self._release, params["name"], arguments)
+                    payload = self._tariff(params["name"], arguments)
             except (QueryError, RecordNotFoundError, ValueError, OSError, KeyError, TypeError) as error:
                 return _result(ident, {"content": [{"type": "text", "text": f"error: {error}"}], "isError": True})
             text = json.dumps(payload, ensure_ascii=False)
@@ -237,5 +276,9 @@ def serve(lines: Iterable[str], out: IO[str], server: Server) -> None:
 def main(base_url: str = DEFAULT_BASE_URL) -> int:
     import sys
 
+    # MCP is UTF-8, but Windows opens pipes in the system code page (cp1252).
+    for stream, errors in ((sys.stdin, "replace"), (sys.stdout, "backslashreplace")):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors=errors)
     serve(sys.stdin, sys.stdout, Server(lambda: VerifiedRelease(base_url)))
     return 0

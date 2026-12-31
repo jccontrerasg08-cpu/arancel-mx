@@ -62,3 +62,20 @@ def test_studio_and_video_claims_are_not_pretended_as_verified() -> None:
     documentation_index = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
     assert "42 fuentes" in roadmap or "42 entradas" in roadmap
     assert "rfcs/notebooklm-2026/README.md" in documentation_index
+
+
+def test_each_requirement_says_what_main_has_with_evidence() -> None:
+    registry = json.loads((RFC / "feature-coverage-2026-11-21.json").read_text(encoding="utf-8"))
+    review = registry["implementation_review"]
+    assert review["statuses"] == ["built", "partial", "missing"]
+    assert len(review["main_commit"]) >= 7 and review["reviewed_at"]
+    for requirement in registry["requirements"]:
+        status = requirement["implementation_status"]
+        assert status in review["statuses"], requirement["id"]
+        assert requirement["implementation_note"].strip(), requirement["id"]
+        # Something built or half built must point at the files and tests that show it, and they must exist.
+        if status != "missing":
+            assert requirement["evidence"], requirement["id"]
+            assert any(path.startswith("tests/") for path in requirement["evidence"]), requirement["id"]
+        for path in requirement["evidence"]:
+            assert (ROOT / path).exists(), f"{requirement['id']}: {path}"
