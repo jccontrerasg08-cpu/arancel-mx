@@ -45,7 +45,7 @@ ARTICLES: tuple[dict[str, object], ...] = (
     {"note": "5677205", "article": "Único", "lines": (12, 29), "start": "2023-01-17", "state": "vencido",
      "basis": "transitorio ÚNICO (L30): hasta el 30 de junio de 2023; abrogado por 5693309"},
     {"note": "5676565", "article": "Primero (canasta básica)", "lines": (24, 673), "start": "2023-01-07",
-     "state": "vigente", "layer": "canasta", "basis": "transitorio Primero, reformado por 5712635 (L12), 5746532 (L286) y 5777651 (L228): hasta el 31 de diciembre de 2026"},
+     "state": "vigente", "layer": "canasta", "basis": "transitorio Primero, reformado por 5712635 (L12), 5746532 (L286), 5777651 (L228) y 5809121 (L234): hasta el 31 de diciembre de 2027"},
     {"note": "5689268", "article": "Único, I (adiciona a la canasta básica)", "lines": (15, 28), "start": "2023-05-18",
      "state": "vigente", "layer": "canasta", "basis": "sigue la vigencia del decreto 5676565"},
     {"note": "5689268", "article": "Único, II (quita de la canasta básica)", "lines": (29, 66), "start": "2023-05-18",
@@ -74,6 +74,12 @@ ARTICLES: tuple[dict[str, object], ...] = (
     {"note": "5777651", "article": "Primero (quita de la canasta básica)", "lines": (30, 226),
      "start": "2026-01-01", "state": "quita", "removes_from": "canasta",
      "basis": "L30; en vigor el 1 de enero de 2026 según el transitorio Primero (L231)"},
+    {"note": "5809121", "article": "Primero, I (adiciona a la canasta básica)", "lines": (29, 51),
+     "start": "2027-01-01", "state": "vigente", "layer": "canasta",
+     "basis": "sigue la vigencia del decreto 5676565; en vigor el 1 de enero de 2027 según el transitorio Primero (L237)"},
+    {"note": "5809121", "article": "Primero, II (quita de la canasta básica)", "lines": (52, 108),
+     "start": "2027-01-01", "state": "quita", "removes_from": "canasta",
+     "basis": "L52: «Se eliminan las siguientes fracciones arancelarias»; en vigor el 1 de enero de 2027 (transitorio Primero, L237)"},
     {"note": "5745788", "article": "Primero", "lines": (24, 808), "start": "2024-12-20", "state": "vencido",
      "basis": "L24: «temporalmente, hasta el 23 de abril de 2026»"},
     {"note": "5777376", "article": "Único (reforma a la ley)", "lines": (8, 7334), "start": "2026-01-01",
@@ -89,7 +95,7 @@ ARTICLES: tuple[dict[str, object], ...] = (
 # Chetumal, vehículos usados), descriptions or arancel-cupo are not rate changes
 # to the general Tarifa and are not read: 5671926 Primero and Sexto to Décimo
 # Quinto, 5724097, 5783297, 5745788 Segundo and Tercero, 5785818 Segundo,
-# 5676565 Segundo, 5712635 and 5746532/5777651 Segundo-Tercero (they only extend
+# 5676565 Segundo, 5712635, 5746532/5777651 Segundo-Tercero and 5809121 Segundo-Tercero (they only extend
 # the canasta básica or change its facilities list). The canasta básica is a
 # separate layer: a temporary exemption, compared apart from the general rate.
 

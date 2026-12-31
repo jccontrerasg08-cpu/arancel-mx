@@ -28,15 +28,16 @@ from scripts.decree_tariff_comparison import ARTICLES, Row, compare, load_notes
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "frontend/src/basket-exemptions.json"
 BASKET = tuple(a for a in ARTICLES if a.get("layer") == "canasta" or a.get("removes_from") == "canasta")
-# End of the term: transitorio Primero of 5676565 as reformed by 5777651 (artículo Segundo). Checked against the
-# captured line on every build, so a different text stops the build instead of publishing a wrong date.
-UNTIL = {"note": "5777651", "line": 228, "date": "2026-12-31",
-         "quote": "estará vigente hasta el 31 de diciembre de 2026"}
+# End of the term: transitorio Primero of 5676565 as reformed by 5809121 (artículo Tercero, in force since its
+# publication on 2026-12-28). Checked against the captured line on every build, so a different text stops the build
+# instead of publishing a wrong date.
+UNTIL = {"note": "5809121", "line": 234, "date": "2027-12-31",
+         "quote": "estará vigente hasta el 31 de diciembre de 2027"}
 
 
 # DOF day of each note, where dof-diff-lab files its capture.
 NOTE_DAYS = {"5676565": "2023-01-06", "5689268": "2023-05-18", "5693309": "2023-06-23", "5746532": "2024-12-31",
-             "5777651": "2025-12-31"}
+             "5777651": "2025-12-31", "5809121": "2026-12-28"}
 
 
 def _download(articles: Sequence[dict[str, object]]) -> dict[str, dict[str, Any]]:
