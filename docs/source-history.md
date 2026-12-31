@@ -26,6 +26,12 @@ corte comprobado del 11 de diciembre de 2026. Para cortes históricos previos,
 la fecha exacta de incorporación queda pendiente de reconstruir con el
 calendario aplicable.
 
+Una fuente cuenta como cambiada cuando cambia su SHA-256. La excepción es la página
+de notas nacionales: dof.gob.mx la sirve con espacios y pie distintos en cada
+consulta, así que se comparan las notas extraídas (`change_detection.national_notes_sha256`).
+`change_detection.builder_sha256` resume el código que construye los datos: si
+cambia, el pipeline publica una release aunque ninguna fuente haya cambiado.
+
 El resumen conserva la versión anterior y un diff determinista por `dataset_key` y `document_role`. Cada cambio es `added`, `removed` o `updated`, y conserva tanto la identidad anterior como la actual: URL de origen, SHA-256 y versión del registro de fuentes. El historial se muestra en la página pública `/changes`, donde cada versión enlaza a su release inmutable y a sus artefactos verificables.
 
 Este mecanismo no escribe una release nueva si falta evidencia requerida o si falla la reconciliación de fuentes registradas. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; aun así, el job `pages` puede materializar la última release en `gh-pages`. El historial describe cambios de fuentes que llegaron a una release con certificación técnica, no cada sondeo ni una certificación jurídica nacional.

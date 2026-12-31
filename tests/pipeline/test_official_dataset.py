@@ -476,6 +476,71 @@ def test_schema_v2_manifest_replay_returns_no_change_without_candidate(tmp_path)
     assert not (second.work_dir / "candidate" / "arancel_mx.duckdb").exists()
 
 
+def _published(tmp_path, name="published"):
+    first = config(tmp_path, name)
+    build_official_dataset(first, session=fake_session())
+    return json.loads((first.output_dir / "manifest.json").read_text(encoding="utf-8"))
+
+
+def _session_with_notes(replace_from, replace_to):
+    session = fake_session()
+    page = session.responses[NOTES_URL].content
+    changed = page.replace(replace_from, replace_to)
+    assert changed != page
+    session.responses[NOTES_URL] = Response(NOTES_URL, changed, "text/html")
+    return session
+
+
+def test_a_notes_page_that_only_changes_markup_does_not_create_a_release(tmp_path):
+    """dof.gob.mx varies whitespace and footer markup per request: 45 releases in a row had only that change."""
+    manifest = _published(tmp_path)
+    session = _session_with_notes(b"</body>", b"<!--  served by another node -->\n  </body>")
+
+    result = build_official_dataset(config(tmp_path, "again"), session=session, previous_manifest=manifest)
+
+    assert result["status"] == "no_change"
+
+
+def test_a_notes_page_with_different_notes_creates_a_release(tmp_path):
+    manifest = _published(tmp_path)
+    manifest["change_detection"]["national_notes_sha256"] = "0" * 64
+    session = _session_with_notes(b"</body>", b"<!-- edited --></body>")
+
+    result = build_official_dataset(config(tmp_path, "edited"), session=session, previous_manifest=manifest)
+
+    assert result["status"] == "built"
+
+
+def test_a_release_without_the_notes_hash_is_rebuilt_once(tmp_path):
+    manifest = _published(tmp_path)
+    del manifest["change_detection"]
+    session = _session_with_notes(b"</body>", b"<!-- first run after the upgrade --></body>")
+    upgraded = config(tmp_path, "upgraded")
+
+    result = build_official_dataset(upgraded, session=session, previous_manifest=manifest)
+
+    assert result["status"] == "built"
+    recorded = json.loads((upgraded.output_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert set(recorded["change_detection"]) == {"national_notes_sha256", "builder_sha256"}
+
+
+def test_new_build_code_creates_a_release_even_if_no_source_changed(tmp_path, monkeypatch):
+    manifest = _published(tmp_path)
+    monkeypatch.setattr(official_dataset, "_builder_sha256", lambda: "f" * 64)
+
+    result = build_official_dataset(config(tmp_path, "parser-fix"), session=fake_session(), previous_manifest=manifest)
+
+    assert result["status"] == "built"
+
+
+def test_checksums_use_unix_line_endings_so_sha256sum_can_read_them(tmp_path):
+    built = config(tmp_path, "checksums")
+    build_official_dataset(built, session=fake_session())
+
+    content = (built.output_dir / "SHA256SUMS").read_bytes()
+    assert b"\r" not in content and content.endswith(b"\n") and content.count(b"\n") == 5
+
+
 @pytest.mark.parametrize(
     ("before", "after", "expected"),
     [

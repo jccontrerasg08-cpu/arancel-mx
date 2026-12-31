@@ -699,3 +699,14 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: the 7 new tests failed before the change and pass after it. `python -m ruff check src tests scripts` passed; `python -m mypy --platform linux src/arancel_mx` passed; `python -m build` succeeded. The full suite on Windows, on base `a21413d`, reported 2100 passed, 61 failed, 1 skipped, 36 errors. Those failures are outside the MCP code; most come from `os.fchmod`, which that Python lacks. CI on Linux is the reference run and was pending when this entry was written.
 - Not changed: dataset, publication workflow, `legal_certification.status`, package version, merge, release, or deploy. The DOF, wiki and `canasta` data in `mcp_sources` are still cached for the whole session.
 - Next: owner reviews the draft PR, ideally before tagging `pkg-v0.4.1`.
+
+
+## 2026-12-31 UTC: a data release only when the data change
+
+- Started from `main` `867f5db`. Branch `fix/release-only-on-data-change`.
+- Characterization: the manifests of the 45 releases from `data-2026.12.15.r0002` to `data-2026.12.31.r0003` all record `national_notes` as updated; in 44 it is the only change. The two captured pages of `r0002` and `r0003` differ in whitespace and footer markup and parse to the same 266 notes. `sha256sum -c SHA256SUMS`, as documented, failed on every file because the lines ended in CRLF.
+- Change: change detection compares the parsed notes when only the bytes of that page moved. The page SHA-256 is still captured and published. A hash of the build code also triggers a release, because a parser fix used to reach users only through those spurious releases. `SHA256SUMS` now ends lines in LF.
+- Audit of the same release against its captured sources: 8,183 fractions equal the SNICE workbook except the two registered description corrections; 11,514 NICO equal the NICO sheet of the newer SNICE workbook; the 43 fractions reported as `unclassified_missing` are exactly the 43 with a prohibited import rate.
+- Verification: the official pipeline ran locally against live sources without publishing. The first run built `r0004` with no tariff or NOM row differences and passed `certify_bundle`; the second run, against that manifest, returned `no_change`. `ruff` and `mypy --platform linux` passed. Focused suites: 682 passed, 1 failed (`test_data_update_no_change_is_idempotent`, a Windows path assertion that also fails on `main`).
+- Not changed: sources, tariff values, `legal_certification.status`, merge, release or deploy.
+- Next: owner review. The first scheduled run after a merge publishes one release, which records the new hashes.
