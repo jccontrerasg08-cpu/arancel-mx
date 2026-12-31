@@ -46,6 +46,10 @@ aviso de que el DOF es la publicación oficial.
   ser de la misma `dataset_version`.
 - **Solo descarga archivos del manifiesto**, de `https://arancel-mx.vercel.app/data/v1`, y rechaza cualquiera
   cuyo SHA-256 no coincida.
+- **Sigue a la release publicada:** cada 5 minutos, o en cuanto un archivo ya no coincide con el manifiesto que tiene
+  en memoria, vuelve a abrir la release y la verifica de nuevo. Si el sitio no responde, conserva la última release
+  verificada; si la nueva no está verificada, deja de servir la tarifa.
+- **Habla UTF-8** por stdio en cualquier sistema, también en Windows.
 - **No llama a ningún modelo de lenguaje** y no tiene dependencias nuevas: el protocolo JSON-RPC está escrito a
   mano.
 

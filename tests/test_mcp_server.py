@@ -5,8 +5,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
+import urllib.error
 
 import pytest
 
@@ -146,6 +150,109 @@ def test_stdio_loop_answers_one_line_per_request(tree):
     assert [a.get("id") for a in answers] == [1, None, 2]
     assert answers[1]["error"]["code"] == -32700
     assert answers[2]["result"]["structuredContent"]["legal_certification"]["status"] == "not_certified"
+
+
+def _publish(tmp_path: Path, tag: str, verified: bool = True) -> Path:
+    root = tmp_path / tag
+    build_static_api(create_consumer_duckdb(tmp_path / f"{tag}.duckdb"), root, dataset_tag=tag,
+                     release_verified=verified, generated_at=datetime(2026, 8, 12, tzinfo=timezone.utc))
+    return root
+
+
+class _Site:
+    """A public site whose release can be replaced, or go offline, while the server keeps running."""
+
+    def __init__(self, root: Path) -> None:
+        self.root, self.now, self.offline = root, 0.0, False
+        self.calls: list[str] = []
+        self.server = mcp_server.Server(lambda: mcp_server.VerifiedRelease(BASE, self.fetch), clock=lambda: self.now)
+
+    def fetch(self, url: str) -> bytes | None:
+        if self.offline:
+            raise urllib.error.URLError("offline")
+        return _fetcher(self.root, self.calls)(url)
+
+    def tag(self, tool: str = "info", arguments: dict[str, Any] | None = None) -> str:
+        result = _call(self.server, tool, arguments)
+        assert "isError" not in result, result["content"][0]["text"]
+        return result["structuredContent"]["dataset_tag"]
+
+
+def test_a_release_published_while_running_does_not_break_lookups(tree, tmp_path):
+    site = _Site(tree)
+    assert site.tag() == "data-2026.08.11"
+    site.root = _publish(tmp_path, "data-2026.08.12")
+    code = _a_code(tree)
+    # A chapter not loaded yet may differ from the old manifest: force it, since both fixtures hold the same records.
+    site.server._release.manifest["files"][f"records/{code[:2]}.json"]["sha256"] = "0" * 64
+    assert site.tag("lookup", {"code": code}) == "data-2026.08.12"
+
+
+def test_a_loaded_release_is_replaced_after_the_refresh_interval(tree, tmp_path):
+    site = _Site(tree)
+    lookup = ("lookup", {"code": _a_code(tree)})
+    assert site.tag(*lookup) == "data-2026.08.11"
+    site.root = _publish(tmp_path, "data-2026.08.12")
+    site.now = mcp_server.REFRESH_SECONDS - 1
+    assert site.tag(*lookup) == "data-2026.08.11"
+    site.now = mcp_server.REFRESH_SECONDS
+    assert site.tag(*lookup) == "data-2026.08.12"
+
+
+def test_an_unchanged_release_keeps_its_loaded_files(tree):
+    site = _Site(tree)
+    code = _a_code(tree)
+    site.tag("lookup", {"code": code})
+    site.calls.clear()
+    site.now = mcp_server.REFRESH_SECONDS
+    site.tag("lookup", {"code": code})
+    assert sorted(site.calls) == ["manifest.json", "meta.json"]
+
+
+def test_an_outage_keeps_the_last_verified_release(tree):
+    site = _Site(tree)
+    lookup = ("lookup", {"code": _a_code(tree)})
+    site.tag(*lookup)
+    site.offline, site.now = True, mcp_server.REFRESH_SECONDS
+    assert site.tag(*lookup) == "data-2026.08.11"
+
+
+def test_a_running_server_stops_serving_when_the_new_release_is_unverified(tree, tmp_path):
+    site = _Site(tree)
+    site.tag()
+    site.root, site.now = _publish(tmp_path, "data-2026.08.12", verified=False), mcp_server.REFRESH_SECONDS
+    for _ in range(2):
+        result = _call(site.server, "info")
+        assert result["isError"] is True and "release_verified" in result["content"][0]["text"]
+
+
+def test_a_persistent_mismatch_is_retried_once_and_refused(tree):
+    calls: list[str] = []
+    code = _a_code(tree)
+    name = f"records/{code[:2]}.json"
+    result = _call(_server(tree, calls=calls, override={name: b"[]"}), "lookup", {"code": code})
+    assert result["isError"] is True and "SHA-256" in result["content"][0]["text"]
+    assert calls.count(name) == 2
+
+
+def test_stdio_is_utf8_whatever_the_system_encoding():
+    """Windows opens the pipes in cp1252; MCP requires UTF-8 both ways."""
+    script = (
+        "from arancel_mx import mcp_server\n"
+        "class Echo:\n"
+        "    def handle(self, message):\n"
+        "        return {'texto': message['texto'], 'largo': len(message['texto'])}\n"
+        "mcp_server.Server = lambda *args, **kwargs: Echo()\n"
+        "raise SystemExit(mcp_server.main())\n"
+    )
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    line = json.dumps({"texto": "burdéganos ≥"}, ensure_ascii=False).encode("utf-8")
+    # A byte that is not UTF-8 must not end the session: the next request is still answered.
+    done = subprocess.run([sys.executable, "-c", script], input=b"\xff\n" + line + b"\n", capture_output=True,
+                          env=env, timeout=60, check=True)
+    answers = [json.loads(answer) for answer in done.stdout.decode("utf-8").splitlines()]
+    assert answers[0]["error"]["code"] == -32700
+    assert answers[1] == {"texto": "burdéganos ≥", "largo": 12}
 
 
 def test_the_cli_starts_the_server(monkeypatch):

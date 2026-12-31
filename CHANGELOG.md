@@ -4,6 +4,11 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### MCP: acentos en Windows y releases nuevas
+
+- `arancel-mx mcp` lee y escribe UTF-8 en cualquier sistema. En Windows usaba la página de códigos del sistema: las respuestas salían con `�` y una búsqueda con acento (`burdéganos`) no daba resultados.
+- Un servidor abierto sigue a la release publicada. Antes leía el manifiesto una sola vez, y al publicarse otra release `lookup` fallaba con «no coincide con el SHA-256 del manifiesto» hasta reiniciarlo. Ahora la vuelve a abrir cada 5 minutos, o al encontrar esa diferencia, con las mismas verificaciones.
+
 ### Package 0.4.1
 
 - Publica `canasta` en el MCP (ver la entrada siguiente). Sin dependencias nuevas. Tag `pkg-v0.4.1`.
