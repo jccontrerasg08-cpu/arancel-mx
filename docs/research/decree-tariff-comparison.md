@@ -1,24 +1,25 @@
 # Decretos de la Tarifa 2022-2026 frente a la tarifa publicada
 
-**Estado: borrador para revisión humana.** Este informe no cambia ninguna tasa publicada. Lo genera `scripts/decree_tariff_comparison.py` a partir del texto oficial de cada nota del DOF capturado en dof-diff-lab (releases `texto-AAAA-MM`, campos `text` y `text_sha256`) y de la release `data-2026.12.26`.
+**Estado: borrador para revisión humana.** Este informe no cambia ninguna tasa publicada. Lo genera `scripts/decree_tariff_comparison.py` a partir del texto oficial de cada nota del DOF capturado en dof-diff-lab (releases `texto-AAAA-MM`, campos `text` y `text_sha256`) y de la release `data-2026.12.30.r0002`.
 
 ## Resumen
 
-- **19 notas revisadas.**
+- **20 notas revisadas.**
   - 15 tienen tablas que se leyeron.
   - 5712635 solo prorroga la canasta básica.
   - 5724097 y 5783297 son aranceles-cupo.
-  - Se sumaron tarifa12 (5746532, 2024-12-31), tarifa13 (5772497, 2025-11-10, azúcar) y tarifa14 (5777651, 2025-12-31).
+  - Se sumaron tarifa12 (5746532, 2024-12-31), tarifa13 (5772497, 2025-11-10, azúcar), tarifa14 (5777651, 2025-12-31) y la reforma de la canasta básica del 2026-12-28 (5809121).
 - **Tarifa general:**
-  - **1,663 fracciones coinciden** con la última modificación vigente al 2026-12-26 y **0 difieren** con vigencia cierta.
+  - **1,663 fracciones coinciden** con la última modificación vigente al 2027-01-01 y **0 difieren** con vigencia cierta.
   - Las 8 de azúcar de tarifa13 coinciden (156 y 210.44).
   - 1 difiere con vigencia por confirmar: la 3002.41.06 (artículo Quinto de 5671926), vigente hasta que se declare terminada la contingencia por COVID-19.
   - 6 van a revisión: 5 filas de la totoaba (5763398) con «Ex» sin punto, y la 7613.00.02, que está en la reforma de 2026 y en el artículo de COVID-19.
   - 8 solo las tocaron decretos vencidos o derogados; su tasa vigente viene de la LIGIE 2022 original, que no está como texto en el DOF.
 - **Canasta básica (capa aparte):**
-  - La exención está vigente hasta el 31 de diciembre de 2026: 5777651 reformó el transitorio Primero (L228).
-  - Al corte, **45 fracciones** están exentas y la release publica la tasa general.
-  - **11** van a revisión porque la exención tiene una acotación («Únicamente sardina», «Únicamente cuando se utilicen para la elaboración de envases…») o trae «Ex» sin punto.
+  - La exención está vigente hasta el 31 de diciembre de 2027: 5809121 reformó el transitorio Primero (artículo Tercero, L234), en vigor desde su publicación.
+  - Desde el 2027-01-01, 5809121 quita de la lista la carne de ave (ocho fracciones 0207) y la harina de trigo (1101.00.01), y agrega el gluten de trigo (1109.00.01) y la 1517.90.99 («Únicamente aceite vegetal comestible.»).
+  - Al corte, **37 fracciones** están exentas y la release publica la tasa general.
+  - **12** van a revisión porque la exención tiene una acotación («Únicamente sardina», «Únicamente cuando se utilicen para la elaboración de envases…») o trae «Ex» sin punto.
   - Las 87 diferencias del corte anterior quedan **reclasificadas**. Muchas eran fracciones que tarifa12 y tarifa14 ya habían quitado de la canasta: 24 salieron con 5746532 y 33 con 5777651, desde el 2026-01-01.
 
 ## Cómo se decide
@@ -32,7 +33,7 @@
 
 ## Qué queda abierto
 
-- **Cómo mostrar la exención de la canasta básica** (decisión de Juca). La release publica la tasa general y no la exención vigente para 45 fracciones (11 más con acotación). Lo más simple sería una capa de medidas aparte, como los cupos, sin tocar la tasa general.
+- **Cómo mostrar la exención de la canasta básica** (decisión de Juca). La release publica la tasa general y no la exención vigente para 37 fracciones (12 más con acotación). Lo más simple sería una capa de medidas aparte, como los cupos, sin tocar la tasa general.
 - **Contingencia por COVID-19 (3002.41.06).** Falta la cita del instrumento que la dio por terminada.
 - **LIGIE 2022 original.** En el DOF (nota 5654292) solo está el título; el texto completo está en el PDF.
 - **Escalonamientos y cupos.** El escalonamiento del acero de 5671926 quedó derogado por 5698661 y no se evalúa. Las tasas de cupo no se comparan.
@@ -42,14 +43,14 @@
 ```sh
 python scripts/decree_tariff_comparison.py \
   --captures <capturas AAAA-MM-DD.jsonl.gz de dof-diff-lab> \
-  --csv arancel_mx.csv --as-of 2026-12-26
+  --csv arancel_mx.csv --as-of 2027-01-01
 ```
 
-Capturas usadas: 2022-11-18, 2023-01-06, 2023-01-16, 2023-05-18, 2023-06-23, 2023-08-15, 2023-12-27, 2024-04-22, 2024-05-08, 2024-12-19, 2024-12-31, 2025-07-21, 2025-11-10, 2025-12-29, 2025-12-31, 2026-03-26, 2026-04-23 y 2026-10-13.
+Capturas usadas: 2022-11-18, 2023-01-06, 2023-01-16, 2023-05-18, 2023-06-23, 2023-08-15, 2023-12-27, 2024-04-22, 2024-05-08, 2024-12-19, 2024-12-31, 2025-07-21, 2025-11-10, 2025-12-29, 2025-12-31, 2026-03-26, 2026-04-23, 2026-10-13 y 2026-12-28.
 
 ## Resultado generado
 
-Corte: 2026-12-26. Release comparada: `arancel_mx.csv` con sha256 `5544ce6ae21cd4fdd25efae4b93413ca9e2c97b34b9690c3aa7da045b97fbc90`.
+Corte: 2027-01-01. Release comparada: `arancel_mx.csv` con sha256 `54f9681125624371faadf9356b1a6b0af0d006195c026450e97c68c485a20330`.
 
 ## Artículos leídos
 
@@ -60,7 +61,7 @@ Corte: 2026-12-26. Release comparada: `arancel_mx.csv` con sha256 `5544ce6ae21cd
 | 5671926 | 2022-11-18 | Cuarto | 1123–1158 | 5 | vencido | transitorio CUARTO (L21595): hasta el 30 de septiembre de 2024 |
 | 5671926 | 2022-11-18 | Quinto | 1159–1180 | 2 | por confirmar | transitorio QUINTO (L21596): hasta el instrumento que declare terminada la contingencia por COVID-19 |
 | 5677205 | 2023-01-16 | Único | 12–29 | 1 | vencido | transitorio ÚNICO (L30): hasta el 30 de junio de 2023; abrogado por 5693309 |
-| 5676565 | 2023-01-06 | Primero (canasta básica) | 24–673 | 105 | vigente | transitorio Primero, reformado por 5712635 (L12), 5746532 (L286) y 5777651 (L228): hasta el 31 de diciembre de 2026 |
+| 5676565 | 2023-01-06 | Primero (canasta básica) | 24–673 | 105 | vigente | transitorio Primero, reformado por 5712635 (L12), 5746532 (L286), 5777651 (L228) y 5809121 (L234): hasta el 31 de diciembre de 2027 |
 | 5689268 | 2023-05-18 | Único, I (adiciona a la canasta básica) | 15–28 | 1 | vigente | sigue la vigencia del decreto 5676565 |
 | 5689268 | 2023-05-18 | Único, II (quita de la canasta básica) | 29–66 | 5 | quita | L29: «Se eliminan las siguientes fracciones arancelarias» |
 | 5693309 | 2023-06-23 | Primero (quita de la canasta básica) | 16–16 | 1 | quita | L16: «Se elimina la fracción arancelaria 1005.90.04» |
@@ -73,6 +74,8 @@ Corte: 2026-12-26. Release comparada: `arancel_mx.csv` con sha256 `5544ce6ae21cd
 | 5746532 | 2024-12-31 | Primero, II (quita de la canasta básica) | 120–283 | 24 | quita | L120: «Se eliminan las siguientes fracciones arancelarias» |
 | 5772497 | 2025-11-10 | Único | 16–64 | 8 | vigente | sin plazo; transitorio Único (L66) |
 | 5777651 | 2025-12-31 | Primero (quita de la canasta básica) | 30–226 | 33 | quita | L30; en vigor el 1 de enero de 2026 según el transitorio Primero (L231) |
+| 5809121 | 2026-12-28 | Primero, I (adiciona a la canasta básica) | 29–51 | 2 | vigente | sigue la vigencia del decreto 5676565; en vigor el 1 de enero de 2027 según el transitorio Primero (L237) |
+| 5809121 | 2026-12-28 | Primero, II (quita de la canasta básica) | 52–108 | 9 | quita | L52: «Se eliminan las siguientes fracciones arancelarias»; en vigor el 1 de enero de 2027 (transitorio Primero, L237) |
 | 5745788 | 2024-12-19 | Primero | 24–808 | 155 | vencido | L24: «temporalmente, hasta el 23 de abril de 2026» |
 | 5777376 | 2025-12-29 | Único (reforma a la ley) | 8–7334 | 1463 | vigente | transitorio Primero (L7335): en vigor el primero de enero de 2026; sin plazo |
 | 5763398 | 2025-07-21 | Único (reforma a la ley) | 8–127 | 11 | vigente | transitorio Único (L128): a los 180 días de su publicación; sin plazo |
@@ -97,6 +100,7 @@ Hash del texto de cada nota (`text_sha256`):
 - 5777651: `fa9d55188cb6cc7016903c704d818b5a25a84f25733221e60c9f4dec289b5deb`
 - 5785818: `496a0e6cd29763853fcb62e536f6ab1f977340b3ff7122ec9529f8b223cc3484`
 - 5800977: `a27850b511ef93eb672f21ff2b6555b2c5b7f402cf6add4113531cf6423eb3c2`
+- 5809121: `57a6932304b694ba64413dc61c93c46b46a796588a7aeb2f74c6465fe5604170`
 
 ## Resultado por fracción
 
@@ -109,8 +113,8 @@ Hash del texto de cada nota (`text_sha256`):
 | revisión | 6 |
 | sin modificación vigente | 8 |
 | canasta: la tasa publicada ya coincide | 0 |
-| canasta: exención vigente que la tasa general no refleja | 45 |
-| canasta: revisión | 11 |
+| canasta: exención vigente que la tasa general no refleja | 37 |
+| canasta: revisión | 12 |
 
 ### Difiere (vigencia por confirmar) (1)
 
@@ -142,18 +146,10 @@ Hash del texto de cada nota (`text_sha256`):
 | 87024002 | 20 / Ex. | 5671926 (2022-11-18, Cuarto, L1139, sha256 e22d02b5b3b7…): Ex. / Ex. |  |
 | 87029001 | 15 / Ex. | 5671926 (2022-11-18, Cuarto, L1144, sha256 e22d02b5b3b7…): Ex. / Ex. |  |
 
-### Canasta: exención vigente que la tasa general no refleja (45)
+### Canasta: exención vigente que la tasa general no refleja (37)
 
 | Fracción | Publicada (IGI / IGE) | Última modificación leída | Motivo |
 |---|---|---|---|
-| 02071101 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L108, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02071201 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L113, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02071304 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L118, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02071499 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L123, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02072401 | 45 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L128, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02072501 | 45 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L133, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02072603 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L138, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 02072799 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L143, sha256 e65110d80eb1…): Ex. / Ex. |  |
 | 03024301 | 15 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L150, sha256 e65110d80eb1…): Ex. / Ex. |  |
 | 03035301 | 15 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L162, sha256 e65110d80eb1…): Ex. / Ex. |  |
 | 07019099 | 75 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L233, sha256 e65110d80eb1…): Ex. / Ex. |  |
@@ -172,8 +168,8 @@ Hash del texto de cada nota (`text_sha256`):
 | 10019199 | 15 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L44, sha256 c6920fc7ba3c…): Ex. / Ex. |  |
 | 10019999 | 15 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L49, sha256 c6920fc7ba3c…): Ex. / Ex. |  |
 | 10079002 | 15 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L438, sha256 e65110d80eb1…): Ex. / Ex. |  |
-| 11010001 | 10 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L56, sha256 c6920fc7ba3c…): Ex. / Ex. |  |
 | 11022001 | 10 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L452, sha256 e65110d80eb1…): Ex. / Ex. |  |
+| 11090001 | 10 / Ex. | 5809121 (2026-12-28, Primero, I (adiciona a la canasta básica), L39, sha256 57a6932304b6…): Ex. / Ex. |  |
 | 15152999 | 20 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L480, sha256 e65110d80eb1…): Ex. / Ex. |  |
 | 19021101 | 20 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L514, sha256 e65110d80eb1…): Ex. / Ex. |  |
 | 19021999 | 10 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L519, sha256 e65110d80eb1…): Ex. / Ex. |  |
@@ -192,12 +188,13 @@ Hash del texto de cada nota (`text_sha256`):
 | 56081102 | 10 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L84, sha256 c6920fc7ba3c…): Ex. / Ex. |  |
 | 73102999 | 35 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L107, sha256 c6920fc7ba3c…): Ex. / Ex. |  |
 
-### Canasta: revisión (11)
+### Canasta: revisión (12)
 
 | Fracción | Publicada (IGI / IGE) | Última modificación leída | Motivo |
 |---|---|---|---|
 | 04072901 | 45 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L225, sha256 e65110d80eb1…): Ex. / Ex. | acotación: «Únicamente de gallina.» |
 | 07031002 | 10 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L247, sha256 e65110d80eb1…): Ex. / Ex. | acotación: «Únicamente cebolla.» |
+| 15179099 | 20 / Ex. | 5809121 (2026-12-28, Primero, I (adiciona a la canasta básica), L46, sha256 57a6932304b6…): Ex. / Ex. | acotación: «Únicamente aceite vegetal comestible.» |
 | 16041302 | 20 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L494, sha256 e65110d80eb1…): Ex. / Ex. | acotación: «Únicamente sardina.» |
 | 16041499 | 20 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L500, sha256 e65110d80eb1…): Ex. / Ex. | acotación: «Únicamente atún y sardina.» |
 | 16042091 | 20 / Ex. | 5676565 (2023-01-06, Primero (canasta básica), L506, sha256 e65110d80eb1…): Ex. / Ex. | acotación: «Únicamente sardina.» |
