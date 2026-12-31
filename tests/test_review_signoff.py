@@ -55,10 +55,11 @@ def test_the_phase_02_list_uses_the_same_rule() -> None:
     "path",
     ["docs/research/legal-review-prefill.md"],
 )
-def test_the_unsigned_phase_02_list_can_be_signed_in_two_taps_today(path: str) -> None:
+def test_the_phase_02_list_has_the_expected_merge_signature(path: str) -> None:
     text = Path(path).read_text(encoding="utf-8")
     assert blockers(text) == []
-    assert text.count(PLACEHOLDER) == 1
+    assert "**Revisor:** @jccontrerasg08-cpu (fusionó el PR #563)  **Fecha:** 2026-12-29" in text
+    assert PLACEHOLDER not in text
 
 
 def test_sign_writes_who_merged_and_when_once() -> None:

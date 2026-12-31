@@ -528,3 +528,17 @@ def test_cli_rejects_signed_pdf_capture_outside_dry_run(tmp_path, capsys):
         ])
     assert error.value.code == 2
     assert "requires --dry-run" in capsys.readouterr().err
+
+
+def test_basket_decree_issue_points_to_the_line_helper() -> None:
+    from arancel_mx.sources.sidof import DofNote
+
+    def note(title: str) -> DofNote:
+        return DofNote(cod_nota=5809121, cod_diario=331765, published_on=date(2026, 12, 28), edition="VES",
+                       section="UNICA", title=title, organism="PRESIDENCIA DE LA REPUBLICA", page=23,
+                       has_doc=True, has_pdf=True)
+
+    basket = watch_dof.issue_body(note("DECRETO por el que se modifica el diverso ... de la canasta básica"))
+    assert "scripts.basket_decree_ranges --note 5809121 --date 2026-12-28" in basket
+    other = watch_dof.issue_body(note("DECRETO por el que se modifica la Tarifa de la Ley de los Impuestos Generales"))
+    assert "basket_decree_ranges" not in other

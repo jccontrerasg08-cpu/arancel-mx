@@ -69,6 +69,17 @@ def issue_title(note: DofNote) -> str:
     return f"DOF {note.published_on:%Y-%m-%d}: {title}"
 
 
+def _basket_steps(note: DofNote) -> list[str]:
+    """A canasta básica decree changes the exemption layer, not the general rate: point to the helper for it."""
+    if "canasta basica" not in " ".join(note.title.lower().translate(str.maketrans("áéíóú", "aeiou")).split()):
+        return []
+    return [
+        f"- [ ] Canasta básica: `python -m scripts.basket_decree_ranges --note {note.cod_nota} --date "
+        f"{note.published_on:%Y-%m-%d}` propone sus líneas y su plazo; confirmarlos en el texto oficial, sumarlos a "
+        "`ARTICLES` y `UNTIL` y regenerar `frontend/src/basket-exemptions.json` con `scripts.build_basket_exemptions`.",
+    ]
+
+
 def issue_body(note: DofNote) -> str:
     return "\n".join(
         [
@@ -88,6 +99,7 @@ def issue_body(note: DofNote) -> str:
             "- [ ] Confirmar si el instrumento cambia tasas, fracciones, NICO o medidas que sigue el proyecto.",
             "- [ ] Si las cambia, registrar sus operaciones y su entrada en vigor en el inventario de instrumentos y en `scripts/extract_legal_instruments.py` (regenera `legal_instruments.json`).",
             "- [ ] Comprobar que la siguiente release certificada lo refleje, o documentar por qué no.",
+            *_basket_steps(note),
             "",
             "Esta alerta no es una interpretación jurídica: es un aviso para revisar la fuente primaria.",
             "",
