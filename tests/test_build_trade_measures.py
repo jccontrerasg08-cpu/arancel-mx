@@ -8,13 +8,13 @@ def test_classify_reads_procedure_stage_and_origin_from_the_title_only():
         "Resolución preliminar del procedimiento administrativo de investigación antidumping sobre las importaciones "
         "de cables de acero originarias de la Federación de Malasia y la República Socialista de Vietnam, "
         "independientemente del país de procedencia."
-    ) == {"kind": "countervailing_duty", "procedure": "investigación antidumping", "stage": "preliminar",
+    ) == {"kind": "trade_remedy", "procedure": "investigación antidumping", "stage": "preliminar",
           "origin": "Federación de Malasia y la República Socialista de Vietnam"}
     assert classify("Resolución por la que se declara el inicio del procedimiento administrativo de examen de vigencia "
                     "de la cuota compensatoria impuesta a las importaciones de ferrosilicomanganeso originarias de la "
                     "República de la India, independientemente del país de procedencia.")["procedure"] == "examen de vigencia"
     assert classify("Aviso sobre la vigencia de cuotas compensatorias.") == {
-        "kind": "countervailing_duty", "procedure": "aviso", "stage": "", "origin": ""}
+        "kind": "trade_remedy", "procedure": "aviso", "stage": "", "origin": ""}
     assert classify("Resolución que modifica el Anexo 2 de la diversa que establece el mecanismo para garantizar el pago de "
                     "contribuciones en mercancías sujetas a precios estimados por la Secretaría de Hacienda y Crédito "
                     "Público.")["kind"] == "estimated_price"
@@ -77,12 +77,89 @@ def test_treaty_tigie_and_nico_notes_are_typed_and_treaties_name_the_partner():
 
 def test_rgce_amendments_count_only_when_the_title_lists_annex_10_and_prosec_decrees_are_typed():
     assert classify("Primera Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2027 y "
-                    "anexos 1, 10 y 22.")["kind"] == "sector_register"
+                    "anexos 1, 10 y 22.") == {
+        "kind": "rgce_amendment", "procedure": "modificación de los Anexos 1, 10 y 22",
+        "stage": "", "origin": "",
+    }
     assert classify("Quinta Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2027 y "
                     "Anexo 10.")["kind"] == "sector_register"
+    assert classify(
+        "Anexos 2, 6, 7, 8, 9, 10, 12, 14, 16, 17, 21, 22, 23, 27, 28, 29 y 30 de la Tercera "
+        "Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2020."
+    )["kind"] == "rgce_amendment"
+    assert classify(
+        "Anexos 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19 y 20 de las Reglas "
+        "Generales de Comercio Exterior para 2026."
+    )["kind"] == "rgce_amendment"
     # The real 2026 amendments, none of which changes Annex 10.
     for annexes in ("anexos 1, 2 y 22", "anexos 1, 18, 21, 22 y 29", "Anexo 2"):
         assert classify("Resolución de Modificaciones a las Reglas Generales de Comercio Exterior para 2026 y "
                         f"{annexes}.") is None
     assert classify("Decreto por el que se modifica el diverso por el que se establecen diversos Programas de "
                     "Promoción Sectorial.") == {"kind": "prosec", "procedure": "decreto PROSEC", "stage": "", "origin": ""}
+
+
+def test_origin_parser_handles_del_and_does_not_merge_separate_investigations():
+    thailand = classify(
+        "Resolución final del procedimiento administrativo de investigación antidumping sobre las importaciones "
+        "de piña en almíbar originarias del Reino de Tailandia, la República de Filipinas y la República de Indonesia, "
+        "independientemente del país de procedencia."
+    )
+    assert thailand["origin"] == "Reino de Tailandia, la República de Filipinas y la República de Indonesia"
+    spain = classify(
+        "Resolución Final del procedimiento administrativo de revisión de las cuotas compensatorias impuestas "
+        "a las importaciones de vigas de acero tipo I y tipo H originarias del Reino de España, "
+        "independientemente del país de procedencia."
+    )
+    assert spain["origin"] == "Reino de España"
+
+    mixed = classify(
+        "Resolución por la que se acepta la solicitud de parte interesada y se declara el inicio del procedimiento "
+        "administrativo de investigación antidumping sobre las importaciones de aceros laminados en frío originarias "
+        "de los Estados Unidos de América, Federación de Malasia y la República Popular China, y de la investigación "
+        "antisubvención sobre las importaciones de aceros laminados en frío originarias de los Estados Unidos de América, "
+        "independientemente del país de procedencia."
+    )
+    assert mixed["procedure"] == "investigaciones antidumping y antisubvenciones"
+    assert mixed["origin"] == ""
+    assert "ámbitos de origen distintos" in mixed["scopeNote"]
+
+
+def test_tigie_and_prosec_and_multi_decree_instruments_are_not_reduced_to_one_keyword():
+    pair = classify(
+        "Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de "
+        "Exportación, y el Decreto por el que se establecen diversos Programas de Promoción Sectorial."
+    )
+    assert pair["kind"] == "multi_instrument_amendment"
+    assert pair["procedure"] == "modificación de TIGIE y PROSEC"
+    assert pair["relatedKinds"] == ["tigie_amendment", "prosec"]
+    assert "más de un instrumento" in pair["scopeNote"]
+
+    broad = classify(
+        "Decreto por el que se modifica la Tarifa de la Ley de los Impuestos Generales de Importación y de "
+        "Exportación, el Decreto para el apoyo de la competitividad de la industria automotriz terminal y el "
+        "impulso al desarrollo del mercado interno de automóviles, el Decreto para el Fomento de la Industria "
+        "Manufacturera, Maquiladora y de Servicios de Exportación, el Decreto por el que se establece el impuesto "
+        "general de importación para la región fronteriza y la franja fronteriza norte, el Decreto de la zona libre "
+        "de Chetumal, el Decreto por el que se establecen diversos Programas de Promoción Sectorial, el Decreto por "
+        "el que se regula la importación definitiva de vehículos usados y los diversos por los que se establecen aranceles-cupo."
+    )
+    assert broad["kind"] == "multi_instrument_amendment"
+    assert broad["relatedKinds"] == ["tigie_amendment", "prosec", "quota"]
+    assert "varios instrumentos" in broad["scopeNote"]
+
+
+def test_mixed_antidumping_antisubsidy_initiation_is_not_a_duty_imposition():
+    title = (
+        "Resolución por la que se acepta la solicitud de parte interesada y se declara el inicio del procedimiento "
+        "administrativo de investigación antidumping sobre las importaciones de aceros laminados en frío originarias "
+        "de los Estados Unidos de América, Federación de Malasia y la República Popular China, y de la investigación "
+        "antisubvención sobre las importaciones de aceros laminados en frío originarias de los Estados Unidos de América, "
+        "independientemente del país de procedencia."
+    )
+    result = classify(title)
+    assert result["kind"] == "trade_remedy"
+    assert result["procedure"] == "investigaciones antidumping y antisubvenciones"
+    assert result["stage"] == "inicio"
+    assert result["origin"] == ""
+    assert "ámbitos de origen distintos" in result["scopeNote"]
