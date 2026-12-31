@@ -1,7 +1,7 @@
 {
  "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
  "certified": false,
- "asOf": "2027-01-01",
+ "asOf": "2026-12-31",
  "decree": "5676565",
  "until": {
   "date": "2027-12-31",
@@ -12,6 +12,102 @@
   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5809121&fecha=28/12/2026"
  },
  "byFraction": {
+  "02071101": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 108,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02071201": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 113,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02071304": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 118,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02071499": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 123,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02072401": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 128,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02072501": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 133,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02072603": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 138,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
+  "02072799": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5676565",
+   "published": "2023-01-06",
+   "article": "Primero (canasta básica)",
+   "line": 143,
+   "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
+  },
   "03024301": {
    "status": "vigente",
    "igi": "Ex.",
@@ -252,6 +348,18 @@
    "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
    "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
   },
+  "11010001": {
+   "status": "vigente",
+   "igi": "Ex.",
+   "ige": "Ex.",
+   "qualifier": "",
+   "note": "5746532",
+   "published": "2024-12-31",
+   "article": "Primero, I (adiciona a la canasta básica)",
+   "line": 56,
+   "textSha256": "c6920fc7ba3cfa9337e558bb1beaa0bccfd73e3a1c4a97598794bd88e6014f93",
+   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5746532&fecha=31/12/2024"
+  },
   "11022001": {
    "status": "vigente",
    "igi": "Ex.",
@@ -264,18 +372,6 @@
    "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
    "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
   },
-  "11090001": {
-   "status": "vigente",
-   "igi": "Ex.",
-   "ige": "Ex.",
-   "qualifier": "",
-   "note": "5809121",
-   "published": "2026-12-28",
-   "article": "Primero, I (adiciona a la canasta básica)",
-   "line": 39,
-   "textSha256": "57a6932304b694ba64413dc61c93c46b46a796588a7aeb2f74c6465fe5604170",
-   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5809121&fecha=28/12/2026"
-  },
   "15152999": {
    "status": "vigente",
    "igi": "Ex.",
@@ -287,18 +383,6 @@
    "line": 480,
    "textSha256": "e65110d80eb10ef141a2645acc441abd13080d978c8c94fd97128f5041dbcfa6",
    "url": "https://dof.gob.mx/nota_detalle.php?codigo=5676565&fecha=06/01/2023"
-  },
-  "15179099": {
-   "status": "vigente",
-   "igi": "Ex.",
-   "ige": "Ex.",
-   "qualifier": "Únicamente aceite vegetal comestible.",
-   "note": "5809121",
-   "published": "2026-12-28",
-   "article": "Primero, I (adiciona a la canasta básica)",
-   "line": 46,
-   "textSha256": "57a6932304b694ba64413dc61c93c46b46a796588a7aeb2f74c6465fe5604170",
-   "url": "https://dof.gob.mx/nota_detalle.php?codigo=5809121&fecha=28/12/2026"
   },
   "16041302": {
    "status": "vigente",
