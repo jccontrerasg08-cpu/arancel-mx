@@ -4,6 +4,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### NOM: acero para la construcción (DOF 30-12-2026)
+
+- El registro de reformas suma la nota 5809925: 13 fracciones de acero quedan sujetas a la NOM-251-SE-2025 en el numeral 1 del Anexo 2.4.1 desde el 31-dic-2026. Las cuatro fracciones de cemento de la NOM-EM-023-SE-2026 (numeral 5) quedan fuera, porque el acuerdo condiciona su aplicación a un pronunciamiento pendiente.
+
 ### MCP: acentos en Windows y releases nuevas
 
 - `arancel-mx mcp` lee y escribe UTF-8 en cualquier sistema. En Windows usaba la página de códigos del sistema: las respuestas salían con `�` y una búsqueda con acento (`burdéganos`) no daba resultados.
