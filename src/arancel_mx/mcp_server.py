@@ -122,7 +122,8 @@ TOOLS = [
     {"name": "info", "description": "Release publicada de arancel-mx: versión, integridad y estado de certificación.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"name": "lookup", "description": "Registro de un código (capítulo, partida, subpartida, fracción o NICO) con "
-     "sus tasas IGI/IGE y sus fuentes.", "inputSchema": _code_schema()},
+     "sus tasas IGI/IGE y sus fuentes. Es la tasa general: una exención de la canasta básica se consulta con "
+     "canasta.", "inputSchema": _code_schema()},
     {"name": "search", "description": f"Busca por código o descripción; hasta {MAX_SEARCH} resultados, cada uno con "
      "sus fuentes.", "inputSchema": {
          "type": "object", "additionalProperties": False, "required": ["text"],

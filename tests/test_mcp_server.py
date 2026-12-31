@@ -64,7 +64,7 @@ def test_handshake_and_tool_list(tree):
     assert server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     tools = server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
     assert [tool["name"] for tool in tools] == ["info", "lookup", "search", "provenance", "dof_buscar", "dof_nota",
-                                                 "wiki_buscar", "wiki_leer"]
+                                                 "canasta", "wiki_buscar", "wiki_leer"]
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
     unknown = server.handle({"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"protocolVersion": "1999-01-01"}})
     assert unknown["result"]["protocolVersion"] == mcp_server.PROTOCOL_VERSIONS[0]
