@@ -35,7 +35,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install draft dependencies
-        run: python -m pip install -c requirements/production-build.txt -e .
+        # The decree checklist reads PDFs with PyMuPDF, which only the maintainer extra installs.
+        run: python -m pip install -c requirements/production-build.txt -e ".[maintainer]"
       - name: Download the latest monitor evidence from main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,7 +56,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t files < <(python -m scripts.decree_review_draft --monitor out/monitor.json)
+          [[ -f out/monitor.json ]] || { echo "No monitor evidence to review"; exit 0; }
+          # Write to a file first: inside < <(...) a crash of the script would read as "no decrees" and pass.
+          python -m scripts.decree_review_draft --monitor out/monitor.json > out/drafts.txt
+          mapfile -t files < out/drafts.txt
           if [[ ${#files[@]} -eq 0 ]]; then
             echo "No new or changed tariff decrees"
             exit 0
