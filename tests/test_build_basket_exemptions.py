@@ -69,3 +69,20 @@ def test_published_layer_is_uncertified_and_never_touches_the_general_rate() -> 
         assert item["status"] in {"vigente", "por confirmar", "vencida"}
         assert item["url"].startswith("https://dof.gob.mx/nota_detalle.php?codigo=")
         assert len(item["textSha256"]) == 64
+
+
+def test_a_published_change_that_starts_later_carries_its_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    notes = _notes()
+    notes["3"] = {"text": "CÓDIGO\n1109.00.01\nGluten.\nKg\nEx.\nEx.", "publication_date": "2026-12-28", "text_sha256": "d" * 64}
+    notes["4"] = {"text": "CÓDIGO\n0402.21.01\nLeche.\nKg\nEx.\nEx.", "publication_date": "2026-12-28", "text_sha256": "e" * 64}
+    monkeypatch.setattr(basket, "BASKET", basket.BASKET + (
+        {"note": "3", "article": "adiciona", "lines": (1, 6), "start": "2027-01-01", "state": "vigente",
+         "layer": "canasta", "basis": ""},
+        {"note": "4", "article": "quita", "lines": (1, 6), "start": "2027-01-01", "state": "quita",
+         "removes_from": "canasta", "basis": ""},
+    ))
+    before = basket.build(notes, date(2026, 12, 31))["byFraction"]
+    assert before["11090001"]["from"] == "2027-01-01"
+    assert before["04022101"]["removedFrom"] == "2027-01-01"
+    after = basket.build(notes, date(2027, 1, 1))["byFraction"]
+    assert "04022101" not in after and "from" not in after["11090001"]

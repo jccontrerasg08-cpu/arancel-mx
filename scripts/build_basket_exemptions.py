@@ -69,6 +69,28 @@ def _check_until(notes: dict[str, dict[str, Any]]) -> dict[str, str]:
 
 def build(notes: dict[str, dict[str, Any]], as_of: date) -> dict[str, Any]:
     until = _check_until(notes)
+    by_fraction = _list_on(notes, as_of, until)
+    # A change already published but not yet in force (an addition or removal with a later start) is written with
+    # its date, so the page shows the right list on that day without waiting for the next build.
+    for start in sorted({str(a["start"]) for a in BASKET if str(a["start"]) > as_of.isoformat()}):
+        later = _list_on(notes, date.fromisoformat(start), until)
+        for code, item in later.items():
+            if code not in by_fraction:
+                by_fraction[code] = {**item, "from": start}
+        for code, item in by_fraction.items():
+            if code not in later and "removedFrom" not in item and item.get("from", "") < start:
+                item["removedFrom"] = start
+    return {
+        "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
+        "certified": False,
+        "asOf": as_of.isoformat(),
+        "decree": "5676565",
+        "until": until,
+        "byFraction": dict(sorted(by_fraction.items())),
+    }
+
+
+def _list_on(notes: dict[str, dict[str, Any]], as_of: date, until: dict[str, str]) -> dict[str, dict[str, Any]]:
     _, results = compare(notes, {}, as_of, BASKET)
     by_fraction: dict[str, dict[str, Any]] = {}
     for key in ("canasta: exención vigente que la tasa general no refleja", "canasta: la tasa publicada ya coincide",
@@ -90,14 +112,7 @@ def build(notes: dict[str, dict[str, Any]], as_of: date) -> dict[str, Any]:
                 "article": str(article["article"]), "line": row.line,  # type: ignore[index]
                 "textSha256": note["text_sha256"], "url": str(note.get("url", "")),
             }
-    return {
-        "source": "dof-diff-lab texto-AAAA-MM (captura independiente del DOF)",
-        "certified": False,
-        "asOf": as_of.isoformat(),
-        "decree": "5676565",
-        "until": until,
-        "byFraction": dict(sorted(by_fraction.items())),
-    }
+    return by_fraction
 
 
 def main(argv: Sequence[str] | None = None) -> int:
