@@ -27,7 +27,7 @@ def test_hub_citation_uses_meta_identity_fields() -> None:
 
 def test_treaty_spike_stays_out_of_the_general_rate() -> None:
     spike = _text("docs/research/treaty-preferences-spike.md")
-    assert "Not implemented" in spike
+    assert "No implementado" in spike
     assert "igi_text" in spike
     assert "proof_required" in spike
 

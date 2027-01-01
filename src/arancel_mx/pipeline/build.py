@@ -103,7 +103,7 @@ def _validated_release_metadata(release: Mapping[str, object]) -> dict[str, obje
     rate_validity = metadata.get("rate_validity")
     if rate_validity is not None and not isinstance(rate_validity, Mapping):
         raise ValueError("release.release_metadata.rate_validity must be an object")
-    for key in ("description_corrections", "rate_corrections"):
+    for key in ("description_corrections", "rate_corrections", "change_detection"):
         corrections = metadata.get(key)
         if corrections is not None and not isinstance(corrections, Mapping):
             raise ValueError(f"release.release_metadata.{key} must be an object")
@@ -1006,6 +1006,7 @@ def _export_arancel_release(
         "rate_corrections",
         "nom_annex",
         "source_history",
+        "change_detection",
     ):
         if optional in release_metadata:
             manifest[optional] = release_metadata[optional]
@@ -1019,7 +1020,7 @@ def _export_arancel_release(
         newline="",
     )
     checksum_paths = [duckdb_path, csv_path, json_path, manifest_path]
-    checksum_lines = [f"{sha256(path)}  {path.name}\r\n" for path in checksum_paths]
+    checksum_lines = [f"{sha256(path)}  {path.name}\n" for path in checksum_paths]
     (output_dir / "SHA256SUMS").write_text(
         "".join(checksum_lines),
         encoding="ascii",

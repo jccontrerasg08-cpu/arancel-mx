@@ -26,6 +26,21 @@ corte comprobado del 11 de diciembre de 2026. Para cortes históricos previos,
 la fecha exacta de incorporación queda pendiente de reconstruir con el
 calendario aplicable.
 
+Una fuente cuenta como cambiada cuando cambia su SHA-256. La excepción es la página
+de notas nacionales: dof.gob.mx la sirve con espacios y pie distintos en cada
+consulta, así que se comparan las notas extraídas (`change_detection.national_notes_sha256`).
+`change_detection.builder_sha256` resume el código que construye los datos y
+`change_detection.amendments_sha256`, el registro de reformas del DOF: si cambia
+alguno, el pipeline publica una release aunque ninguna fuente haya cambiado.
+
+El acuerdo del 30 de diciembre de 2026 (nota 5809925) suma la NOM-251-SE-2025 a 13
+fracciones de acero del numeral 1, en vigor desde el 31 de diciembre. El mismo
+acuerdo lista cuatro fracciones de cemento en el numeral 5 (`2523.21.01`,
+`2523.29.99`, `2523.30.01` y `2523.90.91`) para la NOM-EM-023-SE-2026. Esas filas no
+entran al registro: su transitorio Primero las aplica solo cuando la Secretaría de
+Economía declare que hay organismos de evaluación suficientes, y no hay constancia
+revisada de ese pronunciamiento.
+
 El resumen conserva la versión anterior y un diff determinista por `dataset_key` y `document_role`. Cada cambio es `added`, `removed` o `updated`, y conserva tanto la identidad anterior como la actual: URL de origen, SHA-256 y versión del registro de fuentes. El historial se muestra en la página pública `/changes`, donde cada versión enlaza a su release inmutable y a sus artefactos verificables.
 
 Este mecanismo no escribe una release nueva si falta evidencia requerida o si falla la reconciliación de fuentes registradas. Una ejecución sin cambios termina como `no_change` y no crea una release nueva; aun así, el job `pages` puede materializar la última release en `gh-pages`. El historial describe cambios de fuentes que llegaron a una release con certificación técnica, no cada sondeo ni una certificación jurídica nacional.

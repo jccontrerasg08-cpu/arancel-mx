@@ -6,9 +6,11 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
+import hashlib
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from arancel_mx.domain.normalization import canonical_json
 from arancel_mx.parsers.documents import (
     parse_ligie_pdf_hierarchy,
     parse_national_notes_html,
@@ -65,6 +67,8 @@ from arancel_mx.storage.duckdb import connect, init_tariff_db
 
 RELEASE_LEVELS = ("hs2", "hs4", "hs6", "fraccion8", "nico10")
 _LEGACY_BASELINE_VERSION = "2026.08.10"
+# The packages whose code turns captured sources into published rows.
+_BUILDER_PACKAGES = ("domain", "parsers", "pipeline", "storage")
 
 
 @dataclass(frozen=True)
@@ -249,6 +253,44 @@ def _read_nom_annex(
     }
 
 
+def _notes_sha256(notes: Sequence[Mapping[str, object]]) -> str:
+    """Hash what the release publishes from the national notes page, not the page itself."""
+    content = [{key: value for key, value in row.items() if key != "source_document_id"} for row in notes]
+    return hashlib.sha256(canonical_json(content).encode("utf-8")).hexdigest()
+
+
+def _builder_sha256() -> str:
+    """Hash the build code, so a parser fix is published even when no source changed."""
+    root = Path(__file__).resolve().parents[1]
+    digest = hashlib.sha256()
+    for package in _BUILDER_PACKAGES:
+        for path in sorted((root / package).rglob("*.py")):
+            digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
+            digest.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return digest.hexdigest()
+
+
+def _notes_only_reformatted(
+    current: Sequence[SourceIdentity],
+    previous: Sequence[SourceIdentity],
+    notes_sha256: str,
+    previous_manifest: Mapping[str, object],
+) -> bool:
+    """Whether the notes page changed bytes but still yields the notes the previous release published.
+
+    dof.gob.mx serves the same note with different whitespace and footer markup from one request to the
+    next. Anything other than those bytes (another URL, another registry version) is still a change.
+    """
+    report = previous_manifest.get("change_detection")
+    if not isinstance(report, Mapping) or report.get("national_notes_sha256") != notes_sha256:
+        return False
+    now, before = (
+        [(item.source_url, item.registry_version) for item in items if item.dataset_key == "national_notes"]
+        for items in (current, previous)
+    )
+    return bool(now) and now == before
+
+
 def _without_annex(
     identities: Sequence[SourceIdentity], amendment_roles: set[str]
 ) -> tuple[SourceIdentity, ...]:
@@ -280,6 +322,7 @@ def _release_metadata(
     description_corrections: Mapping[str, object],
     rate_corrections: Mapping[str, object],
     nom_annex: Mapping[str, object] | None = None,
+    change_detection: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     metadata: dict[str, object] = {
         "rate_validity": dict(rate_validity),
@@ -311,6 +354,8 @@ def _release_metadata(
     }
     if nom_annex is not None:
         metadata["nom_annex"] = dict(nom_annex)
+    if change_detection is not None:
+        metadata["change_detection"] = dict(change_detection)
     return metadata
 
 
@@ -429,7 +474,7 @@ def build_official_dataset(
     decree = latest_table(snapshot, rate_registry)
     legacy_baseline = previous_manifest is not None and _is_legacy_baseline(previous_manifest)
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
-    _, amendments = load_amendments()
+    amendments_sha256, amendments = load_amendments()
     amendment_sources = {source.document_role: source for source in snapshot.sources}
     nom_amendments = [amendment for amendment in amendments if amendment["baseline_kind"] == "nom_annex"]
     if nom_annex_status["status"] == "available":
@@ -439,6 +484,16 @@ def build_official_dataset(
                 source_id = str(captured.source_document["source_document_id"])
                 nom_requirements = amend_nom(nom_requirements, amendment, source_id, config.effective_as_of)
         nom_annex_status.update(_nom_counts(nom_requirements))
+    notes_source = _required_source(snapshot, "national_notes", "national_notes")
+    national_notes = parse_national_notes_html(
+        decode_fetched_text(notes_source.fetched),
+        str(notes_source.source_document["source_document_id"]),
+    )
+    change_detection = {
+        "national_notes_sha256": _notes_sha256(national_notes),
+        "builder_sha256": _builder_sha256(),
+        "amendments_sha256": amendments_sha256,
+    }
     if previous_manifest is not None and not legacy_baseline:
         previous_identity = source_identity_from_manifest(previous_manifest)
         current_identity = snapshot.identities
@@ -449,6 +504,21 @@ def build_official_dataset(
             roles = {amendment_role(amendment) for amendment in nom_amendments}
             current_identity = _without_annex(current_identity, roles)
             previous_identity = _without_annex(previous_identity, roles)
+        if _notes_only_reformatted(
+            current_identity, previous_identity, change_detection["national_notes_sha256"], previous_manifest
+        ):
+            current_identity, previous_identity = (
+                tuple(item for item in items if item.dataset_key != "national_notes")
+                for items in (current_identity, previous_identity)
+            )
+        previous_detection = previous_manifest.get("change_detection")
+        build_inputs_changed = (
+            isinstance(previous_detection, Mapping)
+            and any(
+                previous_detection.get(key) != change_detection[key]
+                for key in ("builder_sha256", "amendments_sha256")
+            )
+        )
         previous_annex = previous_manifest.get("nom_annex")
         annex_recovered = (
             nom_annex_status["status"] == "available"
@@ -471,6 +541,7 @@ def build_official_dataset(
                      < config.effective_as_of.isoformat())
             and not annex_recovered
             and not annex_counts_changed
+            and not build_inputs_changed
         ):
             return _no_change_result(
                 config,
@@ -485,11 +556,6 @@ def build_official_dataset(
     nico_source = _required_source(snapshot, "nico", "nico_snapshot")
     diputados_source = _required_source(
         snapshot, "diputados_ligie", "consolidated_text"
-    )
-    notes_source = _required_source(snapshot, "national_notes", "national_notes")
-    national_notes = parse_national_notes_html(
-        decode_fetched_text(notes_source.fetched),
-        str(notes_source.source_document["source_document_id"]),
     )
 
     ligie_profile = resolve_workbook_profile(
@@ -581,6 +647,7 @@ def build_official_dataset(
             description_corrections,
             rate_corrections,
             nom_annex_status,
+            change_detection,
         ),
     }
     candidate = config.work_dir / "candidate" / "arancel_mx.duckdb"

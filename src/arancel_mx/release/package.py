@@ -344,7 +344,7 @@ def prepare_release_archive(
                     )
 
         checksum_text = original_checksums.decode("ascii").rstrip("\r\n")
-        checksum_text += f"\r\n{sha256(archive_tmp)}  {SOURCE_ARCHIVE}\r\n"
+        checksum_text += f"\n{sha256(archive_tmp)}  {SOURCE_ARCHIVE}\n"
         checksum_bytes = checksum_text.encode("ascii")
 
         staging = Path(tempfile.mkdtemp(prefix=f".{latest_dir.name}-", dir=latest_dir.parent))
