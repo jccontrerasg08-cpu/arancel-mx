@@ -105,14 +105,9 @@ Cuando se reutilicen, el agente debe respetar su fecha de corte y comprobar el e
 - RFCs NotebookLM: propuestas documentales y contratos sugeridos, no funcionalidades implementadas.
 - `docs/research/treaty-preferences-spike.md`: esquema de investigación no implementado.
 
-## Pendientes de documentación/verificación
+## Seguimiento
 
-1. Ejecutar un comprobador de enlaces relativos sobre el árbol completo, distinguiendo archivos, directorios e IDs de heading.
-2. Ejecutar validación de Markdown/lint sobre todos los 83 archivos con las reglas reales del repositorio.
-3. Reconciliar claims operativos de cada documento con el workflow y código fuente tras cualquier cambio.
-4. Añadir un control CI para detectar links locales rotos, tablas con escapes literales `\n` y encabezados duplicados en índices.
-5. Revisar fechas y URLs externas en los mapas de fuentes antes de activar cada colección.
-6. Actualizar `CURRENT-STATUS.md`, `WORK-QUEUE.md` y `AI-HANDOFF.md` al cambiar SHA, PR o estado CI.
+Los enlaces relativos y las tablas con escapes literales los revisa `tests/test_markdown_documentation.py` en cada PR, y `tests/docs/test_doc_structure.py` exige la sección final `## Relacionado`. Lo que sigue abierto de esta auditoría está en el [issue #609](https://github.com/jccontrerasg08-cpu/arancel-mx/issues/609).
 
 ## Regla para futuras ediciones
 

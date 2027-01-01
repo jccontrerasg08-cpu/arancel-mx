@@ -38,9 +38,9 @@ El resultado fija `decision_scope` como `classification_hypothesis`. Cualquier i
 
 Antes de agregar un caso al corpus, se debe verificar la existencia de la release indicada, retirar datos personales y comerciales no necesarios, registrar la fuente primaria y obtener revisión humana. Un cambio de release requiere repetir la evaluación o justificar la comparabilidad mediante su manifiesto y `source_history`.
 
-## Próximo experimento controlado
+## Condiciones para un experimento de clasificación
 
-El primer experimento puede ser un recuperador léxico o semántico que sólo consulte descripciones de la release fijada. Debe evaluar top-5, cobertura y abstención contra un conjunto de prueba retenido. Un modelo generativo, si se utiliza en una etapa posterior, sólo podrá ordenar candidatos ya recuperados y deberá citar la evidencia recuperada; no debe inventar fracciones ni sustituir la revisión documental.
+Un experimento puede ser un recuperador léxico o semántico que sólo consulte descripciones de la release fijada. Debe evaluar top-5, cobertura y abstención contra un conjunto de prueba retenido. Un modelo generativo, si se utiliza en una etapa posterior, sólo podrá ordenar candidatos ya recuperados y deberá citar la evidencia recuperada; no debe inventar fracciones ni sustituir la revisión documental.
 
 ## Autoverificación de la búsqueda actual
 
