@@ -126,8 +126,8 @@ input { width:min(100%,38rem); min-height:2.8rem; border:1px solid var(--line); 
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
 
 /* Fase 1: portada compacta, menú agrupado, migas y glosario con índice. */
-:root { --display:'Plus Jakarta Sans',Arial,'Liberation Sans',system-ui,sans-serif; --tile-explore:#00704a; --tile-explore-bg:#d9f3e7; --tile-learn:#a85a00; --tile-learn-bg:#fbeccb; --tile-data:#1b5fa8; --tile-data-bg:#d8e8fa; --tile-trust:#7a2a63; --tile-trust-bg:#f0dcec; }
-:root[data-theme='dark'] { --tile-explore:#237f5f; --tile-explore-bg:#123a2e; --tile-learn:#a35c14; --tile-learn-bg:#3a2d12; --tile-data:#2f78c4; --tile-data-bg:#14304f; --tile-trust:#9a3d80; --tile-trust-bg:#3a1c33; }
+:root { --display:'Plus Jakarta Sans',Arial,'Liberation Sans',system-ui,sans-serif; --tile-explore:#a83708; --tile-explore-bg:#fff1e6; --tile-learn:#1e3a8a; --tile-learn-bg:#eef2ff; --tile-data:#0b1426; --tile-data-bg:#f1f5f9; --tile-trust:#334155; --tile-trust-bg:#f8fafc; }
+:root[data-theme='dark'] { --tile-explore:#c2410c; --tile-explore-bg:#2a1a10; --tile-learn:#1e40af; --tile-learn-bg:#17213b; --tile-data:#334155; --tile-data-bg:#142033; --tile-trust:#475569; --tile-trust-bg:#1a2333; }
 .home-hero { display:flex; flex-direction:column; align-items:center; gap:1.3rem; padding:1rem 0 2.5rem; text-align:center; }
 .release-pill { display:inline-flex; align-items:center; gap:.5rem; margin:0; border-radius:999px; background:color-mix(in srgb,var(--brand) 14%,var(--panel)); color:var(--brand); padding:.35rem .9rem; font:500 .85rem 'JetBrains Mono',monospace; }
 .release-pill span { width:.5rem; height:.5rem; border-radius:50%; background:currentColor; }
@@ -641,3 +641,30 @@ h3 { font-weight:700; }
 .site-footer { border-top:0; background:#0b1426; box-shadow:0 0 0 100vmax #0b1426; clip-path:inset(0 -100vmax); }
 .button.primary { border-color:#f97316; background:#f97316; color:#0b1426; }
 :root[data-theme='dark'] .button.primary { border-color:var(--brand); background:var(--brand); }
+
+/* Portada «Tarifa abierta»: banda azul marino a todo lo ancho con el buscador en blanco, ejemplos como chips,
+   cifras en tarjetas y accesos sin inclinación. The hero redefines the colour tokens in its own scope, like the
+   header; the band reaches the window edges with a box-shadow clipped to its height, so nothing widens the page. */
+.home-hero { --ink:#fff; --muted:#cbd5e1; --brand:#fdba74; --panel:#111c33; --line:rgb(255 255 255 / .14);
+  align-items:flex-start; gap:1.4rem; margin:-2.5rem 0 0; padding:4.5rem 0 3.5rem; text-align:left; color:var(--ink);
+  background:radial-gradient(closest-side at 78% 48%, rgb(249 115 22 / .16), transparent), #0b1426;
+  box-shadow:0 0 0 100vmax #0b1426; clip-path:inset(0 -100vmax); }
+.home-hero h1 { max-width:16ch; font-size:clamp(2.7rem,6vw,4.4rem); font-weight:800; }
+.home-hero .hero-search { max-width:44rem; border:0; background:#fff; box-shadow:0 24px 60px -24px rgb(0 0 0 / .7); }
+.home-hero .inline-form input { color:#0b1426; }
+.home-hero .inline-form input::placeholder { color:#64748b; }
+.home-chips { justify-content:flex-start; }
+.home-hero .chip { background:rgb(255 255 255 / .05); color:#e2e8f0; }
+.home-stats { display:grid; grid-template-columns:repeat(2,minmax(0,13rem)); gap:.75rem; }
+.home-stats>div { border:1px solid var(--line); border-radius:1rem; background:rgb(255 255 255 / .04); padding:1rem 1.2rem; }
+.home-stats dd { font-size:2rem; font-weight:800; letter-spacing:-.02em; }
+.home-start { padding-top:3rem; }
+.home-start h2 { font-weight:800; }
+.home-tile { align-items:flex-start; gap:.9rem; border:1px solid var(--line); border-radius:1.1rem; padding:1.5rem; text-align:left; box-shadow:0 20px 50px -38px rgb(11 20 38 / .6); transition:transform 200ms var(--ease-out),box-shadow 200ms var(--ease-out); }
+.home-tile__badge { flex-direction:row; justify-content:flex-start; width:auto; height:auto; border-radius:.8rem; padding:.55rem .85rem; transform:none; box-shadow:none; }
+.home-tile__badge svg { width:1.4rem; height:1.4rem; }
+.home-tile__badge strong { font-size:1.05rem; font-weight:700; }
+.home-tile p { color:var(--muted); }
+@media (hover:hover) and (pointer:fine) { .home-tile:hover { transform:translateY(-3px); box-shadow:0 26px 50px -30px rgb(11 20 38 / .55); }.home-tile:hover .home-tile__badge { transform:none; } }
+@media (min-width:1000px) { .home-hero { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); column-gap:3.5rem; align-items:start; }.home-hero>* { grid-column:1; }.home-hero>.release-pill { justify-self:start; }.home-hero>.home-stats { grid-column:2; grid-row:1 / span 5; align-self:center; grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) { .home-hero { margin-top:-1.5rem; padding:3rem 0 2.5rem; }.home-stats { grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }.home-tile__badge { width:auto; height:auto; border-radius:.8rem; } }

@@ -8,6 +8,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 - Cabecera y pie en azul marino, títulos en Plus Jakarta Sans y código en JetBrains Mono, botón principal naranja. El estimador (`/trade`) usa los mismos colores y tipos. Ambas fuentes son gratuitas de Google Fonts y sustituyen a DM Sans, DM Mono y Fredoka.
 - El color de marca pasa de verde a naranja quemado `#a83708`, que mantiene el contraste AA con texto blanco y sobre sus propios tonos. Primer paso del rediseño; la portada y las fichas cambian en PRs siguientes.
+- La portada abre con una banda azul marino a todo lo ancho: buscador en blanco, ejemplos como chips y las cifras de la release en tarjetas a la derecha. Los cuatro accesos dejan las insignias inclinadas en pastel por tarjetas planas con su icono; sus colores siguen con contraste AA para el texto blanco.
 
 ### Releases de datos solo cuando cambian los datos
 

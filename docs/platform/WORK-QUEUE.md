@@ -117,7 +117,7 @@ Owner approved the direction from a navigable prototype ("Sí, llévalo al repo"
 - [ ] PR 1: frame and type. Navy header and footer, Plus Jakarta Sans and JetBrains Mono (free Google Fonts), orange primary button, same tokens in the trade desk. Contract tests keep their checks with the new values.
 - [ ] PR 2: agent layer (`catalog.jsonld` DCAT, schema.org Dataset JSON-LD, `/.well-known/api-catalog`, `Link` header, robots Content Signals).
 - [ ] PR 3: in-browser SHA-256 verifier and an agents page.
-- [ ] PR 4: home and collections (central search with popular chips, stat cards, downloads table). Replaces the tilted pastel tiles.
+- [ ] PR 4: home (central search with popular chips, stat cards). Replaces the tilted pastel tiles. Stacked on PR 1 (#606). Collections and downloads table move to PR 6 with the data page.
 - [ ] PR 5: Markdown twins (`.md`) of record pages in `build-frontend.mjs`.
 - [ ] PR 6: record, data and learn pages.
 - [ ] Open decision for the owner: the logo keeps its green/red Mexican panels; a version for dark backgrounds is not made yet.
