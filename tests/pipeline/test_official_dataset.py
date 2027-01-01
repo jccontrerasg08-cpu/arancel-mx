@@ -521,7 +521,9 @@ def test_a_release_without_the_notes_hash_is_rebuilt_once(tmp_path):
 
     assert result["status"] == "built"
     recorded = json.loads((upgraded.output_dir / "manifest.json").read_text(encoding="utf-8"))
-    assert set(recorded["change_detection"]) == {"national_notes_sha256", "builder_sha256"}
+    assert set(recorded["change_detection"]) == {
+        "national_notes_sha256", "builder_sha256", "amendments_sha256",
+    }
 
 
 def test_new_build_code_creates_a_release_even_if_no_source_changed(tmp_path, monkeypatch):
@@ -529,6 +531,17 @@ def test_new_build_code_creates_a_release_even_if_no_source_changed(tmp_path, mo
     monkeypatch.setattr(official_dataset, "_builder_sha256", lambda: "f" * 64)
 
     result = build_official_dataset(config(tmp_path, "parser-fix"), session=fake_session(), previous_manifest=manifest)
+
+    assert result["status"] == "built"
+
+
+def test_a_corrected_dof_amendment_creates_a_release_even_if_no_source_changed(tmp_path, monkeypatch):
+    """Correcting the rows of an already registered note changes no captured source."""
+    manifest = _published(tmp_path)
+    _, amendments = official_dataset.load_amendments()
+    monkeypatch.setattr(official_dataset, "load_amendments", lambda: ("f" * 64, amendments))
+
+    result = build_official_dataset(config(tmp_path, "corrected"), session=fake_session(), previous_manifest=manifest)
 
     assert result["status"] == "built"
 

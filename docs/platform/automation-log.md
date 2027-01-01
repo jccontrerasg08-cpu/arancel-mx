@@ -719,3 +719,8 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: the official pipeline ran locally against live sources without publishing. The first run built `r0004` with no tariff or NOM row differences and passed `certify_bundle`; the second run, against that manifest, returned `no_change`. `ruff` and `mypy --platform linux` passed. Focused suites: 682 passed, 1 failed (`test_data_update_no_change_is_idempotent`, a Windows path assertion that also fails on `main`).
 - Not changed: sources, tariff values, `legal_certification.status`, merge, release or deploy.
 - Next: owner review. The first scheduled run after a merge publishes one release, which records the new hashes.
+
+### Addendum: corrections to a registered DOF amendment
+
+- After merging `main` `57af74b`, editing the rows of a note already in `dof_amendments.json` could leave every source hash and row count unchanged, so no release would carry the correction. `change_detection.amendments_sha256` now triggers one.
+- Verification on Windows: the pipeline, release, docs, certification, sources and automation suites fail on exactly the same 74 tests as `main` (mostly `os.fchmod`, absent on Windows); 641 passed.

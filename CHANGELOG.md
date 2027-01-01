@@ -7,7 +7,7 @@ All notable changes to the Python package are documented here. Dataset releases 
 ### Releases de datos solo cuando cambian los datos
 
 - El pipeline ya no publica una release porque la página de notas nacionales de dof.gob.mx cambió espacios o el pie. Compara las notas que publica, no los bytes de la página. Las 45 releases anteriores a este cambio registraban esa diferencia, y en 44 era la única fuente cambiada. El SHA-256 de la página capturada se sigue guardando.
-- Un cambio en el código que construye los datos (`domain`, `parsers`, `pipeline`, `storage`) sí produce una release, aunque ninguna fuente cambie. El manifest guarda ambas huellas en `change_detection`.
+- Un cambio en el código que construye los datos (`domain`, `parsers`, `pipeline`, `storage`) o en el registro de reformas del DOF (`dof_amendments.json`) sí produce una release, aunque ninguna fuente cambie. El manifest guarda estas huellas en `change_detection`.
 - `SHA256SUMS` usa saltos de línea Unix, así que `sha256sum -c SHA256SUMS` funciona como dice la documentación. En las releases anteriores: `tr -d '\r' < SHA256SUMS | sha256sum -c`.
 
 ### NOM: acero para la construcción (DOF 30-12-2026)

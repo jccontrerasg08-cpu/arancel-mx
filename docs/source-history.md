@@ -37,8 +37,9 @@ revisada de ese pronunciamiento.
 Una fuente cuenta como cambiada cuando cambia su SHA-256. La excepción es la página
 de notas nacionales: dof.gob.mx la sirve con espacios y pie distintos en cada
 consulta, así que se comparan las notas extraídas (`change_detection.national_notes_sha256`).
-`change_detection.builder_sha256` resume el código que construye los datos: si
-cambia, el pipeline publica una release aunque ninguna fuente haya cambiado.
+`change_detection.builder_sha256` resume el código que construye los datos y
+`change_detection.amendments_sha256`, el registro de reformas del DOF: si cambia
+alguno, el pipeline publica una release aunque ninguna fuente haya cambiado.
 
 El resumen conserva la versión anterior y un diff determinista por `dataset_key` y `document_role`. Cada cambio es `added`, `removed` o `updated`, y conserva tanto la identidad anterior como la actual: URL de origen, SHA-256 y versión del registro de fuentes. El historial se muestra en la página pública `/changes`, donde cada versión enlaza a su release inmutable y a sus artefactos verificables.
 

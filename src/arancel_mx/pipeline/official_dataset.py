@@ -474,7 +474,7 @@ def build_official_dataset(
     decree = latest_table(snapshot, rate_registry)
     legacy_baseline = previous_manifest is not None and _is_legacy_baseline(previous_manifest)
     nom_requirements, nom_annex_status = _read_nom_annex(snapshot)
-    _, amendments = load_amendments()
+    amendments_sha256, amendments = load_amendments()
     amendment_sources = {source.document_role: source for source in snapshot.sources}
     nom_amendments = [amendment for amendment in amendments if amendment["baseline_kind"] == "nom_annex"]
     if nom_annex_status["status"] == "available":
@@ -492,6 +492,7 @@ def build_official_dataset(
     change_detection = {
         "national_notes_sha256": _notes_sha256(national_notes),
         "builder_sha256": _builder_sha256(),
+        "amendments_sha256": amendments_sha256,
     }
     if previous_manifest is not None and not legacy_baseline:
         previous_identity = source_identity_from_manifest(previous_manifest)
@@ -511,9 +512,12 @@ def build_official_dataset(
                 for items in (current_identity, previous_identity)
             )
         previous_detection = previous_manifest.get("change_detection")
-        builder_changed = (
+        build_inputs_changed = (
             isinstance(previous_detection, Mapping)
-            and previous_detection.get("builder_sha256") != change_detection["builder_sha256"]
+            and any(
+                previous_detection.get(key) != change_detection[key]
+                for key in ("builder_sha256", "amendments_sha256")
+            )
         )
         previous_annex = previous_manifest.get("nom_annex")
         annex_recovered = (
@@ -537,7 +541,7 @@ def build_official_dataset(
                      < config.effective_as_of.isoformat())
             and not annex_recovered
             and not annex_counts_changed
-            and not builder_changed
+            and not build_inputs_changed
         ):
             return _no_change_result(
                 config,
