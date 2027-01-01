@@ -38,13 +38,27 @@ En inglés:
 
 El rojo nunca debe competir con el verde como color de acción. Su función es contextual y secundaria.
 
+### Sitio web (diseño de enero de 2027)
+
+El sitio se presenta como un archivo público: blanco con naranja en el tema claro y grafito con cian en el oscuro. El verde y el rojo de México quedan en el mark (las franjas y la verificación), no en los botones.
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| Tinta | `#10264B` | `#E6EDF5` | texto, títulos y mark |
+| Acción | `#C2410C` | `#22D3EE` | el botón principal de cada pantalla y la pestaña activa |
+| Papel | `#FFFFFF` | `#0B1220` | fondo |
+| Línea | `#D3D9E1` | `#24324A` | bordes y separadores |
+| Foco | `#FFDD00` | `#FFDD00` | anillo de foco del teclado |
+
+Tipografía propia, servida desde el sitio: **Public Sans** (USWDS) para la interfaz y **Source Serif 4** (Adobe) para los títulos, ambas con licencia SIL OFL 1.1 (`src/arancel_mx/api/static/site/assets/fonts/`).
+
 ### Mark
 
 El símbolo combina un gateway/candado, un documento y una marca de verificación con acentos verde y rojo. Representa integridad, evidencia y contexto mexicano. **No representa certificación gubernamental ni afiliación con una autoridad.**
 
 ### Wordmark
 
-El nombre se presenta como `arancel.mx` en minúsculas, con navy como color principal, punto verde antes de `mx` y brackets verdes como referencia discreta a datos/programación.
+El nombre se presenta como `arancel.mx` en minúsculas, con navy como color principal y `.mx` en verde. La versión "con franjas" (enero de 2027) deja fuera los brackets y los degradados: trazo plano para que se lea igual en el favicon y en los dos temas.
 
 ## Assets canónicos
 

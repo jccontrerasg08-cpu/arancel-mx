@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 
 test('renders the home page and remembers the dark theme', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /consulta el arancel de méxico/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /la tarifa de méxico, abierta y comprobable/i })).toBeVisible();
   await page.getByRole('button', { name: /usar tema oscuro/i }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
@@ -49,7 +49,7 @@ test('shows the trade desk in the dark theme chosen on the site', async ({ page 
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.goto('/trade');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 27, 38)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 18, 32)');
 });
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {

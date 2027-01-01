@@ -33,8 +33,9 @@ test('the trade desk uses the same header, logo and palette as the explorer', as
   const [html, css] = await Promise.all([read('src/arancel_mx/api/static/site/trade.html'), read('src/arancel_mx/api/static/site/assets/trade-desk.css')]);
   assert.match(html, /class="trade-brand"[^>]*><img src="\/assets\/arancel-mx-logo\.svg"/);
   assert.doesNotMatch(html, /trade-topline|trade-brand__seal/);
-  assert.match(css, /--trade-teal: #00855a;/);
-  assert.match(css, /--trade-ink: #102a43;/);
+  assert.match(css, /--trade-action: #c2410c;/);
+  assert.match(css, /--trade-ink: #10264b;/);
+  assert.match(await read('frontend/src/styles.css'), /--ink:#10264b;[^}]*--brand:#c2410c;/, 'the explorer uses the same ink and action colour');
 });
 
 test('a record has a section navigation whose targets all exist', async () => {
@@ -102,16 +103,19 @@ test('every public page has its own tab title and description, not the site defa
   }
 });
 
-test('white text on the brand green meets WCAG AA (4.5:1) in the app and the trade desk', async () => {
+test('text on the action colour meets WCAG AA (4.5:1) in the app and the trade desk, in both themes', async () => {
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const contrastWithWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
+  const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
   const [styles, trade] = await Promise.all([read('frontend/src/styles.css'), read('src/arancel_mx/api/static/site/assets/trade-desk.css')]);
-  const brand = /:root \{[^}]*--brand:(#[0-9a-f]{6})/i.exec(styles)?.[1];
-  const teal = /--trade-teal: (#[0-9a-f]{6});/i.exec(trade)?.[1];
-  assert.ok(brand && teal, 'both greens are declared');
-  assert.ok(contrastWithWhite(brand) >= 4.5, `--brand ${brand} is ${contrastWithWhite(brand).toFixed(2)}:1 against white`);
-  assert.ok(contrastWithWhite(teal) >= 4.5, `--trade-teal ${teal} is ${contrastWithWhite(teal).toFixed(2)}:1 against white`);
+  const light = /:root \{[^}]*--brand:(#[0-9a-f]{6});[^}]*--on-brand:(#[0-9a-f]{3,6});/i.exec(styles);
+  const dark = /:root\[data-theme='dark'\] \{[^}]*--brand:(#[0-9a-f]{6});[^}]*--on-brand:(#[0-9a-f]{6});/i.exec(styles);
+  const action = /--trade-action: (#[0-9a-f]{6});/i.exec(trade)?.[1];
+  assert.ok(light && dark && action, 'the action colours are declared');
+  const full = (hex) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex);
+  assert.ok(contrast(light[1], full(light[2])) >= 4.5, `light --brand ${light[1]} is ${contrast(light[1], full(light[2])).toFixed(2)}:1 against its text`);
+  assert.ok(contrast(dark[1], dark[2]) >= 4.5, `dark --brand ${dark[1]} is ${contrast(dark[1], dark[2]).toFixed(2)}:1 against its text`);
+  assert.ok(contrast(action, '#ffffff') >= 4.5, `--trade-action ${action} is ${contrast(action, '#ffffff').toFixed(2)}:1 against white`);
 });
