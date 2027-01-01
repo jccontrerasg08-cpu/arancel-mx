@@ -1,20 +1,26 @@
-# P0: Descubrimiento y captura legal
-Estado: implementación parcial en borrador. Sin Neon.
+# Fase 01: descubrimiento y captura del DOF
+
+Cómo el proyecto encuentra cada publicación del DOF que puede tocar la Tarifa y guarda la evidencia oficial antes de leerla. Es para quien mantenga el monitor o revise su cobertura. Estado: implementación parcial en sombra, sin servicios nuevos.
 
 El watcher admite un ledger local optativo con `--ledger RUTA`. Registra los
 resultados de la consulta a SIDOF y vuelve a intentar las fechas fallidas aunque
 queden fuera de la ventana reciente. Valida la cadena antes de consultar SIDOF.
 El ledger guarda metadatos de descubrimiento. Los runners conservan la cadena
 en artefactos de Actions. La captura de documentos oficiales se valida por separado.
-## Cambios
+## Diseño
+
 - Reutilizar sources/sidof.py, sources/http.py, sources/capture.py, scripts/watch_dof.py y pipeline/official_sources.py.
 - Persistir un ledger versionado de días, ediciones ordinarias y extraordinarias, notas, SHA256, URL final, estado y reintentos. Recuperar desde el último checkpoint confirmado, no limitar a siete días. Reconsultar ventana reciente para publicaciones tardías. Persistir en artefacto durable verificable, no caché efímera.
 - Enumerar notas antes de filtrar; combinar título, organismo, referencias y contenido; registrar exclusiones justificadas. Contrastar con ledger Diputados; capturar PDF firmado y documento individual cuando exista, comprobar identidad y límites de páginas. No confundir edición completa con decreto.
 - Un fallo parcial produce estado degraded y salida no exitosa; no avanzar checkpoint sobre huecos. Paginar issues y deduplicar por nota y hash; una revisión documental no equivale a aplicación.
 - Estados discovered/captured/classified/pending/verified/applied/blocked; contenido modificado bajo mismo identificador exige revisión.
+
 ## Aceptación
+
 Fixtures oficiales con URL/hash, días vacíos válidos, múltiples ediciones, caída parcial, JSON inválido, cambio de esquema, publicación tardía, duplicado, recuperación tras interrupción. No publicar si falta cobertura requerida. Subir diagnóstico incluso al fallar.
+
 ## Entrega
+
 PR de implementación con pruebas offline y canario live de solo lectura. Dependencia para fase 02. No cambiar producción hasta fase 04.
 
 ## Ensayo manual con artefactos de Actions
@@ -87,27 +93,26 @@ comprobaciones permanecen en el procedimiento independiente de certificación.
 La opción exige `--dry-run` y no habilita publicación ni mutaciones de GitHub. El workflow `legal-shadow-coverage.yml` guarda los archivos bajo `out/evidence/signed-editions` y adjunta `out/` como artefacto de ejecución con la retención configurada de 30 días; esto conserva evidencia operativa, no constituye un archivo legal permanente.
 
 
-## Append-only persistence primitive (draft #556)
+## Registro solo de anexado
 
-`DiscoveryLedger.merge_extension()` and `scripts.merge_dof_ledger` provide the
-fail-closed merge contract for a future isolated ledger-writer job. The incoming
-snapshot must validate its complete SHA-256 chain and contain the durable chain
-as an exact event-hash prefix. A replay of the same snapshot is idempotent;
-truncation, divergent history, tampering, and same-path input are rejected
-without changing the durable file. Replacement is atomic and fsynced.
+`DiscoveryLedger.merge_extension()` y `scripts.merge_dof_ledger` definen cómo un futuro job aislado escribirá el
+registro sin perder historia. La copia entrante tiene que validar su cadena SHA-256 completa y contener la cadena
+durable como prefijo exacto de hashes de eventos. Repetir la misma copia no cambia nada; un recorte, una historia
+divergente, una alteración o una entrada en la misma ruta se rechazan sin tocar el archivo durable. El reemplazo es
+atómico y se sincroniza a disco.
 
-This is a tested persistence primitive, **not yet an active durable CI store**.
-The current daily coverage workflow still retains its evidence artifact for
-30 days. Before enabling writes, provision a dedicated ledger branch with an
-explicit branch ruleset (no force-push or deletion; writer-only update path),
-and split the read-only discovery job from the low-privilege writer job. The
-repository's current `main-production` ruleset applies only to the default
-branch; no ledger-branch ruleset exists yet. Do not grant write permissions to
-the job that downloads or parses DOF/SIDOF documents. No new storage service,
-Neon dependency, or production publication is introduced by this slice.
+Es una primitiva probada, **todavía no un almacén durable activo en CI**. El flujo diario de cobertura sigue guardando
+su evidencia como artefacto por 30 días. Antes de habilitar escrituras hace falta:
+
+1. Una rama dedicada para el registro con su propio ruleset: sin force-push ni borrado, y un solo camino de escritura.
+   Hoy el ruleset `main-production` solo cubre la rama principal.
+2. Separar el job de descubrimiento, de solo lectura, del job escritor con permisos mínimos. El job que descarga o lee
+   documentos del DOF o SIDOF nunca tiene permisos de escritura.
+
+No agrega servicios de almacenamiento ni publicación en producción.
 
 
-## Versionado del ledger (draft #556)
+## Versionado del registro
 
 Los eventos nuevos incluyen `schema_version: 1` dentro del payload cubierto por
 SHA-256. Los eventos históricos sin ese campo se leen como versión 0 para
@@ -115,3 +120,10 @@ permitir continuar la misma cadena sin reescribir su evidencia. Las versiones
 desconocidas y los campos no declarados fallan cerrados. Una migración no
 recalcula ni reemplaza hashes históricos: el siguiente evento se enlaza al
 último hash existente y usa el esquema vigente.
+
+## Relacionado
+
+- [Estado de la automatización jurídica](legal-automation-status.md)
+- [Fase 02: operaciones legales](legal-automation-02-legal-operations.md)
+- [Monitor del DOF](../monitor-dof.md)
+- [Arquitectura de referencia](../architecture/legal-automation-reference-architecture.md)

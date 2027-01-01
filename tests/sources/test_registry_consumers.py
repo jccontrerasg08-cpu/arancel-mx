@@ -31,11 +31,11 @@ def _documented(section: str) -> set[str]:
 
 def test_every_loader_consumer_is_documented() -> None:
     readers = _readers(LOADER) - {"src/arancel_mx/sources/registry.py"}
-    assert readers == _documented("Through the loader")
+    assert readers == _documented("A través del cargador")
 
 
 def test_every_raw_reader_is_documented() -> None:
-    assert _readers(RAW) == _documented("Raw file reads (by design)")
+    assert _readers(RAW) == _documented("Lecturas directas del archivo (a propósito)")
 
 
 def test_monitor_reads_pages_through_the_validating_loader() -> None:

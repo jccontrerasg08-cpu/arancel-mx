@@ -1,45 +1,49 @@
-# DOF trade-change triage as a supplemental research signal
+# Triage del DOF como señal complementaria de investigación
 
-> **Non-production integration note.** This document is a review gate and developer handoff, not an automatic change feed into arancel-mx. The certified arancel-mx release chain, legal instruments ledger, official reconciliation, and read-only static API remain unchanged.
+Cómo usar el comando `triage` de dof-diff-lab para encontrar publicaciones de comercio exterior que el monitor de arancel-mx no busca. Es para quien investigue cambios normativos; no es una fuente de cambios automáticos.
 
-## Existing, independent official monitoring
+> **Nota de integración fuera de producción.** Este documento es una compuerta de revisión y una guía para desarrolladores, no una fuente automática de cambios para arancel-mx. La cadena de releases certificadas, el registro de instrumentos jurídicos, la reconciliación oficial y la API estática de solo lectura no cambian.
 
-The existing `scripts/watch_dof.py` in this repository fetches official SIDOF notes across several days and proposes **GitHub issues for human review** for possible tariff instruments. That procedure already exists and must remain the authoritative repository-local monitoring workflow; it never modifies tariff data or decides the legal effect of a notice.
+## El monitor oficial que ya existe
 
-Separately, the public `dof-diff-lab` repository now offers an offline `triage` command over its local normalized catalogs, which produces broader *title-only* trade-regulation candidate JSON. This supplementary signal can help a researcher find material outside a narrowly tariff-focused keyword set, particularly **RGCE, RRNA, permits and import/export quotas**.
+`scripts/watch_dof.py` consulta notas oficiales de SIDOF de varios días y propone **issues de GitHub para revisión humana** sobre posibles instrumentos arancelarios. Ese procedimiento es el flujo de vigilancia de referencia del repositorio: nunca modifica datos arancelarios ni decide el efecto jurídico de un aviso.
 
-| Concern | arancel-mx `watch_dof.py` | DOF Intelligence Lab `triage` |
+Aparte, el repositorio público `dof-diff-lab` ofrece el comando `triage`, sin red, sobre sus catálogos normalizados locales. Produce un JSON más amplio de candidatos de regulación comercial **solo por título**. Esa señal ayuda a encontrar material fuera de una búsqueda centrada en la Tarifa, sobre todo **RGCE, RRNA, permisos y cupos de importación o exportación**.
+
+| Aspecto | `watch_dof.py` de arancel-mx | `triage` de dof-diff-lab |
 |---|---|---|
-| Primary input | Official SIDOF service | Already normalized, locally stored SIDOF/DOF titles |
-| Output | Review-only issue candidates | Read-only candidate JSON with rule IDs, official URL and coverage |
-| Possible use | Tariff evidence review | Research backlog or trade-regulation discovery |
-| Authority | No legal effect asserted | No legal effect asserted |
-| Can update tariffs? | No | No |
-| Can publish a dataset? | No | No |
-| Handles absent publications? | Existing monitor semantics | A missing local catalog is **not** an authoritative no-publication event |
+| Entrada principal | Servicio oficial de SIDOF | Títulos de SIDOF/DOF ya normalizados y guardados localmente |
+| Salida | Candidatos a issue, solo para revisión | JSON de candidatos de solo lectura con IDs de regla, URL oficial y cobertura |
+| Uso posible | Revisión de evidencia arancelaria | Pendientes de investigación o descubrimiento de regulación comercial |
+| Autoridad | No afirma efecto jurídico | No afirma efecto jurídico |
+| ¿Puede cambiar la Tarifa? | No | No |
+| ¿Puede publicar un dataset? | No | No |
+| ¿Cómo trata una publicación ausente? | Semántica del monitor actual | Un catálogo local faltante **no** prueba que no hubo publicación |
 
-## Contract and review gates
+## Contrato y compuertas de revisión
 
-1. Independently run `python -m dof_diff_lab sync --date YYYY-MM-DD --root .` inside the other repository to capture official metadata. The project must preserve title-source provenance and any available SHA-256.
-2. `python -m dof_diff_lab triage --root . --start YYYY-MM-DD --end YYYY-MM-DD` prints versioned JSON. Review `schema_version=1.0`, `rule_version=trade-title-v1`, `status`, and `coverage` before interpreting any candidates.
-3. Only examine rows with `review_status=unverified_title_match` and an official `https://dof.gob.mx` or `https://sidof.segob.gob.mx` source. The `priority_review` field is a lexical prioritization **not a legal or financial severity score**.
-4. Compare candidates against the existing `dof-candidate` issues and official tariff sources, avoiding duplicated review work. **Never import a candidate into `legal_instruments.json` automatically.**
-5. A human must read the **full official instrument** to confirm its domain, affected tariff codes, effective dates, scope, retroactivity, subsequent amendments and relevance. A title match can be false; absence of a match does not mean the law did not change.
-6. A verified change follows the **existing fail-closed official dataset pipeline** with sources, instrument registry, reconciliation, validation and immutable release gates; it is not applied from the triage output.
+1. En el otro repositorio, corre por separado `python -m dof_diff_lab sync --date YYYY-MM-DD --root .` para capturar los metadatos oficiales. Se conserva el origen del título y el SHA-256 disponible.
+2. `python -m dof_diff_lab triage --root . --start YYYY-MM-DD --end YYYY-MM-DD` imprime un JSON versionado. Revisa `schema_version=1.0`, `rule_version=trade-title-v1`, `status` y `coverage` antes de interpretar cualquier candidato.
+3. Examina solo filas con `review_status=unverified_title_match` y una fuente oficial `https://dof.gob.mx` o `https://sidof.segob.gob.mx`. El campo `priority_review` es una priorización léxica, **no una medida de gravedad jurídica o financiera**.
+4. Compara los candidatos con los issues `dof-candidate` existentes y con las fuentes arancelarias oficiales, para no repetir revisiones. **Nunca importes un candidato a `legal_instruments.json` de forma automática.**
+5. Una persona lee **el instrumento oficial completo** para confirmar su materia, las fracciones afectadas, las fechas de vigencia, el alcance, la retroactividad, las reformas posteriores y su relevancia. Un título puede coincidir por error; que no coincida no significa que la ley no cambió.
+6. Un cambio verificado sigue **el pipeline oficial fail-closed**, con fuentes, registro de instrumentos, reconciliación, validación y releases inmutables. No se aplica desde la salida del triage.
 
-### Example command
+Ejemplo:
 
 ```bash
-# Run from a checked-out copy of the DOF Intelligence Lab repository,
-# after the relevant date has been independently synchronized.
+# Desde una copia de dof-diff-lab, después de sincronizar la fecha por separado.
 python3 -m dof_diff_lab triage --root . --start 2026-11-01 --end 2026-11-10 --limit 100
 ```
 
-**Do not** put the above command in the official arancel dataset builder. Its intended role is an analyst's triage workflow, and its results do not certify changes to TIGIE/NICO. It is acceptable to discuss discoveries as hypotheses subject to independent verification.
+**No** pongas este comando en el generador oficial del dataset. Es un flujo de análisis, y sus resultados no certifican cambios a la TIGIE ni a los NICO. Sus hallazgos se tratan como hipótesis que requieren verificación independiente.
 
-## Architecture decision
+## Decisión de arquitectura
 
-Keep both watchers separate. Treat the DOF triage feed as a low-trust discovery signal, not as a new canonical legal source. `arancel-mx` already has the tested official watcher and strict evidence ledger, so building a second automatic publisher or duplicating SIDOF ingestion here would add unnecessary risk and maintenance. If we later propose automated feeds across repositories, require a versioned consumer schema, recorded deduplication evaluation, official-domain link checks, publication-date coverage metrics, manual review, and zero write permission to the data/release pipelines.
+Los dos vigilantes siguen separados. El triage del DOF es una señal de descubrimiento de baja confianza, no una fuente jurídica canónica nueva. arancel-mx ya tiene el vigilante oficial probado y un registro estricto de evidencia; un segundo publicador automático o una segunda ingesta de SIDOF aquí solo agregaría riesgo y mantenimiento. Si más adelante se proponen fuentes automáticas entre repositorios, se exige un esquema versionado para el consumidor, una evaluación registrada de duplicados, revisión de dominios oficiales en los enlaces, métricas de cobertura por fecha, revisión manual y cero permisos de escritura sobre los pipelines de datos y releases.
 
-See [DOF Intelligence Lab](https://github.com/jccontrerasg08-cpu/dof-diff-lab) and its [trade watch contract](https://github.com/jccontrerasg08-cpu/dof-diff-lab/blob/main/docs/trade-watch-contract.md). This integration note assumes that feature has passed CI and is merged before users rely on the command.
+## Relacionado
 
+- [dof-diff-lab](https://github.com/jccontrerasg08-cpu/dof-diff-lab) y su [contrato de vigilancia comercial](https://github.com/jccontrerasg08-cpu/dof-diff-lab/blob/main/docs/trade-watch-contract.md)
+- [Monitor del DOF](../monitor-dof.md)
+- [Fase 01: descubrimiento](../roadmap/legal-automation-01-discovery.md)
