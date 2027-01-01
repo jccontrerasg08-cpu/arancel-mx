@@ -270,8 +270,8 @@ a { color: inherit; }
 :root[data-theme='dark'] .trade-disclaimer { color: var(--trade-muted) !important; }
 :root[data-theme='dark'] .trade-authorities__heading { border-bottom-color: var(--trade-line); }
 :root[data-theme='dark'] .trade-field input,
-:root[data-theme='dark'] .trade-field select { border-color: #3a5b6d; color: var(--trade-ink); background: #0e2330; }
-:root[data-theme='dark'] .trade-search-button { border-color: #3f7f70; background: #12392f; }
+:root[data-theme='dark'] .trade-field select { border-color: #33466b; color: var(--trade-ink); background: #0f1b33; }
+:root[data-theme='dark'] .trade-search-button { border-color: #7a3f16; background: #3a1f0c; }
 :root[data-theme='dark'] .trade-search-button:hover { background: #174a3d; }
 :root[data-theme='dark'] .trade-button--secondary { border-color: #2f6b5c; background: #12392f; }
 :root[data-theme='dark'] .trade-button--secondary:hover { color: white; background: var(--trade-teal); }

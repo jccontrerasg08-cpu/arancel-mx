@@ -49,7 +49,7 @@ test('shows the trade desk in the dark theme chosen on the site', async ({ page 
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.goto('/trade');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 27, 38)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 20, 38)');
 });
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {
