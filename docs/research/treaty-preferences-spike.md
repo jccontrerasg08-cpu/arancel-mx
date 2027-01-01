@@ -1,46 +1,53 @@
-# Treaty preferences research spike
+# Exploración de preferencias arancelarias por tratado
 
-**Status:** exploratory. Not implemented. Not part of the verified core dataset.
+Qué haría falta para publicar tasas preferenciales de tratados sin mezclarlas con la tasa general. Es para quien evalúe agregar esa capa.
 
-## Boundary
+**Estado:** exploratorio. No implementado. No forma parte del dataset principal verificado.
 
-The public view `arancel_mx` and `/data/v1` publish the general IGI/IGE from the verified LIGIE snapshot. A preferential rate under T-MEC, the EU agreement, CPTPP, or any other treaty is a different legal fact: it applies only when origin is proved. It must not be written into `igi_text`, `igi_kind`, or `igi_value`.
+## Frontera
 
-If an official source does not list a preference for a fraction, the dataset must not invent one.
+La vista pública `arancel_mx` y `/data/v1` publican el IGI/IGE general de la foto verificada de la LIGIE. Una tasa preferencial del T-MEC, del acuerdo con la UE, del CPTPP o de cualquier otro tratado es otro hecho jurídico: solo aplica cuando se prueba el origen. No se escribe en `igi_text`, `igi_kind` ni `igi_value`.
 
-## Proposed side asset (not built)
+Si una fuente oficial no lista una preferencia para una fracción, el dataset no la inventa.
 
-If this is pursued, publish a separate release asset, for example `preferences.json`, with its own SHA-256 line in `SHA256SUMS`. Do not add columns to `PUBLIC_COLUMNS` in the first iteration.
+## Archivo aparte propuesto (no construido)
 
-One row would need at least:
+Si se hace, se publica un archivo aparte en la release, por ejemplo `preferences.json`, con su propia línea SHA-256 en `SHA256SUMS`. En la primera versión no se agregan columnas a `PUBLIC_COLUMNS`.
 
-| Field | Required meaning |
+Cada fila necesitaría al menos:
+
+| Campo | Significado exigido |
 |---|---|
-| `code` | Current `fraccion8` that already exists in the verified dataset |
-| `treaty_id` | Stable id of the agreement, not a display name alone |
-| `preferential_igi_text` | Rate text as published. Not a rewritten percent |
-| `origin_rule_ref` | Pointer to the rule of origin, or an explicit `unknown` |
-| `proof_required` | Always `true` for a preferential rate |
-| `effective_from` / `effective_to` | Only when the instrument states them |
-| `source_url` | Official instrument |
-| `source_sha256` | Bytes that were read |
-| `instrument_id` | Id inside a versioned registry, same discipline as `legal_instruments.json` |
+| `code` | `fraccion8` vigente que ya existe en el dataset verificado |
+| `treaty_id` | Identificador estable del acuerdo, no solo un nombre para mostrar |
+| `preferential_igi_text` | Texto de la tasa tal como se publica, no un porcentaje reescrito |
+| `origin_rule_ref` | Referencia a la regla de origen, o un `unknown` explícito |
+| `proof_required` | Siempre `true` para una tasa preferencial |
+| `effective_from` / `effective_to` | Solo cuando el instrumento las dice |
+| `source_url` | Instrumento oficial |
+| `source_sha256` | Bytes que se leyeron |
+| `instrument_id` | Identificador dentro de un registro versionado, con la misma disciplina que `legal_instruments.json` |
 
-Rejected designs:
+Diseños descartados:
 
-- Overloading `igi_text` with the preferential rate and hiding the general rate.
-- A boolean `has_treaty` with no instrument.
-- Filling a missing schedule with `0%` because a treaty exists in general.
+- Meter la tasa preferencial en `igi_text` y esconder la tasa general.
+- Un booleano `has_treaty` sin instrumento.
+- Llenar un calendario faltante con `0%` porque en general existe un tratado.
 
-## Open questions before any schema is accepted
+## Preguntas abiertas antes de aceptar un esquema
 
-1. Which DOF or SNICE annex is the authority for each treaty’s rate list, and which URL stays stable enough to hash?
-2. Are preferences expressed on `fraccion8`, on HS6, or on both?
-3. How often the annexes change relative to the daily LIGIE pipeline.
-4. Whether PROSEC stays a third asset. It is not a treaty preference and should not share this table.
+1. Qué anexo del DOF o de SNICE es la autoridad para la lista de tasas de cada tratado, y qué URL es lo bastante estable para calcular su hash.
+2. Si las preferencias se expresan por `fraccion8`, por HS6 o por ambos.
+3. Con qué frecuencia cambian los anexos frente al pipeline diario de la LIGIE.
+4. Si PROSEC queda como un tercer archivo. No es una preferencia de tratado y no comparte esta tabla.
 
-## Non-goals
+## Fuera de alcance
 
-- Deciding whether a shipment qualifies.
-- Classifying origin.
-- Replacing SNICE or VUCEM.
+- Decidir si un embarque califica.
+- Clasificar el origen.
+- Reemplazar a SNICE o VUCEM.
+
+## Relacionado
+
+- [Tarifas preferenciales del T-MEC por fracción](treaty-preferences/tmec-muestra.md)
+- [Modelo de datos](../data-model.md)

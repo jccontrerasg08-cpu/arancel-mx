@@ -1,24 +1,30 @@
-# Static API parity
+# Paridad de la API estática
 
-Three readers must return the same lookup, hierarchy, and search behavior for one verified release:
+Tres lectores tienen que dar la misma búsqueda por código, la misma jerarquía y la misma búsqueda por texto para una release verificada. Este documento es para quien cambie cualquiera de los tres.
 
-| Reader | Location |
+| Lector | Ubicación |
 |---|---|
-| Python `Dataset` | [src/arancel_mx/consumer/query.py](../src/arancel_mx/consumer/query.py) |
-| Python static client | [src/arancel_mx/static_api.py](../src/arancel_mx/static_api.py) |
-| Browser client | [frontend/src/static-api.js](../frontend/src/static-api.js) |
+| `Dataset` de Python | [src/arancel_mx/consumer/query.py](../src/arancel_mx/consumer/query.py) |
+| Cliente estático de Python | [src/arancel_mx/static_api.py](../src/arancel_mx/static_api.py) |
+| Cliente del navegador | [frontend/src/static-api.js](../frontend/src/static-api.js) |
 
-`tests/test_static_api.py` (`test_browser_client_matches_python_reference`) fails when the browser client drifts from the Python reference.
+`tests/test_static_api.py` (`test_browser_client_matches_python_reference`) falla cuando el cliente del navegador se separa de la referencia de Python.
 
-## Rules that have to stay identical
+## Reglas que deben seguir idénticas
 
-- Accepted code lengths are 2, 4, 6, 8, and 10 digits. Dots, spaces, and hyphens are removed. Any other character is rejected.
-- Display formatting is `8517.13.01` for 8 digits and `8517.13.01 00` for 10 digits.
-- Search text is Unicode-normalized (NFKD), casefolded by stripping marks, and lowercased. `ß` becomes `ss`.
-- `SCORER_VERSION` is `"1"` in both the Python query module and the browser client. A scoring change bumps both.
-- Chapter files are `records/{hs2}.json`. One file per chapter is the size trade-off. Do not emit one file per code.
-- The browser cache is a page-lifetime `Map`. A new release is visible after reload. That matches immutable releases; it is not a live subscription.
+- Se aceptan códigos de 2, 4, 6, 8 y 10 dígitos. Se quitan puntos, espacios y guiones; cualquier otro carácter se rechaza.
+- El formato de pantalla es `8517.13.01` para 8 dígitos y `8517.13.01 00` para 10.
+- El texto de búsqueda se normaliza en Unicode (NFKD), se le quitan las marcas y se pasa a minúsculas. `ß` se vuelve `ss`.
+- `SCORER_VERSION` vale `"1"` en el módulo de consulta de Python y en el cliente del navegador. Un cambio de puntuación sube los dos.
+- Los archivos por capítulo son `records/{hs2}.json`. Un archivo por capítulo es el balance de tamaño elegido: no se genera un archivo por código.
+- La caché del navegador es un `Map` que dura lo que la página. Una release nueva se ve al recargar. Eso va con releases inmutables; no es una suscripción en vivo.
 
-## What the static API is not
+## Qué no es la API estática
 
-It does not apply preferential rates, invent NICO codes, or classify goods. `suggest` stays retrieve-only and carries the same disclaimer in both clients.
+No aplica tasas preferenciales, no inventa códigos NICO y no clasifica mercancías. `suggest` solo recupera resultados y lleva el mismo aviso en los dos clientes.
+
+## Relacionado
+
+- [Consumo externo](external-consumption.md)
+- [Compatibilidad](compatibility.md)
+- [Guía para citar el hub](hub-citation-guidance.md)
