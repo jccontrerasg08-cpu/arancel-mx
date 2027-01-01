@@ -103,3 +103,9 @@ Todo cambio de datos, despliegue, secreto, almacenamiento, media o migración do
 La persona responsable del repositorio revisa esta política al menos trimestralmente y después de un incidente relevante, cambio de proveedor, cambio regulatorio, modificación de límites de plataforma o hallazgo de auditoría. Los cambios se proponen mediante PR, con evidencia de compatibilidad y, si modifican obligaciones, un ADR.
 
 Las constituciones de `auto-credito-2` y `PaginaWebRFA` adoptan esta política como línea común y detallan los controles específicos de backend y frontend. Un repositorio no puede debilitar esta política localmente; sólo puede añadir controles más estrictos.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Guía de estilo de la documentación](../documentation-style.md)
+- [Configuración de GitHub en producción](../operations/github-settings.md)

@@ -264,3 +264,9 @@ No declarar “automatización jurídica completa” hasta demostrar en CI y en 
 - canary público que confirma identidad exacta de la release.
 
 La cobertura de operaciones detectadas no equivale a interpretación universal de todo cambio legal. Los formatos y efectos no soportados deben quedar bloqueados hasta que exista una implementación validada.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Estado de la automatización jurídica (2027-01-01)](../roadmap/legal-automation-status.md)
+- [Certificación de producción](../production-certification.md)

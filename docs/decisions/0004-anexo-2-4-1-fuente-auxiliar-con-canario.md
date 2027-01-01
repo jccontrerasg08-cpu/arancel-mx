@@ -35,3 +35,8 @@ Si el anexo no se puede leer **el mismo día en que cambia otra fuente**, el rel
 - **Visible.** `regulations/{hs2}.json` lleva `annex.status = carried_forward` y `annex.carried_from`; la ficha lo dice («Hoy no se pudo leer el Anexo 2.4.1 vigente, así que esta lista viene del anexo tal como se leyó en la release …»). El canario sigue en rojo mientras el anexo no se pueda leer.
 
 Costo: una descarga diaria de ≈38 MB (tolerante a fallos) y un estado más en el contrato público. Reversión: revertir el commit; los releases ya publicados con `carried_forward` siguen siendo válidos (son un estado de metadatos).
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0003: NOM por fracción desde el Anexo 2.4.1 de las reglas de comercio exterior](0003-nom-por-fraccion-anexo-2-4-1.md)

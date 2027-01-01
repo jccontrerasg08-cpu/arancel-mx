@@ -93,3 +93,10 @@ Cada cifra y referencia debe responder claramente: **quién la publicó, qué mi
 ## Límite entre el hub y la plataforma objetivo
 
 El hub es una superficie de navegación, aprendizaje y orientación. Un enlace a una autoridad, una categoría del mapa o una serie estadística no demuestra que `arancel-mx` capture, almacene, actualice o certifique esa información. La cobertura efectiva debe verificarse en el dataset/release y en el contrato de cada colección. La plataforma nacional descrita en [CURRENT-STATUS](../platform/CURRENT-STATUS.md) sigue siendo un objetivo por fases.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Mapa de cobertura oficial de comercio exterior](external-trade-coverage-map.md)
+- [Contrato analítico de INEGI para Arancel‑mx](inegi-analytics-contract.md)
+- [Estado operativo y de implementación](../platform/CURRENT-STATUS.md)

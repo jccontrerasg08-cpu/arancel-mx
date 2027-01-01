@@ -167,3 +167,9 @@ El estado `no_change` no es una vía para saltarse certificación o frescura. De
 - Canario falla después de promoción.
 
 Todos deben bloquear la salida afectada, conservar la última release válida y generar diagnóstico accionable.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Estado de la automatización jurídica (2027-01-01)](../roadmap/legal-automation-status.md)
+- [Certificación de producción](../production-certification.md)

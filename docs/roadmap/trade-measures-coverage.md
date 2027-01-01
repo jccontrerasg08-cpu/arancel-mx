@@ -58,3 +58,9 @@ Las RGCE no se ligan por fracción: se aplican por operación, y la wiki ya las 
 - No dice si una medida está vigente para una operación concreta, ni calcula lo que paga un importador.
 - Hoy la captura de dof-diff-lab con texto empieza el 2-sep-2026; el historial hacia 2020 se está recuperando. Una medida publicada antes y todavía vigente no aparece en la ficha hasta que su fecha llegue al historial.
 - SNICE, el SAT y VUCEM publican listas fuera del DOF (por ejemplo, las asignaciones de cupo). Leerlas pide permitir esos sitios en la red del repositorio, y esa decisión es del dueño.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Estado de la automatización jurídica (2027-01-01)](legal-automation-status.md)
+- [Fuentes oficiales](../sources.md)

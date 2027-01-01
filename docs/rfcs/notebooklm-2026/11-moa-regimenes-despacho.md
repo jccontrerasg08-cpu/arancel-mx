@@ -74,3 +74,8 @@ Revisión normativa de supuestos y fechas; portal ANAM del MOA aún puede conser
 ## Fuera de alcance del PR
 
 El PR crea esta especificación; no activa IA, transmisiones aduaneras, nuevos contenidos multimedia o cambios en producción. Implementación posterior mediante PRs separados con CI y revisión del propietario.
+
+## Relacionado
+
+- [Roadmap de funcionalidades · NotebookLM → arancel-mx (2026-11-21)](README.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](../../research/notebooklm-source-audit-2026-11-21.md)

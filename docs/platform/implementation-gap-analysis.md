@@ -128,3 +128,9 @@ Este primer slice crea el inventario nacional sin introducir scraping ni cambiar
 ## Actualización de frescura de fuentes (2026-12-19)
 
 La revisión del índice oficial del SAT encontró publicaciones RGCE posteriores a la fecha de verificación registrada en el catálogo existente: 3a modificación RGCE 2026 (2026-11-23), 4a modificación RGCE 2026 (2026-12-07) y segunda modificación al Anexo 2 (2026-12-07). El catálogo existente indicaba revisión del índice el 2026-11-21. Esto confirma una brecha de frescura en la metadata, no una extracción ya completada. Debe abrirse un trabajo de captura DOF, reconciliación de transitorios/anexos y revisión antes de actualizar cualquier dato publicado. Referencia: https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce2026.html.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Estado operativo y de implementación](CURRENT-STATUS.md)
+- [Estado de la automatización jurídica (2027-01-01)](../roadmap/legal-automation-status.md)

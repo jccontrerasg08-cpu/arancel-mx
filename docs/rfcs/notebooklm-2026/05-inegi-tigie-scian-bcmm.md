@@ -95,3 +95,8 @@ Confirmar disponibilidad, descarga y licencia de tabla TIGIE–SCIAN y desgloses
 ## No forma parte de este PR
 
 Esta rama contiene sólo RFC. No activa nuevas funciones, no modifica la interpretación legal oficial, no crea datos sin evidencia y no habilita despliegues. La implementación requerirá PR(s) de código con fixtures, métricas y revisión técnica/jurídica.
+
+## Relacionado
+
+- [Roadmap de funcionalidades · NotebookLM → arancel-mx (2026-11-21)](README.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](../../research/notebooklm-source-audit-2026-11-21.md)

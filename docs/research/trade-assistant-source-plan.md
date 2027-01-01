@@ -27,3 +27,9 @@ Los módulos orientativos deben preservar la fecha de consulta, URL oficial, ver
 [5]: https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html "SNICE — LIGIE"
 [6]: https://www.gob.mx/cms/uploads/attachment/file/560549/04_ESP_Reglas_de_Origen_CLEAN_Junio_2020.pdf "T-MEC, Capítulo 4 — Reglas de Origen"
 [7]: https://www.gob.mx/cms/uploads/attachment/file/465786/05ESPProcedimientosdeorigen.pdf "T-MEC, Capítulo 5 — Procedimientos de Origen"
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Hub de comercio exterior mexicano](trade-hub.md)
+- [Mapa de cobertura oficial de comercio exterior](external-trade-coverage-map.md)

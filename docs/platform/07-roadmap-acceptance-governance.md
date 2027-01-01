@@ -142,3 +142,9 @@ Todas deben ser verdaderas:
 - Autorización explícita de producción.
 
 Si una sola condición falta, el sistema puede descubrir, preparar, comparar y notificar, pero no publicar automáticamente el cambio jurídico.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Estado de la automatización jurídica (2027-01-01)](../roadmap/legal-automation-status.md)
+- [Estado operativo y de implementación](CURRENT-STATUS.md)

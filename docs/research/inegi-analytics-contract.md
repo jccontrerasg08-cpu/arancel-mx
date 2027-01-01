@@ -82,3 +82,9 @@ No establecer endpoints finales hasta confirmar formato, estabilidad, licencia d
 - [Descarga masiva BCMM y jerarquía TIGIE/NICO](https://www.inegi.org.mx/app/descarga/ficha.html?ag=0&f=csv&tit=83063)
 - [Diccionario de datos BCMM 2025](https://www.inegi.org.mx/rnm/index.php/catalog/1082/data-dictionary/F40)
 - [API del Banco de Indicadores](https://www.inegi.org.mx/servicios/api_indicadores.html)
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Contrato de la fuente TIGIE–SCIAN 2025 del INEGI](scian-2025-ingest.md)
+- [Mapa de cobertura oficial de comercio exterior](external-trade-coverage-map.md)

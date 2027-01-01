@@ -107,3 +107,10 @@ La consulta empieza con la release verificable de `arancel-mx` para ubicar el c�
 ## Cómo interpretar este mapa
 
 Este documento es un mapa de fuentes y cobertura funcional declarada, no un inventario probado de instrumentos ni evidencia de que exista una integración automática para cada categoría. El dataset operativo publicado sigue centrado en LIGIE/NICO y las colecciones efectivamente incluidas en cada release. Las filas marcadas como referencia oficial o servicio externo son rutas de consulta para personas, no conectores del proyecto. La expansión nacional requiere evidencia de universo, captura, cobertura, fixtures y procedencia por colección. Ver [estado de implementación](../platform/CURRENT-STATUS.md).
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Fuentes oficiales](../sources.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](notebooklm-source-audit-2026-11-21.md)
+- [Estado operativo y de implementación](../platform/CURRENT-STATUS.md)

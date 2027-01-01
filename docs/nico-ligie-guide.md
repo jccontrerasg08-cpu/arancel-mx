@@ -50,3 +50,9 @@ Un código que no aparece en una release no demuestra que el producto carezca de
 
 [1]: https://www.snice.gob.mx/cs/avi/snice/nico.ligie.html "SNICE — NICO y LIGIE"
 [2]: https://www.snice.gob.mx/cs/avi/snice/ligie.info22.html "SNICE — LIGIE: Acerca de"
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Modelo de datos](data-model.md)
+- [Fuentes oficiales](sources.md)
