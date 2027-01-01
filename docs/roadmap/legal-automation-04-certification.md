@@ -253,7 +253,8 @@ El trabajo shadow de PR #429 está fusionado en `main` mediante `74692d6` y no a
 `legal-shadow-coverage.yml` corre cada día a las 15:43 UTC, a mano y al cambiar su propio archivo. Descubre solo los días de la ventana con
 `--edition-catalog-dir` y `--sidof-evidence-dir`, y ejecuta el ensayo con lote vacío sobre los días estrictamente
 interiores al catálogo (de hace cinco a hace dos días, hora de la Ciudad de México), con
-`--require-index-coverage` y `--require-sidof-captures`. El job falla si falta una edición, un índice verificado o
-una captura, si queda una nota sin título o si aparece un candidato arancelario sin operaciones revisadas. Conserva
+`--require-index-coverage`, `--require-sidof-captures` y `--pending-review-ok`. El job falla si falta una edición, un
+índice verificado o una captura, o si queda una nota sin título (`discovery_complete: false`). Un candidato arancelario
+sin operaciones revisadas queda en el reporte y en su aviso `dof-candidate`, pero no hace fallar el job. Conserva
 el reporte y la evidencia como artefacto por 30 días. Es solo lectura: no publica, no crea issues y el reporte
 conserva `publishable: false`. Un resultado verde acredita la cobertura del periodo, no la interpretación jurídica.

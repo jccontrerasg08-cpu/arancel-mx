@@ -494,16 +494,21 @@ def verify_discovery_coverage(
                 "missing_operation_ids": sorted(expected - observed),
                 "unexpected_operation_ids": sorted(observed - expected),
             })
-    complete = (
+    # Discovery alone: every edition and note was found and read. Whether each candidate has a reviewed disposition
+    # is separate, so a run can tell a missed edition (a real failure) from a decree still waiting for review.
+    discovered = (
         report.get("status") == "ok" and window["matches"] and not failures and not backfill
-        and not untitled_ids and not missing and not unexpected and not date_mismatches
+        and not untitled_ids and not unexpected and not date_mismatches
         and not conflicting_headings and not heading_failures
-        and not missing_reviews and not unexpected_reviews and not operation_differences
-        and not blocked
         and all(check["matches"] for check in edition_checks)
+    )
+    complete = (
+        discovered and not missing and not missing_reviews and not unexpected_reviews
+        and not operation_differences and not blocked
     )
     return {
         "matches": complete,
+        "discovery_complete": discovered,
         "window": window,
         "days_checked": sorted(days),
         "failures": len(failures),
