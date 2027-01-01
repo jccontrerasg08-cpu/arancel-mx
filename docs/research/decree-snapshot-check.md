@@ -76,3 +76,8 @@ La fecha de entrada en vigor sale del transitorio de cada decreto (`parse_entry_
 | LIGIE_2022_ref01_21jul25.pdf | sin release anterior | — | — | no se puede reproducir | — |
 | LIGIE_2022_tarifa13_10nov25.pdf | sin release anterior | — | — | no se puede reproducir | — |
 | LIGIE_2022_tarifa16_13oct26.pdf | `data-2026.10.12` → `data-2026.10.19` | 2 | 2 | 0 | 0 |
+
+## Relacionado
+
+- [Fase 03: reconciliación semántica](../roadmap/legal-automation-03-semantic-reconciliation.md)
+- [Lista prellenada con tres lecturas](legal-review-prefill.md)

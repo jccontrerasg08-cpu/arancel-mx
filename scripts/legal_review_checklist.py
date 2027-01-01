@@ -27,6 +27,14 @@ FIXTURES = {
 }
 
 
+STATUS = ("Estado de la automatización jurídica", "../roadmap/legal-automation-status.md")
+
+
+def related(*links: tuple[str, str]) -> list[str]:
+    """Closing «## Relacionado» section that docs/documentation-style.md asks of every document."""
+    return ["", "## Relacionado", "", *(f"- [{title}]({href})" for title, href in links)]
+
+
 def rows_with_pages(path: Path) -> list[tuple[int, object]]:
     """Parse growing page prefixes so each row keeps the page where the extractor first saw it."""
     document = pymupdf.open(path)
@@ -92,6 +100,7 @@ def render() -> str:
                 f"| {cell(igi_before)} → {cell(row.igi)} | {cell(ige_before)} → {cell(row.ige)} | ☐ | |"
             )
         lines += ["", "- [ ] No falta ninguna fila de la tabla del decreto.", "- [ ] Transitorios y entrada en vigor revisados (anótalos aquí):"]
+    lines += related(("Lista prellenada con tres lecturas", "legal-review-prefill.md"), STATUS)
     return "\n".join(lines) + "\n"
 
 

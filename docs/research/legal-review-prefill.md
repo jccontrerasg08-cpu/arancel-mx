@@ -66,3 +66,9 @@ Generada con `python -m scripts.legal_review_prefill`. Compara, fila por fila, t
 | # | Estado | Cita de la segunda lectura (pág.: fracción · descripción · unidad · IGI · IGE) | Motivo | Correcto (persona) |
 |---|---|---|---|---|
 | 1 | corroborada | pág. 2: 9803.00.01 · Partes y componentes para el ensamble de automóviles cuando se trate de empresas de la industria automotriz terminal que cuenten con autorización de depósito fiscal para ensamble y fabricación de vehículos conforme a la Ley Aduanera, siempre que se ajusten a los lineamientos que establezca la Secretaría de Economía. · Kg · Ex. · Ex. | — | ☑ |
+
+## Relacionado
+
+- [Lista en blanco de la fase 02](legal-review-checklist.md)
+- [Decretos de prueba frente a las releases](decree-snapshot-check.md)
+- [Estado de la automatización jurídica](../roadmap/legal-automation-status.md)
