@@ -1,6 +1,6 @@
 # Fase 03: reconciliación semántica
 
-Cómo se aplican las operaciones legales sobre el estado anterior y se comparan con lo que publican las fuentes, campo por campo. Es para quien mantenga el replay o revise diferencias. Estado: primitivas de replay y reconciliación en sombra, integradas en #429; falta el replay histórico contra la anotación de la fase 02.
+Cómo se aplican las operaciones legales sobre el estado anterior y se comparan con lo que publican las fuentes, campo por campo. Es para quien mantenga el replay o revise diferencias. Estado: primitivas de replay y reconciliación en sombra, integradas en #429; la comparación con la anotación firmada de la fase 02 corre en CI (`tests/test_phase03_signed_annotation.py`).
 
 ## Integración
 
