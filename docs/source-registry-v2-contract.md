@@ -39,15 +39,22 @@ python -m pytest tests/test_source_registry_v2.py -q
 
 Código de salida: 0 válido, 1 errores del contrato, 2 archivo o JSON ilegible.
 
-## Schema and validator parity
+## Paridad entre el esquema y el validador
 
-The stdlib validator is the enforcement point; the JSON Schema documents the same shape for other tools. On
-2026-12-19, 24 mutations of the synthetic fixture were checked with `jsonschema` (Draft 2020-12) and the validator.
-They agree on every case except three where the validator is deliberately stricter:
+El validador de biblioteca estándar es el que hace cumplir el contrato; el JSON Schema documenta la misma forma para
+otras herramientas. El 2026-12-19 se revisaron 24 mutaciones del fixture sintético con `jsonschema` (Draft 2020-12) y
+con el validador. Coinciden en todos los casos salvo tres, donde el validador es más estricto a propósito:
 
-- `generated_at`, `terms.reviewed_at` and `coverage.last_verified_at`: JSON Schema treats `format` as an annotation
-  unless format assertion is enabled, so the schema accepts malformed dates; the validator rejects them.
-- A source listed in its own `fallback_source_ids`: not expressible in JSON Schema; the validator rejects it.
+- `generated_at`, `terms.reviewed_at` y `coverage.last_verified_at`: JSON Schema trata `format` como anotación salvo
+  que se active la verificación de formato, así que el esquema acepta fechas mal formadas; el validador las rechaza.
+- Una fuente que aparece en su propio `fallback_source_ids`: no se puede expresar en JSON Schema; el validador la
+  rechaza.
 
-The same run found that the validator accepted uppercase hosts that the schema pattern `^[a-z0-9.-]+$` rejects; the
-validator now applies the schema pattern.
+La misma corrida encontró que el validador aceptaba hosts en mayúsculas que el patrón del esquema `^[a-z0-9.-]+$`
+rechaza; ahora el validador aplica ese patrón.
+
+## Relacionado
+
+- [Fuentes](sources.md)
+- [Roles de las fuentes oficiales](official-source-roles.md)
+- [Promoción de fuentes](source-promotion.md)

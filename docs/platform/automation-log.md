@@ -701,6 +701,15 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Next: owner reviews the draft PR, ideally before tagging `pkg-v0.4.1`.
 
 
+## 2026-12-31 UTC: NOM-251-SE-2025 from the DOF of 30 December
+
+- Started from `main` `867f5db`. Branch `data/nom-251-anexo-2-4-1`.
+- Characterization: DOF note 5809925 amends numerals 1 and 5 of Annex 2.4.1. Alert #566 was closed, but `data-2026.12.31.r0003` has no NOM-251 row. Of the nine agreements amending those rules between 2026-04-02 and 2026-12-30, it is the only one that touches Annex 2.4.1 and is not reflected.
+- Change: 13 fractions of numeral 1 enter `dof_amendments.json`, effective 2026-12-31. Rows were read from the SIDOF document with SHA-256 `57a5800b184d60050287865f326272a42c3803de2bbf50ac403ce4d2d3798642`; pages 865-867 come from the signed edition 331815. The four cement fractions of numeral 5 stay out: their application depends on a notice from the Secretaría that has not been reviewed.
+- Verification: the official pipeline ran locally against live sources without publishing. It added exactly those 13 rows (3,305 to 3,318), removed none, changed no tariff row, and passed `certify_bundle`. Focused suites: 193 passed.
+- Not changed: merge, release, deploy or `legal_certification.status`.
+- Next: independent review of the 13 rows against the DOF, then reopen or annotate #566.
+
 ## 2026-12-31 UTC: a data release only when the data change
 
 - Started from `main` `867f5db`. Branch `fix/release-only-on-data-change`.

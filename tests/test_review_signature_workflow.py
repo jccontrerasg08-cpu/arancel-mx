@@ -16,6 +16,7 @@ def test_signature_workflow_runs_after_merges_of_review_documents_only():
     assert triggers["push"]["branches"] == ["main"]
     assert set(triggers["push"]["paths"]) == {
         "docs/research/decrees/*.md", "docs/research/treaty-preferences/*.md", "docs/research/legal-review-prefill.md",
+        "docs/research/legal-review-checklist.md",
     }
 
 

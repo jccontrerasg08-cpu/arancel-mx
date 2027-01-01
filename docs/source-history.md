@@ -26,6 +26,14 @@ corte comprobado del 11 de diciembre de 2026. Para cortes históricos previos,
 la fecha exacta de incorporación queda pendiente de reconstruir con el
 calendario aplicable.
 
+El acuerdo del 30 de diciembre de 2026 (nota 5809925) suma la NOM-251-SE-2025 a 13
+fracciones de acero del numeral 1, en vigor desde el 31 de diciembre. El mismo
+acuerdo lista cuatro fracciones de cemento en el numeral 5 (`2523.21.01`,
+`2523.29.99`, `2523.30.01` y `2523.90.91`) para la NOM-EM-023-SE-2026. Esas filas no
+entran al registro: su transitorio Primero las aplica solo cuando la Secretaría de
+Economía declare que hay organismos de evaluación suficientes, y no hay constancia
+revisada de ese pronunciamiento.
+
 Una fuente cuenta como cambiada cuando cambia su SHA-256. La excepción es la página
 de notas nacionales: dof.gob.mx la sirve con espacios y pie distintos en cada
 consulta, así que se comparan las notas extraídas (`change_detection.national_notes_sha256`).
