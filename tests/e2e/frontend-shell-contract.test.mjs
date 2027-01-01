@@ -59,8 +59,9 @@ test('the Learn group opens with a start-here guide that every layer knows about
 });
 
 test('the Learn guide explains the five code levels and cites official sources', async () => {
-  const page = await read('frontend/src/learn-page.jsx');
-  for (const level of ["'Capítulo'", "'Partida'", "'Subpartida'", "'Fracción arancelaria'", "'NICO'"]) assert.ok(page.includes(level), `${level} is explained`);
+  const [page, levels] = await Promise.all([read('frontend/src/learn-page.jsx'), read('frontend/src/learn-levels.js')]);
+  assert.ok(page.includes("import { LEVELS } from './learn-levels.js';"), 'the page renders the shared levels');
+  for (const level of ["'Capítulo'", "'Partida'", "'Subpartida'", "'Fracción arancelaria'", "'NICO'"]) assert.ok(levels.includes(level), `${level} is explained`);
   assert.ok(page.includes('snice.gob.mx') && page.includes('diputados.gob.mx'), 'cites the SNICE page and the LIGIE text');
   assert.ok(page.includes('12 de diciembre de 2022') && page.includes('12 December 2022'), 'states the LIGIE entry into force');
 });

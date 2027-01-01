@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 import { DOCUMENTATION_LINKS, EDITORIAL_PAGES, MOA_GROUPS, MOA_LAW_ARTICLES, OFFICIAL_LINKS, WIKI_REFERENCES } from '../frontend/src/content.js';
 import { GLOSSARY_ENTRIES } from '../frontend/src/glossary-data.js';
+import { LEVELS } from '../frontend/src/learn-levels.js';
 import { routeMeta } from '../frontend/src/marketing-copy.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../frontend/src/${file}`, import.meta.url), 'utf8'));
@@ -51,6 +52,7 @@ const BODIES = {
     const sorted = [...instruments].sort((a, b) => String(b.dof_date).localeCompare(String(a.dof_date)));
     return `<h2>Instrumentos publicados en el DOF</h2>${list(sorted.map((item) => `${text(item.dof_date)}: ${item.pdf ? link(item.pdf, item.title) : text(item.title)}${item.entry_into_force ? ` Entra en vigor el ${text(item.entry_into_force)}.` : ''}${Number.isInteger(item.rate_row_count) ? ` ${item.rate_row_count.toLocaleString('en-US')} fracciones con tasa.` : ''}`))}`;
   },
+  '/learn': () => `<h2>Los cinco niveles de un código, de izquierda a derecha (ejemplo 8517.13.01)</h2>${list(LEVELS.map((level) => `<strong>${text(level.es[0])}</strong> (${level.size} dígitos): ${text(level.es[1])}`))}`,
   '/trade-analytics': () => balance(),
   '/data': () => balance(),
 };

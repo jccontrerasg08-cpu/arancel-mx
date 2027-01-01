@@ -75,6 +75,9 @@ test('every page file carries its own readable text for readers that do not run 
   assert.equal((glossary.match(/<dt>/g) || []).length, GLOSSARY_ENTRIES.length, 'the glossary file lists every term');
   const moa = visible(await readFile(path.join(site, 'moa.html'), 'utf8'));
   for (const [article] of MOA_LAW_ARTICLES) assert.ok(moa.includes(`Artículo ${article},`), `the MOA file cites article ${article}`);
+  const { LEVELS } = await load('frontend/src/learn-levels.js');
+  const learn = visible(await readFile(path.join(site, 'learn.html'), 'utf8'));
+  for (const level of LEVELS) assert.ok(learn.includes(`<strong>${level.es[0]}</strong> (${level.size} dígitos)`), `the learn file explains the ${level.es[0]} level`);
   const home = await readFile(path.join(site, 'index.html'), 'utf8');
   assert.ok(visible(home).includes('<h1>La tarifa de México, abierta y comprobable</h1>'), 'the home file carries its own text');
   const brand = await readFile(path.join(site, 'assets/site-brand.css'), 'utf8');
