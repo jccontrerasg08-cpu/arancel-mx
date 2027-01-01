@@ -17,6 +17,8 @@ Ningún borrador es una conclusión jurídica, cambia datos ni certifica nada. E
    Para un acuerdo de NICO, el borrador trae cada alta o supresión junto a lo que muestra la release.
    Los sube a la rama fija `bot/decree-review` y abre ahí un solo PR en borrador. Ese es el único job con permisos
    de escritura, y nunca fusiona ni publica.
+   Si una corrida del borrador falló, los decretos de ese día ya no salen en el monitor siguiente. Para recuperarlos,
+   corre el flujo a mano con `monitor_run` = número de la corrida del monitor de ese día (su evidencia dura 7 días).
 3. **Segunda lectura (IA).** La pide una persona a una sesión de Claude Code, por ejemplo:
    «haz la segunda lectura del decreto de `<archivo>`». La sesión lee el documento oficial por un método distinto
    al monitor (imágenes de página), guarda lo leído en `<borrador>.second-reading.json` y corre
