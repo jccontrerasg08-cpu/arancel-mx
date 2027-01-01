@@ -122,3 +122,9 @@ El modelo distingue tres capas:
 3. release, con `generated_at`, schema/provenance y hashes de artefactos.
 
 Esta separación permite que un mismo snapshot observado pueda ser procesado de forma determinista sin atribuirle tiempos o estados legales inferidos únicamente por el momento del build.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Arquitectura](architecture.md)
+- [Contrato de consumo externo](external-consumption.md)

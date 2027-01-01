@@ -240,15 +240,6 @@ Los binarios, bases DuckDB, snapshots oficiales y bundles de release no se escri
 
 El canario [`.github/workflows/published-bundle-canary.yml`](../.github/workflows/published-bundle-canary.yml) (`47 12 * * *`) instala el paquete runtime (`-e .`, sin extras) y corre `arancel-mx data download` más `arancel-mx data verify --bundle` contra la última release pública. Después ejecuta `python scripts/check_public_service.py --timeout 20`, que comprueba la API estática servida en `/data/v1` (ver [observabilidad del servicio público](operations/public-service-observability.md)). Un segundo job, `compare-with-snice`, instala el extra `maintainer` y compara la release publicada con las hojas oficiales de SNICE que ella misma cita: `python -m scripts.check_official_rates` (IGI/IGE de una muestra de fracciones) y `python -m scripts.check_official_noms` (NOM por fracción contra el Anexo 2.4.1). Una diferencia pone el job en rojo; no bloquea ningún PR. No captura fuentes, no publica y no es un segundo pipeline de dataset.
 
-## Relacionado
-
-- [Arquitectura](architecture.md)
-- [Configuración de GitHub](operations/github-settings.md)
-- [Historial certificado de fuentes](source-history.md)
-- [Observabilidad del servicio público](operations/public-service-observability.md)
-- [Decisión 0002](decisions/0002-arquitectura-github-primero.md)
-
-
 ## Límite de certificación jurídica y ruta `no_change`
 
 La pipeline actual separa cuatro jobs: `build-and-verify`, `publish`, `pages` y `notify`. En `no_change`, `publish` se omite y no se crea una release nueva; sin embargo, `pages` puede ejecutarse para regenerar la API estática desde la última release. Esa ejecución puede escribir `gh-pages` y cambiar la proyección pública.
@@ -256,3 +247,11 @@ La pipeline actual separa cuatro jobs: `build-and-verify`, `publish`, `pages` y 
 El gate `certify_bundle()` y la attestation SLSA no certifican por sí solos la cobertura jurídica nacional. La attestation prueba la procedencia del workflow para los bytes, no que el contenido sea una interpretación legal completa. La publicación jurídica automática sigue bloqueada hasta que exista inventario atómico por instrumento, revisión jurídica independiente, replay independiente, reconciliación semántica, certificado ligado a evidencia y gates comunes para `built`, `no_change`, Pages, API y release. No usar un resultado `no_change` como sustituto de esa certificación.
 
 La ruta exacta de aceptación y las limitaciones conocidas se mantienen en [CURRENT-STATUS](platform/CURRENT-STATUS.md) y en la [auditoría Markdown](platform/MARKDOWN-AUDIT.md).
+
+## Relacionado
+
+- [Arquitectura](architecture.md)
+- [Configuración de GitHub](operations/github-settings.md)
+- [Historial certificado de fuentes](source-history.md)
+- [Observabilidad del servicio público](operations/public-service-observability.md)
+- [Decisión 0002](decisions/0002-arquitectura-github-primero.md)

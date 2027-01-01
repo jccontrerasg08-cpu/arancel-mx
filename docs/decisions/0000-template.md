@@ -37,3 +37,8 @@ Completa esta subsección sólo cuando no sea posible cumplir la transición ord
 ## Consecuencias y seguimiento
 
 Enumera sólo las tareas de implementación, pruebas, documentación o retirada que sean consecuencia directa de la decisión.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Guía de estilo de la documentación](../documentation-style.md)

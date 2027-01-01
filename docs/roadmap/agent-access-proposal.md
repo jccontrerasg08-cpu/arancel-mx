@@ -59,3 +59,8 @@
 
 Opción A: agregar `llms.txt` al sitio y una prueba que compruebe que enlaza solo rutas que existen y que
 contiene la advertencia de certificación. Medio día de trabajo, en un PR en borrador.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Servidor MCP de solo lectura (`arancel-mx mcp`)](../mcp.md)

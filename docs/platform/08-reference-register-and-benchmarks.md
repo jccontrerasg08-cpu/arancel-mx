@@ -95,3 +95,9 @@ La existencia de un portal público no implica permiso irrestricto para copiar, 
 - no copiar marca, identidad visual o apariencia que sugiera afiliación oficial.
 
 La arquitectura puede aprender de patrones y estándares sin copiar código, diseño protegido ni contenido fuera de licencia.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Patrones de herramientas open source aplicados a arancel-mx](../architecture/open-source-patterns.md)
+- [Benchmark de clasificación asistida](../classification-benchmark.md)

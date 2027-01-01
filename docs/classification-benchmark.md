@@ -53,3 +53,9 @@ arancel-mx data search-selfcheck --dataset data-2026.11.20 --sample 50
 Toma una muestra determinista y uniformemente espaciada de fracciones vigentes y, para cada una, consulta su código (`exact_code`), su código con puntos (`dotted_code`) y su descripción publicada (`own_description`). Una descripción compartida por varias fracciones (por ejemplo «Los demás.») no puede identificar una sola y se cuenta aparte como `non_distinctive_skipped`, no como fallo. Encontrar el mismo artículo en otro nivel de su propia línea con la misma descripción (su NICO o subpartida) cuenta como acierto. El reporte incluye las primeras fallas con su posición y la latencia por búsqueda en la máquina donde se corrió.
 
 Esto mide si la búsqueda encuentra registros que ya existen, no si clasifica bien una mercancía: sus tasas no son una probabilidad de acierto para un producto.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [NICO, fracción arancelaria y LIGIE: cómo leer datos verificables](nico-ligie-guide.md)
+- [Servidor MCP de solo lectura (`arancel-mx mcp`)](mcp.md)

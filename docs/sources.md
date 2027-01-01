@@ -116,3 +116,10 @@ Las pruebas de PR usan fragmentos mínimos y sanitizados en `tests/fixtures/` y 
 ## Límite de confianza
 
 El registro actual es especializado en LIGIE/NICO. No es todavía un inventario nacional de todas las leyes, decretos, NOM, RRNA, tratados, programas, procedimientos y estadísticas. El Source Registry v2 nacional es una propuesta aislada y no sustituye el registro operativo. Consulta [el estado de implementación](platform/CURRENT-STATUS.md) y [la auditoría de documentación](platform/MARKDOWN-AUDIT.md) antes de inferir cobertura o automatización jurídica.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Promoción de snapshots desde `SNICE_DOCS`](source-promotion.md)
+- [Estado operativo y de implementación](platform/CURRENT-STATUS.md)
+- [Auditoría integral de documentación Markdown](platform/MARKDOWN-AUDIT.md)

@@ -164,3 +164,9 @@ Los títulos y duraciones de abajo son **afirmaciones visibles de Gemini**, no u
 [feature-coverage-2026-11-21.json](feature-coverage-2026-11-21.json) recoge 12 RFCs, 28 grupos de requisitos, 42 fuentes, seis recursos Studio, once afirmaciones de videos y ocho afirmaciones de Gemini sujetas a comprobación. No es fuente jurídica ni sustituye textos oficiales.
 
 Estado en main al 2026-12-31 (a21413d): de los 28 requisitos, 5 están hechos, 12 a medias y 11 faltan. Cada uno lleva en el registro su `implementation_status`, los archivos y pruebas que lo muestran (`evidence`) y una nota. «Hecho» significa que existe y tiene pruebas; no es una certificación jurídica.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../../README.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](../../research/notebooklm-source-audit-2026-11-21.md)
+- [arancel-mx: plataforma nacional de comercio exterior](../../platform/README.md)

@@ -204,3 +204,9 @@ Hash del texto de cada nota (`text_sha256`):
 | 72107002 | 25 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L91, sha256 c6920fc7ba3c…): Ex. / Ex. | acotación: «Únicamente cuando se utilicen para la elaboración de envases para bebidas y alimentos.» |
 | 72124004 | 25 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L99, sha256 c6920fc7ba3c…): Ex. / Ex. | acotación: «Únicamente cuando se utilicen para la elaboración de envases para bebidas y alimentos.» |
 | 83099007 | 30 / Ex. | 5746532 (2024-12-31, Primero, I (adiciona a la canasta básica), L114, sha256 c6920fc7ba3c…): Ex / Únicamente cuando se utilicen para la elaboración de envases para bebidas y alimentos. | tasa no simple (por ejemplo «Ex» sin punto o arancel mixto) |
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decretos de prueba frente a las releases publicadas](decree-snapshot-check.md)
+- [Borradores de revisión de decretos](decrees/README.md)

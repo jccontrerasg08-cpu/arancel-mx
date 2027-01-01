@@ -86,3 +86,9 @@ Antes de contratar, medir volumen mensual de bytes originales, crecimiento del l
 8. Inyectar fallos y verificar recuperación/rollback antes de cualquier activación.
 
 No marcar una fase como terminada por tener documentación: requiere pruebas ejecutadas y evidencia de restauración/recuperación.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Proceso de publicación](../release-process.md)
+- [Observabilidad del servicio público](public-service-observability.md)

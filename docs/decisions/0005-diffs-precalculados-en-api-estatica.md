@@ -38,3 +38,8 @@ Reglas:
 - El sitio puede mostrar «qué cambió en la última release» leyendo un JSON estático de `/data/v1/diffs/`.
 - Sólo se conserva la comparación más reciente; un historial de comparaciones requeriría conservar archivos anteriores de `gh-pages` y se decidirá aparte.
 - Para revertir: `--diff-from none` en el job `pages`, o revertir el cambio; los demás archivos de la API no cambian.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0002: GitHub como origen y servidor de datos; Vercel sólo para el frontend](0002-arquitectura-github-primero.md)

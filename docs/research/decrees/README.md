@@ -71,3 +71,9 @@ Se pasaron por el mismo código del flujo las tres reformas del DOF que guarda `
 El flujo abre el PR con el token de GitHub Actions. Para eso, en Settings → Actions → General debe estar activa
 la opción «Allow GitHub Actions to create and approve pull requests». Si no lo está, el borrador queda en la rama
 `bot/decree-review` y el flujo falla al abrir el PR, lo que lo hace visible. Activarla es decisión del propietario.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../../README.md)
+- [Lista de la fase 02 prellenada con tres lecturas](../legal-review-prefill.md)
+- [Revisión: ACUERDO que modifica al diverso por el que se dan a conocer los Números de Identificación Comercial (NICO) y sus tablas de correlación](2026-11-24-nota-5804791-5d9cec4b.md)

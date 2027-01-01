@@ -97,3 +97,9 @@ El **DOF** conserva autoridad sobre publicaciones jurídicas; la Cámara de Dipu
 ## Fuentes formativas y límites de contenido
 
 La Secretaría de Economía documentó el inicio de la segunda fase de [Ruta Logística MX 2026](https://www.gob.mx/se/prensa/inicia-la-segunda-fase-de-ruta-logistica-mx-2026-mexico-la-nueva-ruta-del-mundo?state=published), organizada en diez módulos del 22-09 al 24-11-2026. Este comunicado **no acredita haber visto o transcrito todos los videos**: un canal de YouTube debe verificarse por video, fecha y material disponible antes de usarlo como fuente de un programa curricular. La propuesta didáctica interna de arancel-mx tampoco debe atribuirse automáticamente al módulo oficial número 8.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Roadmap de funcionalidades · NotebookLM → arancel-mx (2026-11-21)](../rfcs/notebooklm-2026/README.md)
+- [Fuentes oficiales](../sources.md)

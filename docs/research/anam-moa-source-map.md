@@ -47,3 +47,8 @@ La petición de incluir “toda la información y sus subdominios” se interpre
 ## Observación de navegación
 
 En la revisión interactiva del micrositio, los controles visibles **Modificaciones** y **Comentarios** permanecieron en la misma URL con ancla (`/#`) y no revelaron un destino de contenido independiente. La interfaz de `arancel-mx` no debe tratarlos como un feed de modificaciones, un canal de consulta ni una fuente verificable hasta que ANAM publique una URL concreta y accesible para ese material.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Visión del proyecto](../project-overview.md)

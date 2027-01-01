@@ -39,3 +39,9 @@ El directorio de autoridades conserva enlaces explícitos y la marca institucion
 [2] [Gobierno de México — Guía de identidad gráfica 2024–2030](https://www.gob.mx/salud/conbioetica/documentos/manual-de-identidad-grafica-2025)
 
 [3] [`lipis/flag-icons` — colección SVG con licencia MIT](https://github.com/lipis/flag-icons)
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Marca y presentación de `arancel-mx`](brand.md)
+- [Fuente mantenible del frontend](frontend-source.md)

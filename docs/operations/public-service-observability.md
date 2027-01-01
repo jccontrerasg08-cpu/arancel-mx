@@ -40,13 +40,6 @@ Cada muestra consulta `/data/v1/meta.json`, `/data/v1/search-index.json` y `/dat
 
 Separa red, caché del CDN y tamaño del archivo antes de atribuir una diferencia de latencia. `search-index.json` es el archivo más grande del árbol y domina la primera búsqueda en el navegador. Una diferencia aislada no justifica cambiar el formato del árbol sin una línea base repetible. La búsqueda y las sugerencias son retrieve-only: no clasifican mercancías ni constituyen asesoría legal.
 
-## Relacionado
-
-- [Arquitectura](../architecture.md#archivos-de-la-api-estática)
-- [Proceso de release](../release-process.md#9-api-estática-en-github-pages)
-- [Consumo externo](../external-consumption.md)
-- [Configuración de GitHub](github-settings.md#7-github-pages)
-
 ## Lighthouse semanal
 
 `.github/workflows/lighthouse-weekly.yml` (lunes 14:23 UTC, o a mano) ejecuta `scripts/lighthouse-check.mjs` contra `https://arancel-mx.vercel.app` (`/`, `/app`, `/learn`, `/trade`, `/data`, `/maps`), escribe la tabla en el resumen del job y falla si **accesibilidad < 95, mejores prácticas < 90 o SEO < 95**. El rendimiento sólo se reporta: depende de la carga del runner, así que es una tendencia, no una puerta. Usa `lighthouse@12.8.2` fijado y el Chrome del runner; no añade acciones de terceros. Para cambiar de dominio, el script acepta `--base`. Una segunda tabla, «Performance detail», guarda por página LCP, CLS, TBT, KiB de JS y total, y los archivos que bloquean el render con su costo, para ver la causa de una caída sin repetir la medición a mano.
@@ -85,3 +78,10 @@ Para ensayarlo: *Actions → Automation watchdog → Run workflow* con `dry_run`
 - `production-certification.yml`: crea y borra una release y un issue temporales para certificar esas fronteras.
 - `dof-ledger-rehearsal.yml`: ensayo manual; la vigilancia real del DOF ya corre a diario dentro del pipeline.
 - Fusionar PRs de Dependabot: las versiones fijadas alimentan el build oficial de datos.
+
+## Relacionado
+
+- [Arquitectura](../architecture.md#archivos-de-la-api-estática)
+- [Proceso de release](../release-process.md#9-api-estática-en-github-pages)
+- [Consumo externo](../external-consumption.md)
+- [Configuración de GitHub](github-settings.md#7-github-pages)

@@ -91,3 +91,8 @@ Confirmar bases, excepciones y vigencia caso por caso; no publicar un 'cálculo 
 ## Alcance de este PR
 
 **Sólo RFC.** No contiene implementación, modificación de esquemas canónicos, publicación de nuevas tasas, automatización fiscal, decisiones vinculantes ni despliegue. Cada fase requiere PR de código, pruebas y verificación legal cuando corresponda.
+
+## Relacionado
+
+- [Roadmap de funcionalidades · NotebookLM → arancel-mx (2026-11-21)](README.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](../../research/notebooklm-source-audit-2026-11-21.md)

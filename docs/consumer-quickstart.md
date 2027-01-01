@@ -75,3 +75,10 @@ Las rutas dinámicas `/v1` alojadas en `arancel-mx.vercel.app` se retiraron el 2
 - [Guía NICO y LIGIE](nico-ligie-guide.md): HS6, fracción mexicana y NICO.
 - [Arquitectura](architecture.md): cómo se publica y se sirve cada release.
 - [Centro de documentación](README.md): todas las rutas por intención.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [CLI de consumo](consumer-cli.md)
+- [Retiro de la API dinámica `/v1`](operations/v1-sunset.md)
+- [Contrato de consumo externo](external-consumption.md)

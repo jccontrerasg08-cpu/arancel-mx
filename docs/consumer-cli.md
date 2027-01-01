@@ -260,15 +260,6 @@ El contrato de seis assets y las atestaciones del lado de la publicación están
 
 > `arancel-mx` es una herramienta técnica de datos, no clasifica mercancías y no constituye asesoría legal. Para decisiones de clasificación arancelaria o de cumplimiento, consulta las publicaciones oficiales aplicables y a profesionales calificados.
 
-## Relacionado
-
-- [Consumo externo](external-consumption.md): archivos, Python y API HTTP.
-- [Inicio rápido de consumo](consumer-quickstart.md)
-- [Modelo de datos](data-model.md)
-- [Proceso de release](release-process.md)
-- [Release del paquete de Python](package-release.md)
-
-
 ## NOM del Anexo 2.4.1
 
 ```bash
@@ -309,3 +300,10 @@ arancel-mx children 8517 --format csv | head
 `ficha` reconstructs the path chapter → heading → subheading → fraction/NICO and shows the official `igi_text` / `ige_text` values.  
 `compare` is a verification aid against VUCEM; it is **not** a classifier and does not override the verified GitHub dataset.
 
+## Relacionado
+
+- [Consumo externo](external-consumption.md): archivos, Python y API HTTP.
+- [Inicio rápido de consumo](consumer-quickstart.md)
+- [Modelo de datos](data-model.md)
+- [Proceso de release](release-process.md)
+- [Release del paquete de Python](package-release.md)

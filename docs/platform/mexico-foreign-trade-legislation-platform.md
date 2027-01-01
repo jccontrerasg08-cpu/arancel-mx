@@ -306,3 +306,8 @@ Cada fase requiere pruebas y criterios de salida; página o endpoint no equivale
 - Tratados y acuerdos de México: https://www.gob.mx/se/acciones-y-programas/comercio-exterior-paises-con-tratados-y-acuerdos-firmados-con-mexico
 
 La lista es un inventario inicial. Cada conector requiere validación de documentación, licencias, acceso, cobertura y pruebas antes de automatizarlo.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Brecha de implementación: plataforma nacional de comercio exterior](implementation-gap-analysis.md)

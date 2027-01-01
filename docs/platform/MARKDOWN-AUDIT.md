@@ -117,3 +117,8 @@ Cuando se reutilicen, el agente debe respetar su fecha de corte y comprobar el e
 ## Regla para futuras ediciones
 
 Los documentos operativos deben describir el comportamiento observado del código actual. Las arquitecturas objetivo, RFCs y mapas de investigación deben etiquetarse como propuesta o referencia. No declarar «completo», «nacional», «legalmente certificado», «automático» o «vigente» sin evidencia directa y proporcional.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Guía de estilo de la documentación](../documentation-style.md)

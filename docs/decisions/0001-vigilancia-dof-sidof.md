@@ -56,3 +56,10 @@ No cambia la API pública, el esquema ni el formato de las releases. Requiere:
 2. Implementar `api/watch_dof.py`, las tablas y las pruebas sin red, con fixtures reales de SIDOF.
 3. Añadir `repository_dispatch` al pipeline oficial.
 4. Retirar `.github/workflows/instrument-research-capture.yml` (hecho en esta rama).
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0002: GitHub como origen y servidor de datos; Vercel sólo para el frontend](0002-arquitectura-github-primero.md)
+- [Vigilancia y publicación de cambios](../monitor-dof.md)
+- [Estado operativo y de implementación](../platform/CURRENT-STATUS.md)

@@ -94,3 +94,10 @@ La portada del repositorio explica **qué es** `arancel-mx` y cómo empezar. Est
 - [Contrato Source Registry v2](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/433): propuesta aislada en revisión, todavía no conectada al runtime.
 
 El producto operativo sigue centrado en LIGIE/NICO. La plataforma nacional es el objetivo de evolución, no una afirmación de cobertura ya implementada.
+
+## Relacionado
+
+- [arancel-mx](../README.md)
+- [Inicio rápido para consumidores](consumer-quickstart.md)
+- [CLI de consumo](consumer-cli.md)
+- [NICO, fracción arancelaria y LIGIE: cómo leer datos verificables](nico-ligie-guide.md)

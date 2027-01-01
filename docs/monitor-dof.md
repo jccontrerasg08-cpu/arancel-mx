@@ -16,3 +16,9 @@ El monitor extrae las filas y los transitorios mediante reglas locales. La tarea
 - El flujo oficial revisa las fuentes a las 00:05, 05:17, 11:47 y 18:30 de Ciudad de México. Un fallo no autoriza sobrescribir una versión. Ante una caída de la fuente espera el reintento o ejecuta una prueba manual con publicación desactivada. Comprueba la recuperación en el resumen y la versión en `/data/v1/meta.json`.
 
 Los conflictos permanecen en la cola de revisión después de los tres días de consulta. El monitor vuelve a descargar las notas y conserva la evidencia anterior si falla la descarga.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Decisión 0001: vigilancia diaria del DOF con SIDOF y ejecución por evento](decisions/0001-vigilancia-dof-sidof.md)
+- [Triage del DOF como señal complementaria de investigación](research/dof-triage-consumer-contract.md)

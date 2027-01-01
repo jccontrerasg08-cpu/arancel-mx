@@ -190,3 +190,9 @@ Los assets mantenibles del sitio viven bajo `src/arancel_mx/api/static/site/asse
 - [ ] El README sigue siendo una landing breve y el detalle vive en `docs/`.
 - [ ] Los enlaces públicos apuntan al hub `https://arancel-mx.vercel.app/` cuando corresponde.
 - [ ] Si es SVG, sigue siendo vector real y conserva metadata accesible.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Visión del proyecto](project-overview.md)
+- [Decisión 0002: GitHub como origen y servidor de datos; Vercel sólo para el frontend](decisions/0002-arquitectura-github-primero.md)
