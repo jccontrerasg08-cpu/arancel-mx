@@ -56,3 +56,26 @@ def test_reviewed_nico_amendment_starts_after_publication_and_respects_expiry():
     assert not amendment_applies(temporary, date(2027, 1, 1))
     with pytest.raises(ValueError, match="ends before"):
         amendment_applies({**nico, "effective_to": "2026-11-24"}, date(2026, 11, 25))
+
+
+def test_the_december_agreement_adds_the_steel_nom_and_leaves_the_conditional_cement_nom_out():
+    from arancel_mx.pipeline.dof_amendments import amendment_applies
+
+    _, amendments = load_amendments()
+    steel, = [item for item in amendments if item["note"] == 5809925]
+    assert not amendment_applies(steel, date(2026, 12, 30))
+    assert amendment_applies(steel, date(2026, 12, 31))
+
+    kept = {"fraction8": "73141999", "numeral": 3, "nom": "NOM-050-SCFI-2004", "nico": []}
+    rows = amend_nom([kept], steel, "dof-5809925", date(2026, 12, 31))
+
+    assert kept in rows
+    added = [row for row in rows if row is not kept]
+    assert {row["fraction8"] for row in added} == {
+        "72142001", "72142099", "72149999", "72155091", "72159099", "72283099", "73089002", "73089099",
+        "73141999", "73142001", "73143101", "73143999", "73144999",
+    }
+    assert {(row["numeral"], row["nom"]) for row in added} == {(1, "NOM-251-SE-2025")}
+    assert all(str(row["scope"]).startswith("Únicamente: ") and row["nico"] for row in added)
+    # Numeral 5 (cement, NOM-EM-023-SE-2026) applies only after a notice the Secretaría has yet to issue.
+    assert not any(item["fraction8"].startswith("2523") for item in steel["requirements"])

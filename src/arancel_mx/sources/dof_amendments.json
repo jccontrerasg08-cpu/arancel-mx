@@ -767,6 +767,249 @@
       ]
     },
     {
+      "note": 5809925,
+      "title": "Reforma al numeral 1 del Anexo 2.4.1 (DOF 30-12-2026)",
+      "url": "https://sidof.segob.gob.mx/notas/docFuente/5809925",
+      "sha256": "57a5800b184d60050287865f326272a42c3803de2bbf50ac403ce4d2d3798642",
+      "baseline_kind": "nom_annex",
+      "baseline_sha256": "95952c44dcf306516744959974ce618490693fb8396013b76173ca62a7b6ac0e",
+      "published_at": "2026-12-30",
+      "effective_from": "2026-12-31",
+      "requirements": [
+        {
+          "fraction8": "72142001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero, grado 60, laminada en frío para refuerzo de concreto; varilla corrugada de acero baja aleación para refuerzo de concreto; y varilla corrugada de acero para refuerzo de concreto, comprendidas en los números 3, 21 y 25, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 865,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Varillas corrugadas o barras para armadura, para cemento u hormigón."
+            }
+          ]
+        },
+        {
+          "fraction8": "72142099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero, grado 60, laminada en frío para refuerzo de concreto; varilla corrugada de acero baja aleación para refuerzo de concreto; y varilla corrugada de acero para refuerzo de concreto, comprendidas en los números 3, 21 y 25, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 865,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "72149999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero, grado 60, laminada en frío para refuerzo de concreto; varilla corrugada de acero baja aleación para refuerzo de concreto; y varilla corrugada de acero para refuerzo de concreto, comprendidas en los números 3, 21 y 25, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "72155091",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero, grado 60, laminada en frío para refuerzo de concreto, comprendida en el número 3 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinada a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "Macizas, revestidas de aluminio o de cobre."
+            },
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "72159099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero, grado 60, laminada en frío para refuerzo de concreto, comprendida en el número 3 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinada a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "72283099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Varilla corrugada de acero para refuerzo de concreto, comprendida en el número 25 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinada a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "Barras y varillas para concreto."
+            },
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "73089002",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Armaduras electrosoldadas de alambre de acero para castillos y dalas, comprendidas en el número 20 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Estructuras desarmadas consistentes en armaduras, columnas y sus placas de asiento, ménsulas, planchas de unión, tensores y tirantes, aun cuando se presenten con tuercas y demás partes para la construcción."
+            }
+          ]
+        },
+        {
+          "fraction8": "73089099",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Armaduras electrosoldadas de sección triangular, de alambre de acero corrugado o liso para refuerzo a flexión de elementos estructurales de concreto, y armaduras electrosoldadas de alambre de acero para castillos y dalas, comprendidas en los números 18 y 20, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 866,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "Panel de acero para la construcción, también conocidos como paneles de acero; panel de lámina; panel sandwich con poliuretano inyectado; panel de aislamiento; paneles prefabricados."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "73141999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Malla electrosoldada de acero liso o corrugado para refuerzo de concreto, y armaduras electrosoldadas de alambre de acero para castillos y dalas, comprendidas en los números 14 y 20, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 867,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "De alambres de sección circular, excepto de anchura inferior o igual a 50 mm."
+            },
+            {
+              "nico": "02",
+              "description": "De alambre de acero al bajo carbón, en forma de hexágono."
+            },
+            {
+              "nico": "99",
+              "description": "Los demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "73142001",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Malla electrosoldada de acero liso o corrugado para refuerzo de concreto, comprendida en el número 14 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinada a una obra en construcción o edificación.",
+          "annex_page": 867,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Redes y rejas, soldadas en los puntos de cruce, de alambre cuya mayor dimensión de la sección transversal sea superior o igual a 3 mm y con malla de superficie superior o igual a 100 cm²."
+            }
+          ]
+        },
+        {
+          "fraction8": "73143101",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Malla electrosoldada de acero liso o corrugado para refuerzo de concreto, comprendida en el número 14 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinada a una obra en construcción o edificación.",
+          "annex_page": 867,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "De diámetro superior o igual a 1.2 mm."
+            },
+            {
+              "nico": "02",
+              "description": "De alambre de acero sin alear en forma de cuadrícula, con medidas de 2x2 a 8x8 aberturas por pulgada lineal (\"malla de acero\")."
+            },
+            {
+              "nico": "03",
+              "description": "De alambre de acero al bajo carbón, en forma de hexágono."
+            },
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "73143999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Armaduras electrosoldadas de alambre de acero para castillos y dalas, comprendidas en el número 20 de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 867,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "00",
+              "description": "Las demás."
+            }
+          ]
+        },
+        {
+          "fraction8": "73144999",
+          "numeral": 1,
+          "section": null,
+          "nom": "NOM-251-SE-2025",
+          "scope": "Únicamente: Malla electrosoldada de acero liso o corrugado para refuerzo de concreto; armaduras electrosoldadas de sección triangular, de alambre de acero corrugado o liso para refuerzo a flexión de elementos estructurales de concreto, y armaduras electrosoldadas de alambre de acero para castillos y dalas, comprendidas en los números 14, 18 y 20, respectivamente, de la tabla 1 del capítulo 4 de la NOM-251-SE-2025, destinadas a una obra en construcción o edificación.",
+          "annex_page": 867,
+          "carry_nicos": false,
+          "nico": [
+            {
+              "nico": "01",
+              "description": "De alambre de acero al bajo carbón, en forma de hexágono."
+            },
+            {
+              "nico": "99",
+              "description": "Las demás."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "note": 5804791,
       "title": "Acuerdo que modifica los NICO y sus tablas de correlación (DOF 24-11-2026)",
       "url": "https://sidof.segob.gob.mx/notas/docFuente/5804791",
