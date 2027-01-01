@@ -76,12 +76,9 @@ Antes de ampliar el tablero a cifras por producto, país, entidad, modo de trans
 
 La documentación oficial del API indica que las consultas requieren un token y un ID de indicador, y que las respuestas incluyen observaciones, unidad, notas, fuente, fecha de actualización y geografía. La disponibilidad de la API no garantiza que un cruce de producto × socio × fracción exista en ese servicio; las publicaciones de BCMM y sus descargas siguen siendo el punto de validación.
 
-## Siguiente expansión de datos
+## Cobertura de datos
 
-- **Primero:** completar fichas metodológicas y etiquetas visibles para las series agregadas existentes, incluyendo estado estadístico y hora/fecha de última consulta.
-- **Después:** construir un catálogo versionado de indicadores INEGI verificados por pregunta, con pruebas de conciliación contra los tabulados oficiales.
-- **Luego:** explorar estadísticas de producto y socio disponibles en BCMM/INEGI y fuentes complementarias oficiales, manteniendo separado cada esquema y unidad.
-- **Más adelante:** agregar filtros y visualizaciones comparables, descarga de datos y consultas reproducibles con su fuente, release o fecha de extracción.
+Las series agregadas actuales son las únicas integradas. Las expansiones posibles (fichas metodológicas, catálogo INEGI verificado, datos por producto y socio, filtros y descargas) están en el [issue #609](https://github.com/jccontrerasg08-cpu/arancel-mx/issues/609).
 
 No anunciar “tiempo real” si la serie se publica mensual o tiene rezago. “Consulta directa a la API” describe el transporte; “última cifra publicada” describe la actualidad del dato.
 

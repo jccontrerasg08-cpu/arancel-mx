@@ -107,7 +107,7 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 4. Inspeccionar archivos, llamadas, consumidores y tests antes de editar.
 5. Cambiar el mínimo necesario y mantener compatibilidad.
 6. Ejecutar pruebas focalizadas y las verificaciones relevantes; registrar comando, entorno, exit code y SHA.
-7. Revisar el diff completo y actualizar la cola y el handoff en la misma rama de trabajo cuando corresponda; la bitácora es append-only.
+7. Revisar el diff completo y actualizar la cola y el handoff en la misma rama de trabajo cuando corresponda; la evidencia va en la descripción del PR.
 8. Mantener el PR en draft salvo autorización explícita del propietario para fusionar, y detenerse antes de cualquier operación de producción (publicación jurídica, release manual, activación de fuentes, secretos o permisos).
 
 **Estado final al corte:** plataforma nacional diseñada, no construida integralmente; contrato Source Registry v2 integrado pero aislado del runtime; publicación jurídica automática bloqueada; P0/P1 siguen abiertos.

@@ -112,18 +112,9 @@ Los intervalos de vigencia serán semiabiertos `[effective_from, effective_to)`.
 6. Mantener la última release válida aunque una fuente falle.
 7. Ninguna tarea de este roadmap autoriza publicar cambios jurídicos sin cumplir los gates y la revisión exigida.
 
-## 6. Próximo vertical slice recomendado
+## 6. Primer vertical slice
 
-Implementar primero **Source Registry v2 + validación offline**, reutilizando los registros existentes sin cambiar su significado:
-
-1. Definir schema versionado para fuentes y colecciones nacionales.
-2. Migrar el mapa de cobertura y el catálogo externo a referencias por ID, preservando su estado de referencia.
-3. Mantener `source_registry.json` como registro operativo del pipeline LIGIE hasta que exista una migración compatible.
-4. Añadir tests para IDs duplicados, URL no HTTPS, host no permitido, rol de autoridad contradictorio, fecha inválida y fuente sin política de actualización.
-5. Publicar un reporte de cobertura del catálogo, sin conectar aún las fuentes nuevas al pipeline de release.
-
-Este primer slice crea el inventario nacional sin introducir scraping ni cambiar los datos que hoy consumen los usuarios. Después se puede incorporar una fuente por vez, con evidencia y pruebas específicas.
-
+El primer slice recomendado aquí, **Source Registry v2 con validación offline**, ya está integrado: el contrato vive en [source-registry-v2-contract.md](../source-registry-v2-contract.md), aislado del runtime, y `source_registry.json` sigue siendo el registro operativo del pipeline LIGIE. Las fuentes nuevas se incorporan una por vez, con evidencia y pruebas específicas.
 
 ## Actualización de frescura de fuentes (2026-12-19)
 
