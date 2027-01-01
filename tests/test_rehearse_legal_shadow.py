@@ -788,3 +788,35 @@ def test_discovery_compares_the_complete_reviewed_set(tmp_path, prepared_batch, 
         [{"note_id": 1, "missing_operation_ids": missing, "unexpected_operation_ids": extra}]
         if missing or extra else []
     )
+
+
+def test_pending_review_ok_fails_only_on_discovery_gaps(tmp_path, prepared_batch, capsys):
+    baseline, _, _ = prepared_batch
+    discovery = {
+        "status": "ok", "days_checked": ["2025-12-01"], "failures": [], "backfill_remaining": False,
+        "candidates": [{"cod_nota": 1, "published_on": "2025-12-01"}], "unclassified_untitled_notes": [],
+    }
+    args = ["--evidence-dir", str(tmp_path), "--as-of", "2026-12-10", "--discovery-window", "2025-12-01", "2025-12-01"]
+    for name, value in {"baseline": baseline, "operations": [], "discovery-report": discovery}.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(value), encoding="utf-8")
+        args.extend([f"--{name}", str(path)])
+
+    # A candidate without review: the coverage does not match and the default run fails.
+    assert main(args) == 1
+    coverage = json.loads(capsys.readouterr().out)["discovery_coverage"]
+    assert not coverage["matches"] and coverage["discovery_complete"]
+    assert coverage["candidate_notes_without_review"] == [1]
+
+    # With --pending-review-ok the same report passes, still unpublishable and still listing the candidate.
+    assert main([*args, "--pending-review-ok"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert not report["discovery_coverage"]["matches"]
+    assert report["discovery_coverage"]["candidate_notes_without_review"] == [1]
+    assert not report["publishable"] and not report["release_gate_passed"]
+
+    # An untitled note is a discovery gap: it fails even with --pending-review-ok.
+    discovery["unclassified_untitled_notes"] = [2]
+    path.write_text(json.dumps(discovery), encoding="utf-8")
+    assert main([*args, "--pending-review-ok"]) == 1
+    assert not json.loads(capsys.readouterr().out)["discovery_coverage"]["discovery_complete"]
