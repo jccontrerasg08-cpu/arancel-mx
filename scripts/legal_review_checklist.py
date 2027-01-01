@@ -62,7 +62,7 @@ def render() -> str:
         "- **Correcto:** la fracción, la descripción, la unidad, el IGI, el IGE y la página coinciden con el documento.",
         "- **Incorrecto:** anota en «Nota» el valor que dice el documento.",
         "",
-        "También anota si falta alguna fila o algún transitorio. La lista firmada se convierte en la anotación independiente que exige la [fase 02](../roadmap/legal-automation-02-legal-operations.md).",
+        "También anota si falta alguna fila o algún transitorio. Marca con ☑ la columna «Correcto» y con `[x]` las casillas. No escribas tu nombre: al fusionar el PR, el flujo «Review signature» llena «Revisor» y «Fecha» con quien fusionó y la fecha del merge. La lista firmada se convierte en la anotación independiente que exige la [fase 02](../roadmap/legal-automation-02-legal-operations.md).",
         "",
         "«Antes» viene de la última release del dataset publicada antes del decreto. Los decretos de 2025 son anteriores al primer dataset (`data-2026.08.10`), así que su «antes» se toma del DOF.",
         "",
