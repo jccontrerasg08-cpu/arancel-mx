@@ -106,7 +106,7 @@
 - [ ] Run focused tests, then broader relevant checks.
 - [ ] Inspect complete diff and compatibility/security impact.
 - [ ] Record exact commands, exit codes and CI links.
-- [ ] Update handoff and append log.
+- [ ] Update handoff and record the evidence in the PR description.
 - [ ] Draft PR only; no merge/deploy/publication unless the owner explicitly asks for that merge.
 
 

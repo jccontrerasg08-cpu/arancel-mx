@@ -44,7 +44,7 @@ Target domains include:
 
 ## 2. Repository baseline snapshot (2026-12-19)
 
-This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the end of `automation-log.md`, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`. Every PR listed below as open or draft was merged on 2026-12-20 (#429 `74692d6`, #431 `7d5e1fd`, #432 `fc269a3`, #433 `b6a58a0`), followed by the draft backlog and #439-#441; `CURRENT-STATUS.md` and `WORK-QUEUE.md` carry the current table. The bullets below are kept as the historical record of that snapshot.
+This section is a dated snapshot, not the live state. Read `WORK-QUEUE.md` and the recent merged PRs, then refresh main, PRs and CI yourself. Since the snapshot: PR #434 (frontend audit fixes, CSP, WCAG AA) was merged on 2026-12-20 as `f61c148`. Every PR listed below as open or draft was merged on 2026-12-20 (#429 `74692d6`, #431 `7d5e1fd`, #432 `fc269a3`, #433 `b6a58a0`), followed by the draft backlog and #439-#441; `CURRENT-STATUS.md` and `WORK-QUEUE.md` carry the current table. The bullets below are kept as the historical record of that snapshot.
 
 Repository metadata checked on 2026-12-19:
 - Public repository; default branch `main`.
@@ -97,7 +97,7 @@ A checksum proves byte integrity, not legal completeness or correctness. An inde
 1. Read root `AGENTS.md`.
 2. Read `docs/platform/README.md`, `WORK-QUEUE.md`, `implementation-gap-analysis.md`, and the relevant design chapter.
 3. Query live repository state and open PRs. Refresh base SHA and check for concurrent changes.
-4. Review the most recent entries in `automation-log.md`.
+4. Review the most recently merged PRs and `CHANGELOG.md`.
 5. Select one unblocked queue item and record acceptance criteria before editing.
 6. Use a dedicated branch from current `main`. Keep the change small and draft.
 7. Run repository tests following `CONTRIBUTING.md` and CI. Record commands, exit status and exact scope.
@@ -377,5 +377,5 @@ For the owner (not changed here):
 
 ## 2026-12-31: MCP server follow-up
 
-- Branch `fix/mcp-utf8-and-stale-release` (base `ed73b44`) fixes two defects of `arancel-mx mcp`: cp1252 stdio on Windows and a manifest read only once per session. Evidence is in `automation-log.md`. No merge, tag or release is authorized by this entry.
+- Branch `fix/mcp-utf8-and-stale-release` (base `ed73b44`) fixes two defects of `arancel-mx mcp`: cp1252 stdio on Windows and a manifest read only once per session. Evidence is in its PR (#590). No merge, tag or release is authorized by this entry.
 - Next action: owner review, ideally before `pkg-v0.4.1` is tagged.
