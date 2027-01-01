@@ -11,7 +11,7 @@ También anota si falta alguna fila o algún transitorio. Marca con ☑ la colum
 
 «Antes» viene de la última release del dataset publicada antes del decreto. Los decretos de 2025 son anteriores al primer dataset (`data-2026.08.10`), así que su «antes» se toma del DOF.
 
-**Revisor:** ____________________  **Fecha:** __________
+**Revisor:** @jccontrerasg08-cpu (fusionó el PR #596)  **Fecha:** 2026-12-31
 
 ## LIGIE_2022_ref01_21jul25.pdf
 
