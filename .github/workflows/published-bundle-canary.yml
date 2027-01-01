@@ -59,3 +59,36 @@ jobs:
         # The live site can still be checked when GitHub release discovery fails.
         if: "!cancelled() && steps.install-runtime.outcome == 'success'"
         run: python scripts/check_public_service.py --timeout 20
+
+  compare-with-snice:
+    # The published release against the official SNICE workbooks it cites: IGI/IGE of a sample of
+    # fractions and their NOM rows (Anexo 2.4.1). A difference fails this job; it never blocks a PR.
+    if: (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/production-build.txt
+
+      - name: Install package with the workbook reader
+        run: |
+          python -m pip install pip==26.2.2
+          python -m pip install -c requirements/production-build.txt -e ".[maintainer]"
+
+      - name: Compare IGI/IGE with SNICE
+        run: python -m scripts.check_official_rates
+
+      - name: Compare NOM rows with the Anexo 2.4.1 workbook
+        if: "!cancelled()"
+        run: python -m scripts.check_official_noms
