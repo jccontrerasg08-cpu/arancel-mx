@@ -6,24 +6,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Instrucciones para agentes, en inglés, y archivos que escribe un script.
+# Instrucciones para agentes, en inglés, y documentos con la línea de firma en blanco: tocarlos al fusionar
+# haría que el flujo «Review signature» los firmara. Sus generadores ya escriben «Relacionado».
 EXCEPTIONS = {
     "docs/platform/AI-HANDOFF.md",
     "docs/platform/WORK-QUEUE.md",
-    "docs/research/decree-snapshot-check.md",
-    "docs/research/legal-flow-rehearsal.md",
     "docs/research/legal-review-checklist.md",
-    "docs/research/legal-review-prefill.md",
-    "docs/research/treaty-preferences/tmec-muestra.md",
-    "docs/research/treaty-preferences/tmec-tarifa.md",
+    "docs/research/decrees/2026-11-24-nota-5804791-5d9cec4b.md",
 }
-GENERATED_DECREE = re.compile(r"docs/research/decrees/\d{4}-")
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 
 def _docs():
     out = subprocess.check_output(["git", "ls-files", "docs/*.md"], cwd=ROOT, text=True)
-    return [p for p in out.split() if p not in EXCEPTIONS and not GENERATED_DECREE.match(p)]
+    return [p for p in out.split() if p not in EXCEPTIONS]
 
 
 def test_every_doc_ends_with_related_links_that_exist():

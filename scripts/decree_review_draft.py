@@ -30,6 +30,7 @@ import urllib.error
 import urllib.request
 
 from scripts.decree_snapshot_check import read, verdict
+from scripts.legal_review_checklist import related
 
 from arancel_mx import Dataset
 from arancel_mx.parsers.decree_transitory import parse_entry_into_force, transitory_text
@@ -185,6 +186,7 @@ def render_document(
         "con quien fusionó y la fecha del merge:",
         "",
         "**Revisor:** ____________________  **Fecha:** __________",
+        *related(("Borradores de revisión de decretos", "README.md"), ("Estado de la automatización jurídica", "../../roadmap/legal-automation-status.md")),
     ]
     return "\n".join(lines) + "\n"
 

@@ -83,3 +83,8 @@ Medir cuánto cuesta verificar tasas preferenciales del T-MEC contra la copia of
 - **Qué falta para cubrir toda la tarifa:**
   1. **Confirmar la ausencia de reformas con el DOF mismo.** SNICE no encontró ninguna, pero su índice no está completo. Quedaría cerrado con una búsqueda en el DOF, o con capturas de dof-diff-lab, del periodo sep-2022 a ago-2026.
   2. **Las demás condiciones del T-MEC**, que no son la tasa: reglas de origen (art. 2), certificado textil (art. 3) y remedios, cuotas y regulaciones no arancelarias (arts. 6 a 8). Quedan fuera de esta muestra.
+
+## Relacionado
+
+- [Capa T-MEC en toda la tarifa](tmec-tarifa.md)
+- [Exploración de preferencias arancelarias por tratado](../treaty-preferences-spike.md)

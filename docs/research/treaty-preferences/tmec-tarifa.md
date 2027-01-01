@@ -85,3 +85,8 @@ Texto literal de la captura (SHA-256 `caf5d95f…e0ad`). «Qué cubre» es una l
 | 3006.93.01 | 5 | art. 5: 306 | — | dudosa: el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción | Juca: Desde Canadá, o sin la declaración del Sugar Reexport Program, paga tasa general; libre solo para mercancía calificada de EE. UU. o México con esa declaración. |
 | 3006.93.02 | 5 | art. 5: 308 | — | dudosa: el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción | Juca: Desde Canadá, o sin la declaración del Sugar Reexport Program, paga tasa general; libre solo para mercancía calificada de EE. UU. o México con esa declaración. |
 | 3006.93.03 | 5 | art. 5: 310 | — | dudosa: el art. 5 no dice qué aplica a una mercancía de Canadá de esta fracción | Juca: Desde Canadá, o sin la declaración del Sugar Reexport Program, paga tasa general; libre solo para mercancía calificada de EE. UU. o México con esa declaración. |
+
+## Relacionado
+
+- [Muestra T-MEC](tmec-muestra.md)
+- [Exploración de preferencias arancelarias por tratado](../treaty-preferences-spike.md)

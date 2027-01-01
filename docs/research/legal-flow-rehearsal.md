@@ -36,3 +36,8 @@ Los mismos pasos con el decreto que modifica la Tarifa publicado el 2026-10-13 (
 | 6. Compuerta | Igual que arriba: este ensayo no la llama ni la cambia | Nada publicado |
 
 La primera release posterior, `data-2026.10.19`, ya muestra la tasa: 5 días después de la entrada en vigor (2026-10-14) y sin release intermedia. La tasa es temporal; el replay se detiene si se compara contra una release posterior a su fin, porque qué tasa vuelve después lo decide una persona.
+
+## Relacionado
+
+- [Fase 04: certificación](../roadmap/legal-automation-04-certification.md)
+- [Borradores de revisión de decretos](decrees/README.md)

@@ -30,6 +30,7 @@ import re
 from typing import Any
 
 from scripts.decree_review_draft import download_capture
+from scripts.legal_review_checklist import related
 
 NOTE = 5663487
 PUBLISHED = date(2022, 9, 5)
@@ -248,6 +249,7 @@ def report(
         "| Fracción | Listas | Renglones | Observaciones | Estado | Correcto (persona) |",
         "|---|---|---|---|---|---|",
         *(f"| {r['fraccion']} | {r['articulos']} | {r['renglones']} | {r['observaciones'] or '—'} | {r['estado']} | {notes.get(r['fraccion'], '')} |" for r in doubtful),
+        *related(("Muestra T-MEC", "tmec-muestra.md"), ("Exploración de preferencias arancelarias por tratado", "../treaty-preferences-spike.md")),
         "",
     ]
     return "\n".join(out)
