@@ -43,7 +43,7 @@ Los runbooks numeran sus pasos. Las referencias usan tablas. Los diagramas son b
 
 Varias pruebas (`tests/test_brand_presentation.py`, `tests/consumer/test_docs_contract.py`, `tests/test_public_distribution.py`, entre otras) verifican frases, enlaces y encabezados de la documentación. Si cambias un contrato documentado, cambia la prueba en el mismo PR y explica por qué.
 
-`tests/docs/test_doc_structure.py` revisa que cada documento de `docs/` cierre con `## Relacionado` y de dos a cinco enlaces relativos que existan. Quedan fuera las instrucciones para agentes en inglés y los archivos que escribe un script, que la prueba lista por nombre.
+`tests/docs/test_doc_structure.py` revisa que cada documento de `docs/` cierre con `## Relacionado` y de dos a cinco enlaces relativos que existan. Los scripts que generan documentos también escriben esa sección. Quedan fuera, por nombre, las instrucciones para agentes en inglés y los documentos con la línea de firma en blanco, porque tocarlos al fusionar los firmaría.
 
 ## Relacionado
 

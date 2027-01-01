@@ -53,6 +53,7 @@ def test_fixture_decree_becomes_a_review_draft_with_entry_into_force_and_signatu
     assert "Fusionar el PR de este borrador es la firma del revisor" in text
     assert "**Revisor:** ____________________" in text
     assert "no certifica nada" in text
+    assert text.rstrip().endswith("- [Estado de la automatización jurídica](../../roadmap/legal-automation-status.md)")
 
 
 def test_unknown_transitory_is_left_to_the_person() -> None:

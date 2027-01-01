@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 from scripts.decree_snapshot_check import FIXTURES, read, verdict
-from scripts.legal_review_checklist import DECREES, ROOT, rows_with_pages
+from scripts.legal_review_checklist import DECREES, ROOT, STATUS, related, rows_with_pages
 
 from arancel_mx import Dataset
 
@@ -121,6 +121,7 @@ def render(open_release: Callable[[str], object] = Dataset.version, second_readi
         "",
         "**Revisor:** ____________________  **Fecha:** __________",
     ]
+    body += related(("Lista en blanco de la fase 02", "legal-review-checklist.md"), ("Decretos de prueba frente a las releases", "decree-snapshot-check.md"), STATUS)
     return "\n".join(head + body) + "\n"
 
 

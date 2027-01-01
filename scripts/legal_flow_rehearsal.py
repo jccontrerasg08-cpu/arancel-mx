@@ -33,7 +33,7 @@ from typing import Any, Callable
 from scripts.decree_review_draft import write_drafts
 from scripts.decree_second_reading import fill
 from scripts.decree_snapshot_check import Row, decree_transitions, load_snapshot
-from scripts.legal_review_checklist import rows_with_pages
+from scripts.legal_review_checklist import related, rows_with_pages
 
 from arancel_mx import Dataset
 from arancel_mx.parsers.decree_transitory import parse_entry_into_force, transitory_text
@@ -252,7 +252,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sources", type=Path, required=True, help="extracted official-sources directory of the release")
     args = parser.parse_args()
-    REPORT.write_text(render(rehearse(args.sources)) + "\n" + render_rates(rehearse_rates(args.sources)), encoding="utf-8")
+    closing = "\n".join(related(
+        ("Fase 04: certificación", "../roadmap/legal-automation-04-certification.md"),
+        ("Borradores de revisión de decretos", "decrees/README.md"),
+    )) + "\n"
+    REPORT.write_text(render(rehearse(args.sources)) + "\n" + render_rates(rehearse_rates(args.sources)) + closing, encoding="utf-8")
     print(REPORT.relative_to(ROOT))
     return 0
 

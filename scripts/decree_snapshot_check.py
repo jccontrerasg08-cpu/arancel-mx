@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 from typing import Callable, Sequence
 
-from scripts.legal_review_checklist import DECREES, ROOT, rows_with_pages
+from scripts.legal_review_checklist import DECREES, ROOT, related, rows_with_pages
 
 import pymupdf
 
@@ -248,7 +248,11 @@ def main() -> int:
     parser.add_argument("--current", required=True, help="Published release to compare against, e.g. data-2026.12.24.r0002")
     parser.add_argument("--out", type=Path, default=ROOT / "docs/research/decree-snapshot-check.md")
     args = parser.parse_args()
-    args.out.write_text(render(args.current) + render_entry_into_force() + render_replay(), encoding="utf-8")
+    closing = "\n".join(related(
+        ("Fase 03: reconciliación semántica", "../roadmap/legal-automation-03-semantic-reconciliation.md"),
+        ("Lista prellenada con tres lecturas", "legal-review-prefill.md"),
+    )) + "\n"
+    args.out.write_text(render(args.current) + render_entry_into_force() + render_replay() + closing, encoding="utf-8")
     print(args.out)
     return 0
 
