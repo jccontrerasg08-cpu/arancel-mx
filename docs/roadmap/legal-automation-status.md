@@ -45,3 +45,10 @@ Hallazgo: la primera release con el acuerdo es `data-2026.12.12`, 17 días despu
 1. Hecho el 2026-12-29: el propietario firmó las 20 filas de la fase 02 en la lista prellenada (PR #563 y #564). Falta que revise, para cada decreto, que no falten filas y el transitorio.
 2. Con esa anotación, el replay histórico de los 3 decretos se compara contra ella (fase 03), sin intervención manual. Es el siguiente paso.
 3. El propietario decide la compuerta del flujo de publicación y quién firma la revisión jurídica (fase 04).
+
+## Relacionado
+
+- [Fase 01: descubrimiento](legal-automation-01-discovery.md)
+- [Fase 04: certificación](legal-automation-04-certification.md)
+- [Borradores de revisión de decretos](../research/decrees/README.md)
+- [CURRENT-STATUS](../platform/CURRENT-STATUS.md)
