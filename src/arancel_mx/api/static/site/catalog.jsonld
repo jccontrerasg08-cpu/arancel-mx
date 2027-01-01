@@ -1,0 +1,144 @@
+{
+  "@context": {
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dct": "http://purl.org/dc/terms/",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#"
+  },
+  "@id": "https://arancel-mx.vercel.app/catalog.jsonld",
+  "@type": "dcat:Catalog",
+  "dct:title": "arancel-mx",
+  "dct:description": "Tarifa arancelaria de México (LIGIE/TIGIE y NICO) como datos abiertos, de solo lectura y versionados por release. Integridad técnica verificada por SHA-256; no es una certificación jurídica. El Diario Oficial de la Federación es la publicación oficial.",
+  "dct:language": "es",
+  "dct:license": {
+    "@id": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "foaf:homepage": {
+    "@id": "https://arancel-mx.vercel.app/"
+  },
+  "dcat:service": [
+    {
+      "@type": "dcat:DataService",
+      "dct:title": "API estática de arancel-mx",
+      "dcat:endpointURL": {
+        "@id": "https://arancel-mx.vercel.app/data/v1/"
+      },
+      "dcat:endpointDescription": {
+        "@id": "https://arancel-mx.vercel.app/data/v1/openapi.json"
+      },
+      "dcat:servesDataset": {
+        "@id": "https://arancel-mx.vercel.app/catalog.jsonld#tarifa"
+      }
+    }
+  ],
+  "dcat:dataset": [
+    {
+      "@id": "https://arancel-mx.vercel.app/catalog.jsonld#tarifa",
+      "@type": "dcat:Dataset",
+      "dct:title": "Tarifa LIGIE y NICO",
+      "dct:description": "Fracciones arancelarias de 8 dígitos y códigos NICO con IGI, IGE, unidad y jerarquía, con la fuente oficial y el SHA-256 de cada archivo. Cada release trae SHA256SUMS y manifest.json.",
+      "dcat:keyword": [
+        "arancel",
+        "LIGIE",
+        "TIGIE",
+        "NICO",
+        "fracción arancelaria",
+        "comercio exterior",
+        "México"
+      ],
+      "dct:spatial": {
+        "@id": "http://publications.europa.eu/resource/authority/country/MEX"
+      },
+      "dct:source": "SNICE · Secretaría de Economía; Diario Oficial de la Federación",
+      "dcat:landingPage": {
+        "@id": "https://arancel-mx.vercel.app/data"
+      },
+      "dcat:distribution": [
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "Tabla plana (CSV)",
+          "dcat:downloadURL": {
+            "@id": "https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.csv"
+          },
+          "dct:format": "CSV",
+          "dcat:mediaType": "text/csv"
+        },
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "Registros completos (JSON)",
+          "dcat:downloadURL": {
+            "@id": "https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.json"
+          },
+          "dct:format": "JSON",
+          "dcat:mediaType": "application/json"
+        },
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "Base DuckDB",
+          "dcat:downloadURL": {
+            "@id": "https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/arancel_mx.duckdb"
+          },
+          "dct:format": "DuckDB",
+          "dcat:mediaType": "application/octet-stream"
+        },
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "Manifiesto con procedencia y SHA-256",
+          "dcat:downloadURL": {
+            "@id": "https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/manifest.json"
+          },
+          "dct:format": "JSON",
+          "dcat:mediaType": "application/json"
+        },
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "SHA-256 de cada archivo de la release",
+          "dcat:downloadURL": {
+            "@id": "https://github.com/jccontrerasg08-cpu/arancel-mx/releases/latest/download/SHA256SUMS"
+          },
+          "dct:format": "TXT",
+          "dcat:mediaType": "text/plain"
+        },
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "API estática (JSON por capítulo)",
+          "dcat:accessURL": {
+            "@id": "https://arancel-mx.vercel.app/data/v1/"
+          },
+          "dcat:accessService": {
+            "@id": "https://arancel-mx.vercel.app/data/v1/"
+          },
+          "dct:format": "JSON",
+          "dcat:mediaType": "application/json"
+        }
+      ]
+    },
+    {
+      "@id": "https://arancel-mx.vercel.app/catalog.jsonld#cambios-dof",
+      "@type": "dcat:Dataset",
+      "dct:title": "Cambios del DOF a la tarifa",
+      "dct:description": "Publicaciones del Diario Oficial de la Federación que modificaron la tarifa, revisadas contra sus fracciones.",
+      "dcat:keyword": [
+        "DOF",
+        "decreto",
+        "tarifa",
+        "cambios"
+      ],
+      "dcat:landingPage": {
+        "@id": "https://arancel-mx.vercel.app/changes"
+      },
+      "dcat:distribution": [
+        {
+          "@type": "dcat:Distribution",
+          "dct:title": "Feed Atom",
+          "dcat:accessURL": {
+            "@id": "https://arancel-mx.vercel.app/feeds/dof-changes.xml"
+          },
+          "dct:format": "Atom",
+          "dcat:mediaType": "application/atom+xml"
+        }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ def test_vercel_retired_the_dynamic_api_and_keeps_robots_outside_the_spa_rewrite
     assert not re.fullmatch(rewrites[-1]["source"], "/robots.txt"), "robots.txt must stay outside the SPA rewrite"
     assert not re.fullmatch(rewrites[-1]["source"], "/sitemap.xml"), "sitemap.xml must stay outside the SPA rewrite"
     assert (ROOT / "src" / "arancel_mx" / "api" / "static" / "site" / "robots.txt").read_text(encoding="utf-8") == (
-        "User-agent: *\nAllow: /\n\nSitemap: https://arancel-mx.vercel.app/sitemap.xml\n"
+        "User-agent: *\nContent-Signal: search=yes, ai-input=yes\nAllow: /\n\nSitemap: https://arancel-mx.vercel.app/sitemap.xml\n"
     )
 
 

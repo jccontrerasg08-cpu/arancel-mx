@@ -48,7 +48,9 @@ def test_vercel_cache_policy_only_marks_hashed_bundles_immutable() -> None:
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
 
     cache_rules = [
-        rule for rule in config["headers"] if rule["source"] not in {"/(.*)", "/v1(.*)"}
+        rule
+        for rule in config["headers"]
+        if rule["source"] not in {"/(.*)", "/v1(.*)", "/", "/.well-known/api-catalog", "/catalog.jsonld"}
     ]
     assert cache_rules == [
         {

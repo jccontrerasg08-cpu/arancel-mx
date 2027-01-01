@@ -1,0 +1,35 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://arancel-mx.vercel.app/data/v1/",
+      "service-desc": [
+        {
+          "href": "https://arancel-mx.vercel.app/data/v1/openapi.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://arancel-mx.vercel.app/documentation",
+          "type": "text/html"
+        }
+      ],
+      "service-meta": [
+        {
+          "href": "https://arancel-mx.vercel.app/data/v1/meta.json",
+          "type": "application/json"
+        }
+      ],
+      "describedby": [
+        {
+          "href": "https://arancel-mx.vercel.app/llms.txt",
+          "type": "text/plain"
+        },
+        {
+          "href": "https://arancel-mx.vercel.app/catalog.jsonld",
+          "type": "application/ld+json"
+        }
+      ]
+    }
+  ]
+}
