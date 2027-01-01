@@ -39,6 +39,7 @@ Official data pipeline / pages: contents write + pages write
 Official data pipeline / notify: contents read + issues write
 
 Published bundle canary / verify-published-bundle: contents read
+Published bundle canary / compare-with-snice: contents read
 
 Publish Python package / validate-tag, build-once, external-certification-matrix: contents read
 Publish Python package / publish-testpypi, publish-pypi: contents read + id-token write
