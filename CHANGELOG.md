@@ -14,6 +14,10 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 - El registro de reformas suma la nota 5809925: 13 fracciones de acero quedan sujetas a la NOM-251-SE-2025 en el numeral 1 del Anexo 2.4.1 desde el 31-dic-2026. Las cuatro fracciones de cemento de la NOM-EM-023-SE-2026 (numeral 5) quedan fuera, porque el acuerdo condiciona su aplicación a un pronunciamiento pendiente.
 
+### Documentation
+
+- Removed `docs/platform/automation-log.md`, the append-only session log, and the finished D4 trade-remedies plan and spec under `docs/superpowers/`. Each change's evidence now lives in its PR description and in this changelog; the D4 work is tracked in issue #301 and partly covered by the trade-measures catalog (`frontend/src/trade-measures.json`). `AGENTS.md`, `AI-HANDOFF.md` and `WORK-QUEUE.md` stay in English as agent instructions, listed as exceptions in `docs/documentation-style.md`.
+
 ### MCP: acentos en Windows y releases nuevas
 
 - `arancel-mx mcp` lee y escribe UTF-8 en cualquier sistema. En Windows usaba la página de códigos del sistema: las respuestas salían con `�` y una búsqueda con acento (`burdéganos`) no daba resultados.

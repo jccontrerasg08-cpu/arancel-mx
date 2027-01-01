@@ -9,6 +9,7 @@ Reglas para que toda la documentación se lea como un solo proyecto. Aplican a `
   - `README.en.md`, que es el espejo en inglés de la portada;
   - `CHANGELOG.md`, que sigue [Keep a Changelog](https://keepachangelog.com/) en inglés para el público de PyPI;
   - `opensource-checklist.md`, que adapta una plantilla pública en inglés;
+  - `AGENTS.md`, `docs/platform/AI-HANDOFF.md` y `docs/platform/WORK-QUEUE.md`, que son instrucciones para agentes de IA;
   - `LICENSE` y `NOTICE`.
 - Los nombres técnicos se quedan como están: comandos, rutas, campos, nombres de workflow, `fail-closed`, `no_change`, `release`.
 - Los nombres de archivo usan inglés en `kebab-case` (`consumer-quickstart.md`), como el resto del repositorio.

@@ -101,7 +101,7 @@ No declarar una fase completa por tener documentación, endpoints o un catálogo
 
 ## 8. Protocolo obligatorio para la siguiente IA
 
-1. Leer este documento, `docs/platform/README.md`, `AGENTS.md` y el capítulo de arquitectura pertinente. La cola y el handoff portable están en `main`: [WORK-QUEUE.md](WORK-QUEUE.md), [AI-HANDOFF.md](AI-HANDOFF.md) y la bitácora append-only [automation-log.md](automation-log.md).
+1. Leer este documento, `docs/platform/README.md`, `AGENTS.md` y el capítulo de arquitectura pertinente. La cola y el handoff portable están en `main`: [WORK-QUEUE.md](WORK-QUEUE.md) y [AI-HANDOFF.md](AI-HANDOFF.md). La evidencia de cada cambio está en su PR y en `CHANGELOG.md`.
 2. Consultar estado actual de `main`, PRs, SHA, checks, reviews y workflows; esta tabla es histórica al corte.
 3. Elegir un solo ítem desbloqueado con criterios de aceptación observables.
 4. Inspeccionar archivos, llamadas, consumidores y tests antes de editar.

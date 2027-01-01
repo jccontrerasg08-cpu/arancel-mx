@@ -12,7 +12,7 @@ Maintain `arancel-mx` as a reliable, reproducible Mexican LIGIE/NICO data produc
 4. Characterize current behavior. Make the smallest coherent change and add regression tests.
 5. Run focused offline tests first, then broader relevant tests and CI. Record exact commands and outcomes. Never report a test as passed unless it ran and exited successfully.
 6. Inspect the complete diff for unrelated changes, secrets, personal data, license issues, security flaws, and compatibility regressions.
-7. Update the handoff, queue, and append-only automation log with date/time UTC, base/head SHA, changes, evidence, unresolved risks, and one next action.
+7. Update the handoff and queue, and put in the PR description the date/time UTC, base/head SHA, changes, evidence, unresolved risks, and one next action. User-visible changes also go in `CHANGELOG.md`.
 8. Use a dedicated branch and draft PR. Reuse an existing PR when appropriate. Avoid duplicate PRs and keep no more than 2-3 active work PRs.
 
 ## Non-negotiable safety boundaries
