@@ -4,11 +4,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Fonts load without blocking the first paint (text shows in the fallback face, then swaps). Not an @import in the CSS: that chains the font sheet behind the app sheet. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Fredoka:wght@500;600&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Fredoka:wght@500;600&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" /></noscript>
+    <!-- Self-hosted fonts (assets/site-brand.css declares them): the interface face is preloaded so text paints in it at once. -->
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/public-sans.woff2" crossorigin />
     <meta name="description" content="Los datos centrales y los materiales de verificación se pueden revisar abiertamente." />
     <title>arancel-mx — Releases públicos, artefactos inspeccionables.</title>
     <link rel="canonical" href="https://arancel-mx.vercel.app/releases" />
@@ -32,10 +29,11 @@
       const legacyRoute = { '/moa-guide': '/moa', '/product': '/app' }[window.location.pathname];
       if (legacyRoute) window.location.replace(`${legacyRoute}${window.location.search}${window.location.hash}`);
     </script>
-    <script type="module" crossorigin src="/assets/index-cb9c675aa684.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-D-roZgRH.css">
+    <script type="module" crossorigin src="/assets/index-7438653e9763.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DUT0zEKp.css">
   </head>
   <body>
     <div id="root"></div>
+    <div class="prerender" data-prerender><header><p><a href="/">arancel.mx</a>: la tarifa de México (LIGIE y NICO), abierta y comprobable.</p></header><main><h1>Releases públicos, artefactos inspeccionables.</h1><p>Los datos centrales y los materiales de verificación se pueden revisar abiertamente.</p><h2>Datos para agentes</h2><ul><li><a href="/llms.txt">llms.txt: índice del sitio para modelos de lenguaje</a></li><li><a href="/data/v1/meta.json">/data/v1/meta.json: release activa y sus conteos</a></li><li><a href="/data/v1/records/85.json">/data/v1/records/85.json: fichas de un capítulo en JSON</a></li><li><a href="https://github.com/jccontrerasg08-cpu/arancel-mx/releases">Releases con SHA256SUMS</a></li></ul></main><nav aria-label="Mapa del sitio"><h2>Mapa del sitio</h2><ul><li><a href="/">Inicio</a></li><li><a href="/app">Explora una referencia arancelaria sin perder su camino.</a></li><li><a href="/chapters">Capítulos, familias y jerarquía.</a></li><li><a href="/changes">Cambios del DOF a los códigos arancelarios.</a></li><li><a href="/data">El arancel de México en cifras.</a></li><li><a href="/learn">Aprende a leer el arancel de México.</a></li><li><a href="/moa">Manual de Operación Aduanera, en contexto.</a></li><li><a href="/wiki">Normatividad, con su origen visible.</a></li><li><a href="/glossary">Definiciones, con atribución visible.</a></li><li><a href="/trade-context">Comercio exterior: datos para entender el contexto.</a></li><li><a href="/trade-analytics">Comercio exterior por país y mercancía.</a></li><li><a href="/maps">Mapas del comercio exterior de México.</a></li><li><a href="/documentation">Empieza por el contrato y luego escribe la integración.</a></li><li><a href="/trust">Si la evidencia está incompleta, la release se detiene.</a></li><li><a href="/records">Guarda evidencia a la que puedas volver.</a></li><li><a href="/features">Construye sobre datos arancelarios verificables.</a></li><li><a href="/releases">Releases públicos, artefactos inspeccionables.</a></li><li><a href="/release-analytics">Qué cambió entre releases y con qué evidencia.</a></li><li><a href="/community">Contribuye con evidencia visible.</a></li><li><a href="/trade">Simulador de importación (T-MEC, permisos y contribuciones)</a></li></ul></nav></div><!-- /prerender -->
   </body>
 </html>

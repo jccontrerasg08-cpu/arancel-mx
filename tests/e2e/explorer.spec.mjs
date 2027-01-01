@@ -6,7 +6,7 @@ import { failStaticFile, serveStaticRecords } from './static-data.mjs';
 
 test('serves the public marketing root and preserves the explorer handoff', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /consulta el arancel de méxico/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /la tarifa de méxico, abierta y comprobable/i })).toBeVisible();
   await expect(page.getByText(/Apache-2\.0/i).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^buscar$/i })).toBeVisible();
 });
@@ -14,7 +14,7 @@ test('serves the public marketing root and preserves the explorer handoff', asyn
 test('serves the canonical favicon and renders one lockup in the public header', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveCount(1);
-  await expect(page.locator('header .brand-lockup img')).toHaveCount(1);
+  await expect(page.locator('header .brand-lockup svg.brand-mark')).toHaveCount(1);
   const favicon = await page.request.get('/favicon.svg');
   expect(favicon.ok()).toBe(true);
   expect(favicon.headers()['content-type']).toContain('image/svg+xml');
@@ -25,7 +25,7 @@ test('defaults the public hero to Spanish and keeps English as an explicit optio
   const language = page.getByLabel(/idioma de la interfaz/i);
   await expect(language).toHaveValue('es');
   await language.selectOption('en');
-  await expect(page.getByRole('heading', { name: /look up mexico/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /mexico’s tariff, open and verifiable/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /^search$/i })).toBeVisible();
 });
 

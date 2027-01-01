@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DOF_CHANGES_FEED_PATH, renderDofChangesFeed } from './dof-changes-feed.mjs';
-import { GENERATED_MARKER, renderRoutePage, routePageFile, routePageRoutes } from './route-pages.mjs';
+import { GENERATED_MARKER, renderHomePage, renderRoutePage, routePageFile, routePageRoutes } from './route-pages.mjs';
 import { SITE_ORIGIN } from '../frontend/src/page-meta.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,6 +62,8 @@ for (const existing of await readdir(destination)) {
   if ((await readFile(path.join(destination, existing), 'utf8')).includes(GENERATED_MARKER)) await unlink(path.join(destination, existing));
 }
 for (const [file, route] of routeFiles) await writeFile(path.join(destination, file), renderRoutePage(publishedIndex, route));
+// The home text goes into index.html last, so the route files above start from the same clean shell.
+await writeFile(path.join(destination, 'index.html'), renderHomePage(publishedIndex));
 await cp(sourceFavicon, path.join(destination, 'favicon.svg'));
 const feedPath = path.join(destination, DOF_CHANGES_FEED_PATH.slice(1));
 await mkdir(path.dirname(feedPath), { recursive: true });

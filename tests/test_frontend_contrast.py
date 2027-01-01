@@ -74,8 +74,8 @@ def test_muted_text_stays_readable_on_an_active_tint() -> None:
 
 
 def test_dark_theme_primary_button_uses_dark_text_on_the_light_brand() -> None:
-    assert ":root[data-theme='dark'] .button.primary { color:#0b1b26; }" in CSS
-    assert _contrast("#0b1b26", DARK["brand"]) >= AA_TEXT
+    assert ":root[data-theme='dark'] .button.primary { color:var(--on-brand); }" in CSS
+    assert _contrast(DARK["on-brand"], DARK["brand"]) >= AA_TEXT
     assert _contrast("#ffffff", DARK["brand"]) < AA_TEXT  # why the override exists
 
 

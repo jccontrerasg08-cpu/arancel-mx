@@ -10,7 +10,6 @@ import { applyPageMeta, DEFAULT_SUMMARY, recordMetaFor } from './page-meta.js';
 import { routeMeta } from './marketing-copy.js';
 import { STANDALONE_ROUTES } from './routes.js';
 import { PAGE_COMPONENTS } from './pages.jsx';
-import brandLogo from '../../src/arancel_mx/api/static/site/assets/arancel-mx-logo.svg';
 import { loadTradeMapsFigures, loadTradeMapsGeometry } from './trade-maps-data.js';
 
 const GlossaryPage = lazy(() => import('./glossary-page.jsx'));
@@ -27,6 +26,11 @@ const TradeMapsPage = lazy(() => {
 });
 const DofChangeDetail = lazy(() => import('./dof-change-detail.jsx'));
 
+// The mark is drawn inline, not as an <img>, so its ink and paper follow the light or dark theme.
+function BrandMark() {
+  return <svg className="brand-mark" viewBox="-2 0 44 40" aria-hidden="true" focusable="false"><path className="bm-ink-s" d="M13.5 16V12.5a6.5 6.5 0 0 1 13 0V16" fill="none" strokeWidth="4" strokeLinecap="round"/><rect className="bm-ink" x="7" y="14.5" width="26" height="21.5" rx="5"/><path className="bm-green" d="M0.5 19.5 4.5 18v15l-4-1.5Z"/><path className="bm-red" d="M39.5 19.5 35.5 18v15l4-1.5Z"/><path className="bm-paper" d="M13 18.5h9.5l4.5 4.5v10a1.5 1.5 0 0 1-1.5 1.5h-12.5a1.5 1.5 0 0 1-1.5-1.5v-13a1.5 1.5 0 0 1 1.5-1.5Z"/><path className="bm-fold" d="M22.5 18.5v3a1.5 1.5 0 0 0 1.5 1.5h3Z"/><rect className="bm-ink" x="15" y="24" width="7.5" height="2.2" rx="1.1"/><rect className="bm-line" x="15" y="28.2" width="6" height="1.8" rx=".9"/><circle className="bm-check" cx="29.5" cy="31" r="6.2"/><path d="m26.8 31.1 1.9 1.9 3.6-4" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
+
 function ThemeToggle() {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const { copy } = useLocale();
@@ -34,7 +38,7 @@ function ThemeToggle() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('theme', theme);
   }, [theme]);
-  return <button className="icon-button" type="button" onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? copy.header.themeDark : copy.header.themeLight}>{theme === 'light' ? '◐' : '◑'}</button>;
+  return <button className="icon-button" type="button" onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? copy.header.themeDark : copy.header.themeLight}><svg className="theme-icon" viewBox="0 0 24 24" aria-hidden="true">{theme === 'light' ? <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/> : <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>}</svg></button>;
 }
 
 function LanguageToggle() {
@@ -104,7 +108,7 @@ function SiteHeader() {
   const groups = compact
     ? <>{NAV_GROUPS.map((group) => group.href ? link(group.href, copy.navGroups[group.id]) : <div className="nav-section" key={group.id}><p className="nav-section__label">{copy.navGroups[group.id]}</p>{group.items.map((href) => link(href, copy.navigation[href]))}</div>)}{link('/records', copy.navigation['/records'])}</>
     : <>{NAV_GROUPS.map((group) => group.href ? link(group.href, copy.navGroups[group.id]) : <NavMenu key={group.id} group={group} pathname={location.pathname}/>)}</>;
-  return <><a className="skip-link" href="#main-content">{copy.header.skip}</a><header className="site-header"><div className="site-header__inner"><Link className="brand-lockup" to="/" aria-label="arancel.mx" viewTransition><img src={brandLogo} alt=""/></Link><button ref={toggleRef} className="nav-toggle" type="button" aria-label={open ? copy.header.close : copy.header.open} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen((current) => !current)}><span aria-hidden="true">{open ? '×' : '☰'}</span></button><nav id="site-navigation" className={open ? 'site-nav is-open' : 'site-nav'} aria-label={copy.header.navigation}>{groups}</nav><div className="site-header__actions"><button className="search-trigger" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span className="sr-only">{copy.header.searchVerb} </span><span className="search-trigger__label">{copy.header.search}</span><kbd>{shortcutLabel()}</kbd></button><Link className="records-link" to="/records">{copy.navigation['/records']}</Link><LanguageToggle/><ThemeToggle/><a className="github-link" href={OFFICIAL_LINKS.github} target="_blank" rel="noreferrer">GitHub</a></div></div></header></>;
+  return <><a className="skip-link" href="#main-content">{copy.header.skip}</a><header className="site-header"><div className="site-header__inner"><Link className="brand-lockup" to="/" aria-label="arancel.mx" viewTransition><BrandMark/><span className="brand-word" aria-hidden="true">arancel<i>.</i><b>mx</b></span></Link><button ref={toggleRef} className="nav-toggle" type="button" aria-label={open ? copy.header.close : copy.header.open} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen((current) => !current)}><span aria-hidden="true">{open ? '×' : '☰'}</span></button><nav id="site-navigation" className={open ? 'site-nav is-open' : 'site-nav'} aria-label={copy.header.navigation}>{groups}</nav><div className="site-header__actions"><button className="search-trigger" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span className="sr-only">{copy.header.searchVerb} </span><span className="search-trigger__label">{copy.header.search}</span><kbd>{shortcutLabel()}</kbd></button><Link className="records-link" to="/records">{copy.navigation['/records']}</Link><LanguageToggle/><ThemeToggle/><a className="github-link" href={OFFICIAL_LINKS.github} target="_blank" rel="noreferrer">GitHub</a></div></div></header></>;
 }
 function SiteFooter() {
   const { copy } = useLocale();

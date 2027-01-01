@@ -1,5 +1,11 @@
+/* Self-hosted typefaces (SIL Open Font License 1.1, see assets/fonts/LICENSE-*.md):
+   Public Sans (USWDS) for the interface and Source Serif 4 (Adobe) for headings.
+   Served from this origin, so no request leaves the site and the CSP keeps font-src 'self'. */
+@font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/assets/fonts/public-sans.woff2") format("woff2"); }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/assets/fonts/source-serif-4.woff2") format("woff2"); }
+
 :root {
-  --arancel-brand-navy: #102a43;
+  --arancel-brand-navy: #10264b;
   --arancel-brand-green: #00855a;
   --arancel-brand-red: #ce1126;
   --arancel-brand-mark: url("/assets/arancel-mx-mark.svg");
@@ -57,7 +63,7 @@
 .arancel-record-link,
 .arancel-record-panel__links a {
   color: var(--arancel-brand-green);
-  font: 600 0.78rem/1.35 "DM Mono", ui-monospace, monospace;
+  font: 600 0.78rem/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   text-underline-offset: 3px;
 }
 
@@ -69,14 +75,14 @@
   background: #f8f5ea;
   border: 1px solid rgba(16, 42, 67, 0.16);
   border-radius: 12px;
-  font-family: "DM Sans", Arial, "Liberation Sans", system-ui, sans-serif;
+  font-family: "Public Sans", Arial, "Liberation Sans", system-ui, sans-serif;
 }
 
 .arancel-record-panel__title { margin: 0; font-size: 1.25rem; }
 .arancel-record-panel__meta,
-.arancel-record-panel__status { margin: 8px 0 0; font: 0.76rem/1.5 "DM Mono", ui-monospace, monospace; }
+.arancel-record-panel__status { margin: 8px 0 0; font: 0.76rem/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 .arancel-record-panel__fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
-.arancel-record-panel__fields dt { color: #567; font: 0.7rem "DM Mono", ui-monospace, monospace; text-transform: uppercase; }
+.arancel-record-panel__fields dt { color: #567; font: 0.7rem ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; text-transform: uppercase; }
 .arancel-record-panel__fields dd { margin: 4px 0 0; font-weight: 700; }
 .arancel-record-panel__links { display: flex; flex-wrap: wrap; gap: 14px; }
 
@@ -84,3 +90,10 @@
   .arancel-record-panel { width: min(100% - 24px, 1180px); }
   .arancel-record-panel__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Page text written into each route file for readers that do not run JavaScript (crawlers, AI agents,
+   text browsers). A browser that runs scripts hides it before the first paint and React draws the page. */
+@media (scripting: enabled) { .prerender { display: none; } }
+.prerender { width: min(1180px, calc(100% - 3rem)); margin: 2rem auto; color: #10264b; font: 400 1rem/1.6 "Public Sans", Arial, system-ui, sans-serif; }
+.prerender h1, .prerender h2 { font-family: "Source Serif 4", Georgia, serif; }
+.prerender main { width: auto; min-height: 0; margin: 0; padding: 0; }
