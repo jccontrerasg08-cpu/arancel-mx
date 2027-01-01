@@ -701,6 +701,16 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Next: owner reviews the draft PR, ideally before tagging `pkg-v0.4.1`.
 
 
+## 2026-12-31 UTC: a data release only when the data change
+
+- Started from `main` `867f5db`. Branch `fix/release-only-on-data-change`.
+- Characterization: the manifests of the 45 releases from `data-2026.12.15.r0002` to `data-2026.12.31.r0003` all record `national_notes` as updated; in 44 it is the only change. The two captured pages of `r0002` and `r0003` differ in whitespace and footer markup and parse to the same 266 notes. `sha256sum -c SHA256SUMS`, as documented, failed on every file because the lines ended in CRLF.
+- Change: change detection compares the parsed notes when only the bytes of that page moved. The page SHA-256 is still captured and published. A hash of the build code also triggers a release, because a parser fix used to reach users only through those spurious releases. `SHA256SUMS` now ends lines in LF.
+- Audit of the same release against its captured sources: 8,183 fractions equal the SNICE workbook except the two registered description corrections; 11,514 NICO equal the NICO sheet of the newer SNICE workbook; the 43 fractions reported as `unclassified_missing` are exactly the 43 with a prohibited import rate.
+- Verification: the official pipeline ran locally against live sources without publishing. The first run built `r0004` with no tariff or NOM row differences and passed `certify_bundle`; the second run, against that manifest, returned `no_change`. `ruff` and `mypy --platform linux` passed. Focused suites: 682 passed, 1 failed (`test_data_update_no_change_is_idempotent`, a Windows path assertion that also fails on `main`).
+- Not changed: sources, tariff values, `legal_certification.status`, merge, release or deploy.
+- Next: owner review. The first scheduled run after a merge publishes one release, which records the new hashes.
+
 ## 2026-12-31 UTC: NOM-251-SE-2025 from the DOF of 30 December
 
 - Started from `main` `867f5db`. Branch `data/nom-251-anexo-2-4-1`.
@@ -709,3 +719,8 @@ This file is append-only. Add a new dated entry for each meaningful autonomous o
 - Verification: the official pipeline ran locally against live sources without publishing. It added exactly those 13 rows (3,305 to 3,318), removed none, changed no tariff row, and passed `certify_bundle`. Focused suites: 193 passed.
 - Not changed: merge, release, deploy or `legal_certification.status`.
 - Next: independent review of the 13 rows against the DOF, then reopen or annotate #566.
+
+## 2027-01-01 UTC: corrections to a registered DOF amendment
+
+- After merging `main` `57af74b`, editing the rows of a note already in `dof_amendments.json` could leave every source hash and row count unchanged, so no release would carry the correction. `change_detection.amendments_sha256` now triggers one.
+- Verification on Windows: the pipeline, release, docs, certification, sources and automation suites fail on exactly the same 74 tests as `main` (mostly `os.fchmod`, absent on Windows); 641 passed.

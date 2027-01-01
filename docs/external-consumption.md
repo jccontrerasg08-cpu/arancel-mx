@@ -79,6 +79,8 @@ official-sources.tar.gz
 sha256sum -c SHA256SUMS
 ```
 
+Hasta `data-2026.12.31.r0003`, `SHA256SUMS` tenía saltos de línea de Windows. Para esas releases usa `tr -d '\r' < SHA256SUMS | sha256sum -c`.
+
 La CLI aplica el mismo contrato:
 
 ```bash
