@@ -76,3 +76,11 @@ def test_canary_checks_the_deployed_public_contract_read_only() -> None:
     assert workflow.index("arancel-mx data verify --bundle") < workflow.index(
         "python scripts/check_public_service.py --timeout 20"
     )
+
+
+def test_canary_compares_the_published_release_with_snice() -> None:
+    workflow = _workflow()
+
+    assert "compare-with-snice:" in workflow
+    assert "python -m scripts.check_official_rates" in workflow
+    assert "python -m scripts.check_official_noms" in workflow
