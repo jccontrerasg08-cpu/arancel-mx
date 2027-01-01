@@ -83,3 +83,13 @@ def test_home_badges_keep_white_labels_readable_in_both_themes() -> None:
     for dark in (False, True):
         for name, color in _tile_tokens(dark).items():
             assert _contrast("#ffffff", color) >= AA_TEXT, (dark, name, color)
+
+
+def test_wordmark_green_text_is_readable_in_both_themes() -> None:
+    """The ".mx" of the header wordmark is text, so it needs 4.5:1; the mark's flag green (#008a5b) is only 4.4:1."""
+    light = re.search(r":root \{ --bm-fold[^}]*--bm-word:(#[0-9a-f]{6});", CSS)
+    dark = re.search(r":root\[data-theme='dark'\] \{ --bm-fold[^}]*--bm-word:(#[0-9a-f]{6});", CSS)
+    assert light and dark
+    assert ".brand-word b { color:var(--bm-word);" in CSS
+    assert _contrast(light.group(1), LIGHT["surface"]) >= AA_TEXT
+    assert _contrast(dark.group(1), DARK["surface"]) >= AA_TEXT
