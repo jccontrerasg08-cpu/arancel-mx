@@ -45,7 +45,7 @@ El sitio se presenta como un archivo público: blanco con naranja en el tema cla
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
 | Tinta | `#10264B` | `#E6EDF5` | texto, títulos y mark |
-| Acción | `#C2410C` | `#22D3EE` | el botón principal de cada pantalla y la pestaña activa |
+| Acción | `#AD3A0C` | `#22D3EE` | el botón principal de cada pantalla y la pestaña activa |
 | Papel | `#FFFFFF` | `#0B1220` | fondo |
 | Línea | `#D3D9E1` | `#24324A` | bordes y separadores |
 | Foco | `#FFDD00` | `#FFDD00` | anillo de foco del teclado |
