@@ -1,52 +1,59 @@
-# Operational source registry: producers and consumers
+# Registro operativo de fuentes: quién lo escribe y quién lo lee
 
-File: `src/arancel_mx/sources/source_registry.json` (7 entries: `diputados_ligie`,
+Mapa de los archivos que leen el registro operativo de fuentes. Es para quien agregue una fuente o un lector nuevo.
+
+Archivo: `src/arancel_mx/sources/source_registry.json` (7 entradas: `diputados_ligie`,
 `ligie`, `nico`, `nico_proposals`, `national_notes`, `nom_annex`,
-`weighted_tariff_indicators`). It is hand-edited; nothing generates it.
+`weighted_tariff_indicators`). Se edita a mano; nada lo genera.
 
-The validating loader is `load_source_registry()` in
-`src/arancel_mx/sources/registry.py`. It rejects any registered URL that is not
-HTTPS or whose host is outside the entry's `allowed_hosts`. New code reads the
-registry through it.
+El cargador que valida es `load_source_registry()` en
+`src/arancel_mx/sources/registry.py`. Rechaza cualquier URL registrada que no sea
+HTTPS o cuyo host esté fuera de los `allowed_hosts` de la entrada. El código nuevo
+lee el registro a través de él.
 
-`tests/sources/test_registry_consumers.py` fails when a file outside the lists
-below opens `source_registry.json` directly or imports the loader, so this map
-stays in step with the code.
+`tests/sources/test_registry_consumers.py` falla cuando un archivo fuera de las listas
+de abajo abre `source_registry.json` directamente o importa el cargador, así este mapa
+sigue al día con el código.
 
-## Through the loader
+## A través del cargador
 
-| Consumer | Entries used | Purpose |
+| Consumidor | Entradas que usa | Propósito |
 |---|---|---|
-| `src/arancel_mx/pipeline/official_sources.py` | all five dataset entries | capture official documents for a release |
-| `src/arancel_mx/sources/html_pages.py` | `ligie`, `nico` | discover documents on registered pages |
-| `src/arancel_mx/benchmark/classification.py` | all | benchmark document classification |
-| `scripts/check_documented_urls.py` | all | check every canonical URL in the docs |
-| `scripts/check_nom_annex.py` | `nom_annex` | check the NOM annex source |
-| `scripts/monitor_sources.py` | `diputados_ligie`, `ligie`, `nico`, `national_notes` | daily page-change monitor (`source-monitor.yml`) |
+| `src/arancel_mx/pipeline/official_sources.py` | las cinco entradas del dataset | capturar los documentos oficiales de una release |
+| `src/arancel_mx/sources/html_pages.py` | `ligie`, `nico` | descubrir documentos en las páginas registradas |
+| `src/arancel_mx/benchmark/classification.py` | todas | benchmark de clasificación de documentos |
+| `scripts/check_documented_urls.py` | todas | revisar cada URL canónica de la documentación |
+| `scripts/check_nom_annex.py` | `nom_annex` | revisar la fuente del anexo de NOM |
+| `scripts/monitor_sources.py` | `diputados_ligie`, `ligie`, `nico`, `national_notes` | monitor diario de cambios en páginas (`source-monitor.yml`) |
 
-Downstream, `src/arancel_mx/pipeline/reconcile.py` receives the loaded entries
-from `official_sources.py` and `html_pages.py` (it never loads the file) and
-matches discovered links against each entry's families, including `nico_proposals`.
+Más abajo en el flujo, `src/arancel_mx/pipeline/reconcile.py` recibe las entradas
+cargadas desde `official_sources.py` y `html_pages.py` (nunca carga el archivo) y
+compara los enlaces descubiertos con las familias de cada entrada, incluida `nico_proposals`.
 
-## Raw file reads (by design)
+## Lecturas directas del archivo (a propósito)
 
-| Reader | Why it does not use the loader |
+| Lector | Por qué no usa el cargador |
 |---|---|
-| `src/arancel_mx/sources/registry.py` | it is the loader |
-| `src/arancel_mx/pipeline/official_sources.py` (`_registry_metadata`) | hashes the exact bytes for the release manifest |
-| `src/arancel_mx/consumer/doctor.py` | only checks the packaged file is present and parses |
-| `scripts/certify_package_install.py` | only checks the installed package ships the file |
-| `frontend/src/national-notes.js` | bundles the national notes URL into the static site at build time |
+| `src/arancel_mx/sources/registry.py` | es el cargador |
+| `src/arancel_mx/pipeline/official_sources.py` (`_registry_metadata`) | calcula el hash de los bytes exactos para el manifiesto de la release |
+| `src/arancel_mx/consumer/doctor.py` | solo revisa que el archivo empaquetado exista y se pueda leer |
+| `scripts/certify_package_install.py` | solo revisa que el paquete instalado traiga el archivo |
+| `frontend/src/national-notes.js` | incluye la URL de las notas nacionales en el sitio estático al construirlo |
 
-The frontend import is checked by the loader's tests indirectly: the URL it
-reads (`national_notes.direct_documents.national_notes`) is validated whenever
-the loader runs in CI.
+La importación del frontend la cubren indirectamente las pruebas del cargador: la URL que
+lee (`national_notes.direct_documents.national_notes`) se valida cada vez que el cargador
+corre en CI.
 
-## Not consumers
+## Lo que no es un consumidor
 
-`src/arancel_mx/pipeline/rate_validity.py` has its own `load_registry()` for
-the rate-validity instrument registry, a separate file. Many modules use the
-strings `"nico"`, `"ligie"` and so on as dataset keys; that is not a registry read.
+`src/arancel_mx/pipeline/rate_validity.py` tiene su propio `load_registry()` para
+el registro de instrumentos de vigencia de tasas, que es otro archivo. Muchos módulos usan
+las cadenas `"nico"`, `"ligie"` y demás como llaves de dataset; eso no es leer el registro.
 
-Source Registry v2 (`scripts/validate_source_registry_v2.py`) is a separate,
-isolated catalogue and does not read this file.
+El Source Registry v2 (`scripts/validate_source_registry_v2.py`) es un catálogo aparte y
+aislado, y no lee este archivo.
+
+## Relacionado
+
+- [Contrato del Source Registry v2](../source-registry-v2-contract.md)
+- [Fuentes](../sources.md)
