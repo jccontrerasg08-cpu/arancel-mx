@@ -2,6 +2,7 @@ name: Automation watchdog
 
 # Keeps one alert issue per scheduled job: opened when the newest scheduled run on main failed or the
 # schedule stopped running, closed when a later scheduled run passes. See scripts/automation_watchdog.py.
+# It also closes dof-candidate issues whose note main already reflects (scripts/close_reflected_dof_issues.py).
 on:
   workflow_dispatch:
     inputs:
@@ -51,4 +52,17 @@ jobs:
             python -m scripts.automation_watchdog --dry-run
           else
             python -m scripts.automation_watchdog
+          fi
+
+      # Closes a dof-candidate issue only when the basket layer or the trade-measures catalog on main already shows its
+      # note, or the note cites no tariff fraction. Bookkeeping, not legal review: releases stay not_certified.
+      - name: Close DOF candidates the project already reflects
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python -m scripts.close_reflected_dof_issues
+          else
+            python -m scripts.close_reflected_dof_issues --apply
           fi

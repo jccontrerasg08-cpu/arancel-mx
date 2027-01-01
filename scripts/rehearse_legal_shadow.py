@@ -213,6 +213,7 @@ def rehearse(
             )
             discovery_coverage["edition_catalog"] = editions
             discovery_coverage["matches"] = discovery_coverage["matches"] and editions["matches"]
+            discovery_coverage["discovery_complete"] = discovery_coverage["discovery_complete"] and editions["matches"]
         fingerprint_inputs["discovery_coverage"] = discovery_coverage
     fingerprint = deterministic_fingerprint(fingerprint_inputs)
     report = verify_shadow_accounting(operations, outcomes, fingerprint=fingerprint)
@@ -243,6 +244,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--discovery-ledger", type=Path, help="Ledger produced by the DOF watcher")
     parser.add_argument("--require-index-coverage", action="store_true", help="Require a verified index for each edition")
     parser.add_argument("--require-sidof-captures", action="store_true", help="Require archived SIDOF JSON for each day")
+    parser.add_argument(
+        "--pending-review-ok", action="store_true",
+        help="Exit 0 when discovery is complete even if candidates still wait for review (the report keeps them)",
+    )
     parser.add_argument("--nico-baseline", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--nico-reference", nargs=2, metavar=("DUCKDB", "SHA256"))
     parser.add_argument("--evidence-dir", type=Path, required=True)
@@ -282,6 +287,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.exit(1, f"shadow rehearsal failed: {error}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     checks = ("field_reconciliation", "discovery_coverage", "nico_reconciliation")
+    if args.pending_review_ok and "discovery_coverage" in report:
+        # Candidates without review stay listed in the report and keep publishable false; only a gap in discovery fails.
+        checks = ("field_reconciliation", "nico_reconciliation")
+        if not report["discovery_coverage"]["discovery_complete"]:
+            return 1
     return int(any(not report[key]["matches"] for key in checks if key in report))
 
 
