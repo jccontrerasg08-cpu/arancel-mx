@@ -4,6 +4,10 @@ name: Borrador de revisión de decretos
 # publishes data and never marks anything as certified.
 on:
   workflow_dispatch:
+    inputs:
+      monitor_run:
+        description: Monitor run on main to draft from (default the newest). Recovers decrees a failed draft run missed.
+        required: false
   workflow_run:
     workflows: ["Vigilancia de fuentes oficiales"]
     types: [completed]
@@ -40,9 +44,19 @@ jobs:
       - name: Download the latest monitor evidence from main
         env:
           GH_TOKEN: ${{ github.token }}
+          MONITOR_RUN: ${{ inputs.monitor_run }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "${MONITOR_RUN:-}" ]]; then
+            [[ "$MONITOR_RUN" =~ ^[0-9]+$ ]] || { echo "::error::monitor_run must be a run number"; exit 1; }
+            # Only a monitor run on main with its evidence still kept: anything else stops the run.
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$MONITOR_RUN" --jq '[.head_branch, .path, (.head_repository.id == .repository.id)] | map(tostring) | join(" ")' \
+              | grep -qx 'main .github/workflows/source-monitor.yml true' \
+              || { echo "::error::Run $MONITOR_RUN is not a monitor run on main"; exit 1; }
+            gh run download "$MONITOR_RUN" -n official-monitor -D out
+            exit 0
+          fi
           run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=official-monitor&per_page=100" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at).workflow_run.id // empty')"
           if [[ -z "$run" ]]; then
             echo "No monitor evidence to review"
