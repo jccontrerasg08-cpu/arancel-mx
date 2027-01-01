@@ -22,6 +22,21 @@ SIGNATURE = " Dado en la residencia del Poder Ejecutivo Federal."
             date(2026, 10, 14),
             date(2031, 10, 14),
         ),
+        # Fixed dates as written in SIDOF notes 5777376, 5595803 and 5801266.
+        ("Único. El presente Acuerdo entrará en vigor el primero de noviembre de 2026.", date(2026, 11, 1), None),
+        ("ÚNICO. El presente Decreto entrará en vigor el 1o. de enero de 2027.", date(2027, 1, 1), None),
+        ("Único. El presente Decreto entrará en vigor el 1.° de enero de 2027.", date(2027, 1, 1), None),
+        # An end date is the last day it applies; effective_to is the day after.
+        (
+            "Único. El presente decreto entra en vigor al día siguiente de su publicación y estará vigente hasta el 31 de diciembre de 2027.",
+            date(2026, 10, 14),
+            date(2028, 1, 1),
+        ),
+        (
+            "Único. El presente decreto entrará en vigor el 1o. de noviembre de 2026 y tendrá vigencia hasta el 30 de abril de 2027.",
+            date(2026, 11, 1),
+            date(2027, 5, 1),
+        ),
     ],
 )
 def test_known_formulas_give_exact_dates(transitory: str, start: date, end: date | None) -> None:
@@ -40,6 +55,11 @@ def test_known_formulas_give_exact_dates(transitory: str, start: date, end: date
         # SIDOF note 5799697 (2026-09-28): one date for most of the agreement, another for two NOMs.
         "UNICO.- El presente Acuerdo entrará en vigor al día siguiente de su publicación en el Diario Oficial de la Federación, con excepción de lo relativo a las NOM-221-SCFI-2017 y NOM-221/2-SCFI-2018, cuya entrada en vigor será a los 30 días hábiles siguientes al de su publicación en el citado medio de difusión oficial.",
         "Único. Entra en vigor a los 10 días hábiles de su publicación.",
+        # A year in words, a date before the publication, an end nobody dated and two dates: a person reads them.
+        "Único. El presente Acuerdo entrará en vigor el primero de junio de dos mil veintisiete.",
+        "Único. El presente decreto entra en vigor el 15 de marzo de 2024.",
+        "Único. Entra en vigor al día siguiente de su publicación y estará vigente hasta que lo determine la Secretaría.",
+        "Único. Entra en vigor al día siguiente de su publicación y estará vigente hasta el 31 de diciembre de 2027 y tendrá una vigencia de dos años contados a partir de su entrada en vigor.",
         "Único. Entra en vigor al día siguiente de su publicación y tendrá una vigencia de dos años contados a partir de su entrada en vigor, prorrogable por una vigencia de un años contados a partir de su entrada en vigor.",
     ],
 )
