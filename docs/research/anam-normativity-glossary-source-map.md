@@ -26,3 +26,9 @@
 ## Límite editorial
 
 Las entradas de glosario deben conservar atribución a ANAM, fecha de consulta y vínculo a la fuente. La wiki sólo debe identificar el instrumento y su relación institucional observada; no debe inferir vigencia, obligaciones aplicables, clasificación de mercancías ni pasos para un caso individual.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Mapa de fuentes oficiales: Manual de Operación Aduanera (ANAM)](anam-moa-source-map.md)
+- [Fuentes oficiales](../sources.md)

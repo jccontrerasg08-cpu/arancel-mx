@@ -61,3 +61,9 @@ Todo cambio a esta política debe conservar pruebas offline que cubran: promoci�
 
 [1]: https://www.snice.gob.mx/~oracle/SNICE_DOCS/ "Índice público SNICE_DOCS"
 [2]: https://github.com/jccontrerasg08-cpu/arancel-mx/issues/110 "Reconciliación de fracciones LIGIE y lag NICO"
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Fuentes oficiales](sources.md)
+- [Fuentes oficiales y qué herramienta usar](official-source-roles.md)

@@ -81,3 +81,8 @@ Los bots de cambios DOF y releases ya existen; extender sin duplicar. Contratos 
 ## Límite de este PR
 
 El PR contiene sólo especificación, no implementa funciones ni agrega assets a releases. La publicación en GitHub sólo activa revisiones/CI y potencial preview, sin despliegue funcional.
+
+## Relacionado
+
+- [Roadmap de funcionalidades · NotebookLM → arancel-mx (2026-11-21)](README.md)
+- [Auditoría de fuentes de Gemini Notebook y retroalimentación para arancel-mx](../../research/notebooklm-source-audit-2026-11-21.md)

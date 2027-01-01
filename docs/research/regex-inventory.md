@@ -68,3 +68,9 @@ Las 7 fechas nuevas: notas 5595803 (dos), 5676523, 5777376, 5799677, 5801266 y 5
 ## Fuentes que faltan
 
 Tarifa01, tarifa03, tarifa05 y tarifa08 no entran en el corpus: sus títulos no dicen «Tarifa», y este corte no los buscó por número de nota.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Arquitectura](../architecture.md)
+- [Modelo de datos](../data-model.md)

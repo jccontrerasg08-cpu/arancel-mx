@@ -38,3 +38,10 @@ El código ya no usa ninguno de estos recursos, así que no hay prisa ni orden o
 ## Reversión
 
 Este párrafo describe el mecanismo histórico de reversión del cambio de 2026-11-20. No debe ejecutarse como procedimiento de rollback sin reconstruir primero la arquitectura, las dependencias y la configuración actual. La función y el cron antiguos no deben restaurarse como workaround.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0002: GitHub como origen y servidor de datos; Vercel sólo para el frontend](../decisions/0002-arquitectura-github-primero.md)
+- [Arquitectura](../architecture.md)
+- [Contrato de consumo externo](../external-consumption.md)

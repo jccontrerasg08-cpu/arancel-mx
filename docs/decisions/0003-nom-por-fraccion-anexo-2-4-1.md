@@ -34,3 +34,8 @@ El anexo se publica como tabla dentro de un PDF de unas 980 páginas (edición d
 - Es aditivo: no cambia tablas, archivos ni contratos existentes.
 - Cada edición nueva del anexo exige regenerar y revisar el informe de validación; un cambio de estructura hace fallar la captura en lugar de publicar datos dudosos.
 - Se reporta la cobertura: fracciones con NOM y filas del anexo que no se asocian a una fracción vigente.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0004: el Anexo 2.4.1 es una fuente auxiliar, con canario diario](0004-anexo-2-4-1-fuente-auxiliar-con-canario.md)

@@ -159,16 +159,15 @@ Si un cambio rompe uno de estos puntos, el cambio está mal aunque las pruebas l
 | GitHub Pages desde la rama `gh-pages` | Settings → Pages (se crea con la primera publicación) |
 | Variables heredadas de la API dinámica `/v1` | La API fue retirada el 2026-11-20. El runtime actual no requiere Neon; verificar la configuración activa antes de retirar variables antiguas. |
 
+## Límite de certificación jurídica
+
+La certificación del bundle (`certify_bundle`) comprueba integridad, estructura, manifest, checksums y los requisitos técnicos configurados. La attestation SLSA identifica el workflow que produjo los bytes. Ninguna de las dos demuestra por sí sola que se haya descubierto y extraído el universo completo de instrumentos jurídicos, que cada transitorio o anexo esté interpretado correctamente o que exista revisión jurídica independiente.
+
+En el workflow actual, `publish` se omite para `no_change`, pero el job `pages` sí puede ejecutarse y materializar la última release en `gh-pages`. Por tanto, `no_change` significa que no se crea una release nueva; no significa que no haya escritura o publicación de la proyección estática. La ruta `pages` debe quedar sujeta al gate de certificación jurídica aplicable antes de habilitar publicación legal automática. Consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md) y [la auditoría Markdown](platform/MARKDOWN-AUDIT.md).
+
 ## Relacionado
 
 - [Decisión 0002](decisions/0002-arquitectura-github-primero.md): por qué esta arquitectura.
 - [Proceso de release](release-process.md): el pipeline paso a paso.
 - [Fuentes y reconciliación](sources.md): qué se captura y cómo se valida.
 - [Programa de profundidad](depth-program.md): hacia dónde va el modelo de datos.
-
-
-## Límite de certificación jurídica
-
-La certificación del bundle (`certify_bundle`) comprueba integridad, estructura, manifest, checksums y los requisitos técnicos configurados. La attestation SLSA identifica el workflow que produjo los bytes. Ninguna de las dos demuestra por sí sola que se haya descubierto y extraído el universo completo de instrumentos jurídicos, que cada transitorio o anexo esté interpretado correctamente o que exista revisión jurídica independiente.
-
-En el workflow actual, `publish` se omite para `no_change`, pero el job `pages` sí puede ejecutarse y materializar la última release en `gh-pages`. Por tanto, `no_change` significa que no se crea una release nueva; no significa que no haya escritura o publicación de la proyección estática. La ruta `pages` debe quedar sujeta al gate de certificación jurídica aplicable antes de habilitar publicación legal automática. Consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md) y [la auditoría Markdown](platform/MARKDOWN-AUDIT.md).

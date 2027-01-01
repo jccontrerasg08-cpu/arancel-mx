@@ -42,3 +42,9 @@ Para cambios de compatibilidad, ejecuta el contrato correspondiente y añade una
 [1] [PEP 387 — Backwards Compatibility Policy](https://peps.python.org/pep-0387/)
 
 [2] [PEP 702 — Marking deprecations using the type system](https://peps.python.org/pep-0702/)
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Release del paquete de Python](package-release.md)
+- [Retiro de la API dinámica `/v1`](operations/v1-sunset.md)

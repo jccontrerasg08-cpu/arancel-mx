@@ -37,3 +37,9 @@ Las pruebas `tests/e2e/set-site-origin.test.mjs` fallan si un archivo del sitio 
 ## Reversión
 
 Ejecuta el mismo script con el origen anterior (`https://arancel-mx.vercel.app`) y quita el dominio en Vercel.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Observabilidad del servicio público](public-service-observability.md)
+- [Operación autónoma de bajo costo](low-cost-automation.md)

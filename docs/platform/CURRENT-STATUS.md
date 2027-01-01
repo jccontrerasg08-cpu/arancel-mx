@@ -123,3 +123,10 @@ La corrección documental se integró con PR #431 (`7d5e1fd`, 2026-12-20). `test
 ## Auditoría de producto y frontend
 
 La auditoría estática del 2026-12-19 registra los hallazgos A-01 (analítica de releases), A-02 (descripciones genéricas en documentación) y A-03 (fecha de revisión del glosario). Consultar [PRODUCT-AUDIT-2026-12-19.md](PRODUCT-AUDIT-2026-12-19.md). Los hallazgos no implican que las pruebas interactivas, el dataset completo ni la vigencia jurídica hayan sido validados. La remediación debe seguir el orden y los criterios de aceptación del informe. Estado al 2026-12-20: A-01 y A-02 resueltos en PR #434 (`f61c148`); A-03 parcial (herramienta lista, falta la captura oficial de ANAM). El mismo PR aplicó una `Content-Security-Policy` y corrigió el contraste WCAG 2.1 AA.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Active work queue](WORK-QUEUE.md)
+- [arancel-mx: portable AI handoff](AI-HANDOFF.md)
+- [Auditoría integral de documentación Markdown](MARKDOWN-AUDIT.md)

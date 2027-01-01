@@ -70,3 +70,10 @@ La meta no es “tener todos los enlaces”. La meta es cobertura medible, traza
 ## Estado de implementación y límites de confianza
 
 Este capítulo describe el diseño y/o el área técnica correspondiente; no debe interpretarse como evidencia de que la cobertura nacional o la automatización jurídica estén completas. Para el estado verificable, los PRs y sus SHA, la separación entre el runtime LIGIE/NICO y el catálogo nacional propuesto, la cola de trabajo y los gates de publicación, consulta [CURRENT-STATUS.md](CURRENT-STATUS.md). Mantén la publicación jurídica deshabilitada hasta cumplir todos los criterios de certificación independiente. No activar fuentes, migrar el registro operativo ni promover datos a producción por inferencia.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [00. Carta de producto y alcance](00-product-charter-and-scope.md)
+- [01. Arquitectura de sistema](01-system-architecture.md)
+- [02. Modelo de dominio y temporalidad](02-domain-model-and-temporal.md)

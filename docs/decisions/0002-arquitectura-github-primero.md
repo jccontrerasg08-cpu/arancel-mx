@@ -74,3 +74,10 @@ La búsqueda actual (`consumer.query.search`) ya recorre en Python todos los reg
 3. Despliegue a Pages dentro del pipeline oficial y vigilancia diaria SIDOF/SNICE con early exit.
 4. Encabezados de deprecación en `/v1`, entrada de changelog y guías actualizadas.
 5. Tras el 2027-01-31: retirar `api/`, `crons`, Neon, Railway y FastAPI Cloud.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Decisión 0001: vigilancia diaria del DOF con SIDOF y ejecución por evento](0001-vigilancia-dof-sidof.md)
+- [Arquitectura](../architecture.md)
+- [Retiro de la API dinámica `/v1`](../operations/v1-sunset.md)

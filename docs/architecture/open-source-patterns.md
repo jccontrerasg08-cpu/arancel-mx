@@ -57,3 +57,8 @@ La frescura (Dagster), los contratos de la release y de los JSON del frontend (d
 2. **Scorecard.** Requiere decisión del propietario.
 
 Nada de esta lista habilita publicación legal ni cambia la regla de que ninguna tasa se publica sin fuente oficial y revisión humana.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](../README.md)
+- [Arquitectura de referencia: automatización jurídica durable](legal-automation-reference-architecture.md)

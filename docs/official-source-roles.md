@@ -38,3 +38,8 @@ Las respuestas de `lookup`, `ficha`, `search`, `suggest`, `national_notes` y `pr
 
 
 La presencia de una fuente en un mapa o documento de investigación no significa que exista un conector, una captura periódica o una integración en el dataset. La activación requiere un contrato de colección, autoridad, términos, universo, cobertura y fixtures verificados. Consulta [CURRENT-STATUS](platform/CURRENT-STATUS.md).
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Estado operativo y de implementación](platform/CURRENT-STATUS.md)

@@ -77,3 +77,9 @@ Desde el código fuente:
 
 `--base-url` apunta a otra copia de la API estática, por ejemplo el origen en GitHub Pages
 `https://jccontrerasg08-cpu.github.io/arancel-mx/v1`.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Contrato de consumo externo](external-consumption.md)
+- [Inicio rápido para consumidores](consumer-quickstart.md)

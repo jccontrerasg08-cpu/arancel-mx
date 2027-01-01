@@ -149,3 +149,9 @@ Debe mostrar:
 - Campos retirados con periodo de deprecación documentado.
 - Dataset y API deben poder reproducirse desde una release identificada.
 - Mantener el contrato `/data/v1` mientras consumidores lo utilicen; migración con fixtures y ventana de compatibilidad.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Contrato de consumo externo](../external-consumption.md)
+- [Paridad de la API estática](../static-api-parity.md)

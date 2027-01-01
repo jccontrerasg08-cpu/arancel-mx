@@ -140,3 +140,8 @@ Estos son objetivos iniciales a validar con métricas, no compromisos ya alcanza
 - Rotación/revocación de token comprometido.
 
 Cada runbook incluye detección, impacto, decisión de stop/go, comandos, evidencia que guardar, rollback, comunicación y responsable.
+
+## Relacionado
+
+- [arancel-mx: plataforma nacional de comercio exterior](README.md)
+- [Observabilidad del servicio público](../operations/public-service-observability.md)

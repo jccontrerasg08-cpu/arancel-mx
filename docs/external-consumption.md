@@ -239,3 +239,10 @@ Las publicaciones de Cámara de Diputados, DOF, SNICE, ANAM u otras autoridades 
 - [Release del paquete](package-release.md): estado PyPI/TestPyPI y separación código/datos.
 - [Arquitectura](architecture.md): piezas, flujo de publicación y fronteras.
 - [Centro de documentación](README.md): índice completo por intención.
+
+## Relacionado
+
+- [Documentación de `arancel-mx`](README.md)
+- [Arquitectura](architecture.md)
+- [Release del paquete de Python](package-release.md)
+- [Fuentes oficiales](sources.md)
