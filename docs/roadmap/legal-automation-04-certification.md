@@ -1,4 +1,7 @@
-# P0/P1: Certificación y operación autónoma
+# Fase 04: certificación y operación autónoma
+
+Qué tiene que demostrar el proyecto antes de publicar un cambio jurídico sin intervención, y cómo lo ensaya hoy en sombra. Es para quien mantenga la certificación o decida habilitar la publicación.
+
 Estado: implementación parcial en shadow mode; publicación jurídica no habilitada. PR [#429](https://github.com/jccontrerasg08-cpu/arancel-mx/pull/429) se integró en `main` mediante el commit squash `74692d6` el 2026-12-20. Integra replay/reconciliación de evidencia en modo sombra, pero no cumple todavía la certificación completa de esta fase. Depende de 01-03 y requiere cerrar los gaps enumerados abajo.
 
 Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gate, observabilidad y matriz de recuperación: [Arquitectura de referencia de automatización jurídica](../architecture/legal-automation-reference-architecture.md).
@@ -17,12 +20,17 @@ Arquitectura objetivo, flujo de estados, contratos de durabilidad, permisos, gat
 | Verificación y restauración | Identidad pública comprobada y evidencia de recuperación | El canario verifica SHA-256 del sitio. Falta ensayar la restauración del flujo legal completo |
 
 ## Cambios
+
 Reutilizar .github/workflows/official-data-pipeline.yml, certification/bundle.py, release/package.py, static_api.py y scripts/fetch_previous_release.py. Integrar primero en shadow mode sin publicación; luego gate obligatorio antes de no_change, materialización y publicación. Verificar independientemente el reporte semántico y evidencia, no confiar en un booleano generado por el builder.
 Fingerprint determinista de fuentes, parsers, registros, configuración, esquema, dependencias bloqueadas y transiciones de vigencia; reconstruir al cambiar lógica o cruzar fecha efectiva aunque bytes oficiales no cambien. Distinguir cambio de código irrelevante. Mantener releases inmutables y resolver colisiones de versión intradía sin sobrescribir.
 NOM: distinguir disponible, carried_forward y unavailable, fecha de fuente y última comprobación; nunca presentar dato viejo como vigente verificado. API: distinguir recurso faltante de colección vacía. Publicar estado de cobertura, última revisión exitosa, divergencias explicadas y pendientes; no filtrar secretos ni documentos no autorizados.
+
 ## Aceptación
+
 CI completa, replay real, canario live, dry run oficial, igualdad DuckDB/CSV/JSON/API, SHA256 y attestations, pruebas E2E, rollback y fallos inyectados (SIDOF, SNICE, PDF, publicación). Cero operaciones sin evidencia, cero cambios inexplicados, cero huecos silenciosos. 100% de operaciones detectadas contabilizadas como aplicadas, futuras, fuera de alcance o bloqueadas; no equivale a 100% de interpretación de cualquier decreto. Bloquear publicación ante desconocidos relevantes. Mantener última release válida y mostrar posible desactualización.
+
 ## Runbook
+
 Alerta deduplicada con nota, hash, etapa, fracciones, error y acción; reintentos acotados y recuperación desde checkpoint. Revisar shadow reports y fixtures antes de habilitar gate. No desactivar controles para obtener CI verde. Sin Neon, sin nuevos servicios obligatorios, sin dependencia de IA en runtime. Documentar limitaciones en README y guía de operación. No merge ni publicación hasta validación y autorización aplicable.
 
 ## Disposición explícita de instrumentos bloqueados
@@ -258,3 +266,10 @@ interiores al catálogo (de hace cinco a hace dos días, hora de la Ciudad de M�
 sin operaciones revisadas queda en el reporte y en su aviso `dof-candidate`, pero no hace fallar el job. Conserva
 el reporte y la evidencia como artefacto por 30 días. Es solo lectura: no publica, no crea issues y el reporte
 conserva `publishable: false`. Un resultado verde acredita la cobertura del periodo, no la interpretación jurídica.
+
+## Relacionado
+
+- [Estado de la automatización jurídica](legal-automation-status.md)
+- [Arquitectura de referencia](../architecture/legal-automation-reference-architecture.md)
+- [Certificación de producción](../production-certification.md)
+- [Proceso de release](../release-process.md)
