@@ -11,6 +11,7 @@ on:
       - docs/research/decrees/*.md
       - docs/research/treaty-preferences/*.md
       - docs/research/legal-review-prefill.md
+      - docs/research/legal-review-checklist.md
   workflow_dispatch:
     inputs:
       sha:
@@ -60,7 +61,8 @@ jobs:
           on=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .merged_at | TZ=America/Mexico_City xargs -I{} date -d {} +%F)
           placeholder='**Revisor:** ____________________  **Fecha:** __________'
           mapfile -t changed < <(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- \
-            'docs/research/decrees/*.md' 'docs/research/treaty-preferences/*.md' docs/research/legal-review-prefill.md)
+            'docs/research/decrees/*.md' 'docs/research/treaty-preferences/*.md' docs/research/legal-review-prefill.md \
+            docs/research/legal-review-checklist.md)
           signed=()
           for file in "${changed[@]}"; do
             if [[ "$(grep -cF -- "$placeholder" "$file")" == "1" ]]; then

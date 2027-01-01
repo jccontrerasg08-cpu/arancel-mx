@@ -2,7 +2,8 @@ name: Legal shadow coverage
 # Daily, read only: checks that the last week of DOF publications was discovered completely before any legal
 # operation could be certified. It archives the DOF edition catalog, the index of each edition, the original
 # SIDOF responses and each tariff candidate's complete signed edition PDF, then runs the shadow certification with an empty batch. A missing edition, an unverified
-# index, an untitled note or a tariff candidate without reviewed operations makes the job fail.
+# index or an untitled note makes the job fail. A tariff candidate without reviewed operations is listed in the summary
+# and keeps `publishable: false`, but does not fail the job: its dof-candidate issue tracks it.
 # It publishes nothing, creates no issues and keeps `publishable: false`.
 on:
   schedule:
@@ -87,7 +88,7 @@ jobs:
             --evidence-dir "$EVIDENCE_DIR" --as-of "$WINDOW_END" \
             --discovery-report out/dof-watch.json --discovery-window "$WINDOW_START" "$WINDOW_END" \
             --edition-catalog-sha256 "$catalog" --discovery-ledger out/dof-ledger.jsonl \
-            --require-index-coverage --require-sidof-captures > out/shadow-report.json
+            --require-index-coverage --require-sidof-captures --pending-review-ok > out/shadow-report.json
 
       - name: Job summary
         if: always()
@@ -102,6 +103,7 @@ jobs:
           report = json.load(open("out/shadow-report.json"))
           coverage = report.get("discovery_coverage", {})
           print("discovery coverage matches:", coverage.get("matches"))
+          print("discovery complete (the job only fails when this is False):", coverage.get("discovery_complete"))
           print("publishable:", report.get("publishable"))
           print("days checked:", len(coverage.get("days_checked", [])), "candidates:", coverage.get("candidate_note_ids", []))
           catalog = coverage.get("edition_catalog", {})
