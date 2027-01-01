@@ -5,6 +5,10 @@
 **Default branch:** `main`  
 **Purpose:** enable any future AI agent or developer to continue safely without relying on a previous chat.
 
+## Current continuation state — 2027-01-01 (frontend redesign)
+
+- Base `main` `edfaafd`. Branch `j/project-thread-p99awj` carries PR 1 of the «Tarifa abierta» redesign: colour tokens, fonts, navy header/footer and orange primary button in `frontend/src/styles.css`, `frontend/index.html`, `trade.html`, `trade-desk.css` and `site-brand.css`, plus the regenerated committed site. Plan and later slices in `WORK-QUEUE.md`. Frontend only; do not merge without the owner's written yes.
+
 ## Current continuation state — 2026-12-30
 
 - `main` is `b3feb8debc206393a9a0e55d7e71bf7af109522e` after squash-merge of PR #570. PRs #565, #567, #568 and #569 are already on `main`. Issue #415 was closed by the owner at the #565 merge; do not reopen or close it unless the owner asks.

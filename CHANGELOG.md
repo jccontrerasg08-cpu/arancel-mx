@@ -4,6 +4,11 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 ## [Unreleased]
 
+### Sitio: nuevo marco visual
+
+- Cabecera y pie en azul marino, títulos en Plus Jakarta Sans y código en JetBrains Mono, botón principal naranja. El estimador (`/trade`) usa los mismos colores y tipos. Ambas fuentes son gratuitas de Google Fonts y sustituyen a DM Sans, DM Mono y Fredoka.
+- El color de marca pasa de verde a naranja quemado `#a83708`, que mantiene el contraste AA con texto blanco y sobre sus propios tonos. Primer paso del rediseño; la portada y las fichas cambian en PRs siguientes.
+
 ### Releases de datos solo cuando cambian los datos
 
 - El pipeline ya no publica una release porque la página de notas nacionales de dof.gob.mx cambió espacios o el pie. Compara las notas que publica, no los bytes de la página. Las 45 releases anteriores a este cambio registraban esa diferencia, y en 44 era la única fuente cambiada. El SHA-256 de la página capturada se sigue guardando.

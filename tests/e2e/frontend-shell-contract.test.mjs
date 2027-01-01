@@ -33,8 +33,8 @@ test('the trade desk uses the same header, logo and palette as the explorer', as
   const [html, css] = await Promise.all([read('src/arancel_mx/api/static/site/trade.html'), read('src/arancel_mx/api/static/site/assets/trade-desk.css')]);
   assert.match(html, /class="trade-brand"[^>]*><img src="\/assets\/arancel-mx-logo\.svg"/);
   assert.doesNotMatch(html, /trade-topline|trade-brand__seal/);
-  assert.match(css, /--trade-teal: #00855a;/);
-  assert.match(css, /--trade-ink: #102a43;/);
+  assert.match(css, /--trade-teal: #a83708;/);
+  assert.match(css, /--trade-ink: #0b1426;/);
 });
 
 test('a record has a section navigation whose targets all exist', async () => {
