@@ -26,6 +26,7 @@ import { datasetTag, recordCitation } from './citation.js';
 import { highlightSegments } from './highlight.js';
 import { nomAnnexState } from './nom-state.js';
 import { NationalNotesSection } from './national-notes-section.jsx';
+import { TariffMosaic } from './tariff-mosaic.jsx';
 import { ScianSection } from './scian-section.jsx';
 import { asExampleFicha, exampleRecordFor, formatCode, searchExampleRecords, VERIFIED_EXAMPLES } from './verified-examples.js';
 import { displayRate, parentFraction, selectPrimarySearchResults } from './tariff.js';
@@ -129,11 +130,6 @@ const countLabel = (release, level) => {
   return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString('en-US') : '—';
 };
 
-// The 22 sections of the LIGIE by their first and last chapter (chapter 77 is reserved, 98 holds special operations).
-const SECTION_RANGES = [[1, 5], [6, 14], [15, 15], [16, 24], [25, 27], [28, 38], [39, 40], [41, 43], [44, 46], [47, 49], [50, 63], [64, 67], [68, 70], [71, 71], [72, 83], [84, 85], [86, 89], [90, 92], [93, 93], [94, 96], [97, 97], [98, 98]];
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII'];
-const MOSAIC_CHAPTERS = SECTION_RANGES.flatMap(([from, to], section) => Array.from({ length: to - from + 1 }, (_, i) => ({ code: String(from + i).padStart(2, '0'), section })));
-
 export function HomePage() {
   const [query, setQuery] = useState('');
   const [view, setView] = useState('people');
@@ -153,8 +149,6 @@ export function HomePage() {
     setView(next);
     document.getElementById(`home-tab-${next}`)?.focus();
   };
-  const chapter = localize(language, 'Capítulo', 'Chapter');
-  const section = localize(language, 'sección', 'section');
   return <>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="home-hero__copy">
@@ -175,10 +169,7 @@ export function HomePage() {
         </div>
         <dl className="home-stats">{copy.home.metrics.map(([value, label], i) => <div key={label}><dt>{label}</dt><dd>{dailyCounts[i] ?? value}</dd></div>)}</dl>
       </div>
-      <figure className="home-mosaic" aria-labelledby="home-mosaic-caption">
-        <ol className="home-mosaic__grid" aria-label={copy.home.mosaicLabel}>{MOSAIC_CHAPTERS.map(({ code, section: index }) => <li key={code} className={index % 2 ? 'is-odd' : undefined}>{code === '77' ? <span title={localize(language, 'Capítulo 77, reservado', 'Chapter 77, reserved')}>77</span> : <Link to={`/app/record/${code}`} title={`${chapter} ${code} · ${section} ${ROMAN[index]}`} aria-label={`${chapter} ${code}, ${section} ${ROMAN[index]}`}>{code}</Link>}</li>)}</ol>
-        <figcaption id="home-mosaic-caption">{copy.home.mosaicLabel}. {copy.home.mosaicHint}</figcaption>
-      </figure>
+      <TariffMosaic copy={copy} language={language}/>
     </section>
     <section className="home-start" aria-labelledby="home-start-title"><h2 id="home-start-title">{copy.home.startTitle}</h2><div className="home-tiles">{copy.home.tiles.map(([description, href, id]) => <Link key={id} className={`home-tile home-tile--${id}`} to={href} viewTransition><span className="home-tile__badge"><svg viewBox="0 0 24 24" aria-hidden="true">{HOME_TILE_ICONS[id]}</svg><strong>{copy.navGroups[id]}</strong></span><p>{description}</p></Link>)}</div></section>
   </>;
