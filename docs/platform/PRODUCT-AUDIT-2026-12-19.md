@@ -108,17 +108,9 @@ La apertura pública del dominio desde el lector disponible devolvió sólo la e
 - No convertir hallazgos de contenido en defectos de pipeline sin evidencia.
 - No usar métricas sintéticas ni inferir cobertura de fuentes a partir de un diff.
 
-## 5. Secuencia de remediación
+## 5. Seguimiento
 
-1. Corregir A-02 con resúmenes documentales derivados de cada archivo y pruebas de enlaces/tarjetas.
-2. Corregir A-01 usando el contrato de diff verificado, con métricas sólo cuando estén presentes en los artefactos.
-3. Construir la reconciliación A-03 contra la fuente oficial, preservar snapshots y someter diferencias semánticas a revisión humana.
-4. Ejecutar pruebas de navegación, búsqueda, filtros, jerarquía, estimador, rutas profundas, responsive, accesibilidad, consola y offline en navegador real.
-5. Ejecutar CI completo en el SHA final y repetir pruebas E2E contra preview; registrar logs, navegador, viewport y artefactos.
-6. Repetir auditoría de API, descargas, hashes, SEO, seguridad y rendimiento con herramientas apropiadas.
-
-Este informe es una línea base reproducible de hallazgos, no una certificación de la aplicación completa ni una autorización de publicación.
-
+A-01 y A-02 quedaron resueltos en el PR #434. Lo que sigue abierto (la captura del glosario de ANAM para A-03 y las pruebas en navegador real) está en el [issue #609](https://github.com/jccontrerasg08-cpu/arancel-mx/issues/609).
 
 ## 6. CI finding from the documentation branch
 

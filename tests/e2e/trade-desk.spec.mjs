@@ -593,15 +593,15 @@ test('follows the dark theme chosen on the rest of the site', async ({ page }) =
   await page.goto('/trade');
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 27, 38)');
-  await expect(page.getByTestId('customs-value')).toHaveCSS('background-color', 'rgb(14, 35, 48)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 18, 32)');
+  await expect(page.getByTestId('customs-value')).toHaveCSS('background-color', 'rgb(11, 18, 32)');
 });
 
 test('stays light when no theme was chosen', async ({ page }) => {
   await page.goto('/trade');
 
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 252, 253)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
 
 

@@ -108,10 +108,15 @@ def test_public_site_serves_the_react_shell_with_canonical_brand_assets() -> Non
     assert "/__manus__/debug-collector.js" not in index
     assert "manus-analytics.com" not in index
 
-    # The approved identity is dimensional rather than the previous flat
-    # approximation, so keep gradient/shadow primitives in the vector master.
-    assert "linearGradient" in logo
-    assert "filter" in logo
+    # The identity approved in January 2027 ("con franjas") is flat: the lock and the
+    # document in navy ink, framed by the green and red stripes of the flag, with a green
+    # verification check. Flat fills keep it sharp at favicon size and in both themes.
+    assert "#10264B" in logo
+    assert "#008A5B" in logo
+    assert "#CE1126" in logo
+    assert "linearGradient" not in logo
+    assert "filter" not in logo
+    assert ">arancel<" in logo
 
 
 def test_public_site_interactions_link_results_to_verified_record_data() -> None:

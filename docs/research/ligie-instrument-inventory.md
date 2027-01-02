@@ -79,14 +79,12 @@ como en la [API del sitio](https://arancel-mx.vercel.app/data/v1/records/98.json
 - **Los programas sectoriales viajan con la Tarifa.** tarifa02, tarifa07, tarifa09, tarifa11 y tarifa15 también modifican el PROSEC o el IMMEX, y las exenciones de la canasta básica forman su propia cadena de decretos. D2 debería seguir justo después del núcleo.
 - **Las tasas de cupo están separadas de las tasas generales.** 7302.10.02 muestra al mismo tiempo 20 % (general) y Ex. (dentro de cupo). El modelo necesita una capa de medidas separada (D3), no una sobrescritura.
 
-## Pendientes
+## Hallazgos resueltos
 
-1. **Captura de bytes y SHA-256:** obtener el archivo Word y el PDF de la edición firmada de cada instrumento mediante los servicios de SIDOF (`/documentos/doc/{codNota}`, `/documentos/pdf/{codDiario}`; ver la [decisión 0001](../decisions/0001-vigilancia-dof-sidof.md)), o ejecutar `scripts/capture_instrument_research.py` localmente para las copias de la Cámara de Diputados.
-2. ~~**Fecha de entrada en vigor de la LIGIE 2022.**~~ Resuelto (2026-10-30): **2022-12-12**. La Cuarta Resolución de Modificaciones a las RGCE para 2022 (DOF 2022-12-05), artículo segundo, determinó que los sistemas estaban listos; la Secretaría de Economía lo cita en el DOF (nota 5684463, punto 15). La Tarifa original y las demás se leyeron completas desde los PDF capturados por GitHub Actions (8,177 fracciones en el texto original).
-3. **Tasa de exportación del maíz blanco 1005.90.04:** confirmado como discrepancia (2026-10-30). La Tarifa original fija IGI 20 / IGE Ex.; tarifa04 (IGE 50) venció el 2023-06-30 y tarifa06 (IGI 50 / IGE 50) el 2023-12-31, y ningún instrumento posterior del registro vuelve a fijar el 50 % de exportación. SNICE sigue publicando IGE 50. La release conserva el valor de SNICE, deja la fracción sin vigencia y la reporta en `manifest.rate_validity.discrepancies`. **Resuelto (2026-10-30):** se corrige a IGE Ex. desde el 2024-01-01 con `src/arancel_mx/sources/rate_corrections.json` (ver `docs/data-model.md`). El transitorio Primero de tarifa06 confirma el vencimiento: «estará vigente hasta el 31 de diciembre de 2023». tarifa08 (DOF 2023-12-27) sólo modifica el decreto de la canasta básica, del que tarifa06 ya había eliminado esta fracción.
-4. **NICO de la totoaba:** buscar en el DOF una modificación de NICO posterior al 2024-03-22 que el registro no liste.
-5. **acuerdo01 y acuerdo03** (tablas de correlación, Notas Nacionales): aún sin leer.
-6. **Conteo de días de ref01:** confirmar el 2026-01-17 conforme a la regla de cómputo aplicable.
+- **Entrada en vigor de la LIGIE 2022:** 2022-12-12. La Cuarta Resolución de Modificaciones a las RGCE para 2022 (DOF 2022-12-05), artículo segundo, determinó que los sistemas estaban listos; la Secretaría de Economía lo cita en el DOF (nota 5684463, punto 15). La Tarifa original y las demás se leyeron completas desde los PDF capturados por GitHub Actions (8,177 fracciones en el texto original).
+- **Tasa de exportación del maíz blanco 1005.90.04:** la Tarifa original fija IGI 20 / IGE Ex.; tarifa04 (IGE 50) venció el 2023-06-30 y tarifa06 (IGI 50 / IGE 50) el 2023-12-31, y ningún instrumento posterior del registro vuelve a fijar el 50 % de exportación. SNICE sigue publicando IGE 50. Se corrige a IGE Ex. desde el 2024-01-01 con `src/arancel_mx/sources/rate_corrections.json` (ver `docs/data-model.md`). El transitorio Primero de tarifa06 confirma el vencimiento: «estará vigente hasta el 31 de diciembre de 2023». tarifa08 (DOF 2023-12-27) sólo modifica el decreto de la canasta básica, del que tarifa06 ya había eliminado esta fracción.
+
+Lo que falta revisar de este inventario está en el [issue #609](https://github.com/jccontrerasg08-cpu/arancel-mx/issues/609).
 
 ## Relacionado
 

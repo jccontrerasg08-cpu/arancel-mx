@@ -20,7 +20,7 @@ import {
 } from './content.js';
 import { MARKETING_COPY } from './marketing-copy.js';
 import { useLocale } from './locale.jsx';
-import { applyPageMeta, describeRecord, setRecordMeta } from './page-meta.js';
+import { applyPageMeta, describeRecord, setRecordMeta, SITE_ORIGIN } from './page-meta.js';
 import { fichaMarkdown, safeUrl } from './ficha-markdown.js';
 import { datasetTag, recordCitation } from './citation.js';
 import { highlightSegments } from './highlight.js';
@@ -129,8 +129,14 @@ const countLabel = (release, level) => {
   return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString('en-US') : '—';
 };
 
+// The 22 sections of the LIGIE by their first and last chapter (chapter 77 is reserved, 98 holds special operations).
+const SECTION_RANGES = [[1, 5], [6, 14], [15, 15], [16, 24], [25, 27], [28, 38], [39, 40], [41, 43], [44, 46], [47, 49], [50, 63], [64, 67], [68, 70], [71, 71], [72, 83], [84, 85], [86, 89], [90, 92], [93, 93], [94, 96], [97, 97], [98, 98]];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII'];
+const MOSAIC_CHAPTERS = SECTION_RANGES.flatMap(([from, to], section) => Array.from({ length: to - from + 1 }, (_, i) => ({ code: String(from + i).padStart(2, '0'), section })));
+
 export function HomePage() {
   const [query, setQuery] = useState('');
+  const [view, setView] = useState('people');
   const navigate = useNavigate();
   const { copy, language } = useLocale();
   const release = usePublicRelease();
@@ -139,14 +145,40 @@ export function HomePage() {
     event.preventDefault();
     navigate(`/app${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
   };
+  const tabs = [['people', copy.home.tabPeople], ['agents', copy.home.tabAgents]];
+  const onTabKey = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next = view === 'people' ? 'agents' : 'people';
+    setView(next);
+    document.getElementById(`home-tab-${next}`)?.focus();
+  };
+  const chapter = localize(language, 'Capítulo', 'Chapter');
+  const section = localize(language, 'sección', 'section');
   return <>
     <section className="home-hero" aria-labelledby="home-title">
-      <p className="release-pill" data-testid="release-pill">{verifiedRelease(release) && <span aria-hidden="true"/>}{release?.dataset_version ? `release ${release.dataset_version}` : localize(language, 'Corte sin confirmar', 'Release unconfirmed')}{verifiedRelease(release) && ` · ${copy.home.verified}`}</p>
-      <h1 id="home-title">{copy.home.title}<span>{copy.home.titleEmphasis}</span></h1>
-      <p className="home-hero__lead">{copy.home.description}</p>
-      <form className="hero-search" onSubmit={submit}><label className="sr-only" htmlFor="home-query">{copy.home.searchLabel}</label><div className="inline-form"><input id="home-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.home.searchPlaceholder}/><button className="button primary" type="submit">{copy.home.submit}</button></div></form>
-      <div className="home-chips"><span>{copy.home.tryWith}</span>{VERIFIED_EXAMPLES.map((example) => <Link key={example.code} className="chip" viewTransition to={`/app?q=${encodeURIComponent(formatCode(example.code))}`} title={example.description}>{formatCode(example.code)}</Link>)}</div>
-      <dl className="home-stats">{copy.home.metrics.map(([value, label], i) => <div key={label}><dt>{label}</dt><dd>{dailyCounts[i] ?? value}</dd></div>)}</dl>
+      <div className="home-hero__copy">
+        <p className="release-pill" data-testid="release-pill">{verifiedRelease(release) && <span aria-hidden="true"/>}{release?.dataset_version ? `release ${release.dataset_version}` : localize(language, 'Corte sin confirmar', 'Release unconfirmed')}{verifiedRelease(release) && ` · ${copy.home.verified}`}</p>
+        <h1 id="home-title">{copy.home.title}{copy.home.titleEmphasis && <span>{copy.home.titleEmphasis}</span>}</h1>
+        <p className="home-hero__lead">{copy.home.description}</p>
+        <div className="home-console">
+          <div className="home-console__tabs" role="tablist" aria-label={copy.home.tabsLabel}>{tabs.map(([id, label]) => <button key={id} id={`home-tab-${id}`} type="button" role="tab" aria-selected={view === id} aria-controls={`home-panel-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => setView(id)} onKeyDown={onTabKey}>{label}</button>)}</div>
+          <div id="home-panel-people" role="tabpanel" aria-labelledby="home-tab-people" hidden={view !== 'people'}>
+            <form className="hero-search" onSubmit={submit}><label htmlFor="home-query">{copy.home.searchLabel}</label><div className="inline-form"><input id="home-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.home.searchPlaceholder}/><button className="button primary" type="submit">{copy.home.submit}</button></div></form>
+            <div className="home-chips"><span>{copy.home.tryWith}</span>{VERIFIED_EXAMPLES.map((example) => <Link key={example.code} className="chip" viewTransition to={`/app?q=${encodeURIComponent(formatCode(example.code))}`} title={example.description}>{formatCode(example.code)}</Link>)}</div>
+          </div>
+          <div id="home-panel-agents" role="tabpanel" aria-labelledby="home-tab-agents" hidden={view !== 'agents'}>
+            <p>{copy.home.agentsLead}</p>
+            <pre className="home-console__code"><code>curl -s {SITE_ORIGIN}{DATA_BASE}/records/85.json</code></pre>
+            <ul className="home-console__links"><li><a href="/llms.txt">llms.txt</a></li><li><a href={`${DATA_BASE}/meta.json`}>meta.json</a></li><li><Link to="/documentation">{copy.home.agentsDocs}</Link></li></ul>
+          </div>
+        </div>
+        <dl className="home-stats">{copy.home.metrics.map(([value, label], i) => <div key={label}><dt>{label}</dt><dd>{dailyCounts[i] ?? value}</dd></div>)}</dl>
+      </div>
+      <figure className="home-mosaic" aria-labelledby="home-mosaic-caption">
+        <ol className="home-mosaic__grid" aria-label={copy.home.mosaicLabel}>{MOSAIC_CHAPTERS.map(({ code, section: index }) => <li key={code} className={index % 2 ? 'is-odd' : undefined}>{code === '77' ? <span title={localize(language, 'Capítulo 77, reservado', 'Chapter 77, reserved')}>77</span> : <Link to={`/app/record/${code}`} title={`${chapter} ${code} · ${section} ${ROMAN[index]}`} aria-label={`${chapter} ${code}, ${section} ${ROMAN[index]}`}>{code}</Link>}</li>)}</ol>
+        <figcaption id="home-mosaic-caption">{copy.home.mosaicLabel}. {copy.home.mosaicHint}</figcaption>
+      </figure>
     </section>
     <section className="home-start" aria-labelledby="home-start-title"><h2 id="home-start-title">{copy.home.startTitle}</h2><div className="home-tiles">{copy.home.tiles.map(([description, href, id]) => <Link key={id} className={`home-tile home-tile--${id}`} to={href} viewTransition><span className="home-tile__badge"><svg viewBox="0 0 24 24" aria-hidden="true">{HOME_TILE_ICONS[id]}</svg><strong>{copy.navGroups[id]}</strong></span><p>{description}</p></Link>)}</div></section>
   </>;

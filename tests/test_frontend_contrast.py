@@ -74,8 +74,8 @@ def test_muted_text_stays_readable_on_an_active_tint() -> None:
 
 
 def test_dark_theme_primary_button_uses_dark_text_on_the_light_brand() -> None:
-    assert ":root[data-theme='dark'] .button.primary { color:#0b1b26; }" in CSS
-    assert _contrast("#0b1b26", DARK["brand"]) >= AA_TEXT
+    assert ":root[data-theme='dark'] .button.primary { color:var(--on-brand); }" in CSS
+    assert _contrast(DARK["on-brand"], DARK["brand"]) >= AA_TEXT
     assert _contrast("#ffffff", DARK["brand"]) < AA_TEXT  # why the override exists
 
 
@@ -83,3 +83,13 @@ def test_home_badges_keep_white_labels_readable_in_both_themes() -> None:
     for dark in (False, True):
         for name, color in _tile_tokens(dark).items():
             assert _contrast("#ffffff", color) >= AA_TEXT, (dark, name, color)
+
+
+def test_wordmark_green_text_is_readable_in_both_themes() -> None:
+    """The ".mx" of the header wordmark is text, so it needs 4.5:1; the mark's flag green (#008a5b) is only 4.4:1."""
+    light = re.search(r":root \{ --bm-fold[^}]*--bm-word:(#[0-9a-f]{6});", CSS)
+    dark = re.search(r":root\[data-theme='dark'\] \{ --bm-fold[^}]*--bm-word:(#[0-9a-f]{6});", CSS)
+    assert light and dark
+    assert ".brand-word b { color:var(--bm-word);" in CSS
+    assert _contrast(light.group(1), LIGHT["surface"]) >= AA_TEXT
+    assert _contrast(dark.group(1), DARK["surface"]) >= AA_TEXT
