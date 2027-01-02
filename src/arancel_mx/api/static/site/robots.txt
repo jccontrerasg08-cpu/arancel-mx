@@ -1,5 +1,5 @@
+# Content Signals (contentsignals.org): search=yes, ai-input=yes. Written as a comment because Lighthouse rejects unknown directives.
 User-agent: *
-Content-Signal: search=yes, ai-input=yes
 Allow: /
 
 Sitemap: https://arancel-mx.vercel.app/sitemap.xml
