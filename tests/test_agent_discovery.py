@@ -77,5 +77,10 @@ def test_robots_keeps_crawling_open_and_states_search_and_ai_input_signals() -> 
     robots = (SITE / "robots.txt").read_text(encoding="utf-8")
 
     assert "Allow: /" in robots
-    assert "Content-Signal: search=yes, ai-input=yes" in robots
+    assert "search=yes, ai-input=yes" in robots
+    # Lighthouse marks robots.txt invalid (SEO below its floor) on any directive it does not know, so the
+    # signals travel as a comment and every live line is a standard directive.
+    for line in robots.splitlines():
+        if line and not line.startswith("#"):
+            assert line.split(":", 1)[0] in {"User-agent", "Allow", "Disallow", "Sitemap"}, line
     assert "ai-train" not in robots  # training preference is the owner's decision, not set here

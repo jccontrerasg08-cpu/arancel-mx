@@ -9,6 +9,7 @@ import MOSAIC from './tariff-mosaic.json';
 const SECTION_RANGES = [[1, 5], [6, 14], [15, 15], [16, 24], [25, 27], [28, 38], [39, 40], [41, 43], [44, 46], [47, 49], [50, 63], [64, 67], [68, 70], [71, 71], [72, 83], [84, 85], [86, 89], [90, 92], [93, 93], [94, 96], [97, 97], [98, 98]];
 const sectionOf = (chapter) => SECTION_RANGES.findIndex(([from, to]) => Number(chapter) >= from && Number(chapter) <= to);
 const CELLS = Object.entries(MOSAIC.counts).flatMap(([chapter, count]) => Array(count).fill(chapter));
+const ODD = CELLS.map((chapter) => sectionOf(chapter) % 2 === 1);
 const short = (text) => (text.length > 80 ? `${text.slice(0, text.lastIndexOf(' ', 78)).replace(/[;,]$/, '')}…` : text);
 
 export function TariffMosaic({ copy, language }) {
@@ -41,20 +42,31 @@ export function TariffMosaic({ copy, language }) {
       while (Math.ceil(CELLS.length / columns) * size > height && size > 3) { size -= 1; columns = Math.floor(width / size); }
       geometry.current = { size, columns, width, height, left: (width - columns * size) / 2, top: (height - Math.ceil(CELLS.length / columns) * size) / 2 };
     };
-    const draw = () => {
-      const { size, columns, width, height, left, top } = geometry.current;
+    // Paints cells [from, to) without clearing, so the entrance adds only the new squares on each frame.
+    const paint = (from, to) => {
+      const { size, columns, left, top } = geometry.current;
       const gap = size > 4 ? 1 : 0.5;
-      const count = Math.floor(CELLS.length * (1 - (1 - progress) ** 3));
       const active = element.dataset.hover || null;
-      context.clearRect(0, 0, width, height);
-      for (let i = 0; i < count; i += 1) {
+      for (let i = from; i < to; i += 1) {
         const chapter = CELLS[i];
-        context.fillStyle = chapter === active ? colors.hover : sectionOf(chapter) % 2 ? colors.a : colors.b;
+        context.fillStyle = chapter === active ? colors.hover : ODD[i] ? colors.a : colors.b;
         context.fillRect(left + (i % columns) * size, top + Math.floor(i / columns) * size, size - gap, size - gap);
       }
     };
+    let drawn = 0;
+    const draw = () => {
+      context.clearRect(0, 0, geometry.current.width, geometry.current.height);
+      drawn = Math.floor(CELLS.length * (1 - (1 - progress) ** 3));
+      paint(0, drawn);
+    };
     const start = performance.now();
-    const tick = (now) => { progress = Math.min(1, (now - start) / 1400); draw(); if (progress < 1) frame = requestAnimationFrame(tick); };
+    const tick = (now) => {
+      progress = Math.min(1, (now - start) / 1400);
+      const next = Math.floor(CELLS.length * (1 - (1 - progress) ** 3));
+      paint(drawn, next);
+      drawn = next;
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
     redrawRef.current = draw;
     readColors(); layout();
     if (reduce) draw(); else frame = requestAnimationFrame(tick);
