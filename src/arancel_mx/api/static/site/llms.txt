@@ -12,6 +12,7 @@
 - [Capítulos](https://arancel-mx.vercel.app/data/v1/chapters.json) y registros por capítulo en `/data/v1/records/{capítulo}.json` (dos dígitos, 01-98).
 - Procedencia por capítulo en `/data/v1/provenance/{capítulo}.json`: autoridad, título, URL y SHA-256 de cada fuente oficial.
 - [Cambios entre releases](https://arancel-mx.vercel.app/data/v1/diffs/index.json).
+- Catálogo DCAT de los conjuntos de datos en `/catalog.jsonld` y descubrimiento de la API en `/.well-known/api-catalog` (RFC 9727).
 
 ## Reglas para citar
 

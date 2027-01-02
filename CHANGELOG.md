@@ -14,6 +14,12 @@ All notable changes to the Python package are documented here. Dataset releases 
 
 - El registro de reformas suma la nota 5809925: 13 fracciones de acero quedan sujetas a la NOM-251-SE-2025 en el numeral 1 del Anexo 2.4.1 desde el 31-dic-2026. Las cuatro fracciones de cemento de la NOM-EM-023-SE-2026 (numeral 5) quedan fuera, porque el acuerdo condiciona su aplicación a un pronunciamiento pendiente.
 
+### Sitio: descubrimiento para agentes
+
+- Nuevo `/catalog.jsonld`: catálogo DCAT con la tarifa LIGIE y NICO (descargas de la última release, SHA256SUMS, manifiesto y API estática) y los cambios del DOF (feed Atom).
+- Nuevo `/.well-known/api-catalog` (RFC 9727) que apunta al contrato OpenAPI, la documentación, `meta.json`, `llms.txt` y el catálogo.
+- La portada envía un encabezado `Link` con esos tres archivos, y `robots.txt` declara `Content-Signal: search=yes, ai-input=yes`. La preferencia sobre entrenamiento de IA no se declara.
+
 ### Documentation
 
 - Removed `docs/platform/automation-log.md`, the append-only session log, and the finished D4 trade-remedies plan and spec under `docs/superpowers/`. Each change's evidence now lives in its PR description and in this changelog; the D4 work is tracked in issue #301 and partly covered by the trade-measures catalog (`frontend/src/trade-measures.json`). `AGENTS.md`, `AI-HANDOFF.md` and `WORK-QUEUE.md` stay in English as agent instructions, listed as exceptions in `docs/documentation-style.md`.
